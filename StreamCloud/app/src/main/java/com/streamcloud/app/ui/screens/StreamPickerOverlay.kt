@@ -1050,8 +1050,6 @@ internal suspend fun resolveCsForPicker(
                 filePath = plugin.filePath,
                 url = best.response.url,
                 preferredApi = best.api,
-                expectedContentKind = contentKind,
-                expectedMediaType = mediaType,
             )
         } catch (e: CancellationException) {
             throw e
