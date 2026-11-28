@@ -868,13 +868,10 @@ fun MovieDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (mediaType == "tv") {
-                    TvDetailWatchLibraryMenu(
-                        watchLabel = episodePlaybackTarget?.buttonLabel ?: "Watch",
-                        watchEnabled = playEnabled && episodePlaybackTarget != null,
-                        isWatchlisted = isWatchlisted,
-                        focusRequester = tvActionMenuFocus,
-                        onFocused = { tvActionMenuHasFocus.value = it },
-                        onWatch = {
+                    PlayMovieCta(
+                        enabled = playEnabled && episodePlaybackTarget != null,
+                        loading = resolving,
+                        onClick = {
                             episodePlaybackTarget?.let { target ->
                                 val episodeTitle = target.episodeTitle ?: tvEpisodes
                                     .firstOrNull {
@@ -885,35 +882,18 @@ fun MovieDetailScreen(
                                 playEpisode(target.seasonNumber, target.episodeNumber, episodeTitle)
                             }
                         },
-                        onOpenWatchlists = {
-                            movie?.let { item ->
-                                watchlistPickerEntry = WatchlistEntity(
-                                    tmdbId = movieId,
-                                    title = item.displayTitle,
-                                    posterUrl = item.posterUrl,
-                                    mediaType = mediaType,
-                                )
-                            }
-                        },
+                        isTv = true,
+                        buttonLabel = episodePlaybackTarget?.buttonLabel ?: "Play episode",
+                        modifier = Modifier.weight(1f),
                     )
                 } else {
-                    TvDetailWatchLibraryMenu(
-                        watchLabel = if (hasRestartPoint) "Resume movie" else "Watch movie",
-                        watchEnabled = playEnabled,
-                        isWatchlisted = isWatchlisted,
-                        focusRequester = tvActionMenuFocus,
-                        onFocused = { tvActionMenuHasFocus.value = it },
-                        onWatch = { playMovie() },
-                        onOpenWatchlists = {
-                            movie?.let { item ->
-                                watchlistPickerEntry = WatchlistEntity(
-                                    tmdbId = movieId,
-                                    title = item.displayTitle,
-                                    posterUrl = item.posterUrl,
-                                    mediaType = mediaType,
-                                )
-                            }
-                        },
+                    PlayMovieCta(
+                        enabled = playEnabled,
+                        loading = resolving,
+                        onClick = { playMovie() },
+                        isTv = true,
+                        buttonLabel = if (hasRestartPoint) "Resume movie" else "Watch movie",
+                        modifier = Modifier.weight(1f),
                     )
                 }
                 if (hasRestartPoint) {
@@ -947,11 +927,23 @@ fun MovieDetailScreen(
                         },
                     )
                 }
-                MovieActionCircle(
-                    icon = if (isWatched) Icons.Default.CheckCircle else Icons.Default.Check,
-                    active = isWatched,
-                    description = if (isWatched) "Mark as unwatched" else "Mark as watched",
-                ) { toggleWatched() }
+                TvDetailWatchedLibraryMenu(
+                    isWatched = isWatched,
+                    isWatchlisted = isWatchlisted,
+                    focusRequester = tvActionMenuFocus,
+                    onFocused = { tvActionMenuHasFocus.value = it },
+                    onToggleWatched = { toggleWatched() },
+                    onOpenWatchlists = {
+                        movie?.let { item ->
+                            watchlistPickerEntry = WatchlistEntity(
+                                tmdbId = movieId,
+                                title = item.displayTitle,
+                                posterUrl = item.posterUrl,
+                                mediaType = mediaType,
+                            )
+                        }
+                    },
+                )
             }
         } else if (mediaType == "tv") {
             Row(
@@ -2218,13 +2210,12 @@ private fun MovieActionCircle(
 }
 
 @Composable
-private fun TvDetailWatchLibraryMenu(
-    watchLabel: String,
-    watchEnabled: Boolean,
+private fun TvDetailWatchedLibraryMenu(
+    isWatched: Boolean,
     isWatchlisted: Boolean,
     focusRequester: FocusRequester,
     onFocused: (Boolean) -> Unit,
-    onWatch: () -> Unit,
+    onToggleWatched: () -> Unit,
     onOpenWatchlists: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -2244,12 +2235,18 @@ private fun TvDetailWatchLibraryMenu(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             DropdownMenuItem(
-                text = { Text(watchLabel) },
-                leadingIcon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
-                enabled = watchEnabled,
+                text = {
+                    Text(if (isWatched) "Mark as unwatched" else "Mark as watched")
+                },
+                leadingIcon = {
+                    Icon(
+                        if (isWatched) Icons.Default.CheckCircle else Icons.Default.Check,
+                        contentDescription = null,
+                    )
+                },
                 onClick = {
                     expanded = false
-                    onWatch()
+                    onToggleWatched()
                 },
             )
             DropdownMenuItem(
