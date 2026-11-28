@@ -1,9 +1,17 @@
 package com.streamcloud.app.player
 
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MoviePlayerSessionMergeOrderTest {
+    @After
+    fun clearSession() {
+        MoviePlayerSession.clear()
+    }
+
     @Test
     fun mergingRefreshResultsDoesNotReorderProviderPriorityFallbacks() {
         val preferredProvider = PlayerSource(
@@ -39,5 +47,40 @@ class MoviePlayerSessionMergeOrderTest {
         } finally {
             MoviePlayerSession.clear()
         }
+    }
+
+    @Test
+    fun episodeIdentityDefaultsToTheProgressKey() {
+        val key = WatchProgressKey(
+            tmdbId = 42L,
+            title = "Example S2E3",
+            posterUrl = null,
+            mediaType = "tv",
+            seasonNumber = 2,
+            episodeNumber = 3,
+            episodeTitle = "The Example",
+        )
+
+        MoviePlayerSession.set(
+            newSources = emptyList(),
+            progressKey = key,
+            tmdbId = key.tmdbId,
+            mediaType = key.mediaType,
+        )
+
+        assertEquals(2, MoviePlayerSession.seasonNumber)
+        assertEquals(3, MoviePlayerSession.episodeNumber)
+        assertEquals("The Example", MoviePlayerSession.episodeTitle)
+    }
+
+    @Test
+    fun automaticSourceDiscoveryIsConsumedOnlyOnce() {
+        MoviePlayerSession.set(
+            newSources = emptyList(),
+            autoDiscoverSourcesOnStart = true,
+        )
+
+        assertTrue(MoviePlayerSession.consumeAutoDiscoverSourcesOnStart())
+        assertFalse(MoviePlayerSession.consumeAutoDiscoverSourcesOnStart())
     }
 }

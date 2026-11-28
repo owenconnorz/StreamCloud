@@ -49,6 +49,8 @@ object MoviePlayerSession {
     var currentBingeIndex: Int = -1
         private set
 
+    private var autoDiscoverSourcesOnStart: Boolean = false
+
     // ─────────────────────────────────────────────────────────────────────────
 
     fun set(
@@ -56,12 +58,13 @@ object MoviePlayerSession {
         progressKey: WatchProgressKey? = null,
         tmdbId: Long = 0L,
         mediaType: String = "movie",
-        seasonNumber: Int? = null,
-        episodeNumber: Int? = null,
-        episodeTitle: String? = null,
+        seasonNumber: Int? = progressKey?.seasonNumber,
+        episodeNumber: Int? = progressKey?.episodeNumber,
+        episodeTitle: String? = progressKey?.episodeTitle,
         pauseOverlayMetadata: PlayerPauseOverlayMetadata? = null,
         bingeEpisodes: List<BingeEpisode> = emptyList(),
         currentBingeIndex: Int = -1,
+        autoDiscoverSourcesOnStart: Boolean = false,
     ) {
         _sources.value = newSources
         this.progressKey = progressKey
@@ -71,11 +74,18 @@ object MoviePlayerSession {
         this.episodeNumber = episodeNumber
         this.episodeTitle = episodeTitle
         this.pauseOverlayMetadata = pauseOverlayMetadata
+        this.autoDiscoverSourcesOnStart = autoDiscoverSourcesOnStart
         _bingeEpisodes.value = bingeEpisodes
         this.currentBingeIndex = currentBingeIndex
         _sourceScanning.value = false
         _sourceErrors.value = emptyMap()
         _addonSubtitles.value = emptyList()
+    }
+
+    fun consumeAutoDiscoverSourcesOnStart(): Boolean {
+        val shouldDiscover = autoDiscoverSourcesOnStart
+        autoDiscoverSourcesOnStart = false
+        return shouldDiscover
     }
 
     fun setSourceScanning(scanning: Boolean) { _sourceScanning.value = scanning }
@@ -115,6 +125,7 @@ object MoviePlayerSession {
         episodeNumber = null
         episodeTitle = null
         pauseOverlayMetadata = null
+        autoDiscoverSourcesOnStart = false
         _bingeEpisodes.value = emptyList()
         currentBingeIndex = -1
     }

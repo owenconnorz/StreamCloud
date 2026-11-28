@@ -97,7 +97,19 @@ fun StremioUnifiedDetailScreen(
                 movieId = match.first,
                 mediaType = match.second,
                 onBack = onBack,
-                onPlay = onPlay,
+                onPlay = {
+                    url, title, sources, progressKey, bingeEpisodes, currentBingeIndex,
+                    pauseOverlayMetadata, _ ->
+                        onPlay(
+                            url,
+                            title,
+                            sources,
+                            progressKey,
+                            bingeEpisodes,
+                            currentBingeIndex,
+                            pauseOverlayMetadata,
+                        )
+                },
                 onOpenCsPluginForMovie = { _, _ -> },
                 onMovieClick = { onBack() },
                 onTvClick = { onBack() },

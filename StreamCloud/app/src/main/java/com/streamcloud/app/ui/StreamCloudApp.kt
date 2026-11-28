@@ -1141,7 +1141,9 @@ fun StreamCloudApp(
                         autoPlayResumeOnStart =
                             entry.arguments?.getBoolean("autoPlayResume") == true,
                         onBack = { nav.popBackStack() },
-                        onPlay = { initialUrl, title, sources, progressKey, bingeEpisodes, currentBingeIndex, pauseOverlayMetadata ->
+                        onPlay = {
+                            initialUrl, title, sources, progressKey, bingeEpisodes, currentBingeIndex,
+                            pauseOverlayMetadata, continueSourceDiscovery ->
                             com.streamcloud.app.player.MoviePlayerSession.set(
                                 sources, progressKey,
                                 tmdbId = progressKey.tmdbId,
@@ -1149,6 +1151,7 @@ fun StreamCloudApp(
                                 pauseOverlayMetadata = pauseOverlayMetadata,
                                 bingeEpisodes = bingeEpisodes,
                                 currentBingeIndex = currentBingeIndex,
+                                autoDiscoverSourcesOnStart = continueSourceDiscovery,
                             )
                             val u = URLEncoder.encode(initialUrl, "UTF-8")
                             val t = URLEncoder.encode(title, "UTF-8")
@@ -1216,7 +1219,9 @@ fun StreamCloudApp(
                         autoPlayResumeOnStart =
                             entry.arguments?.getBoolean("autoPlayResume") == true,
                         onBack = { nav.popBackStack() },
-                        onPlay = { initialUrl, title, sources, progressKey, bingeEpisodes, currentBingeIndex, pauseOverlayMetadata ->
+                        onPlay = {
+                            initialUrl, title, sources, progressKey, bingeEpisodes, currentBingeIndex,
+                            pauseOverlayMetadata, continueSourceDiscovery ->
                             com.streamcloud.app.player.MoviePlayerSession.set(
                                 sources, progressKey,
                                 tmdbId = progressKey.tmdbId,
@@ -1224,6 +1229,7 @@ fun StreamCloudApp(
                                 pauseOverlayMetadata = pauseOverlayMetadata,
                                 bingeEpisodes = bingeEpisodes,
                                 currentBingeIndex = currentBingeIndex,
+                                autoDiscoverSourcesOnStart = continueSourceDiscovery,
                             )
                             val u = URLEncoder.encode(initialUrl, "UTF-8")
                             val t = URLEncoder.encode(title, "UTF-8")
@@ -2269,6 +2275,14 @@ fun StreamCloudApp(
                         }
                     }
 
+                    LaunchedEffect(initial) {
+                        val continueSourceDiscovery =
+                            com.streamcloud.app.player.MoviePlayerSession.consumeAutoDiscoverSourcesOnStart()
+                        if (continueSourceDiscovery) {
+                            playerSourceDiscoveryAttempted = true
+                            refreshPlayerSources()
+                        }
+                    }
 
                     var switchKey by remember(initial) { mutableStateOf(0) }
                     com.streamcloud.app.ui.theme.SelectedAppPaletteTheme {

@@ -244,6 +244,7 @@ fun MovieDetailScreen(
         bingeEpisodes: List<BingeEpisode>,
         currentBingeIndex: Int,
         pauseOverlayMetadata: PlayerPauseOverlayMetadata,
+        continueSourceDiscovery: Boolean,
     ) -> Unit,
     onOpenCsPluginForMovie: (internalName: String, title: String) -> Unit = { _, _ -> },
     onMovieClick: (Long) -> Unit = {},
@@ -1939,6 +1940,7 @@ fun MovieDetailScreen(
                                             bingeSelection.episodes,
                                             bingeSelection.currentIndex,
                                             pauseOverlayMetadataFor(progressKey),
+                                            false,
                                         )
                                     }
                                     if (restartFromBeginning) {
@@ -2096,6 +2098,7 @@ fun MovieDetailScreen(
                             bingeSelection.episodes,
                             bingeSelection.currentIndex,
                             pauseOverlayMetadataFor(progressKey),
+                            autoPlayBest && isAnyLoading,
                         )
                     }
                     if (restartFromBeginning) {
