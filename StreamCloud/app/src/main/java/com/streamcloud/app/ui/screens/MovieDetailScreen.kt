@@ -2059,7 +2059,7 @@ fun MovieDetailScreen(
                 autoPlayResumePending = false
                 restartFromBeginning = false
             },
-            onPlay = { url, sources ->
+            onPlay = { url, sources, continueSourceDiscovery ->
                 if (pickerForDownload) {
                     val selected = sources.firstOrNull { it.url == url }
                     if (selected == null) {
@@ -2098,7 +2098,7 @@ fun MovieDetailScreen(
                             bingeSelection.episodes,
                             bingeSelection.currentIndex,
                             pauseOverlayMetadataFor(progressKey),
-                            autoPlayBest && isAnyLoading,
+                            continueSourceDiscovery,
                         )
                     }
                     if (restartFromBeginning) {
