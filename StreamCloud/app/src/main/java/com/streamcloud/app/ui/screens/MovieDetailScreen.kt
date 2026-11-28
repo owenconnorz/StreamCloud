@@ -1,6 +1,5 @@
 package com.streamcloud.app.ui.screens
 
-import androidx.activity.compose.BackHandler
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -64,8 +63,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.lagradost.cloudstream3.AnimeLoadResponse
 import com.lagradost.cloudstream3.ExtractorLink
@@ -93,7 +90,6 @@ import com.streamcloud.app.data.library.LibraryDb
 import com.streamcloud.app.data.library.WatchlistEntity
 import com.streamcloud.app.ui.components.MagnetOptionsSheet
 import com.streamcloud.app.ui.components.MovieArtwork
-import com.streamcloud.app.ui.components.TmdbTrailerPreview
 import com.streamcloud.app.data.library.WatchedMovieEntity
 import com.streamcloud.app.data.stremio.InstalledStremioAddon
 import com.streamcloud.app.data.stremio.StremioStream
@@ -276,7 +272,6 @@ fun MovieDetailScreen(
     var overviewExpanded by remember { mutableStateOf(false) }
     var trailerTypeFilter by remember { mutableStateOf("Trailer") }
     var titleLogoUrl by remember(movieId, mediaType) { mutableStateOf<String?>(null) }
-    var showTrailerFullscreen by rememberSaveable(movieId, mediaType) { mutableStateOf(false) }
 
     val installedAddons by sl.stremio.addons.collectAsState(initial = emptyList())
     val installedNuvio by sl.nuvio.installed.collectAsState(initial = emptyList())
@@ -291,20 +286,11 @@ fun MovieDetailScreen(
     var resolutionJob by remember { mutableStateOf<Job?>(null) }
 
     val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
-    val playBtnFocus = remember { FocusRequester() }
-    val primaryPlayActionHasFocus = remember(movieId, mediaType) { mutableStateOf(false) }
-    val trailerBtnFocus = remember { FocusRequester() }
-    val trailerActionHasFocus = remember(movieId, mediaType) { mutableStateOf(false) }
+    val tvActionMenuFocus = remember { FocusRequester() }
+    val tvActionMenuHasFocus = remember(movieId, mediaType) { mutableStateOf(false) }
     val initialTvActionFocusApplied = remember(movieId, mediaType) { mutableStateOf(false) }
     val handledTvNavFocusHandoffVersion = remember(movieId, mediaType) {
         mutableStateOf<Int?>(null)
-    }
-    val primaryPlayActionFocusModifier = Modifier.onFocusChanged {
-        primaryPlayActionHasFocus.value = it.isFocused
-    }
-    val trailerCloseFocusRequester = remember { FocusRequester() }
-    BackHandler(enabled = showTrailerFullscreen) {
-        showTrailerFullscreen = false
     }
     var showStreamPicker by remember { mutableStateOf(false) }
     var pickerForDownload by remember { mutableStateOf(false) }
@@ -491,14 +477,11 @@ fun MovieDetailScreen(
 
     val addonCount = installedAddons.size + installedNuvio.size + installedCsPlugins.size
     val playEnabled = imdbId != null && addonCount > 0 && !resolving
-    val primaryPlayActionReady =
-        playEnabled && (mediaType != "tv" || episodePlaybackTarget != null)
     LaunchedEffect(
         isTv,
         movie != null,
         openSourcePickerOnStart,
         tvNavDownFocusHandoffVersion,
-        primaryPlayActionReady,
     ) {
         if (!isTv || movie == null || openSourcePickerOnStart) {
             return@LaunchedEffect
@@ -510,34 +493,13 @@ fun MovieDetailScreen(
             return@LaunchedEffect
         }
 
-        val focusPlayAction = primaryPlayActionReady
-        val targetFocusRequester = if (focusPlayAction) playBtnFocus else trailerBtnFocus
-        repeat(20) {
-            runCatching { targetFocusRequester.requestFocus() }
+        repeat(30) {
+            runCatching { tvActionMenuFocus.requestFocus() }
             delay(80L)
-            val targetHasFocus = if (focusPlayAction) {
-                primaryPlayActionHasFocus.value
-            } else {
-                trailerActionHasFocus.value
-            }
-            if (targetHasFocus) {
+            if (tvActionMenuHasFocus.value) {
                 initialTvActionFocusApplied.value = true
                 handledTvNavFocusHandoffVersion.value = tvNavDownFocusHandoffVersion
                 return@LaunchedEffect
-            }
-        }
-
-        // If Play is enabled but not attached yet, land on the always-available
-        // Trailer action rather than letting focus fall into the hero cast list.
-        if (focusPlayAction) {
-            repeat(10) {
-                runCatching { trailerBtnFocus.requestFocus() }
-                delay(80L)
-                if (trailerActionHasFocus.value) {
-                    initialTvActionFocusApplied.value = true
-                    handledTvNavFocusHandoffVersion.value = tvNavDownFocusHandoffVersion
-                    return@LaunchedEffect
-                }
             }
         }
     }
@@ -905,8 +867,13 @@ fun MovieDetailScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (mediaType == "tv") {
-                    Button(
-                        onClick = {
+                    TvDetailWatchLibraryMenu(
+                        watchLabel = episodePlaybackTarget?.buttonLabel ?: "Watch",
+                        watchEnabled = playEnabled && episodePlaybackTarget != null,
+                        isWatchlisted = isWatchlisted,
+                        focusRequester = tvActionMenuFocus,
+                        onFocused = { tvActionMenuHasFocus.value = it },
+                        onWatch = {
                             episodePlaybackTarget?.let { target ->
                                 val episodeTitle = target.episodeTitle ?: tvEpisodes
                                     .firstOrNull {
@@ -915,73 +882,42 @@ fun MovieDetailScreen(
                                     }
                                     ?.name
                                 playEpisode(target.seasonNumber, target.episodeNumber, episodeTitle)
-                            } ?: run { resolverMessage = "Episodes are not available yet." }
+                            }
                         },
-                        enabled = playEnabled && episodePlaybackTarget != null,
-                        modifier = Modifier
-                            .weight(if (hasRestartPoint) 1.45f else 1.7f)
-                            .height(44.dp)
-                            .tvFocusBorder(RoundedCornerShape(50))
-                            .focusRequester(playBtnFocus)
-                            .then(primaryPlayActionFocusModifier)
-                            .semantics {
-                                contentDescription = episodePlaybackTarget?.buttonLabel
-                                    ?: "Loading episode"
-                            },
-                        shape = RoundedCornerShape(50),
-                        contentPadding = ButtonDefaults.ContentPadding,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (episodePlaybackTarget?.isContinue == true) {
-                                Color.Black.copy(alpha = 0.52f)
-                            } else {
-                                MaterialTheme.colorScheme.primary
-                            },
-                            contentColor = if (episodePlaybackTarget?.isContinue == true) {
-                                Color.White
-                            } else {
-                                MaterialTheme.colorScheme.onPrimary
-                            },
-                            disabledContainerColor = if (episodePlaybackTarget?.isContinue == true) {
-                                Color.Black.copy(alpha = 0.35f)
-                            } else {
-                                MaterialTheme.colorScheme.surface
-                            },
-                            disabledContentColor = if (episodePlaybackTarget?.isContinue == true) {
-                                Color.White.copy(alpha = 0.62f)
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        ),
-                    ) {
-                        Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(22.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            episodePlaybackTarget?.buttonLabel ?: "Loading…",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                        onOpenWatchlists = {
+                            movie?.let { item ->
+                                watchlistPickerEntry = WatchlistEntity(
+                                    tmdbId = movieId,
+                                    title = item.displayTitle,
+                                    posterUrl = item.posterUrl,
+                                    mediaType = mediaType,
+                                )
+                            }
+                        },
+                    )
                 } else {
-                    Box(Modifier.weight(if (hasRestartPoint) 1.45f else 1.7f)) {
-                        PlayMovieCta(
-                            enabled = playEnabled,
-                            loading = resolving,
-                            downloadProgress = downloadProgress,
-                            onClick = { playMovie() },
-                            isTv = true,
-                            buttonLabel = if (hasRestartPoint) "Resume" else "Play Movie",
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .focusRequester(playBtnFocus)
-                                .then(primaryPlayActionFocusModifier),
-                        )
-                    }
+                    TvDetailWatchLibraryMenu(
+                        watchLabel = if (hasRestartPoint) "Resume movie" else "Watch movie",
+                        watchEnabled = playEnabled,
+                        isWatchlisted = isWatchlisted,
+                        focusRequester = tvActionMenuFocus,
+                        onFocused = { tvActionMenuHasFocus.value = it },
+                        onWatch = { playMovie() },
+                        onOpenWatchlists = {
+                            movie?.let { item ->
+                                watchlistPickerEntry = WatchlistEntity(
+                                    tmdbId = movieId,
+                                    title = item.displayTitle,
+                                    posterUrl = item.posterUrl,
+                                    mediaType = mediaType,
+                                )
+                            }
+                        },
+                    )
                 }
                 if (hasRestartPoint) {
                     RestartPlaybackButton(
-                        modifier = Modifier.weight(0.92f).height(44.dp),
+                        modifier = Modifier.size(48.dp),
                         description = if (mediaType == "tv") {
                             "Restart episode from the beginning"
                         } else {
@@ -1010,34 +946,11 @@ fun MovieDetailScreen(
                         },
                     )
                 }
-                TrailerBannerToggle(
-                    enabled = movie != null,
-                    isTv = true,
-                    modifier = Modifier
-                        .weight(0.92f)
-                        .focusRequester(trailerBtnFocus)
-                        .onFocusChanged { trailerActionHasFocus.value = it.isFocused },
-                    onClick = { showTrailerFullscreen = true },
-                )
                 MovieActionCircle(
                     icon = if (isWatched) Icons.Default.CheckCircle else Icons.Default.Check,
                     active = isWatched,
                     description = if (isWatched) "Mark as unwatched" else "Mark as watched",
                 ) { toggleWatched() }
-                MovieActionCircle(
-                    icon = if (isWatchlisted) Icons.Default.Check else Icons.Default.Add,
-                    active = isWatchlisted,
-                    description = if (isWatchlisted) "Edit watchlists" else "Add to watchlist",
-                ) {
-                    movie?.let { item ->
-                        watchlistPickerEntry = WatchlistEntity(
-                            tmdbId = movieId,
-                            title = item.displayTitle,
-                            posterUrl = item.posterUrl,
-                            mediaType = mediaType,
-                        )
-                    }
-                }
             }
         } else if (mediaType == "tv") {
             Row(
@@ -1061,15 +974,6 @@ fun MovieDetailScreen(
                     modifier = (if (isTv) Modifier else Modifier.weight(1f))
                         .height(if (isTv) 44.dp else 52.dp)
                         .tvFocusBorder(RoundedCornerShape(50))
-                        .then(
-                            if (isTv) {
-                                Modifier
-                                    .focusRequester(playBtnFocus)
-                                    .then(primaryPlayActionFocusModifier)
-                            } else {
-                                Modifier
-                            },
-                        )
                         .semantics {
                             contentDescription = episodePlaybackTarget?.buttonLabel
                                 ?: "Loading episode"
@@ -1183,13 +1087,7 @@ fun MovieDetailScreen(
                         downloadProgress = downloadProgress,
                         onClick = { playMovie() },
                         isTv = isTv,
-                        modifier = if (isTv) {
-                            Modifier
-                                .focusRequester(playBtnFocus)
-                                .then(primaryPlayActionFocusModifier)
-                        } else {
-                            Modifier
-                        },
+                        modifier = Modifier,
                     )
                 }
                 if (hasRestartPoint) {
@@ -1262,7 +1160,7 @@ fun MovieDetailScreen(
         val compactTvHero = isTv && viewportWidth < 1000.dp
         // Details no longer show the TV navigation rail, so start the hero at
         // the top edge instead of leaving an empty navigation-safe strip.
-        val artworkHeroTopClearance = if (isTv) 24.dp else 32.dp
+        val artworkHeroTopClearance = if (isTv) 80.dp else 32.dp
         val availableHeroHeight =
             (viewportHeight - artworkHeroTopClearance).coerceAtLeast(1.dp)
         val artworkHeroHeight = if (isTv) {
@@ -1888,68 +1786,6 @@ fun MovieDetailScreen(
         }
     }
 
-    if (showTrailerFullscreen) {
-        movie?.let { trailerMovie ->
-            Dialog(
-                onDismissRequest = { showTrailerFullscreen = false },
-                properties = DialogProperties(
-                    dismissOnBackPress = true,
-                    dismissOnClickOutside = false,
-                    usePlatformDefaultWidth = false,
-                ),
-            ) {
-                LaunchedEffect(isTv) {
-                    if (isTv) {
-                        delay(100L)
-                        runCatching { trailerCloseFocusRequester.requestFocus() }
-                    }
-                }
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(Color.Black),
-                ) {
-                    TmdbTrailerPreview(
-                        movie = trailerMovie,
-                        modifier = Modifier.fillMaxSize(),
-                        videos = videos,
-                        startDelayMs = 0L,
-                        loop = false,
-                        showStatus = true,
-                    )
-                    Row(
-                        Modifier
-                            .align(Alignment.TopStart)
-                            .padding(if (isTv) 24.dp else 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(
-                            onClick = { showTrailerFullscreen = false },
-                            modifier = Modifier
-                                .focusRequester(trailerCloseFocusRequester)
-                                .tvFocusBorder(CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Close trailer",
-                                tint = Color.White,
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            trailerMovie.displayTitle,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color.White,
-                            modifier = Modifier
-                                .background(Color.Black.copy(alpha = 0.58f), RoundedCornerShape(12.dp))
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
-                        )
-                    }
-                }
-            }
-        }
-    }
-
     // ── CS source picker sheet ────────────────────────────────────────────────
     val csSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val pickerPlugin = csPickerPlugin
@@ -2331,43 +2167,12 @@ fun MovieDetailScreen(
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun TrailerBannerToggle(
-    enabled: Boolean,
-    isTv: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier
-            .height(if (isTv) 44.dp else 52.dp)
-            .tvFocusBorder(RoundedCornerShape(50)),
-        shape = RoundedCornerShape(50),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Color.Black.copy(alpha = 0.52f),
-            contentColor = Color.White,
-            disabledContainerColor = Color.Black.copy(alpha = 0.35f),
-            disabledContentColor = Color.White.copy(alpha = 0.62f),
-        ),
-        contentPadding = PaddingValues(horizontal = if (isTv) 8.dp else 14.dp),
-    ) {
-        Icon(
-            imageVector = Icons.Default.PlayArrow,
-            contentDescription = null,
-            modifier = Modifier.size(19.dp),
-        )
-        Spacer(Modifier.width(6.dp))
-        Text("Trailer", maxLines = 1)
-    }
-}
-
-@Composable
 private fun MovieActionCircle(
     icon: ImageVector,
     active: Boolean,
     progress: Float? = null,
     description: String? = null,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val actionShape = if (LocalUiFormFactor.current == UiFormFactor.Mobile) {
@@ -2376,7 +2181,7 @@ private fun MovieActionCircle(
         RoundedCornerShape(14.dp)
     }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(52.dp)
             .clip(actionShape)
             .tvFocusBorder(actionShape)
@@ -2404,6 +2209,60 @@ private fun MovieActionCircle(
                 contentDescription = null,
                 tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(24.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TvDetailWatchLibraryMenu(
+    watchLabel: String,
+    watchEnabled: Boolean,
+    isWatchlisted: Boolean,
+    focusRequester: FocusRequester,
+    onFocused: (Boolean) -> Unit,
+    onWatch: () -> Unit,
+    onOpenWatchlists: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        MovieActionCircle(
+            icon = Icons.Default.MoreVert,
+            active = expanded,
+            description = "Watch and library actions",
+            modifier = Modifier
+                .focusRequester(focusRequester)
+                .onFocusChanged { onFocused(it.isFocused) },
+            onClick = { expanded = true },
+        )
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            DropdownMenuItem(
+                text = { Text(watchLabel) },
+                leadingIcon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
+                enabled = watchEnabled,
+                onClick = {
+                    expanded = false
+                    onWatch()
+                },
+            )
+            DropdownMenuItem(
+                text = {
+                    Text(if (isWatchlisted) "Manage watchlists" else "Add to library")
+                },
+                leadingIcon = {
+                    Icon(
+                        if (isWatchlisted) Icons.Default.Check else Icons.Default.Add,
+                        contentDescription = null,
+                    )
+                },
+                onClick = {
+                    expanded = false
+                    onOpenWatchlists()
+                },
             )
         }
     }
@@ -2756,31 +2615,42 @@ private fun RestartPlaybackButton(
     isTv: Boolean,
     onClick: () -> Unit,
 ) {
-    Button(
-        onClick = onClick,
-        modifier = modifier
-            .tvFocusBorder(RoundedCornerShape(50))
-            .semantics { contentDescription = description },
-        shape = RoundedCornerShape(50),
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Color.Black.copy(alpha = 0.52f),
-            contentColor = Color.White,
-        ),
-    ) {
-        Icon(Icons.Default.Replay, null, modifier = Modifier.size(if (isTv) 20.dp else 18.dp))
-        Spacer(Modifier.width(if (isTv) 6.dp else 4.dp))
-        Text(
-            "Restart",
-            style = if (isTv) {
-                MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
-            } else {
-                MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
-            },
-            maxLines = 1,
-            softWrap = isTv,
-            overflow = if (isTv) TextOverflow.Clip else TextOverflow.Ellipsis,
-        )
+    if (isTv) {
+        Box(
+            modifier = modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .tvFocusBorder(CircleShape)
+                .background(Color.Black.copy(alpha = 0.52f))
+                .semantics { contentDescription = description }
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Default.Replay, null, modifier = Modifier.size(21.dp), tint = Color.White)
+        }
+    } else {
+        Button(
+            onClick = onClick,
+            modifier = modifier
+                .tvFocusBorder(RoundedCornerShape(50))
+                .semantics { contentDescription = description },
+            shape = RoundedCornerShape(50),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color.Black.copy(alpha = 0.52f),
+                contentColor = Color.White,
+            ),
+        ) {
+            Icon(Icons.Default.Replay, null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(
+                "Restart",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
