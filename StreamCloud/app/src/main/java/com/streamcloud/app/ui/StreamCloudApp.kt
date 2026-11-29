@@ -1339,6 +1339,7 @@ fun StreamCloudApp(
                 composable(Tab.YouTube.route) {
                     com.streamcloud.app.ui.screens.YouTubeVideosScreen(
                         tvNavFocusRequester = tvNavHeroFocus,
+                        onAccountClick = { navigateToTab(nav, Tab.Settings.route) },
                         onPlayVideo = { track ->
                             val url = URLEncoder.encode(track.url, "UTF-8")
                             val title = URLEncoder.encode(track.title, "UTF-8")

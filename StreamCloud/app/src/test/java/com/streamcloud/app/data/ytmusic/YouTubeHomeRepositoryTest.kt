@@ -1,0 +1,171 @@
+package com.streamcloud.app.data.ytmusic
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class YouTubeHomeRepositoryTest {
+    @Test
+    fun parsesVideoCardsAndContinuationFromHomeGrid() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "contents": {
+                "richGridRenderer": {
+                  "contents": [
+                    {
+                      "richItemRenderer": {
+                        "content": {
+                          "videoRenderer": {
+                            "videoId": "abcdefghijk",
+                            "title": { "runs": [{ "text": "A recommended video" }] },
+                            "ownerText": { "runs": [{ "text": "Creator" }] },
+                            "lengthText": { "simpleText": "18:44" },
+                            "viewCountText": { "simpleText": "1.2M views" },
+                            "publishedTimeText": { "simpleText": "1 day ago" },
+                            "thumbnail": {
+                              "thumbnails": [
+                                { "url": "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg" }
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "continuationItemRenderer": {
+                        "continuationEndpoint": {
+                          "continuationCommand": { "token": "next-page-token" }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val page = YouTubeHomeRepository.parseFeed(response)
+        val block = page.blocks.single() as YouTubeFeedBlock.Video
+
+        assertEquals("A recommended video", block.item.track.title)
+        assertEquals("Creator", block.item.track.uploader)
+        assertEquals("https://www.youtube.com/watch?v=abcdefghijk", block.item.track.url)
+        assertEquals(1_200_000L, block.item.track.viewCount)
+        assertEquals(1_124L, block.item.track.durationSec)
+        assertEquals("1 day ago", block.item.publishedLabel)
+        assertEquals("next-page-token", page.continuation)
+    }
+
+    @Test
+    fun parsesShortsShelfAsNativePlayableVideos() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "contents": {
+                "richGridRenderer": {
+                  "contents": [
+                    {
+                      "richSectionRenderer": {
+                        "content": {
+                          "richShelfRenderer": {
+                            "title": { "simpleText": "Shorts" },
+                            "contents": [
+                              {
+                                "reelItemRenderer": {
+                                  "headline": { "simpleText": "Short clip" },
+                                  "onTap": {
+                                    "innertubeCommand": {
+                                      "reelWatchEndpoint": { "videoId": "shortvideo1" }
+                                    }
+                                  },
+                                  "thumbnail": {
+                                    "thumbnails": [
+                                      { "url": "https://i.ytimg.com/vi/shortvideo1/hqdefault.jpg" }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val page = YouTubeHomeRepository.parseFeed(response)
+        val shelf = page.blocks.single() as YouTubeFeedBlock.Shelf
+
+        assertEquals(YouTubeShelfKind.Shorts, shelf.kind)
+        assertEquals("Shorts", shelf.title)
+        assertEquals("Short clip", shelf.items.single().track.title)
+        assertEquals("https://www.youtube.com/watch?v=shortvideo1", shelf.items.single().track.url)
+        assertTrue(shelf.items.single().track.isVideo)
+    }
+
+    @Test
+    fun keepsPlayablesAndCommunityPostsAsNativeFeedBlocks() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "contents": {
+                "richGridRenderer": {
+                  "contents": [
+                    {
+                      "richSectionRenderer": {
+                        "content": {
+                          "richShelfRenderer": {
+                            "title": { "simpleText": "Playables" },
+                            "contents": [
+                              {
+                                "gameCardRenderer": {
+                                  "title": { "simpleText": "Save The Pets" },
+                                  "subtitle": { "simpleText": "40m" },
+                                  "thumbnail": {
+                                    "thumbnails": [
+                                      { "url": "https://i.ytimg.com/vi/playable001/hqdefault.jpg" }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "richItemRenderer": {
+                        "content": {
+                          "backstagePostRenderer": {
+                            "authorText": { "simpleText": "@Creator" },
+                            "contentText": { "runs": [{ "text": "A community update" }] },
+                            "publishedTimeText": { "simpleText": "1 day ago" }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val page = YouTubeHomeRepository.parseFeed(response)
+        val playable = page.blocks.filterIsInstance<YouTubeFeedBlock.Playables>().single()
+        val post = page.blocks.filterIsInstance<YouTubeFeedBlock.Community>().single()
+
+        assertEquals("Save The Pets", playable.items.single().title)
+        assertEquals("40m", playable.items.single().subtitle)
+        assertEquals("@Creator", post.post.author)
+        assertEquals("A community update", post.post.text)
+    }
+}

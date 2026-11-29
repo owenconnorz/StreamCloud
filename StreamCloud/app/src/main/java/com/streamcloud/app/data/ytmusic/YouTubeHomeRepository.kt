@@ -1,0 +1,421 @@
+package com.streamcloud.app.data.ytmusic
+
+import android.util.Log
+import com.streamcloud.app.data.newpipe.YtTrack
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.concurrent.TimeUnit
+
+enum class YouTubeShelfKind {
+    Videos,
+    Shorts,
+}
+
+data class YouTubeFeedVideo(
+    val track: YtTrack,
+    val uploaderAvatar: String?,
+    val viewLabel: String,
+    val publishedLabel: String,
+)
+
+data class YouTubePlayable(
+    val title: String,
+    val subtitle: String,
+    val thumbnail: String?,
+)
+
+data class YouTubeCommunityPost(
+    val author: String,
+    val avatar: String?,
+    val text: String,
+    val images: List<String>,
+    val publishedLabel: String,
+)
+
+sealed interface YouTubeFeedBlock {
+    val key: String
+
+    data class Video(val item: YouTubeFeedVideo) : YouTubeFeedBlock {
+        override val key: String = "video:${item.track.url}"
+    }
+
+    data class Shelf(
+        val title: String,
+        val kind: YouTubeShelfKind,
+        val items: List<YouTubeFeedVideo>,
+    ) : YouTubeFeedBlock {
+        override val key: String = "shelf:$title:${items.firstOrNull()?.track?.url.orEmpty()}"
+    }
+
+    data class Playables(
+        val title: String,
+        val items: List<YouTubePlayable>,
+    ) : YouTubeFeedBlock {
+        override val key: String = "playables:$title:${items.firstOrNull()?.title.orEmpty()}"
+    }
+
+    data class Community(val post: YouTubeCommunityPost) : YouTubeFeedBlock {
+        override val key: String = "community:${post.author}:${post.text.take(48)}"
+    }
+}
+
+data class YouTubeFeedPage(
+    val blocks: List<YouTubeFeedBlock> = emptyList(),
+    val continuation: String? = null,
+    val failureReason: String? = null,
+)
+
+/**
+ * Reads regular YouTube Home and Subscriptions from InnerTube so the mobile UI and playback stay
+ * native. The saved account cookie remains on-device and is never included in logs.
+ */
+object YouTubeHomeRepository {
+    private const val TAG = "YouTubeHome"
+    private const val ORIGIN = "https://www.youtube.com"
+    private const val CLIENT_VERSION = "2.20260213.00.00"
+
+    private val http = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build()
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+
+    suspend fun home(cookie: String): YouTubeFeedPage =
+        browse(cookie, browseId = "FEwhat_to_watch")
+
+    suspend fun subscriptions(cookie: String): YouTubeFeedPage {
+        if (cookie.isBlank()) {
+            return YouTubeFeedPage(failureReason = "Connect your YouTube account to view subscriptions.")
+        }
+        return browse(cookie, browseId = "FEsubscriptions")
+    }
+
+    suspend fun shorts(cookie: String): YouTubeFeedPage =
+        browse(cookie, browseId = "FEshorts")
+
+    suspend fun continueFeed(cookie: String, continuation: String): YouTubeFeedPage =
+        request(cookie) {
+            put("continuation", continuation)
+        }
+
+    private suspend fun browse(cookie: String, browseId: String): YouTubeFeedPage =
+        request(cookie) {
+            put("browseId", browseId)
+        }
+
+    private suspend fun request(
+        cookie: String,
+        body: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit,
+    ): YouTubeFeedPage = withContext(Dispatchers.IO) {
+        try {
+            val requestBody = buildJsonObject {
+                putJsonObject("context") {
+                    putJsonObject("client") {
+                        put("clientName", "WEB")
+                        put("clientVersion", CLIENT_VERSION)
+                        put("hl", "en")
+                        put("gl", "GB")
+                        put("originalUrl", "$ORIGIN/")
+                        put("platform", "DESKTOP")
+                    }
+                    putJsonObject("user") {
+                        put("lockedSafetyMode", false)
+                    }
+                }
+                body()
+            }
+            val request = Request.Builder()
+                .url("$ORIGIN/youtubei/v1/browse?prettyPrint=false")
+                .post(requestBody.toString().toRequestBody("application/json".toMediaType()))
+                .header("User-Agent", WEB_USER_AGENT)
+                .header("Origin", ORIGIN)
+                .header("X-Origin", ORIGIN)
+                .header("Referer", "$ORIGIN/")
+                .header("X-YouTube-Client-Name", "1")
+                .header("X-YouTube-Client-Version", CLIENT_VERSION)
+                .header("X-Goog-AuthUser", "0")
+                .apply {
+                    if (cookie.isNotBlank()) {
+                        header("Cookie", cookie)
+                        YtMusicAuth.sapisidHashHeader(cookie, ORIGIN)
+                            ?.let { header("Authorization", it) }
+                    }
+                }
+                .build()
+
+            http.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    Log.w(TAG, "YouTube browse returned HTTP ${response.code}")
+                    return@withContext YouTubeFeedPage(
+                        failureReason = "YouTube couldn't load this feed (HTTP ${response.code}).",
+                    )
+                }
+                val content = response.body?.string().orEmpty()
+                val parsed = json.parseToJsonElement(content) as? JsonObject
+                    ?: return@withContext YouTubeFeedPage(
+                        failureReason = "YouTube returned an unreadable feed.",
+                    )
+                parseFeed(parsed)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w(TAG, "YouTube browse failed: ${error.message}")
+            YouTubeFeedPage(failureReason = "YouTube couldn't load this feed. Check your connection.")
+        }
+    }
+
+    internal fun parseFeed(response: JsonObject): YouTubeFeedPage {
+        val blocks = mutableListOf<YouTubeFeedBlock>()
+        val seen = mutableSetOf<String>()
+        val grid = response.findFirst("richGridRenderer") as? JsonObject
+        val contents = grid?.get("contents") as? JsonArray
+
+        contents.orEmpty().forEach { raw ->
+            val entry = raw as? JsonObject ?: return@forEach
+            val section = (
+                entry.findFirst("richSectionRenderer") as? JsonObject
+                    ?: entry.findFirst("richShelfRenderer") as? JsonObject
+                )
+            if (section != null) {
+                parseShelf(section)?.let { shelf ->
+                    when (shelf) {
+                        is YouTubeFeedBlock.Shelf -> {
+                            val newItems = shelf.items.filter { seen.add(it.track.url) }
+                            if (newItems.isNotEmpty()) blocks += shelf.copy(items = newItems)
+                        }
+                        is YouTubeFeedBlock.Playables -> blocks += shelf
+                        else -> Unit
+                    }
+                }
+                val communityRenderer = section.findFirst("backstagePostRenderer") as? JsonObject
+                parseCommunityPost(communityRenderer)?.let { blocks += YouTubeFeedBlock.Community(it) }
+                return@forEach
+            }
+
+            val videoRenderer = entry.findFirst("videoRenderer") as? JsonObject
+            parseVideo(videoRenderer)?.let { video ->
+                if (seen.add(video.track.url)) blocks += YouTubeFeedBlock.Video(video)
+            }
+            val communityRenderer = entry.findFirst("backstagePostRenderer") as? JsonObject
+            parseCommunityPost(communityRenderer)?.let { blocks += YouTubeFeedBlock.Community(it) }
+        }
+
+        response.findAll("backstagePostRenderer")
+            .mapNotNull { parseCommunityPost(it as? JsonObject) }
+            .distinctBy { YouTubeFeedBlock.Community(it).key }
+            .forEach { post ->
+                val block = YouTubeFeedBlock.Community(post)
+                if (blocks.none { it.key == block.key }) blocks += block
+            }
+
+        if (blocks.none { it is YouTubeFeedBlock.Video }) {
+            response.findAll("videoRenderer")
+                .mapNotNull { parseVideo(it as? JsonObject) }
+                .distinctBy { it.track.url }
+                .forEach { video ->
+                    if (seen.add(video.track.url)) blocks += YouTubeFeedBlock.Video(video)
+                }
+        }
+
+        val existingShorts = blocks.filterIsInstance<YouTubeFeedBlock.Shelf>()
+            .filter { it.kind == YouTubeShelfKind.Shorts }
+            .flatMap { it.items }
+        val shorts = (response.findAll("reelItemRenderer") +
+            response.findAll("shortsLockupViewModel"))
+            .mapNotNull { parseShort(it as? JsonObject) }
+            .distinctBy { it.track.url }
+            .filter { existingShorts.none { existing -> existing.track.url == it.track.url } }
+        if (shorts.isNotEmpty()) {
+            val index = blocks.indexOfFirst { it is YouTubeFeedBlock.Video }
+                .let { if (it < 0) blocks.size else it }
+            blocks.add(index, YouTubeFeedBlock.Shelf("Shorts", YouTubeShelfKind.Shorts, shorts))
+        }
+
+        val hasPlayables = blocks.any { it is YouTubeFeedBlock.Playables }
+        if (!hasPlayables) {
+            val playables = response.findAll("gameCardRenderer")
+                .mapNotNull { parsePlayable(it as? JsonObject) }
+                .distinctBy(YouTubePlayable::title)
+            if (playables.isNotEmpty()) {
+                val index = blocks.indexOfFirst { it is YouTubeFeedBlock.Video }
+                    .let { if (it < 0) blocks.size else it + 1 }
+                blocks.add(index.coerceAtMost(blocks.size), YouTubeFeedBlock.Playables("Playables", playables))
+            }
+        }
+
+        return YouTubeFeedPage(
+            blocks = blocks,
+            continuation = response.findContinuationToken(),
+            failureReason = if (blocks.isEmpty()) "YouTube returned no videos for this feed." else null,
+        )
+    }
+
+    private fun parseShelf(renderer: JsonObject): YouTubeFeedBlock? {
+        val nestedShelf = renderer.findFirst("richShelfRenderer") as? JsonObject ?: renderer
+        val title = nestedShelf["title"].text()
+            ?: nestedShelf["header"].text()
+            ?: renderer["title"].text()
+            ?: "More videos"
+        if (title.contains("playable", ignoreCase = true) || title.contains("game", ignoreCase = true)) {
+            val items = nestedShelf.findAll("gameCardRenderer")
+                .mapNotNull { parsePlayable(it as? JsonObject) }
+                .distinctBy(YouTubePlayable::title)
+            return items.takeIf { it.isNotEmpty() }?.let { YouTubeFeedBlock.Playables(title, it) }
+        }
+        val kind = if (title.contains("short", ignoreCase = true)) {
+            YouTubeShelfKind.Shorts
+        } else {
+            YouTubeShelfKind.Videos
+        }
+        val items = if (kind == YouTubeShelfKind.Shorts) {
+            (nestedShelf.findAll("reelItemRenderer") + nestedShelf.findAll("shortsLockupViewModel"))
+                .mapNotNull { parseShort(it as? JsonObject) }
+        } else {
+            nestedShelf.findAll("videoRenderer").mapNotNull { parseVideo(it as? JsonObject) }
+        }.distinctBy { it.track.url }
+        return items.takeIf { it.isNotEmpty() }?.let { YouTubeFeedBlock.Shelf(title, kind, it) }
+    }
+
+    private fun parsePlayable(renderer: JsonObject?): YouTubePlayable? {
+        renderer ?: return null
+        val title = renderer["title"].text()?.takeIf(String::isNotBlank) ?: return null
+        return YouTubePlayable(
+            title = title,
+            subtitle = renderer["subtitle"].text().orEmpty(),
+            thumbnail = renderer["thumbnail"].bestThumbnail()
+                ?: renderer.bestThumbnailAnywhere(),
+        )
+    }
+
+    private fun parseCommunityPost(renderer: JsonObject?): YouTubeCommunityPost? {
+        renderer ?: return null
+        val text = renderer["contentText"].text()
+            ?: renderer["postText"].text()
+            ?: return null
+        val images = renderer.findAll("backstageImageRenderer")
+            .mapNotNull { (it as? JsonObject)?.bestThumbnailAnywhere() }
+            .distinct()
+        return YouTubeCommunityPost(
+            author = renderer["authorText"].text()
+                ?: renderer["authorName"].text()
+                ?: "YouTube creator",
+            avatar = renderer["authorThumbnail"]?.bestThumbnailAnywhere()
+                ?: renderer["channelThumbnail"]?.bestThumbnailAnywhere(),
+            text = text,
+            images = images,
+            publishedLabel = renderer["publishedTimeText"].text().orEmpty(),
+        )
+    }
+
+    private fun parseVideo(renderer: JsonObject?): YouTubeFeedVideo? {
+        renderer ?: return null
+        val id = renderer["videoId"]?.jsonPrimitive?.contentOrNull
+            ?.takeIf { it.matches(VIDEO_ID) }
+            ?: return null
+        val title = renderer["title"].text()?.takeIf(String::isNotBlank) ?: return null
+        val uploader = renderer["ownerText"].text()
+            ?: renderer["shortBylineText"].text()
+            ?: renderer["longBylineText"].text()
+            ?: "YouTube creator"
+        val thumbnail = renderer["thumbnail"].bestThumbnail()
+            ?: renderer.bestThumbnailAnywhere()
+        val durationLabel = renderer["lengthText"].text().orEmpty()
+        val viewLabel = renderer["viewCountText"].text().orEmpty()
+        val track = YtTrack(
+            title = title,
+            uploader = uploader,
+            durationSec = parseDuration(durationLabel),
+            url = "$ORIGIN/watch?v=$id",
+            thumbnail = thumbnail,
+            isVideo = true,
+            viewCount = parseCount(viewLabel),
+        )
+        val channelThumbnail = renderer["channelThumbnailSupportedRenderers"]?.bestThumbnailAnywhere()
+            ?: renderer["channelThumbnail"]?.bestThumbnailAnywhere()
+        return YouTubeFeedVideo(
+            track = track,
+            uploaderAvatar = channelThumbnail,
+            viewLabel = viewLabel,
+            publishedLabel = renderer["publishedTimeText"].text().orEmpty(),
+        )
+    }
+
+    private fun parseShort(renderer: JsonObject?): YouTubeFeedVideo? {
+        renderer ?: return null
+        val id = renderer.findFirst("videoId")?.jsonPrimitive?.contentOrNull
+            ?.takeIf { it.matches(VIDEO_ID) }
+            ?: return null
+        val metadata = renderer.findFirst("overlayMetadata") as? JsonObject
+        val title = metadata?.get("primaryText").text()
+            ?: renderer["headline"].text()
+            ?: renderer["accessibilityText"].text()
+            ?: return null
+        val uploader = metadata?.get("secondaryText").text()
+            ?: renderer["shortBylineText"].text()
+            ?: "YouTube creator"
+        val track = YtTrack(
+            title = title,
+            uploader = uploader,
+            durationSec = 0L,
+            url = "$ORIGIN/watch?v=$id",
+            thumbnail = renderer.bestThumbnailAnywhere(),
+            isVideo = true,
+        )
+        return YouTubeFeedVideo(
+            track = track,
+            uploaderAvatar = null,
+            viewLabel = "",
+            publishedLabel = "",
+        )
+    }
+
+    private fun JsonElement?.text(): String? =
+        this?.runsText()
+            ?: (this as? JsonPrimitive)?.contentOrNull
+            ?: (this as? JsonObject)?.get("simpleText")?.jsonPrimitive?.contentOrNull
+            ?: (this as? JsonObject)?.get("content")?.jsonPrimitive?.contentOrNull
+
+    private fun parseDuration(label: String): Long {
+        if (label.isBlank()) return 0L
+        return label.split(':').mapNotNull(String::toLongOrNull)
+            .takeIf { it.size == label.count { ch -> ch == ':' } + 1 }
+            ?.fold(0L) { total, part -> total * 60L + part }
+            ?: 0L
+    }
+
+    private fun parseCount(label: String): Long {
+        val value = Regex("""([\d,.]+)\s*([KMB])?""", RegexOption.IGNORE_CASE)
+            .find(label.replace(",", ""))
+            ?: return 0L
+        val number = value.groupValues[1].toDoubleOrNull() ?: return 0L
+        val multiplier = when (value.groupValues[2].uppercase()) {
+            "K" -> 1_000.0
+            "M" -> 1_000_000.0
+            "B" -> 1_000_000_000.0
+            else -> 1.0
+        }
+        return (number * multiplier).toLong()
+    }
+
+    private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
+    private const val WEB_USER_AGENT =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+            "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+}

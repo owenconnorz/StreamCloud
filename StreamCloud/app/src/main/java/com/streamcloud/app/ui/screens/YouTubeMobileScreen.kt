@@ -1,0 +1,1224 @@
+package com.streamcloud.app.ui.screens
+
+import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddCircleOutline
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.NotificationsNone
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.streamcloud.app.data.ServiceLocator
+import com.streamcloud.app.data.newpipe.NewPipeRepository
+import com.streamcloud.app.data.newpipe.YtTrack
+import com.streamcloud.app.data.newpipe.YouTubeVideoSection
+import com.streamcloud.app.data.ytmusic.YouTubeFeedBlock
+import com.streamcloud.app.data.ytmusic.YouTubeFeedPage
+import com.streamcloud.app.data.ytmusic.YouTubeFeedVideo
+import com.streamcloud.app.data.ytmusic.YouTubeHomeRepository
+import com.streamcloud.app.data.ytmusic.YouTubeCommunityPost
+import com.streamcloud.app.data.ytmusic.YouTubePlayable
+import com.streamcloud.app.data.ytmusic.YouTubeShelfKind
+import com.streamcloud.app.ui.account.YtMusicLoginActivity
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+private val YouTubeBlack = Color(0xFF0F0F0F)
+private val YouTubeCard = Color(0xFF212121)
+private val YouTubeChip = Color(0xFF272727)
+private val YouTubeText = Color(0xFFF1F1F1)
+private val YouTubeMuted = Color(0xFFAAAAAA)
+private val YouTubeRed = Color(0xFFFF0033)
+
+private val topCategories = listOf("Home", "Subs", "Music", "Live")
+private val extraCategories = listOf("Gaming", "Technology", "News")
+
+@Composable
+fun YouTubeMobileScreen(
+    onPlayVideo: (YtTrack) -> Unit,
+    onAccountClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val services = remember(context) { ServiceLocator.get(context) }
+    val cookie by services.settings.ytMusicCookie.collectAsState(initial = "")
+    val avatar by services.settings.ytMusicUserAvatar.collectAsState(initial = "")
+    val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    var destination by remember { mutableStateOf("Home") }
+    var moreExpanded by remember { mutableStateOf(false) }
+    var searchMode by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var searchResults by remember { mutableStateOf<List<YtTrack>>(emptyList()) }
+    var searchLoading by remember { mutableStateOf(false) }
+    var searchError by remember { mutableStateOf<String?>(null) }
+    var feedBlocks by remember { mutableStateOf<List<YouTubeFeedBlock>>(emptyList()) }
+    var continuation by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var loadingMore by remember { mutableStateOf(false) }
+    var usingGeneralFallback by remember { mutableStateOf(false) }
+    var feedError by remember { mutableStateOf<String?>(null) }
+    var retryToken by remember { mutableStateOf(0) }
+
+    fun submitSearch() {
+        val query = searchQuery.trim()
+        if (query.isEmpty()) return
+        searchLoading = true
+        searchError = null
+        scope.launch {
+            try {
+                searchResults = NewPipeRepository.searchYouTubeVideos(query)
+                if (searchResults.isEmpty()) searchError = "No videos found. Try another search."
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                searchError = error.message ?: "YouTube search could not be loaded."
+            } finally {
+                searchLoading = false
+            }
+        }
+    }
+
+    fun openAccount() {
+        if (cookie.isBlank()) {
+            context.startActivity(Intent(context, YtMusicLoginActivity::class.java))
+        } else {
+            onAccountClick()
+        }
+    }
+
+    LaunchedEffect(destination, cookie, retryToken) {
+        loading = true
+        loadingMore = false
+        usingGeneralFallback = false
+        feedError = null
+        continuation = null
+        feedBlocks = emptyList()
+        listState.scrollToItem(0)
+
+        try {
+            val page = when (destination) {
+                "Home" -> YouTubeHomeRepository.home(cookie)
+                "Subs" -> YouTubeHomeRepository.subscriptions(cookie)
+                "Shorts" -> YouTubeHomeRepository.shorts(cookie)
+                "Music", "Live", "Gaming", "Technology", "News" -> {
+                    val query = when (destination) {
+                        "Music" -> "music videos"
+                        "Live" -> "live videos"
+                        "Gaming" -> "gaming videos"
+                        "Technology" -> "technology videos"
+                        else -> "news videos"
+                    }
+                    YouTubeFeedPage(
+                        blocks = NewPipeRepository.searchYouTubeVideos(query)
+                            .map { YouTubeFeedBlock.Video(it.asFeedVideo()) },
+                    )
+                }
+                else -> YouTubeHomeRepository.home(cookie)
+            }
+
+            if (page.blocks.isNotEmpty()) {
+                feedBlocks = page.blocks
+                continuation = page.continuation
+            } else if (destination == "Home" || destination == "Subs" || destination == "Shorts") {
+                val generalSections = NewPipeRepository.browseYouTubeVideos()
+                feedBlocks = generalSections.toFeedBlocks()
+                usingGeneralFallback = feedBlocks.isNotEmpty()
+                feedError = page.failureReason
+            } else {
+                feedError = page.failureReason ?: "YouTube couldn't load this feed."
+            }
+
+            if (feedBlocks.isEmpty()) {
+                feedError = feedError ?: page.failureReason ?: "YouTube couldn't load this feed."
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            feedError = error.message ?: "YouTube couldn't load this feed."
+        } finally {
+            loading = false
+        }
+    }
+
+    val shouldLoadMore by remember {
+        derivedStateOf {
+            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            continuation != null && feedBlocks.isNotEmpty() && lastVisible >= feedBlocks.lastIndex - 2
+        }
+    }
+    LaunchedEffect(shouldLoadMore, continuation, loadingMore, destination, cookie) {
+        val token = continuation ?: return@LaunchedEffect
+        if (!shouldLoadMore || loadingMore || destination !in setOf("Home", "Subs", "Shorts")) {
+            return@LaunchedEffect
+        }
+        loadingMore = true
+        try {
+            val next = YouTubeHomeRepository.continueFeed(cookie, token)
+            if (next.blocks.isNotEmpty()) {
+                feedBlocks = (feedBlocks + next.blocks).distinctBy(YouTubeFeedBlock::key)
+            }
+            continuation = next.continuation
+            if (next.blocks.isEmpty()) continuation = null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            continuation = null
+        } finally {
+            loadingMore = false
+        }
+    }
+
+    BackHandler(enabled = searchMode) {
+        searchMode = false
+        searchQuery = ""
+        searchResults = emptyList()
+        searchError = null
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(YouTubeBlack)
+            .statusBarsPadding(),
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            YouTubeTopBar(
+                searchMode = searchMode,
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                onSearch = ::submitSearch,
+                onOpenSearch = {
+                    searchMode = true
+                    searchError = null
+                },
+                onCloseSearch = {
+                    searchMode = false
+                    searchQuery = ""
+                    searchResults = emptyList()
+                    searchError = null
+                },
+            )
+
+            if (!searchMode) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(start = 12.dp, end = 10.dp, top = 5.dp, bottom = 5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    topCategories.forEach { category ->
+                        YouTubeCategoryChip(
+                            label = category,
+                            selected = destination == category,
+                            onClick = { destination = category },
+                        )
+                    }
+                    Box {
+                        YouTubeCategoryChip(
+                            label = "More",
+                            selected = destination in extraCategories,
+                            onClick = { moreExpanded = true },
+                        )
+                        DropdownMenu(
+                            expanded = moreExpanded,
+                            onDismissRequest = { moreExpanded = false },
+                        ) {
+                            extraCategories.forEach { category ->
+                                DropdownMenuItem(
+                                    text = { Text(category, color = YouTubeText) },
+                                    onClick = {
+                                        destination = category
+                                        moreExpanded = false
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (searchMode) {
+                YouTubeSearchResults(
+                    modifier = Modifier.weight(1f),
+                    query = searchQuery,
+                    results = searchResults,
+                    loading = searchLoading,
+                    error = searchError,
+                    onSearch = ::submitSearch,
+                    onPlayVideo = onPlayVideo,
+                )
+            } else {
+                if (destination in setOf("Home", "Subs") && cookie.isBlank()) {
+                    AccountPrompt(onConnect = ::openAccount)
+                }
+                if (usingGeneralFallback && cookie.isNotBlank()) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 5.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(YouTubeCard)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "Showing general videos while your account feed is unavailable",
+                            modifier = Modifier.weight(1f),
+                            color = YouTubeMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+                if (loading && feedBlocks.isEmpty()) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = YouTubeRed)
+                    }
+                } else if (feedBlocks.isEmpty() && !feedError.isNullOrBlank()) {
+                    Column(
+                        Modifier.weight(1f).fillMaxWidth().padding(28.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(feedError.orEmpty(), color = YouTubeMuted)
+                        Spacer(Modifier.height(12.dp))
+                        TextButton(onClick = { retryToken++ }) {
+                            Text("Try again", color = YouTubeText)
+                        }
+                    }
+                } else {
+                    YouTubeFeedList(
+                        modifier = Modifier.weight(1f),
+                        blocks = feedBlocks,
+                        listState = listState,
+                        loadingMore = loadingMore,
+                        onPlayVideo = onPlayVideo,
+                        onMessage = { message ->
+                            scope.launch { snackbarHostState.showSnackbar(message) }
+                        },
+                    )
+                }
+            }
+
+            YouTubeBottomBar(
+                selected = destination,
+                avatar = avatar,
+                onHome = {
+                    searchMode = false
+                    destination = "Home"
+                },
+                onShorts = {
+                    searchMode = false
+                    destination = "Shorts"
+                },
+                onCreate = {
+                    scope.launch {
+                        snackbarHostState.showSnackbar("Creating videos is not available in StreamCloud.")
+                    }
+                },
+                onAccountClick = ::openAccount,
+            )
+        }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 58.dp),
+        )
+    }
+}
+
+@Composable
+private fun YouTubeTopBar(
+    searchMode: Boolean,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onCloseSearch: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .background(YouTubeBlack)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (searchMode) {
+            IconButton(onClick = onCloseSearch) {
+                Icon(Icons.Filled.ArrowBack, contentDescription = "Close search", tint = YouTubeText)
+            }
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                placeholder = { Text("Search YouTube", color = YouTubeMuted) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+            )
+            IconButton(onClick = onSearch) {
+                Icon(Icons.Filled.Search, contentDescription = "Search", tint = YouTubeText)
+            }
+        } else {
+            YouTubeBrand(
+                modifier = Modifier.weight(1f).padding(start = 7.dp),
+            )
+            Icon(Icons.Filled.ChatBubbleOutline, contentDescription = "Messages", tint = YouTubeText,
+                modifier = Modifier.padding(horizontal = 9.dp))
+            Icon(Icons.Filled.NotificationsNone, contentDescription = "Notifications", tint = YouTubeText,
+                modifier = Modifier.padding(horizontal = 9.dp))
+            IconButton(onClick = onOpenSearch) {
+                Icon(Icons.Filled.Search, contentDescription = "Search", tint = YouTubeText)
+            }
+        }
+    }
+}
+
+@Composable
+private fun YouTubeBrand(modifier: Modifier = Modifier) {
+    Row(
+        modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Box(
+            Modifier
+                .size(width = 30.dp, height = 21.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(YouTubeRed),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Filled.PlayArrow,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(17.dp),
+            )
+        }
+        Text(
+            "Premium",
+            color = YouTubeText,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-0.5).sp,
+        )
+    }
+}
+
+@Composable
+private fun YouTubeCategoryChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        color = if (selected) Color(0xFF3F3F3F) else YouTubeChip,
+    ) {
+        Text(
+            label,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            color = YouTubeText,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun YouTubeFeedList(
+    modifier: Modifier,
+    blocks: List<YouTubeFeedBlock>,
+    listState: LazyListState,
+    loadingMore: Boolean,
+    onPlayVideo: (YtTrack) -> Unit,
+    onMessage: (String) -> Unit,
+) {
+    LazyColumn(
+        modifier = modifier,
+        state = listState,
+        contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        itemsIndexed(blocks, key = { index, block -> "${block.key}:$index" }) { _, block ->
+            when (block) {
+                is YouTubeFeedBlock.Video -> YouTubeVideoCard(
+                    video = block.item,
+                    onPlay = { onPlayVideo(block.item.track) },
+                    onMessage = onMessage,
+                )
+                is YouTubeFeedBlock.Shelf -> {
+                    if (block.kind == YouTubeShelfKind.Shorts) {
+                        YouTubeShortsShelf(
+                            title = block.title,
+                            videos = block.items,
+                            onPlayVideo = onPlayVideo,
+                        )
+                    } else {
+                        YouTubeVideoShelf(
+                            title = block.title,
+                            videos = block.items,
+                            onPlayVideo = onPlayVideo,
+                        )
+                    }
+                }
+                is YouTubeFeedBlock.Playables -> YouTubePlayablesShelf(
+                    title = block.title,
+                    items = block.items,
+                    onMessage = onMessage,
+                )
+                is YouTubeFeedBlock.Community -> YouTubeCommunityCard(
+                    post = block.post,
+                    onMessage = onMessage,
+                )
+            }
+        }
+        if (loadingMore) {
+            item(key = "loading-more") {
+                Box(
+                    Modifier.fillMaxWidth().padding(vertical = 18.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp,
+                        color = YouTubeRed,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun YouTubeVideoCard(
+    video: YouTubeFeedVideo,
+    onPlay: () -> Unit,
+    onMessage: (String) -> Unit,
+) {
+    val track = video.track
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(YouTubeCard),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .background(Color(0xFF303030))
+                .clickable(onClick = onPlay),
+        ) {
+            AsyncImage(
+                model = track.thumbnail,
+                contentDescription = track.title,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+            if (track.durationSec > 0) {
+                Text(
+                    formatYouTubeDuration(track.durationSec),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(7.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(0xCC000000))
+                        .padding(horizontal = 5.dp, vertical = 2.dp),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+        }
+        Column(Modifier.padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 8.dp)) {
+            Text(
+                track.title,
+                color = YouTubeText,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                YouTubeAvatar(
+                    imageUrl = video.uploaderAvatar,
+                    label = track.uploader,
+                    size = 34.dp,
+                )
+                Column(Modifier.weight(1f).padding(start = 9.dp)) {
+                    Text(
+                        track.uploader,
+                        color = YouTubeMuted,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val metadata = listOf(video.viewLabel, video.publishedLabel)
+                        .filter(String::isNotBlank)
+                        .joinToString(" · ")
+                    if (metadata.isNotBlank()) {
+                        Text(
+                            metadata,
+                            color = YouTubeMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                IconButton(onClick = { onMessage("Likes aren't available in StreamCloud yet.") }) {
+                    Icon(Icons.Filled.ThumbUp, "Likes unavailable", tint = YouTubeText)
+                }
+                IconButton(onClick = { onMessage("Comments aren't available in StreamCloud yet.") }) {
+                    Icon(
+                        Icons.Filled.ChatBubbleOutline,
+                        "Comments unavailable",
+                        tint = YouTubeText,
+                    )
+                }
+                IconButton(onClick = { onMessage("Saving videos isn't available in StreamCloud yet.") }) {
+                    Icon(Icons.Filled.VideoLibrary, "Save unavailable", tint = YouTubeText)
+                }
+                IconButton(onClick = { onMessage("More options aren't available in StreamCloud yet.") }) {
+                    Icon(Icons.Filled.MoreHoriz, "More options", tint = YouTubeText)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun YouTubeShortsShelf(
+    title: String,
+    videos: List<YouTubeFeedVideo>,
+    onPlayVideo: (YtTrack) -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(YouTubeCard)
+            .padding(top = 11.dp, bottom = 12.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 15.dp, end = 7.dp, bottom = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                title.ifBlank { "Shorts" },
+                modifier = Modifier.weight(1f),
+                color = YouTubeText,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+            Icon(Icons.Filled.MoreHoriz, contentDescription = "Shorts options", tint = YouTubeText)
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val cardWidth = (maxWidth - 15.dp) / 2
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                videos.chunked(2).forEach { rowVideos ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        rowVideos.forEach { video ->
+                            YouTubeShortCard(
+                                video = video,
+                                modifier = Modifier.width(cardWidth),
+                                onClick = { onPlayVideo(video.track) },
+                            )
+                        }
+                        if (rowVideos.size == 1) Spacer(Modifier.width(cardWidth))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun YouTubeShortCard(
+    video: YouTubeFeedVideo,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier
+            .aspectRatio(0.58f)
+            .clip(RoundedCornerShape(7.dp))
+            .background(Color(0xFF303030))
+            .clickable(onClick = onClick),
+    ) {
+        AsyncImage(
+            model = video.track.thumbnail,
+            contentDescription = video.track.title,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+        )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(120.dp)
+                .align(Alignment.BottomCenter)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, Color(0xE6000000)),
+                    ),
+                ),
+        )
+        Icon(
+            Icons.Filled.MoreHoriz,
+            contentDescription = "Short options",
+            modifier = Modifier.align(Alignment.TopEnd).padding(5.dp),
+            tint = Color.White,
+        )
+        Text(
+            video.track.title,
+            modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
+            color = Color.White,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun YouTubeVideoShelf(
+    title: String,
+    videos: List<YouTubeFeedVideo>,
+    onPlayVideo: (YtTrack) -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(YouTubeCard)
+            .padding(vertical = 12.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 15.dp, end = 8.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                title,
+                modifier = Modifier.weight(1f),
+                color = YouTubeText,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Icon(Icons.Filled.MoreHoriz, contentDescription = "Shelf options", tint = YouTubeText)
+        }
+        androidx.compose.foundation.lazy.LazyRow(
+            contentPadding = PaddingValues(horizontal = 15.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(videos, key = { it.track.url }) { video ->
+                Column(
+                    Modifier
+                        .width(202.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { onPlayVideo(video.track) },
+                ) {
+                    Box {
+                        AsyncImage(
+                            model = video.track.thumbnail,
+                            contentDescription = video.track.title,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
+                                .clip(RoundedCornerShape(10.dp)),
+                            contentScale = ContentScale.Crop,
+                        )
+                        if (video.track.durationSec > 0) {
+                            Text(
+                                formatYouTubeDuration(video.track.durationSec),
+                                modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)
+                                    .background(Color(0xCC000000), RoundedCornerShape(4.dp))
+                                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    }
+                    Text(
+                        video.track.title,
+                        modifier = Modifier.padding(top = 8.dp),
+                        color = YouTubeText,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        listOf(video.track.uploader, video.viewLabel).filter(String::isNotBlank)
+                            .joinToString(" · "),
+                        color = YouTubeMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun YouTubePlayablesShelf(
+    title: String,
+    items: List<YouTubePlayable>,
+    onMessage: (String) -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(YouTubeCard)
+            .padding(vertical = 12.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 15.dp, end = 8.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                title,
+                modifier = Modifier.weight(1f),
+                color = YouTubeText,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Icon(Icons.Filled.MoreHoriz, contentDescription = "Playables options", tint = YouTubeText)
+        }
+        androidx.compose.foundation.lazy.LazyRow(
+            contentPadding = PaddingValues(horizontal = 15.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(items, key = YouTubePlayable::title) { item ->
+                Column(
+                    Modifier
+                        .width(178.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable {
+                            onMessage("YouTube Playables can't run natively in StreamCloud yet.")
+                        },
+                ) {
+                    AsyncImage(
+                        model = item.thumbnail,
+                        contentDescription = item.title,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(0.82f)
+                            .clip(RoundedCornerShape(10.dp)).background(Color(0xFF303030)),
+                        contentScale = ContentScale.Crop,
+                    )
+                    Text(
+                        item.title,
+                        modifier = Modifier.padding(top = 8.dp),
+                        color = YouTubeText,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (item.subtitle.isNotBlank()) {
+                        Text(
+                            item.subtitle,
+                            color = YouTubeMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun YouTubeCommunityCard(
+    post: YouTubeCommunityPost,
+    onMessage: (String) -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(YouTubeCard)
+            .padding(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            YouTubeAvatar(imageUrl = post.avatar, label = post.author, size = 38.dp)
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(
+                    post.author,
+                    color = YouTubeText,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (post.publishedLabel.isNotBlank()) {
+                    Text(post.publishedLabel, color = YouTubeMuted, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            IconButton(onClick = { onMessage("Community post options aren't available in StreamCloud yet.") }) {
+                Icon(Icons.Filled.MoreHoriz, "More community post options", tint = YouTubeText)
+            }
+        }
+        if (post.text.isNotBlank()) {
+            Text(
+                post.text,
+                modifier = Modifier.padding(top = 5.dp, bottom = 10.dp),
+                color = YouTubeText,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        when {
+            post.images.size == 1 -> AsyncImage(
+                model = post.images.first(),
+                contentDescription = null,
+                modifier = Modifier.fillMaxWidth().aspectRatio(0.9f)
+                    .clip(RoundedCornerShape(8.dp)).background(Color(0xFF303030)),
+                contentScale = ContentScale.Crop,
+            )
+            post.images.size > 1 -> Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                post.images.take(2).forEach { image ->
+                    AsyncImage(
+                        model = image,
+                        contentDescription = null,
+                        modifier = Modifier.weight(1f).aspectRatio(0.95f)
+                            .clip(RoundedCornerShape(8.dp)).background(Color(0xFF303030)),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(top = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End,
+        ) {
+            IconButton(onClick = { onMessage("Likes aren't available in StreamCloud yet.") }) {
+                Icon(Icons.Filled.ThumbUp, "Likes unavailable", tint = YouTubeText)
+            }
+            IconButton(onClick = { onMessage("Comments aren't available in StreamCloud yet.") }) {
+                Icon(Icons.Filled.ChatBubbleOutline, "Comments unavailable", tint = YouTubeText)
+            }
+        }
+    }
+}
+
+@Composable
+private fun YouTubeSearchResults(
+    modifier: Modifier,
+    query: String,
+    results: List<YtTrack>,
+    loading: Boolean,
+    error: String?,
+    onSearch: () -> Unit,
+    onPlayVideo: (YtTrack) -> Unit,
+) {
+    when {
+        loading -> Box(
+            modifier,
+            contentAlignment = Alignment.Center,
+        ) { CircularProgressIndicator(color = YouTubeRed) }
+        results.isNotEmpty() -> LazyColumn(
+            modifier = modifier,
+            contentPadding = PaddingValues(vertical = 8.dp, horizontal = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(results, key = YtTrack::url) { track ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(YouTubeCard)
+                        .clickable { onPlayVideo(track) }
+                        .padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AsyncImage(
+                        model = track.thumbnail,
+                        contentDescription = track.title,
+                        modifier = Modifier.size(width = 144.dp, height = 82.dp)
+                            .clip(RoundedCornerShape(7.dp)),
+                        contentScale = ContentScale.Crop,
+                    )
+                    Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                        Text(
+                            track.title,
+                            color = YouTubeText,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            listOf(track.uploader, track.viewCount.takeIf { it > 0 }?.let(::formatYouTubeViews))
+                                .filterNotNull().joinToString(" · "),
+                            color = YouTubeMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+        else -> Column(
+            modifier.fillMaxWidth().padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                error ?: if (query.isBlank()) "Search videos, channels, and more" else "No results found",
+                color = YouTubeMuted,
+            )
+            if (error != null) {
+                Spacer(Modifier.height(8.dp))
+                TextButton(onClick = onSearch) { Text("Try again", color = YouTubeText) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountPrompt(onConnect: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 7.dp)
+            .clip(RoundedCornerShape(8.dp)).background(YouTubeCard)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "Sign in to see videos from your subscriptions",
+            modifier = Modifier.weight(1f),
+            color = YouTubeMuted,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        TextButton(onClick = onConnect) { Text("Sign in", color = YouTubeText) }
+    }
+}
+
+@Composable
+private fun YouTubeAvatar(
+    imageUrl: String?,
+    label: String,
+    size: androidx.compose.ui.unit.Dp,
+) {
+    if (!imageUrl.isNullOrBlank()) {
+        AsyncImage(
+            model = imageUrl,
+            contentDescription = label,
+            modifier = Modifier.size(size).clip(CircleShape),
+            contentScale = ContentScale.Crop,
+        )
+    } else {
+        Box(
+            Modifier.size(size).clip(CircleShape).background(Color(0xFF555555)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                label.firstOrNull()?.uppercase() ?: "Y",
+                color = Color.White,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+}
+
+@Composable
+private fun YouTubeBottomBar(
+    selected: String,
+    avatar: String,
+    onHome: () -> Unit,
+    onShorts: () -> Unit,
+    onCreate: () -> Unit,
+    onAccountClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(Color(0xFF0A0A0A))
+            .navigationBarsPadding()
+            .height(52.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BottomBarItem(
+            modifier = Modifier.weight(1f),
+            icon = Icons.Filled.Home,
+            label = "Home",
+            selected = selected == "Home",
+            onClick = onHome,
+        )
+        BottomBarItem(
+            modifier = Modifier.weight(1f),
+            icon = Icons.Filled.VideoLibrary,
+            label = "Shorts",
+            selected = selected == "Shorts",
+            onClick = onShorts,
+        )
+        BottomBarItem(
+            modifier = Modifier.weight(1f),
+            icon = Icons.Filled.AddCircleOutline,
+            label = "Create",
+            selected = false,
+            onClick = onCreate,
+        )
+        BottomBarItem(
+            modifier = Modifier.weight(1f),
+            icon = Icons.Filled.AccountCircle,
+            label = "You",
+            selected = false,
+            onClick = onAccountClick,
+            avatar = avatar,
+        )
+    }
+}
+
+@Composable
+private fun BottomBarItem(
+    modifier: Modifier,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    avatar: String? = null,
+) {
+    Column(
+        modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        if (label == "You" && !avatar.isNullOrBlank()) {
+            AsyncImage(
+                model = avatar,
+                contentDescription = "YouTube account",
+                modifier = Modifier.size(24.dp).clip(CircleShape),
+                contentScale = ContentScale.Crop,
+            )
+        } else {
+            Icon(
+                icon,
+                contentDescription = label,
+                tint = if (selected) Color.White else YouTubeMuted,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Text(
+            label,
+            color = if (selected) Color.White else YouTubeMuted,
+            style = MaterialTheme.typography.labelSmall,
+            fontSize = 10.sp,
+        )
+    }
+}
+
+private fun YtTrack.asFeedVideo() = YouTubeFeedVideo(
+    track = this,
+    uploaderAvatar = null,
+    viewLabel = viewCount.takeIf { it > 0 }?.let(::formatYouTubeViews).orEmpty(),
+    publishedLabel = "",
+)
+
+private fun List<YouTubeVideoSection>.toFeedBlocks(): List<YouTubeFeedBlock> =
+    mapNotNull { section ->
+        val videos = section.videos.map(YtTrack::asFeedVideo)
+        videos.takeIf { it.isNotEmpty() }?.let {
+            YouTubeFeedBlock.Shelf(
+                title = section.title,
+                kind = YouTubeShelfKind.Videos,
+                items = it,
+            )
+        }
+    }
+
+private fun formatYouTubeDuration(totalSeconds: Long): String {
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / 60
+    val seconds = totalSeconds % 60
+    return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds)
+    else "%d:%02d".format(minutes, seconds)
+}
+
+private fun formatYouTubeViews(count: Long): String = when {
+    count >= 1_000_000_000 -> "%.1fB views".format(count / 1_000_000_000.0)
+    count >= 1_000_000 -> "%.1fM views".format(count / 1_000_000.0)
+    count >= 1_000 -> "%.1fK views".format(count / 1_000.0)
+    else -> "$count views"
+}
