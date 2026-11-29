@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
@@ -116,119 +115,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
-
-@Composable
-private fun TvDetailRatingCastPanel(
-    movie: TmdbMovie?,
-    credits: TmdbCredits?,
-    mediaType: String,
-    onPersonClick: (Long, String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val rating = movie?.voteAverage ?: 0.0
-    val creditLabel = if (mediaType == "tv") "CREATOR" else "DIRECTOR"
-    val creditNames = if (mediaType == "tv") {
-        movie?.createdBy.orEmpty().map { it.name }.take(2)
-    } else {
-        credits?.crew.orEmpty()
-            .filter { it.job.equals("Director", ignoreCase = true) }
-            .distinctBy { it.name }
-            .take(2)
-            .map { it.name }
-    }
-
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color.Black.copy(alpha = 0.48f))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                if (rating > 0.0) String.format(java.util.Locale.US, "%.1f", rating) else "—",
-                color = Color(0xFF55D94A),
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-            )
-            Text(
-                "/10",
-                modifier = Modifier.padding(start = 3.dp, bottom = 4.dp),
-                color = Color.White.copy(alpha = 0.76f),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        Text(
-            movie?.voteCount?.takeIf { it > 0 }?.let { "$it TMDB ratings" } ?: "No ratings yet",
-            color = Color.White.copy(alpha = 0.68f),
-            style = MaterialTheme.typography.labelSmall,
-        )
-        HorizontalDivider(color = Color.White.copy(alpha = 0.18f))
-        Text(
-            creditLabel,
-            color = Color.White.copy(alpha = 0.60f),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-        )
-        Text(
-            creditNames.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "Not listed",
-            color = Color.White,
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            "CAST",
-            color = Color.White.copy(alpha = 0.60f),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-        )
-        credits?.cast.orEmpty().take(3).forEach { person ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
-                    // Keep the compact hero cast summary out of D-pad traversal;
-                    // the full cast rail below remains focusable on TV.
-                    .focusProperties { canFocus = false }
-                    .tvFocusBorder(RoundedCornerShape(6.dp))
-                    .clickable { onPersonClick(person.id, person.name) },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (!person.profileUrl.isNullOrBlank()) {
-                    AsyncImage(
-                        model = person.profileUrl,
-                        contentDescription = person.name,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape),
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Default.Person,
-                            contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.72f),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-                Text(
-                    person.name,
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -781,7 +667,7 @@ fun MovieDetailScreen(
     // Split title and actions so mobile can place controls below the artwork.
     val detailHeader: @Composable (Boolean, Boolean) -> Unit = { showTitle, showActions ->
         if (showTitle) {
-        if (!titleLogoUrl.isNullOrBlank()) {
+        if (!isTv && !titleLogoUrl.isNullOrBlank()) {
             AsyncImage(
                 model = titleLogoUrl,
                 contentDescription = movie?.displayTitle,
@@ -798,8 +684,8 @@ fun MovieDetailScreen(
                 style = if (isTv) {
                     MaterialTheme.typography.headlineLarge.copy(
                         fontWeight = FontWeight.Bold,
-                        fontSize = 48.sp,
-                        lineHeight = 52.sp,
+                        fontSize = 36.sp,
+                        lineHeight = 42.sp,
                     )
                 } else {
                     MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Bold)
@@ -810,70 +696,12 @@ fun MovieDetailScreen(
             )
         }
 
-        if (isTv) {
-            movie?.let { title ->
-                val year = (title.releaseDate ?: title.firstAirDate)
-                    ?.substringBefore('-')?.takeIf { it.length == 4 }
-                val metadata = buildList {
-                    add(if (mediaType == "tv") "TV Series" else "Movie")
-                    if (mediaType == "tv") {
-                        tvSeasons.size.takeIf { it > 0 }?.let { add("$it Seasons") }
-                    }
-                    year?.let { add(it) }
-                    title.displayRuntime()?.let { add(it) }
-                    certification?.takeIf(String::isNotBlank)?.let { add(it) }
-                    title.voteAverage.takeIf { it > 0 }?.let {
-                        add("★ ${"%.1f".format(it)}")
-                    }
-                }
-                if (metadata.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        metadata.joinToString("   ·   "),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
-                        color = Color.White.copy(alpha = 0.82f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                title.overview?.takeIf(String::isNotBlank)?.let { synopsis ->
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        synopsis,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = if (isTv) 12.sp else 16.sp,
-                            lineHeight = if (isTv) 16.sp else 23.sp,
-                        ),
-                        color = Color.White.copy(alpha = if (isTv) 0.82f else 0.88f),
-                        maxLines = if (overviewExpanded) {
-                            Int.MAX_VALUE
-                        } else if (isTv) {
-                            4
-                        } else {
-                            3
-                        },
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (!overviewExpanded && synopsis.length > 180) {
-                        Text(
-                            "Show More",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = Color.White.copy(alpha = 0.78f),
-                            modifier = Modifier.clickable { overviewExpanded = true },
-                        )
-                    }
-                }
-            }
-        }
-
-        movie?.genres?.takeIf { it.isNotEmpty() }?.let { genres ->
+        if (!isTv) movie?.genres?.takeIf { it.isNotEmpty() }?.let { genres ->
             Spacer(Modifier.height(4.dp))
             Text(
                 genres.joinToString(" • ") { it.name },
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.86f),
-                maxLines = if (isTv) 2 else Int.MAX_VALUE,
-                overflow = TextOverflow.Ellipsis,
             )
         }
 
@@ -883,7 +711,7 @@ fun MovieDetailScreen(
         Spacer(Modifier.height(16.dp))
         if (isTv) {
             Row(
-                modifier = Modifier.widthIn(max = 680.dp).fillMaxWidth(),
+                modifier = Modifier.widthIn(max = 420.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -903,9 +731,9 @@ fun MovieDetailScreen(
                             }
                         },
                         isTv = true,
-                        buttonLabel = episodePlaybackTarget?.buttonLabel ?: "Play episode",
+                        buttonLabel = if (episodePlaybackTarget?.isContinue == true) "Resume" else "Play",
                         modifier = Modifier
-                            .weight(1f)
+                            .widthIn(min = 132.dp, max = 184.dp)
                             .focusRequester(tvPrimaryActionFocus)
                             .onFocusChanged { tvPrimaryActionHasFocus.value = it.isFocused },
                     )
@@ -915,9 +743,9 @@ fun MovieDetailScreen(
                         loading = resolving,
                         onClick = { playMovie() },
                         isTv = true,
-                        buttonLabel = if (hasRestartPoint) "Resume movie" else "Watch movie",
+                        buttonLabel = if (hasRestartPoint) "Resume" else "Play",
                         modifier = Modifier
-                            .weight(1f)
+                            .widthIn(min = 132.dp, max = 184.dp)
                             .focusRequester(tvPrimaryActionFocus)
                             .onFocusChanged { tvPrimaryActionHasFocus.value = it.isFocused },
                     )
@@ -1154,6 +982,73 @@ fun MovieDetailScreen(
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
         }
+
+        if (showTitle && isTv) {
+            movie?.let { title ->
+                title.overview?.takeIf(String::isNotBlank)?.let { synopsis ->
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        synopsis,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 15.sp,
+                            lineHeight = 20.sp,
+                        ),
+                        color = Color.White.copy(alpha = 0.90f),
+                        maxLines = if (overviewExpanded) Int.MAX_VALUE else 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (!overviewExpanded && synopsis.length > 180) {
+                        Text(
+                            "Show More",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White.copy(alpha = 0.86f),
+                            modifier = Modifier.clickable { overviewExpanded = true },
+                        )
+                    }
+                }
+
+                val year = (title.releaseDate ?: title.firstAirDate)
+                    ?.substringBefore('-')?.takeIf { it.length == 4 }
+                val metadata = buildList {
+                    title.genres.map { it.name }.filter(String::isNotBlank)
+                        .takeIf { it.isNotEmpty() }?.let { add(it.joinToString(" • ")) }
+                    year?.let(::add)
+                    certification?.takeIf(String::isNotBlank)?.let(::add)
+                    title.voteAverage.takeIf { it > 0 }?.let {
+                        add("★ ${String.format(java.util.Locale.US, "%.1f", it)}")
+                    }
+                }
+                if (metadata.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        metadata.joinToString("   ·   "),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                        color = Color.White.copy(alpha = 0.86f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                val supportingInfo = buildList {
+                    title.displayRuntime()?.let(::add)
+                    if (mediaType == "tv") {
+                        val seasonCount = tvSeasons.size.takeIf { it > 0 }
+                            ?: title.numberOfSeasons.takeIf { it > 0 }
+                        seasonCount?.let { add("$it ${if (it == 1) "Season" else "Seasons"}") }
+                    }
+                }
+                supportingInfo.takeIf { it.isNotEmpty() }?.let { info ->
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        info.joinToString("   ·   "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.78f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
     }
     BoxWithConstraints(
         Modifier.fillMaxSize().background(detailBackdropShade)
@@ -1177,18 +1072,11 @@ fun MovieDetailScreen(
         val viewportHeight = maxHeight
         val viewportWidth = maxWidth
         val compactTvHero = isTv && viewportWidth < 1000.dp
-        // Reserve a substantial, resolution-aware top safe area on TVs. Avoid
-        // a low fixed cap: 4K viewports otherwise keep the hero too close to
-        // the screen edge even when the percentage-based value is larger.
-        val artworkHeroTopClearance = if (isTv) {
-            (viewportHeight * 0.30f).coerceIn(240.dp, 420.dp)
-        } else {
-            32.dp
-        }
-        val availableHeroHeight =
-            (viewportHeight - artworkHeroTopClearance).coerceAtLeast(1.dp)
+        // Keep the TV artwork full-bleed and anchor the title stack inside it;
+        // a large empty top spacer pushed the old hero content off-screen.
+        val artworkHeroTopClearance = if (isTv) 0.dp else 32.dp
         val artworkHeroHeight = if (isTv) {
-            availableHeroHeight.coerceAtMost(460.dp)
+            (viewportHeight * 0.72f).coerceIn(430.dp, 680.dp)
         } else {
             (viewportWidth * (9f / 16f)).coerceIn(220.dp, 320.dp)
         }
@@ -1273,9 +1161,8 @@ fun MovieDetailScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                // Keep the hero clearance outside the scroll viewport. On TV,
-                // requesting focus on Play can scroll the content and otherwise
-                // consume a spacer placed as the first child.
+                // Keep the phone inset outside the scroll viewport; TV artwork
+                // starts at the top and places its content within the hero.
                 .padding(top = artworkHeroTopClearance)
                 .verticalScroll(scrollState),
         ) {
@@ -1305,7 +1192,7 @@ fun MovieDetailScreen(
                         primaryUrl = movie?.backdropUrl,
                         fallbackUrl = movie?.posterUrl,
                         contentDescription = movie?.displayTitle ?: "Movie artwork",
-                        contentScale = ContentScale.Fit,
+                        contentScale = if (isTv) ContentScale.Crop else ContentScale.Fit,
                         modifier = Modifier.fillMaxSize(),
                     )
                     Box(
@@ -1328,51 +1215,19 @@ fun MovieDetailScreen(
                     )
                 }
                 if (isTv) {
-                    Row(
+                    Column(
                         modifier = Modifier
-                            .fillMaxSize()
+                            .align(Alignment.BottomStart)
+                            .widthIn(max = if (compactTvHero) 620.dp else 720.dp)
+                            .fillMaxWidth()
                             .padding(
-                                start = if (compactTvHero) 22.dp else 48.dp,
-                                end = if (compactTvHero) 20.dp else 40.dp,
-                                top = 24.dp,
-                                bottom = 22.dp,
+                                start = if (compactTvHero) 28.dp else 64.dp,
+                                end = if (compactTvHero) 24.dp else 48.dp,
+                                top = 20.dp,
+                                bottom = if (compactTvHero) 28.dp else 42.dp,
                             ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(
-                            if (compactTvHero) 14.dp else 22.dp,
-                        ),
                     ) {
-                        MovieArtwork(
-                            primaryUrl = movie?.posterUrl,
-                            fallbackUrl = movie?.backdropUrl,
-                            contentDescription = movie?.displayTitle ?: "Poster",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .width(if (compactTvHero) 140.dp else 184.dp)
-                                .height(if (compactTvHero) 210.dp else 278.dp)
-                                .clip(RoundedCornerShape(12.dp)),
-                        )
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            detailHeader(true, true)
-                        }
-                        TvDetailRatingCastPanel(
-                            movie = movie,
-                            credits = credits,
-                            mediaType = mediaType,
-                            onPersonClick = onPersonClick,
-                            modifier = Modifier
-                                .widthIn(
-                                    min = if (compactTvHero) 160.dp else 208.dp,
-                                    max = if (compactTvHero) 190.dp else 246.dp,
-                                )
-                                .fillMaxHeight()
-                                .padding(vertical = 30.dp),
-                        )
+                        detailHeader(true, true)
                     }
                 } else {
                     Column(
@@ -1387,10 +1242,11 @@ fun MovieDetailScreen(
             }
 
             // ── Main content ──────────────────────────────────────────────────
+            val detailHorizontalPadding = if (isTv) 64.dp else 20.dp
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = if (isTv) 40.dp else 20.dp),
+                    .padding(horizontal = detailHorizontalPadding),
             ) {
                 if (!isTv) {
                     detailHeader(false, true)
@@ -1480,13 +1336,12 @@ fun MovieDetailScreen(
                 Spacer(Modifier.height(20.dp))
 
                 // ── Director / Writer / Creator ────────────────────────────────
-                credits?.let { cr ->
+                credits?.takeIf { !isTv || mediaType != "tv" }?.let { cr ->
                     if (mediaType == "tv") {
-                        val creatorNames: List<String> =
-                            movie?.createdBy?.map { it.name }?.takeIf { it.isNotEmpty() }
-                                ?: cr.crew
-                                    .filter { it.job?.lowercase() in listOf("creator", "executive producer") }
-                                    .distinctBy { it.name }.take(3).map { it.name }
+                        val creatorNames = movie?.createdBy?.map { it.name }?.takeIf { it.isNotEmpty() }
+                            ?: cr.crew.filter {
+                                it.job?.lowercase() in listOf("creator", "executive producer")
+                            }.distinctBy { it.name }.take(3).map { it.name }
                         if (creatorNames.isNotEmpty()) {
                             CreditsRow("Creator", creatorNames.joinToString(", "))
                         }
@@ -1560,30 +1415,60 @@ fun MovieDetailScreen(
                 }
 
                 // ── Cast ──────────────────────────────────────────────────────
+                val creators = remember(movie, credits) {
+                    movie?.createdBy?.map { it.name }?.filter(String::isNotBlank)?.distinct()?.take(3)
+                        ?.takeIf { it.isNotEmpty() }
+                        ?: credits?.crew.orEmpty()
+                            .filter { it.job?.lowercase() in listOf("creator", "executive producer") }
+                            .distinctBy { it.name }.take(3).map { it.name }
+                }
                 val cast = remember(credits) { credits?.cast?.take(15) ?: emptyList() }
-                if (cast.isNotEmpty()) {
+                if (cast.isNotEmpty() || (isTv && mediaType == "tv" && creators.isNotEmpty())) {
                     Spacer(Modifier.height(28.dp))
-                    SectionHeader("Cast")
+                    SectionHeader(if (isTv && mediaType == "tv") "Creator and Cast" else "Cast")
                     Spacer(Modifier.height(12.dp))
                 }
             }
 
-            // Cast LazyRow (outside horizontal padding so it goes edge-to-edge)
+            // Creator and cast circles stay in one remote-friendly rail.
+            val creatorNames = remember(movie, credits) {
+                if (isTv && mediaType == "tv") {
+                    movie?.createdBy?.map { it.name }?.filter(String::isNotBlank)?.distinct()?.take(3)
+                        ?.takeIf { it.isNotEmpty() }
+                        ?: credits?.crew.orEmpty()
+                            .filter { it.job?.lowercase() in listOf("creator", "executive producer") }
+                            .distinctBy { it.name }.take(3).map { it.name }
+                } else emptyList()
+            }
             val cast = remember(credits) { credits?.cast?.take(15) ?: emptyList() }
-            if (cast.isNotEmpty()) {
+            if (cast.isNotEmpty() || (mediaType == "tv" && creatorNames.isNotEmpty())) {
                 LazyRow(
                     modifier = Modifier.tvFocusGroup(),
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    contentPadding = PaddingValues(horizontal = detailHorizontalPadding),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
-                    items(cast, key = { it.id }) { member ->
+                    if (mediaType == "tv") {
+                        items(creatorNames, key = { "creator:$it" }) { name ->
+                            val creator = movie?.createdBy?.firstOrNull { it.name == name }
+                            val credit = credits?.crew?.firstOrNull { it.name == name }
+                            CreatorCircleCard(
+                                name = name,
+                                imageUrl = creator?.profileUrl ?: credit?.profileUrl,
+                                onClick = {
+                                    val personId = creator?.id ?: credit?.id ?: 0L
+                                    if (personId > 0L) onPersonClick(personId, name)
+                                },
+                            )
+                        }
+                    }
+                    items(cast, key = { "cast:${it.id}" }) { member ->
                         CastCard(member) { if (member.id > 0L) onPersonClick(member.id, member.name) }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
             }
 
-            Column(Modifier.padding(horizontal = 20.dp)) {
+            Column(Modifier.padding(horizontal = detailHorizontalPadding)) {
 
                 // ── Trailers ──────────────────────────────────────────────────
                 val allTrailerTypes = remember(videos) { videos.map { it.type }.distinct() }
@@ -1641,7 +1526,7 @@ fun MovieDetailScreen(
             if (filteredVideos.isNotEmpty()) {
                 LazyRow(
                     modifier = Modifier.tvFocusGroup(),
-                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    contentPadding = PaddingValues(horizontal = detailHorizontalPadding),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(filteredVideos, key = { it.key }) { vid ->
@@ -1655,7 +1540,7 @@ fun MovieDetailScreen(
                 Spacer(Modifier.height(8.dp))
             }
 
-            Column(Modifier.padding(horizontal = 20.dp)) {
+            Column(Modifier.padding(horizontal = detailHorizontalPadding)) {
 
                 // ── Movie/Show Details table ──────────────────────────────────
                 val m = movie
@@ -1701,13 +1586,13 @@ fun MovieDetailScreen(
                 }
             }
 
-            // TV details use a poster rail like the reference; mobile retains its wider grid.
+            // TV details use a poster rail; mobile retains its wider grid.
             if (isTv && similar.isNotEmpty()) {
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .tvFocusGroup(),
-                    contentPadding = PaddingValues(horizontal = 40.dp),
+                    contentPadding = PaddingValues(horizontal = detailHorizontalPadding),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(similar, key = { "similar-${it.id}" }) { sm ->
@@ -1745,7 +1630,7 @@ fun MovieDetailScreen(
                 Spacer(Modifier.height(12.dp))
             } else if (similar.isNotEmpty()) {
                 val similarRows = similar.chunked(2)
-                Column(Modifier.padding(horizontal = 20.dp)) {
+                Column(Modifier.padding(horizontal = detailHorizontalPadding)) {
                     similarRows.forEach { pair ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             pair.forEach { sm ->
@@ -2198,10 +2083,11 @@ private fun MovieActionCircle(
     active: Boolean,
     progress: Float? = null,
     description: String? = null,
+    circleOnTv: Boolean = false,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val actionShape = if (LocalUiFormFactor.current == UiFormFactor.Mobile) {
+    val actionShape = if (LocalUiFormFactor.current == UiFormFactor.Mobile || circleOnTv) {
         CircleShape
     } else {
         RoundedCornerShape(14.dp)
@@ -2252,9 +2138,10 @@ private fun TvDetailWatchedLibraryMenu(
     var expanded by remember { mutableStateOf(false) }
     Box {
         MovieActionCircle(
-            icon = Icons.Default.MoreVert,
+            icon = if (isWatchlisted) Icons.Default.Check else Icons.Default.Add,
             active = expanded,
             description = "Watch and library actions",
+            circleOnTv = true,
             modifier = Modifier
                 .focusRequester(focusRequester)
                 .onFocusChanged { onFocused(it.isFocused) },
@@ -2391,6 +2278,60 @@ private fun CreditsRow(label: String, value: String) {
 // ─────────────────────────────────────────────────────────────────────────────
 // Cast card
 // ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun CreatorCircleCard(
+    name: String,
+    imageUrl: String?,
+    onClick: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.width(84.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(68.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .tvFocusBorder(CircleShape)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (!imageUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = imageUrl,
+                    contentDescription = name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Text(
+                    name.firstOrNull()?.uppercase() ?: "•",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.height(7.dp))
+        Text(
+            name,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            "Creator",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
 
 @Composable
 private fun CastCard(member: TmdbCastMember, onClick: () -> Unit) {
@@ -2698,8 +2639,8 @@ private fun PlayMovieCta(
     val primary  = MaterialTheme.colorScheme.primary
     val surface  = MaterialTheme.colorScheme.surface
     val onPrimary = MaterialTheme.colorScheme.onPrimary
-    val playSurface = if (isTv) Color.Black.copy(alpha = 0.52f) else primary
-    val playContent = if (isTv) Color.White else onPrimary
+    val playSurface = if (isTv) primary.copy(alpha = 0.96f) else primary
+    val playContent = onPrimary
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
     val isDownloading = downloadProgress != null
     val animatedFill by animateFloatAsState(
