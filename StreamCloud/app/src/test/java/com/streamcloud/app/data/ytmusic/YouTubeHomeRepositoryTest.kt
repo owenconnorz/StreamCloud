@@ -61,6 +61,51 @@ class YouTubeHomeRepositoryTest {
     }
 
     @Test
+    fun parsesVideoResultsFromNativeSearchResponse() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "contents": {
+                "twoColumnSearchResultsRenderer": {
+                  "primaryContents": {
+                    "sectionListRenderer": {
+                      "contents": [
+                        {
+                          "itemSectionRenderer": {
+                            "contents": [
+                              {
+                                "videoRenderer": {
+                                  "videoId": "searchvid01",
+                                  "title": { "runs": [{ "text": "Trending video" }] },
+                                  "shortBylineText": { "runs": [{ "text": "Creator" }] },
+                                  "thumbnail": {
+                                    "thumbnails": [
+                                      { "url": "https://i.ytimg.com/vi/searchvid01/hqdefault.jpg" }
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val page = YouTubeHomeRepository.parseFeed(response)
+        val video = page.blocks.single() as YouTubeFeedBlock.Video
+
+        assertEquals("Trending video", video.item.track.title)
+        assertEquals("Creator", video.item.track.uploader)
+        assertEquals("https://www.youtube.com/watch?v=searchvid01", video.item.track.url)
+    }
+
+    @Test
     fun parsesShortsShelfAsNativePlayableVideos() {
         val response = Json.parseToJsonElement(
             """

@@ -100,6 +100,11 @@ object YouTubeHomeRepository {
     suspend fun home(cookie: String): YouTubeFeedPage =
         browse(cookie, browseId = "FEwhat_to_watch")
 
+    suspend fun searchVideos(cookie: String, query: String): YouTubeFeedPage =
+        request(cookie, endpoint = "search") {
+            put("query", query)
+        }
+
     suspend fun subscriptions(cookie: String): YouTubeFeedPage {
         if (cookie.isBlank()) {
             return YouTubeFeedPage(failureReason = "Connect your YouTube account to view subscriptions.")
@@ -122,6 +127,7 @@ object YouTubeHomeRepository {
 
     private suspend fun request(
         cookie: String,
+        endpoint: String = "browse",
         body: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit,
     ): YouTubeFeedPage = withContext(Dispatchers.IO) {
         try {
@@ -142,7 +148,7 @@ object YouTubeHomeRepository {
                 body()
             }
             val request = Request.Builder()
-                .url("$ORIGIN/youtubei/v1/browse?prettyPrint=false")
+                .url("$ORIGIN/youtubei/v1/$endpoint?prettyPrint=false")
                 .post(requestBody.toString().toRequestBody("application/json".toMediaType()))
                 .header("User-Agent", WEB_USER_AGENT)
                 .header("Origin", ORIGIN)

@@ -80,7 +80,6 @@ import coil.compose.AsyncImage
 import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.data.newpipe.NewPipeRepository
 import com.streamcloud.app.data.newpipe.YtTrack
-import com.streamcloud.app.data.newpipe.YouTubeVideoSection
 import com.streamcloud.app.data.ytmusic.YouTubeFeedBlock
 import com.streamcloud.app.data.ytmusic.YouTubeFeedPage
 import com.streamcloud.app.data.ytmusic.YouTubeFeedVideo
@@ -106,6 +105,7 @@ private val YouTubeRed = Color(0xFFFF0033)
 private const val PRIMARY_FEED_TIMEOUT_MS = 14_000L
 private const val GENERAL_FEED_TIMEOUT_MS = 18_000L
 private const val GENERAL_FEED_FALLBACK_DELAY_MS = 2_000L
+private const val FEED_UI_WATCHDOG_MS = 22_000L
 
 private val topCategories = listOf("Home", "Subs", "Music", "Live")
 private val extraCategories = listOf("Gaming", "Technology", "News")
@@ -212,11 +212,9 @@ fun YouTubeMobileScreen(
                 try {
                     if (cookie.isNotBlank()) delay(GENERAL_FEED_FALLBACK_DELAY_MS)
                     withTimeoutOrNull(GENERAL_FEED_TIMEOUT_MS) {
-                        NewPipeRepository.searchYouTubeVideos("trending videos")
-                            .take(18)
-                            .takeIf { it.isNotEmpty() }
-                            ?.let { videos ->
-                                listOf(YouTubeVideoSection("Trending videos", videos))
+                        YouTubeHomeRepository.searchVideos(cookie, "trending videos")
+                            .let { page ->
+                                page.copy(blocks = page.blocks.take(18))
                             }
                     }
                 } catch (cancelled: CancellationException) {
@@ -249,19 +247,19 @@ fun YouTubeMobileScreen(
                         feedBlocks = page.blocks
                         continuation = page.continuation
                     } else {
-                        val fallbackBlocks = generalFeed.await()
-                            .orEmpty()
-                            .toFeedBlocks()
+                        val fallbackPage = generalFeed.await()
+                        val fallbackBlocks = fallbackPage?.blocks.orEmpty()
                         feedBlocks = fallbackBlocks
                         usingGeneralFallback = fallbackBlocks.isNotEmpty()
                         if (fallbackBlocks.isEmpty()) {
-                            feedError = page.failureReason ?: "YouTube couldn't load this feed."
+                            feedError = page.failureReason
+                                ?: fallbackPage?.failureReason
+                                ?: "YouTube couldn't load this feed."
                         }
                     }
                 } else {
-                    val fallbackBlocks = generalFeed.await()
-                        .orEmpty()
-                        .toFeedBlocks()
+                    val fallbackPage = generalFeed.await()
+                    val fallbackBlocks = fallbackPage?.blocks.orEmpty()
                     if (fallbackBlocks.isNotEmpty()) {
                         feedBlocks = fallbackBlocks
                         usingGeneralFallback = true
@@ -273,7 +271,9 @@ fun YouTubeMobileScreen(
                         continuation = page.continuation
                         usingGeneralFallback = false
                     } else if (fallbackBlocks.isEmpty()) {
-                        feedError = page.failureReason ?: "YouTube couldn't load this feed."
+                        feedError = page.failureReason
+                            ?: fallbackPage?.failureReason
+                            ?: "YouTube couldn't load this feed."
                     }
                 }
             }
@@ -284,6 +284,15 @@ fun YouTubeMobileScreen(
         } finally {
             primaryFeed.cancel()
             generalFeed?.cancel()
+            loading = false
+        }
+    }
+
+    LaunchedEffect(destination, cookie, retryToken, loading) {
+        if (!loading) return@LaunchedEffect
+        delay(FEED_UI_WATCHDOG_MS)
+        if (loading && feedBlocks.isEmpty()) {
+            feedError = "YouTube is taking too long to respond. Check your connection and try again."
             loading = false
         }
     }
@@ -1272,18 +1281,6 @@ private fun YtTrack.asFeedVideo() = YouTubeFeedVideo(
     viewLabel = viewCount.takeIf { it > 0 }?.let(::formatYouTubeViews).orEmpty(),
     publishedLabel = "",
 )
-
-private fun List<YouTubeVideoSection>.toFeedBlocks(): List<YouTubeFeedBlock> =
-    mapNotNull { section ->
-        val videos = section.videos.map(YtTrack::asFeedVideo)
-        videos.takeIf { it.isNotEmpty() }?.let {
-            YouTubeFeedBlock.Shelf(
-                title = section.title,
-                kind = YouTubeShelfKind.Videos,
-                items = it,
-            )
-        }
-    }
 
 private fun formatYouTubeDuration(totalSeconds: Long): String {
     val hours = totalSeconds / 3600
