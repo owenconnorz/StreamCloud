@@ -1177,10 +1177,11 @@ fun MovieDetailScreen(
         val viewportHeight = maxHeight
         val viewportWidth = maxWidth
         val compactTvHero = isTv && viewportWidth < 1000.dp
-        // Reserve a larger, resolution-aware top safe area on TVs so the title
-        // and artwork never start against the top edge or fall into overscan.
+        // Reserve a substantial, resolution-aware top safe area on TVs. Avoid
+        // a low fixed cap: 4K viewports otherwise keep the hero too close to
+        // the screen edge even when the percentage-based value is larger.
         val artworkHeroTopClearance = if (isTv) {
-            (viewportHeight * 0.22f).coerceIn(144.dp, 192.dp)
+            (viewportHeight * 0.30f).coerceIn(240.dp, 420.dp)
         } else {
             32.dp
         }
