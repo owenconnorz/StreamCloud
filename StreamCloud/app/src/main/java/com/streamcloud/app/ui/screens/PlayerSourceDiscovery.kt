@@ -18,6 +18,34 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
+internal data class CloudStreamPlaybackRoute(
+    val pluginInternalName: String,
+    val resultUrl: String,
+    val resultName: String,
+    val apiName: String?,
+)
+
+internal fun parseCloudStreamPlaybackRoute(sourceRoute: String?): CloudStreamPlaybackRoute? {
+    val parts = sourceRoute?.split("|||", limit = 4) ?: return null
+    val pluginInternalName = parts.getOrNull(0)
+        ?.takeIf { it.startsWith("cs:") }
+        ?.removePrefix("cs:")
+        ?.takeIf { it.isNotBlank() }
+        ?: return null
+    val resultUrl = parts.getOrNull(1)?.takeIf { it.isNotBlank() } ?: return null
+    val apiName = parts.getOrNull(3)
+        ?.takeIf { it.startsWith("api=") }
+        ?.removePrefix("api=")
+        ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrNull() }
+        ?.takeIf { it.isNotBlank() }
+    return CloudStreamPlaybackRoute(
+        pluginInternalName = pluginInternalName,
+        resultUrl = resultUrl,
+        resultName = parts.getOrNull(2).orEmpty(),
+        apiName = apiName,
+    )
+}
+
 /**
  * Refreshes player sources through the same installed-provider discovery paths as the
  * movie details picker. Results are reported provider-by-provider so the player can
@@ -39,6 +67,7 @@ internal suspend fun discoverPlayerSources(
         removeIfEmpty: Boolean,
     ) -> Unit,
     onPartialCloudStreamSources: suspend (List<PlayerSource>) -> Unit,
+    preferredSourceRoute: String? = null,
 ) = coroutineScope {
     val metadataTask = async(Dispatchers.IO) {
         val movie = try {
@@ -93,10 +122,69 @@ internal suspend fun discoverPlayerSources(
         }
     }
 
+    val plugins = pluginsTask.await()
+    val preferredRoute = parseCloudStreamPlaybackRoute(preferredSourceRoute)
+    val preferredPlugin = preferredRoute?.let { route ->
+        plugins.firstOrNull { it.internalName == route.pluginInternalName }
+    }
+    val preferredPluginJob = if (preferredRoute != null && preferredPlugin != null) {
+        async(Dispatchers.IO) {
+            val routeContentKind = if (mediaType.equals("tv", ignoreCase = true)) {
+                CloudStreamContentKind.TV_SERIES
+            } else {
+                CloudStreamContentKind.MOVIE
+            }
+            suspend fun resolve(useSelectedRoute: Boolean): CloudStreamPickerResult =
+                withTimeoutOrNull(120_000L) {
+                    try {
+                        resolveCsForPicker(
+                            context = context,
+                            plugin = preferredPlugin,
+                            title = title,
+                            year = null,
+                            mediaType = mediaType,
+                            contentKind = routeContentKind,
+                            season = season,
+                            episode = episode,
+                            onPartialStreams = onPartialCloudStreamSources,
+                            preferredResultUrl =
+                                preferredRoute.resultUrl.takeIf { useSelectedRoute },
+                            preferredResultName =
+                                preferredRoute.resultName.takeIf { useSelectedRoute },
+                            preferredApiName =
+                                preferredRoute.apiName.takeIf { useSelectedRoute },
+                        )
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Throwable) {
+                        CloudStreamPickerResult(
+                            streams = emptyList(),
+                            error = "CloudStream plugin failed: ${error.message ?: "unknown error"}",
+                        )
+                    }
+                } ?: CloudStreamPickerResult(
+                    streams = emptyList(),
+                    error = "CloudStream plugin timed out after 120 seconds.",
+                )
+            val directResult = resolve(useSelectedRoute = true)
+            val result = if (directResult.streams.isEmpty()) {
+                resolve(useSelectedRoute = false)
+            } else {
+                directResult
+            }
+            onProviderResult(
+                streamPickerTabLabel("cs:${preferredPlugin.internalName}", preferredPlugin.name),
+                result.streams,
+                result.error,
+                result.emptyResultConfirmed,
+            )
+        }
+    } else {
+        null
+    }
     val (metadata, imdbId) = metadataTask.await()
     val addons = addonsTask.await()
     val nuvioProviders = nuvioTask.await()
-    val plugins = pluginsTask.await()
     val contentKind = metadata?.let {
         detectCloudStreamContentKind(
             mediaType = mediaType,
@@ -117,7 +205,13 @@ internal suspend fun discoverPlayerSources(
         ?.substringBefore('-')
         ?.toIntOrNull()
     val eligiblePlugins = plugins.filter { it.supportsPickerContent(contentKind) }
-    val entries = buildStreamProviderPriorityEntries(addons, nuvioProviders, eligiblePlugins)
+    val pluginsToScan = buildList {
+        preferredPlugin?.let { add(it) }
+        eligiblePlugins
+            .filterNot { it.internalName == preferredPlugin?.internalName }
+            .forEach { add(it) }
+    }
+    val entries = buildStreamProviderPriorityEntries(addons, nuvioProviders, pluginsToScan)
     val savedOrder = runCatching { services.settings.streamProviderPriorityOrder.first() }
         .getOrDefault(emptyList())
     val orderedEntries = orderStreamProviderEntries(entries, savedOrder)
@@ -125,6 +219,7 @@ internal suspend fun discoverPlayerSources(
 
     coroutineScope {
         val jobs = buildList {
+            preferredPluginJob?.let { add(it) }
             addons.forEach { addon ->
                 add(async {
                     val sources = withContext(Dispatchers.IO) {
@@ -182,42 +277,47 @@ internal suspend fun discoverPlayerSources(
                 })
             }
 
-            eligiblePlugins.forEach { plugin ->
-                add(async {
-                    val result = withTimeoutOrNull(120_000L) {
-                        try {
-                            resolveCsForPicker(
-                                context = context,
-                                plugin = plugin,
-                                title = searchTitle,
-                                year = year,
-                                mediaType = mediaType,
-                                contentKind = contentKind,
-                                season = season,
-                                episode = episode,
-                                onPartialStreams = onPartialCloudStreamSources,
-                            )
-                        } catch (error: CancellationException) {
-                            throw error
-                        } catch (error: Throwable) {
-                            CloudStreamPickerResult(
-                                streams = emptyList(),
-                                error = "CloudStream plugin failed: ${error.message ?: "unknown error"}",
-                            )
-                        }
-                    } ?: CloudStreamPickerResult(
-                        streams = emptyList(),
-                        error = "CloudStream plugin timed out after 120 seconds.",
-                    )
-                    val providerName = streamPickerTabLabel("cs:${plugin.internalName}", plugin.name)
-                    onProviderResult(
-                        providerName,
-                        result.streams,
-                        result.error,
-                        result.emptyResultConfirmed,
-                    )
-                })
-            }
+            pluginsToScan
+                .filterNot {
+                    preferredPluginJob != null &&
+                        it.internalName == preferredPlugin?.internalName
+                }
+                .forEach { plugin ->
+                    add(async {
+                        val result = withTimeoutOrNull(120_000L) {
+                            try {
+                                resolveCsForPicker(
+                                    context = context,
+                                    plugin = plugin,
+                                    title = searchTitle,
+                                    year = year,
+                                    mediaType = mediaType,
+                                    contentKind = contentKind,
+                                    season = season,
+                                    episode = episode,
+                                    onPartialStreams = onPartialCloudStreamSources,
+                                )
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (error: Throwable) {
+                                CloudStreamPickerResult(
+                                    streams = emptyList(),
+                                    error = "CloudStream plugin failed: ${error.message ?: "unknown error"}",
+                                )
+                            }
+                        } ?: CloudStreamPickerResult(
+                            streams = emptyList(),
+                            error = "CloudStream plugin timed out after 120 seconds.",
+                        )
+                        val providerName = streamPickerTabLabel("cs:${plugin.internalName}", plugin.name)
+                        onProviderResult(
+                            providerName,
+                            result.streams,
+                            result.error,
+                            result.emptyResultConfirmed,
+                        )
+                    })
+                }
         }
         jobs.awaitAll()
     }

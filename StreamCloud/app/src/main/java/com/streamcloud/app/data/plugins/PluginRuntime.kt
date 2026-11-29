@@ -856,11 +856,14 @@ object PluginRuntime {
         filePath: String,
         url: String,
         preferredApi: MainAPI? = null,
+        preferredApiName: String? = null,
     ): LoadResponse? = withContext(Dispatchers.IO) {
         val apis = load(context, filePath)
         if (apis.isEmpty()) return@withContext null
+        val selectedPreferredApi = preferredApi ?: preferredApiName
+            ?.let { name -> apis.firstOrNull { it.name.equals(name, ignoreCase = true) } }
         val failures = mutableListOf<String>()
-        val orderedApis = preferredApi?.let { preferred ->
+        val orderedApis = selectedPreferredApi?.let { preferred ->
             listOf(preferred) + apis.filter { it !== preferred }
         } ?: apis
         val response = orderedApis.firstNotNullOfOrNull { api ->
@@ -891,6 +894,7 @@ object PluginRuntime {
         isCasting: Boolean = false,
         preferredApi: MainAPI? = null,
         onResolvedLink: suspend (ExtractorLink) -> Unit = {},
+        preferredApiName: String? = null,
     ): Pair<List<ExtractorLink>, List<SubtitleFile>> = withContext(Dispatchers.IO) {
         load(context, filePath)
         val loaded = cache[filePath]
@@ -898,6 +902,8 @@ object PluginRuntime {
             fetchCountByPlugin.remove(filePath)
             return@withContext emptyList<ExtractorLink>() to emptyList()
         }
+        val selectedPreferredApi = preferredApi ?: preferredApiName
+            ?.let { name -> loaded.apis.firstOrNull { it.name.equals(name, ignoreCase = true) } }
 
         val links = java.util.Collections.synchronizedList(mutableListOf<ExtractorLink>())
         val subs = java.util.Collections.synchronizedList(mutableListOf<SubtitleFile>())
@@ -1004,7 +1010,7 @@ object PluginRuntime {
                 return@withTimeoutOrNull
             }
 
-            val apisToTry = preferredApi?.let { preferred ->
+            val apisToTry = selectedPreferredApi?.let { preferred ->
                 listOf(preferred) + loaded.apis.filter { it !== preferred }
             } ?: loaded.apis
 
@@ -1060,7 +1066,7 @@ object PluginRuntime {
                         }
                     }
                 }
-                if (preferredApi != null && api === preferredApi && produced > 0) break
+                if (selectedPreferredApi != null && api === selectedPreferredApi && produced > 0) break
             }
 
             if (links.isEmpty() && extractors.isNotEmpty() && matchingExtractor(data.trim()) != null) {

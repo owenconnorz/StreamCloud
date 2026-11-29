@@ -993,63 +993,78 @@ internal suspend fun resolveCsForPicker(
     season: Int?,
     episode: Int?,
     onPartialStreams: suspend (List<PlayerSource>) -> Unit = {},
+    preferredResultUrl: String? = null,
+    preferredResultName: String? = null,
+    preferredApiName: String? = null,
 ): CloudStreamPickerResult {
     return try {
-        if (title.isBlank()) {
+        val routedResultUrl = preferredResultUrl?.takeIf { it.isNotBlank() }
+        if (title.isBlank() && routedResultUrl == null) {
             return CloudStreamPickerResult(emptyList(), "A title is required to search this plugin.")
         }
-        val results: List<CloudStreamSearchMatch> = try {
-            PluginRuntime.searchWithApi(
-                context = context,
-                filePath = plugin.filePath,
-                query = title,
-                contentKind = contentKind,
-                allowMovieApiFallback =
-                    contentKind == CloudStreamContentKind.MOVIE &&
-                        plugin.allowsPickerMovieApiFallback(),
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Throwable) {
-            return CloudStreamPickerResult(
-                emptyList(),
-                "CloudStream search failed: ${e.message ?: "unknown error"}",
-            )
-        }
-        if (results.isEmpty()) {
-            val message = PluginRuntime.lastErrorFor(plugin.filePath)
-                ?: "No results found for this title in ${plugin.name}."
-            return CloudStreamPickerResult(
-                emptyList(),
-                message,
-                emptyResultConfirmed = cloudStreamNoLinksConfirmed(message),
-            )
-        }
-        val best = pickerBestMatch(results, title, year, contentKind)
-            ?: run {
-                val titleMatchWithWrongType = results.firstOrNull { match ->
-                    hasPlausibleCloudStreamTitleMatch(match.response.name, title) &&
-                        !searchResponseMatchesContentKind(match.response, contentKind)
-                }
-                val message = if (titleMatchWithWrongType != null) {
-                    "${plugin.name} found this title as a " +
-                        "${pickerSearchResponseType(titleMatchWithWrongType.response)}, not a " +
-                        "${contentKind.pickerLabel()}."
-                } else {
-                    "No matching title found in ${plugin.name}."
-                }
+        val best = if (routedResultUrl == null) {
+            val results: List<CloudStreamSearchMatch> = try {
+                PluginRuntime.searchWithApi(
+                    context = context,
+                    filePath = plugin.filePath,
+                    query = title,
+                    contentKind = contentKind,
+                    allowMovieApiFallback =
+                        contentKind == CloudStreamContentKind.MOVIE &&
+                            plugin.allowsPickerMovieApiFallback(),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                return CloudStreamPickerResult(
+                    emptyList(),
+                    "CloudStream search failed: ${e.message ?: "unknown error"}",
+                )
+            }
+            if (results.isEmpty()) {
+                val message = PluginRuntime.lastErrorFor(plugin.filePath)
+                    ?: "No results found for this title in ${plugin.name}."
                 return CloudStreamPickerResult(
                     emptyList(),
                     message,
-                    emptyResultConfirmed = false,
+                    emptyResultConfirmed = cloudStreamNoLinksConfirmed(message),
                 )
             }
+            pickerBestMatch(results, title, year, contentKind)
+                ?: run {
+                    val titleMatchWithWrongType = results.firstOrNull { match ->
+                        hasPlausibleCloudStreamTitleMatch(match.response.name, title) &&
+                            !searchResponseMatchesContentKind(match.response, contentKind)
+                    }
+                    val message = if (titleMatchWithWrongType != null) {
+                        "${plugin.name} found this title as a " +
+                            "${pickerSearchResponseType(titleMatchWithWrongType.response)}, not a " +
+                            "${contentKind.pickerLabel()}."
+                    } else {
+                        "No matching title found in ${plugin.name}."
+                    }
+                    return CloudStreamPickerResult(
+                        emptyList(),
+                        message,
+                        emptyResultConfirmed = false,
+                    )
+                }
+        } else {
+            null
+        }
+        val selectedResultUrl = routedResultUrl ?: best!!.response.url
+        val selectedResultName = preferredResultName?.takeIf { it.isNotBlank() }
+            ?: best?.response?.name
+            ?: plugin.name
+        val selectedApiName = preferredApiName?.takeIf { it.isNotBlank() }
+            ?: best?.api?.name
         val detail = try {
             PluginRuntime.loadDetail(
                 context = context,
                 filePath = plugin.filePath,
-                url = best.response.url,
-                preferredApi = best.api,
+                url = selectedResultUrl,
+                preferredApi = best?.api,
+                preferredApiName = if (best == null) selectedApiName else null,
             )
         } catch (e: CancellationException) {
             throw e
@@ -1105,7 +1120,12 @@ internal suspend fun resolveCsForPicker(
                 emptyResultConfirmed = cloudStreamNoLinksConfirmed(message),
             )
         }
-        val sourceRoute = "cs:${plugin.internalName}|||${best.response.url}|||${best.response.name}|||"
+        val apiRoutePart = selectedApiName
+            ?.takeIf { it.isNotBlank() }
+            ?.let { "api=${java.net.URLEncoder.encode(it, "UTF-8")}" }
+            .orEmpty()
+        val sourceRoute =
+            "cs:${plugin.internalName}|||$selectedResultUrl|||$selectedResultName|||$apiRoutePart"
         val partialSources = CopyOnWriteArrayList<PlayerSource>()
         val seenPartialUrls = ConcurrentHashMap.newKeySet<String>()
         val (links, _) = try {
@@ -1114,7 +1134,8 @@ internal suspend fun resolveCsForPicker(
                 filePath = plugin.filePath,
                 data = data,
                 isCasting = false,
-                preferredApi = best.api,
+                preferredApi = best?.api,
+                preferredApiName = if (best == null) selectedApiName else null,
                 onResolvedLink = { link ->
                     val source = listOf(link)
         .pickerToCsSources(plugin.name, sourceRoute)

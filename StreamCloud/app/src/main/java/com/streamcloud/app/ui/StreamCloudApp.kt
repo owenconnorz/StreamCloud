@@ -2258,6 +2258,7 @@ fun StreamCloudApp(
                                             com.streamcloud.app.player.MoviePlayerSession.mergeSources(partial)
                                         }
                                     },
+                                    preferredSourceRoute = sessionKey?.sourceRoute,
                                 )
                             } catch (error: Throwable) {
                                 if (error is kotlinx.coroutines.CancellationException) throw error
