@@ -91,8 +91,9 @@ object YouTubeHomeRepository {
     private const val CLIENT_VERSION = "2.20260213.00.00"
 
     private val http = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .callTimeout(14, TimeUnit.SECONDS)
         .build()
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 

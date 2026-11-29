@@ -90,7 +90,11 @@ import com.streamcloud.app.data.ytmusic.YouTubePlayable
 import com.streamcloud.app.data.ytmusic.YouTubeShelfKind
 import com.streamcloud.app.ui.account.YtMusicLoginActivity
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withTimeoutOrNull
 
 private val YouTubeBlack = Color(0xFF0F0F0F)
 private val YouTubeCard = Color(0xFF212121)
@@ -98,6 +102,10 @@ private val YouTubeChip = Color(0xFF272727)
 private val YouTubeText = Color(0xFFF1F1F1)
 private val YouTubeMuted = Color(0xFFAAAAAA)
 private val YouTubeRed = Color(0xFFFF0033)
+
+private const val PRIMARY_FEED_TIMEOUT_MS = 14_000L
+private const val GENERAL_FEED_TIMEOUT_MS = 18_000L
+private const val GENERAL_FEED_FALLBACK_DELAY_MS = 2_000L
 
 private val topCategories = listOf("Home", "Subs", "Music", "Live")
 private val extraCategories = listOf("Gaming", "Technology", "News")
@@ -166,47 +174,116 @@ fun YouTubeMobileScreen(
         feedBlocks = emptyList()
         listState.scrollToItem(0)
 
-        try {
-            val page = when (destination) {
-                "Home" -> YouTubeHomeRepository.home(cookie)
-                "Subs" -> YouTubeHomeRepository.subscriptions(cookie)
-                "Shorts" -> YouTubeHomeRepository.shorts(cookie)
-                "Music", "Live", "Gaming", "Technology", "News" -> {
-                    val query = when (destination) {
-                        "Music" -> "music videos"
-                        "Live" -> "live videos"
-                        "Gaming" -> "gaming videos"
-                        "Technology" -> "technology videos"
-                        else -> "news videos"
+        val needsGeneralFallback = destination in setOf("Home", "Subs", "Shorts")
+        val primaryFeed = async {
+            try {
+                withTimeoutOrNull(PRIMARY_FEED_TIMEOUT_MS) {
+                    when (destination) {
+                        "Home" -> YouTubeHomeRepository.home(cookie)
+                        "Subs" -> YouTubeHomeRepository.subscriptions(cookie)
+                        "Shorts" -> YouTubeHomeRepository.shorts(cookie)
+                        "Music", "Live", "Gaming", "Technology", "News" -> {
+                            val query = when (destination) {
+                                "Music" -> "music videos"
+                                "Live" -> "live videos"
+                                "Gaming" -> "gaming videos"
+                                "Technology" -> "technology videos"
+                                else -> "news videos"
+                            }
+                            YouTubeFeedPage(
+                                blocks = NewPipeRepository.searchYouTubeVideos(query)
+                                    .map { YouTubeFeedBlock.Video(it.asFeedVideo()) },
+                            )
+                        }
+                        else -> YouTubeHomeRepository.home(cookie)
                     }
-                    YouTubeFeedPage(
-                        blocks = NewPipeRepository.searchYouTubeVideos(query)
-                            .map { YouTubeFeedBlock.Video(it.asFeedVideo()) },
-                    )
                 }
-                else -> YouTubeHomeRepository.home(cookie)
+                    ?: YouTubeFeedPage(failureReason = "YouTube feed request timed out.")
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                YouTubeFeedPage(
+                    failureReason = error.message ?: "YouTube couldn't load this feed.",
+                )
             }
+        }
+        val generalFeed = if (needsGeneralFallback) {
+            async {
+                try {
+                    if (cookie.isNotBlank()) delay(GENERAL_FEED_FALLBACK_DELAY_MS)
+                    withTimeoutOrNull(GENERAL_FEED_TIMEOUT_MS) {
+                        NewPipeRepository.searchYouTubeVideos("trending videos")
+                            .take(18)
+                            .takeIf { it.isNotEmpty() }
+                            ?.let { videos ->
+                                listOf(YouTubeVideoSection("Trending videos", videos))
+                            }
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        } else {
+            null
+        }
 
-            if (page.blocks.isNotEmpty()) {
+        try {
+            if (generalFeed == null) {
+                val page = primaryFeed.await()
                 feedBlocks = page.blocks
                 continuation = page.continuation
-            } else if (destination == "Home" || destination == "Subs" || destination == "Shorts") {
-                val generalSections = NewPipeRepository.browseYouTubeVideos()
-                feedBlocks = generalSections.toFeedBlocks()
-                usingGeneralFallback = feedBlocks.isNotEmpty()
-                feedError = page.failureReason
+                if (page.blocks.isEmpty()) {
+                    feedError = page.failureReason ?: "YouTube couldn't load this feed."
+                }
             } else {
-                feedError = page.failureReason ?: "YouTube couldn't load this feed."
-            }
+                val firstCompleted = select<Int> {
+                    primaryFeed.onAwait { 0 }
+                    generalFeed.onAwait { 1 }
+                }
 
-            if (feedBlocks.isEmpty()) {
-                feedError = feedError ?: page.failureReason ?: "YouTube couldn't load this feed."
+                if (firstCompleted == 0) {
+                    val page = primaryFeed.await()
+                    if (page.blocks.isNotEmpty()) {
+                        feedBlocks = page.blocks
+                        continuation = page.continuation
+                    } else {
+                        val fallbackBlocks = generalFeed.await()
+                            .orEmpty()
+                            .toFeedBlocks()
+                        feedBlocks = fallbackBlocks
+                        usingGeneralFallback = fallbackBlocks.isNotEmpty()
+                        if (fallbackBlocks.isEmpty()) {
+                            feedError = page.failureReason ?: "YouTube couldn't load this feed."
+                        }
+                    }
+                } else {
+                    val fallbackBlocks = generalFeed.await()
+                        .orEmpty()
+                        .toFeedBlocks()
+                    if (fallbackBlocks.isNotEmpty()) {
+                        feedBlocks = fallbackBlocks
+                        usingGeneralFallback = true
+                    }
+
+                    val page = primaryFeed.await()
+                    if (page.blocks.isNotEmpty()) {
+                        feedBlocks = page.blocks
+                        continuation = page.continuation
+                        usingGeneralFallback = false
+                    } else if (fallbackBlocks.isEmpty()) {
+                        feedError = page.failureReason ?: "YouTube couldn't load this feed."
+                    }
+                }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
             feedError = error.message ?: "YouTube couldn't load this feed."
         } finally {
+            primaryFeed.cancel()
+            generalFeed?.cancel()
             loading = false
         }
     }
