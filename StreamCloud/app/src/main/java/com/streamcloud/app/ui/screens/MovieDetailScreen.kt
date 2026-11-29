@@ -289,6 +289,8 @@ fun MovieDetailScreen(
     val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
     val tvActionMenuFocus = remember { FocusRequester() }
     val tvActionMenuHasFocus = remember(movieId, mediaType) { mutableStateOf(false) }
+    val tvPrimaryActionFocus = remember { FocusRequester() }
+    val tvPrimaryActionHasFocus = remember(movieId, mediaType) { mutableStateOf(false) }
     val initialTvActionFocusApplied = remember(movieId, mediaType) { mutableStateOf(false) }
     val handledTvNavFocusHandoffVersion = remember(movieId, mediaType) {
         mutableStateOf<Int?>(null)
@@ -478,9 +480,12 @@ fun MovieDetailScreen(
 
     val addonCount = installedAddons.size + installedNuvio.size + installedCsPlugins.size
     val playEnabled = imdbId != null && addonCount > 0 && !resolving
+    val primaryTvActionEnabled =
+        playEnabled && (mediaType != "tv" || episodePlaybackTarget != null)
     LaunchedEffect(
         isTv,
         movie != null,
+        primaryTvActionEnabled,
         openSourcePickerOnStart,
         tvNavDownFocusHandoffVersion,
     ) {
@@ -490,14 +495,29 @@ fun MovieDetailScreen(
 
         val isNewNavFocusHandoff =
             handledTvNavFocusHandoffVersion.value != tvNavDownFocusHandoffVersion
-        if (initialTvActionFocusApplied.value && !isNewNavFocusHandoff) {
+        if (
+            initialTvActionFocusApplied.value &&
+            !isNewNavFocusHandoff &&
+            (!primaryTvActionEnabled || tvPrimaryActionHasFocus.value)
+        ) {
             return@LaunchedEffect
         }
 
+        // Let IMDb/provider state settle before falling back to the always-available menu.
+        if (!primaryTvActionEnabled) delay(400L)
+        val focusPlayAction = primaryTvActionEnabled
         repeat(30) {
-            runCatching { tvActionMenuFocus.requestFocus() }
+            runCatching {
+                if (focusPlayAction) tvPrimaryActionFocus.requestFocus()
+                else tvActionMenuFocus.requestFocus()
+            }
             delay(80L)
-            if (tvActionMenuHasFocus.value) {
+            val targetHasFocus = if (focusPlayAction) {
+                tvPrimaryActionHasFocus.value
+            } else {
+                tvActionMenuHasFocus.value
+            }
+            if (targetHasFocus) {
                 initialTvActionFocusApplied.value = true
                 handledTvNavFocusHandoffVersion.value = tvNavDownFocusHandoffVersion
                 return@LaunchedEffect
@@ -884,7 +904,10 @@ fun MovieDetailScreen(
                         },
                         isTv = true,
                         buttonLabel = episodePlaybackTarget?.buttonLabel ?: "Play episode",
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(tvPrimaryActionFocus)
+                            .onFocusChanged { tvPrimaryActionHasFocus.value = it.isFocused },
                     )
                 } else {
                     PlayMovieCta(
@@ -893,7 +916,10 @@ fun MovieDetailScreen(
                         onClick = { playMovie() },
                         isTv = true,
                         buttonLabel = if (hasRestartPoint) "Resume movie" else "Watch movie",
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(tvPrimaryActionFocus)
+                            .onFocusChanged { tvPrimaryActionHasFocus.value = it.isFocused },
                     )
                 }
                 if (hasRestartPoint) {
@@ -1151,9 +1177,13 @@ fun MovieDetailScreen(
         val viewportHeight = maxHeight
         val viewportWidth = maxWidth
         val compactTvHero = isTv && viewportWidth < 1000.dp
-        // Details no longer show the TV navigation rail, so start the hero at
-        // the top edge instead of leaving an empty navigation-safe strip.
-        val artworkHeroTopClearance = if (isTv) 80.dp else 32.dp
+        // Reserve a larger, resolution-aware top safe area on TVs so the title
+        // and artwork never start against the top edge or fall into overscan.
+        val artworkHeroTopClearance = if (isTv) {
+            (viewportHeight * 0.22f).coerceIn(144.dp, 192.dp)
+        } else {
+            32.dp
+        }
         val availableHeroHeight =
             (viewportHeight - artworkHeroTopClearance).coerceAtLeast(1.dp)
         val artworkHeroHeight = if (isTv) {
