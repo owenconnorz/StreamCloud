@@ -1,6 +1,13 @@
 package com.streamcloud.app.ui.screens
 
+import android.annotation.SuppressLint
 import android.content.Intent
+import android.webkit.CookieManager
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -13,8 +20,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -34,6 +43,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -51,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.util.UnstableApi
 import coil.compose.AsyncImage
 import com.streamcloud.app.data.ServiceLocator
@@ -63,6 +74,9 @@ import com.streamcloud.app.ui.theme.UiFormFactor
 import com.streamcloud.app.ui.theme.tvFocusBorder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.resume
 
 private data class YouTubeBrowseCategory(val title: String, val query: String)
 
@@ -74,9 +88,202 @@ private val browseCategories = listOf(
     YouTubeBrowseCategory("Music", "popular music videos"),
 )
 
-@OptIn(UnstableApi::class)
 @Composable
 fun YouTubeVideosScreen(
+    onPlayVideo: (YtTrack) -> Unit,
+    tvNavFocusRequester: androidx.compose.ui.focus.FocusRequester? = null,
+) {
+    if (LocalUiFormFactor.current == UiFormFactor.Mobile) {
+        YouTubeMobileWebViewScreen()
+    } else {
+        YouTubeTvVideosScreen(
+            onPlayVideo = onPlayVideo,
+            tvNavFocusRequester = tvNavFocusRequester,
+        )
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun YouTubeMobileWebViewScreen() {
+    val context = LocalContext.current
+    val services = remember(context) { ServiceLocator.get(context) }
+    val cookie by services.settings.ytMusicCookie.collectAsState(initial = null)
+    var pageError by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(true) }
+    var canGoBack by remember { mutableStateOf(false) }
+    val webView = remember(context) {
+        WebView(context).apply {
+            overScrollMode = android.view.View.OVER_SCROLL_NEVER
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = true
+            settings.loadsImagesAutomatically = true
+            settings.setSupportMultipleWindows(false)
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            CookieManager.getInstance().also { manager ->
+                manager.setAcceptCookie(true)
+                manager.setAcceptThirdPartyCookies(this, true)
+            }
+            webChromeClient = WebChromeClient()
+            webViewClient = object : WebViewClient() {
+                override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                    loading = true
+                    pageError = false
+                }
+
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    loading = false
+                    canGoBack = view?.canGoBack() == true
+                }
+
+                override fun shouldOverrideUrlLoading(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                ): Boolean {
+                    val uri = request?.url ?: return true
+                    val host = uri.host.orEmpty().lowercase()
+                    if (host == "accounts.google.com" || host.endsWith(".accounts.google.com")) {
+                        context.startActivity(
+                            Intent(context, YtMusicLoginActivity::class.java),
+                        )
+                        return true
+                    }
+                    if (
+                        host == "youtube.com" || host.endsWith(".youtube.com") ||
+                        host == "google.com" || host.endsWith(".google.com")
+                    ) {
+                        return false
+                    }
+                    if (uri.scheme == "https" || uri.scheme == "http") {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                        }
+                    }
+                    return true
+                }
+
+                override fun onReceivedError(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                    error: android.webkit.WebResourceError?,
+                ) {
+                    if (request?.isForMainFrame == true) {
+                        loading = false
+                        pageError = true
+                    }
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(cookie, webView) {
+        val activeCookie = cookie ?: return@LaunchedEffect
+        loading = true
+        pageError = false
+        if (activeCookie.isNotBlank()) {
+            try {
+                syncYouTubeWebCookies(activeCookie)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // The WebView may still have a live session from the login activity.
+            }
+        }
+        if (webView.url.isNullOrBlank()) {
+            webView.loadUrl("https://m.youtube.com/")
+        } else {
+            webView.reload()
+        }
+    }
+
+    BackHandler(enabled = canGoBack) {
+        webView.goBack()
+        canGoBack = webView.canGoBack()
+    }
+    DisposableEffect(webView) {
+        onDispose {
+            webView.stopLoading()
+            webView.onPause()
+            webView.destroy()
+        }
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(androidx.compose.ui.graphics.Color.Black)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+    ) {
+        AndroidView(
+            factory = { webView },
+            modifier = Modifier.fillMaxSize(),
+        )
+        if (loading) {
+            Box(
+                Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator(color = androidx.compose.ui.graphics.Color(0xFFFF0033))
+            }
+        } else if (pageError) {
+            Column(
+                Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    "YouTube couldn't load. Check your connection and try again.",
+                    color = androidx.compose.ui.graphics.Color.White,
+                )
+                Spacer(Modifier.height(12.dp))
+                TextButton(onClick = {
+                    pageError = false
+                    loading = true
+                    webView.reload()
+                }) {
+                    Text("Try again", color = androidx.compose.ui.graphics.Color.White)
+                }
+            }
+        }
+    }
+}
+
+private suspend fun syncYouTubeWebCookies(cookieHeader: String) {
+    val cookieEntries = cookieHeader.split(';')
+        .mapNotNull { raw ->
+            val entry = raw.trim()
+            val separator = entry.indexOf('=')
+            if (separator <= 0) return@mapNotNull null
+            val name = entry.substring(0, separator).trim()
+            val value = entry.substring(separator + 1).trim()
+            if (name.isBlank() || value.isBlank()) null
+            else "$name=$value; Domain=.youtube.com; Path=/; Secure"
+        }
+        .distinctBy { it.substringBefore('=') }
+    if (cookieEntries.isEmpty()) return
+
+    val manager = CookieManager.getInstance()
+    manager.setAcceptCookie(true)
+    suspendCancellableCoroutine { continuation ->
+        val remaining = AtomicInteger(cookieEntries.size)
+        cookieEntries.forEach { entry ->
+            manager.setCookie("https://m.youtube.com", entry) {
+                if (remaining.decrementAndGet() == 0 && continuation.isActive) {
+                    manager.flush()
+                    continuation.resume(Unit)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun YouTubeTvVideosScreen(
     onPlayVideo: (YtTrack) -> Unit,
     tvNavFocusRequester: androidx.compose.ui.focus.FocusRequester? = null,
 ) {

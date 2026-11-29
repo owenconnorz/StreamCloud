@@ -2552,7 +2552,11 @@ fun StreamCloudApp(
                 }
 
                 // Nuvio-style flat bottom nav bar
-                if (!useRail && (showMiniPlayer || currentRoute == null || tabs.any { it.route == currentRoute })) {
+                if (
+                    !useRail &&
+                    currentRoute != Tab.YouTube.route &&
+                    (showMiniPlayer || currentRoute == null || tabs.any { it.route == currentRoute })
+                ) {
                     Column(
                         Modifier
                             .align(Alignment.BottomCenter)
