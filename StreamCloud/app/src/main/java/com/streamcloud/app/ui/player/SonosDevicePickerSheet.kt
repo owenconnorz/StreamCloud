@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
 import com.google.android.gms.cast.framework.CastContext
+import kotlinx.coroutines.delay
 import com.streamcloud.app.cast.MusicRemoteCast
 import com.streamcloud.app.cast.dlna.DlnaDevice
 import com.streamcloud.app.cast.dlna.DlnaRepository
@@ -50,8 +51,11 @@ fun SonosDevicePickerSheet(
     val remoteState by MusicRemoteCast.state.collectAsState()
     val dlnaState by DlnaRepository.state.collectAsState()
     val selectedDlnaDevice by DlnaRepository.selectedDevice.collectAsState()
-    val dlnaDevices =
-        (dlnaState as? DlnaRepository.State.Ready)?.devices.orEmpty()
+    val dlnaDevices = when (val state = dlnaState) {
+        is DlnaRepository.State.Discovering -> state.devices
+        is DlnaRepository.State.Ready -> state.devices
+        DlnaRepository.State.Idle -> emptyList()
+    }
     val castContext = remember(context) {
         runCatching {
             CastContext.getSharedInstance(context.applicationContext)
@@ -70,10 +74,14 @@ fun SonosDevicePickerSheet(
     }
 
     LaunchedEffect(Unit) {
-        if (sonosState !is SonosRepository.CastState.Casting) {
-            SonosRepository.startDiscovery(context)
+        val appContext = context.applicationContext
+        SonosRepository.startDiscovery(appContext)
+        DlnaRepository.discover(appContext)
+        while (true) {
+            delay(30_000L)
+            SonosRepository.startDiscovery(appContext)
+            DlnaRepository.discover(appContext)
         }
-        DlnaRepository.discover(context)
     }
 
     DisposableEffect(routeSelector) {
@@ -177,6 +185,7 @@ fun SonosDevicePickerSheet(
         (sonosState as? SonosRepository.CastState.DevicesFound)?.refreshWarning
             ?: (sonosState as? SonosRepository.CastState.Error)?.message
     val dlnaDiscovering = dlnaState is DlnaRepository.State.Discovering
+    val dlnaWarning = (dlnaState as? DlnaRepository.State.Ready)?.refreshWarning
     val activeSonosUdn = sonosCasting?.device?.udn
     val activeGoogleRouteId = selectedRouteId?.takeIf { selectedRoute?.isBluetooth == false }
     val activeDlnaName = remoteCasting
@@ -184,8 +193,8 @@ fun SonosDevicePickerSheet(
         ?.name
 
     fun refreshAllDevices() {
-        SonosRepository.startDiscovery(context)
-        DlnaRepository.discover(context)
+        SonosRepository.startDiscovery(context, forceRefresh = true)
+        DlnaRepository.discover(context, forceRefresh = true)
         refreshDeviceRoutes(mediaRouter, routeSelector, mediaRoutes)
     }
 
@@ -326,6 +335,16 @@ fun SonosDevicePickerSheet(
                         Text(
                             warning,
                             color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(vertical = 4.dp),
+                        )
+                    }
+                }
+                dlnaWarning?.let { warning ->
+                    item(key = "dlna_warning") {
+                        Text(
+                            warning,
+                            color = PickerMuted,
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(vertical = 4.dp),
                         )

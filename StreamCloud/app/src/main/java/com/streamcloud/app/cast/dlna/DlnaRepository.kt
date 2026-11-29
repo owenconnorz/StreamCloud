@@ -17,14 +17,21 @@ object DlnaRepository {
 
     sealed interface State {
         object Idle : State
-        object Discovering : State
-        data class Ready(val devices: List<DlnaDevice>) : State
+        data class Discovering(val devices: List<DlnaDevice> = emptyList()) : State
+        data class Ready(
+            val devices: List<DlnaDevice>,
+            val refreshWarning: String? = null,
+        ) : State
     }
 
+    private const val DISCOVERY_REFRESH_INTERVAL_MS = 60_000L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _state = MutableStateFlow<State>(State.Idle)
     val state: StateFlow<State> = _state.asStateFlow()
+
+    @Volatile private var discoveryJob: Job? = null
+    @Volatile private var lastDiscoveryCompletedAtMs = 0L
 
     private val _selectedDevice = MutableStateFlow<DlnaDevice?>(null)
     val selectedDevice: StateFlow<DlnaDevice?> = _selectedDevice.asStateFlow()
@@ -40,13 +47,48 @@ object DlnaRepository {
 
     private var pollJob: Job? = null
 
-    fun discover(context: Context) {
-        if (_state.value is State.Discovering) return
-        _state.value = State.Discovering
-        scope.launch {
-            val devices = DlnaDiscovery.discover(context)
-            Log.d(TAG, "Discovered ${devices.size} DLNA device(s)")
-            _state.value = State.Ready(devices)
+    @Synchronized
+    fun discover(context: Context, forceRefresh: Boolean = false) {
+        if (discoveryJob?.isActive == true) return
+        val cachedDevices = when (val current = _state.value) {
+            is State.Discovering -> current.devices
+            is State.Ready -> current.devices
+            State.Idle -> emptyList()
+        }
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (
+            !forceRefresh &&
+            lastDiscoveryCompletedAtMs > 0L &&
+            now - lastDiscoveryCompletedAtMs < DISCOVERY_REFRESH_INTERVAL_MS
+        ) return
+
+        _state.value = State.Discovering(cachedDevices)
+        discoveryJob = scope.launch {
+            try {
+                val found = DlnaDiscovery.discover(context.applicationContext)
+                Log.d(TAG, "Discovered ${found.size} DLNA device(s)")
+                lastDiscoveryCompletedAtMs = android.os.SystemClock.elapsedRealtime()
+                val devices = found.ifEmpty { cachedDevices }
+                val warning = if (found.isEmpty() && cachedDevices.isNotEmpty()) {
+                    "No devices responded. Showing saved devices."
+                } else {
+                    null
+                }
+                _state.value = State.Ready(devices, warning)
+            } catch (e: Exception) {
+                Log.w(TAG, "DLNA discovery failed: ${e.message}")
+                lastDiscoveryCompletedAtMs = android.os.SystemClock.elapsedRealtime()
+                _state.value = State.Ready(
+                    cachedDevices,
+                    if (cachedDevices.isNotEmpty()) {
+                        "Could not refresh. Showing saved devices."
+                    } else {
+                        null
+                    },
+                )
+            } finally {
+                discoveryJob = null
+            }
         }
     }
 

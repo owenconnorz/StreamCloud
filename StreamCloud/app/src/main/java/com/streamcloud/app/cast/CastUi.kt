@@ -80,7 +80,11 @@ fun CastButton(
 
     val dlnaState by DlnaRepository.state.collectAsState()
     val dlnaSelected by DlnaRepository.selectedDevice.collectAsState()
-    val dlnaDevices = (dlnaState as? com.streamcloud.app.cast.dlna.DlnaRepository.State.Ready)?.devices ?: emptyList()
+    val dlnaDevices = when (val state = dlnaState) {
+        is com.streamcloud.app.cast.dlna.DlnaRepository.State.Discovering -> state.devices
+        is com.streamcloud.app.cast.dlna.DlnaRepository.State.Ready -> state.devices
+        com.streamcloud.app.cast.dlna.DlnaRepository.State.Idle -> emptyList()
+    }
 
     DisposableEffect(selector, showDialog) {
         val callback = object : MediaRouter.Callback() {

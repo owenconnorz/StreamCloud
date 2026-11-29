@@ -34,6 +34,7 @@ object SonosRepository {
     private const val TAG = "SonosRepository"
     private const val DISCOVERY_PREFS = "sonos_discovery_cache"
     private const val DISCOVERY_DEVICES_KEY = "last_devices"
+    private const val DISCOVERY_REFRESH_INTERVAL_MS = 60_000L
 
     sealed interface CastState {
         object Idle : CastState
@@ -83,6 +84,7 @@ object SonosRepository {
     @Volatile private var furthestSonosPositionMs = 0L
     private var pollingJob: kotlinx.coroutines.Job? = null
     private var discoveryJob: Job? = null
+    @Volatile private var lastDiscoveryCompletedAtMs = 0L
     private var connectionJob: kotlinx.coroutines.Job? = null
     private var trackUpdateJob: kotlinx.coroutines.Job? = null
     private val trackUpdateMutex = Mutex()
@@ -318,7 +320,7 @@ object SonosRepository {
         scope.launch { SonosController.seek(device, positionMs) }
     }
 
-    fun startDiscovery(context: Context) {
+    fun startDiscovery(context: Context, forceRefresh: Boolean = false) {
         if (_castState.value is CastState.Casting ||
             _castState.value is CastState.Connecting ||
             discoveryJob?.isActive == true
@@ -343,6 +345,20 @@ object SonosRepository {
 
         val cachedDevices = _devices.value
         val hasCachedTargets = cachedDevices.isNotEmpty() || cachedGroups.isNotEmpty()
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (
+            !forceRefresh &&
+            lastDiscoveryCompletedAtMs > 0L &&
+            now - lastDiscoveryCompletedAtMs < DISCOVERY_REFRESH_INTERVAL_MS
+        ) {
+            if (hasCachedTargets) {
+                _castState.value = CastState.DevicesFound(
+                    devices = cachedDevices,
+                    groups = cachedGroups,
+                )
+            }
+            return
+        }
         _castState.value = if (!hasCachedTargets) {
             CastState.Discovering
         } else {
@@ -354,7 +370,9 @@ object SonosRepository {
         }
         val generation = discoveryGeneration.incrementAndGet()
         discoveryJob = scope.launch {
-            val found = SonosDiscovery.discover(appContext)
+            val found = SonosDiscovery.discover(appContext).also {
+                lastDiscoveryCompletedAtMs = android.os.SystemClock.elapsedRealtime()
+            }
             if (generation != discoveryGeneration.get()) return@launch
 
             if (found.isEmpty()) {
