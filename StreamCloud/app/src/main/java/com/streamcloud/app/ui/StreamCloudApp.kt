@@ -189,6 +189,7 @@ private sealed class Tab(
 ) {
     data object Movies   : Tab("movies", "Movies", Icons.Filled.Theaters, Icons.Outlined.Theaters)
     data object Music    : Tab("music", "Music", Icons.Filled.MusicNote, Icons.Outlined.MusicNote)
+    data object YouTube  : Tab("youtube", "YouTube", Icons.Filled.OndemandVideo, Icons.Outlined.OndemandVideo)
     data object Library  : Tab("library", "Library", Icons.Filled.Bookmarks, Icons.Outlined.Bookmarks)
     data object LocalFiles : Tab("local_files", "Local Files", Icons.Filled.Folder, Icons.Outlined.Folder)
     data object LiveTv   : Tab("live_tv", "Live TV", Icons.Filled.LiveTv, Icons.Outlined.LiveTv)
@@ -261,6 +262,7 @@ fun StreamCloudApp(
     val isMediaRoute = currentRoute != null && (
         currentRoute == Tab.Movies.route ||
         currentRoute == Tab.LocalFiles.route ||
+        currentRoute == Tab.YouTube.route ||
         currentRoute == Tab.LiveTv.route ||
         currentRoute.startsWith("cloudstream") ||
         currentRoute.startsWith("cs-detail/") ||
@@ -323,6 +325,7 @@ fun StreamCloudApp(
         val validRoutes = buildSet<String> {
             add(Tab.Movies.route)
             add(Tab.Music.route)
+            add(Tab.YouTube.route)
             add(Tab.Library.route)
             if (Tab.LocalFiles.route !in hiddenRoutes) add(Tab.LocalFiles.route)
             if (Tab.LiveTv.route !in hiddenRoutes) add(Tab.LiveTv.route)
@@ -387,6 +390,7 @@ fun StreamCloudApp(
         val pool: Map<String, Tab> = buildMap {
             put(Tab.Movies.route, Tab.Movies)
             put(Tab.Music.route, Tab.Music)
+            put(Tab.YouTube.route, Tab.YouTube)
             put(Tab.Library.route, Tab.Library)
             if (Tab.LocalFiles.route !in hiddenRoutes) {
                 put(Tab.LocalFiles.route, Tab.LocalFiles)
@@ -1332,6 +1336,16 @@ fun StreamCloudApp(
                         onProfileClick = { navigateToTab(nav, Tab.Settings.route) },
                     )
                 }
+                composable(Tab.YouTube.route) {
+                    com.streamcloud.app.ui.screens.YouTubeVideosScreen(
+                        tvNavFocusRequester = tvNavHeroFocus,
+                        onPlayVideo = { track ->
+                            val url = URLEncoder.encode(track.url, "UTF-8")
+                            val title = URLEncoder.encode(track.title, "UTF-8")
+                            nav.navigate("player/youtube/$url/$title")
+                        },
+                    )
+                }
                 composable("movie-search") {
                     MovieSearchScreen(
                         tvNavDownFocusHandoffVersion = tvNavDownFocusHandoffVersion,
@@ -2158,6 +2172,21 @@ fun StreamCloudApp(
                     }
                 }
 
+                composable(
+                    "player/youtube/{url}/{title}",
+                    arguments = listOf(
+                        navArgument("url") { type = NavType.StringType },
+                        navArgument("title") { type = NavType.StringType },
+                    ),
+                ) { entry ->
+                    val url = URLDecoder.decode(entry.arguments!!.getString("url")!!, "UTF-8")
+                    val title = URLDecoder.decode(entry.arguments!!.getString("title")!!, "UTF-8")
+                    com.streamcloud.app.ui.screens.YouTubeVideoPlayerRoute(
+                        watchUrl = url,
+                        title = title,
+                        onBack = { nav.popBackStack() },
+                    )
+                }
                 composable(
                     "player/url/{url}/{title}",
                     arguments = listOf(

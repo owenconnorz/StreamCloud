@@ -9,6 +9,7 @@ import dev.maxrave.pipepipe.extractor.stream.StreamInfo as PipePipeStreamInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 import okhttp3.Dns
 import okhttp3.OkHttpClient
@@ -66,9 +67,20 @@ data class MusicSearchSections(
     val artists: List<YtArtist> = emptyList(),
 )
 
+data class YouTubeVideoSection(
+    val title: String,
+    val videos: List<YtTrack>,
+)
+
 object NewPipeRepository {
     private const val TAG = "YouTubeExtractor"
     private val HOME_FEED_QUERIES = listOf("trending music", "top hits")
+    private val VIDEO_BROWSE_QUERIES = listOf(
+        "trending videos",
+        "popular gaming videos",
+        "popular science and technology videos",
+        "latest news videos",
+    )
 
     /**
      * A stream URL is only useful if it works from the same IPv4 network profile used by the
@@ -152,6 +164,43 @@ object NewPipeRepository {
             YoutubeFilters.ID_CF_MAIN_YOUTUBE_MUSIC_VIDEOS,
             isVideo = true,
         )
+    }
+
+    /**
+     * Searches the regular YouTube video catalog rather than YouTube Music's video filter.
+     * The downloader attaches the saved YouTube session cookie when one is available.
+     */
+    suspend fun searchYouTubeVideos(query: String): List<YtTrack> = withContext(Dispatchers.IO) {
+        if (query.isBlank()) return@withContext emptyList()
+        val service = BravePipeServiceList.YouTube
+        val info = SearchInfo.getInfo(
+            service,
+            service.searchQHFactory.fromQuery(query, emptyList(), emptyList()),
+        )
+        info.relatedItems
+            .filterIsInstance<StreamInfoItem>()
+            .mapNotNull { it.toTrack(isVideo = true) }
+            .distinctBy(YtTrack::url)
+    }
+
+    /** Public browse shelves used by the dedicated video tab. */
+    suspend fun browseYouTubeVideos(): List<YouTubeVideoSection> = coroutineScope {
+        VIDEO_BROWSE_QUERIES.map { query ->
+            async {
+                val videos = try {
+                    searchYouTubeVideos(query).take(18)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    AppLogger.w(TAG, "YouTube browse query '$query' failed: ${error.message}")
+                    emptyList()
+                }
+                YouTubeVideoSection(
+                    title = query.replaceFirstChar { it.uppercase() },
+                    videos = videos,
+                )
+            }
+        }.awaitAll().filter { it.videos.isNotEmpty() }
     }
 
     suspend fun searchAlbums(query: String): List<YtAlbum> = withContext(Dispatchers.IO) {
