@@ -212,10 +212,18 @@ fun YouTubeMobileScreen(
                 try {
                     if (cookie.isNotBlank()) delay(GENERAL_FEED_FALLBACK_DELAY_MS)
                     withTimeoutOrNull(GENERAL_FEED_TIMEOUT_MS) {
-                        YouTubeHomeRepository.searchVideos(cookie, "trending videos")
-                            .let { page ->
-                                page.copy(blocks = page.blocks.take(18))
+                        val blocks = NewPipeRepository.browseYouTubeVideos()
+                            .mapNotNull { section ->
+                                val items = section.videos.take(18).map(YtTrack::asFeedVideo)
+                                items.takeIf { it.isNotEmpty() }?.let {
+                                    YouTubeFeedBlock.Shelf(
+                                        title = section.title,
+                                        kind = YouTubeShelfKind.Videos,
+                                        items = it,
+                                    )
+                                }
                             }
+                        blocks.takeIf { it.isNotEmpty() }?.let { YouTubeFeedPage(blocks = it) }
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled

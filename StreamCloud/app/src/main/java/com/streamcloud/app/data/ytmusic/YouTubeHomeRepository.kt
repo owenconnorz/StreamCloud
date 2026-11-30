@@ -3,8 +3,7 @@ package com.streamcloud.app.data.ytmusic
 import android.util.Log
 import com.streamcloud.app.data.newpipe.YtTrack
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -17,10 +16,15 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
 
 enum class YouTubeShelfKind {
     Videos,
@@ -129,7 +133,7 @@ object YouTubeHomeRepository {
         cookie: String,
         endpoint: String = "browse",
         body: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit,
-    ): YouTubeFeedPage = withContext(Dispatchers.IO) {
+    ): YouTubeFeedPage {
         try {
             val requestBody = buildJsonObject {
                 putJsonObject("context") {
@@ -166,24 +170,54 @@ object YouTubeHomeRepository {
                 }
                 .build()
 
-            http.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    Log.w(TAG, "YouTube browse returned HTTP ${response.code}")
-                    return@withContext YouTubeFeedPage(
-                        failureReason = "YouTube couldn't load this feed (HTTP ${response.code}).",
-                    )
-                }
-                val content = response.body?.string().orEmpty()
-                val parsed = json.parseToJsonElement(content) as? JsonObject
-                    ?: return@withContext YouTubeFeedPage(
-                        failureReason = "YouTube returned an unreadable feed.",
-                    )
-                parseFeed(parsed)
+            val call = http.newCall(request)
+            return suspendCancellableCoroutine { continuation ->
+                continuation.invokeOnCancellation { call.cancel() }
+                call.enqueue(object : Callback {
+                    override fun onFailure(call: Call, error: IOException) {
+                        if (!continuation.isActive) return
+                        Log.w(TAG, "YouTube $endpoint request failed: ${error.message}")
+                        continuation.resume(
+                            YouTubeFeedPage(
+                                failureReason = "YouTube couldn't load this feed. Check your connection.",
+                            ),
+                        )
+                    }
+
+                    override fun onResponse(call: Call, response: Response) {
+                        val page = try {
+                            response.use {
+                                if (!it.isSuccessful) {
+                                    Log.w(TAG, "YouTube $endpoint returned HTTP ${it.code}")
+                                    YouTubeFeedPage(
+                                        failureReason = "YouTube couldn't load this feed (HTTP ${it.code}).",
+                                    )
+                                } else {
+                                    val content = it.body?.string().orEmpty()
+                                    val parsed = json.parseToJsonElement(content) as? JsonObject
+                                    if (parsed == null) {
+                                        YouTubeFeedPage(
+                                            failureReason = "YouTube returned an unreadable feed.",
+                                        )
+                                    } else {
+                                        parseFeed(parsed)
+                                    }
+                                }
+                            }
+                        } catch (error: Exception) {
+                            Log.w(TAG, "YouTube $endpoint response failed: ${error.message}")
+                            YouTubeFeedPage(
+                                failureReason = "YouTube couldn't load this feed. Check your connection.",
+                            )
+                        }
+                        continuation.resume(page)
+                    }
+                })
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            Log.w(TAG, "YouTube browse failed: ${error.message}")
+            Log.w(TAG, "YouTube $endpoint request failed: ${error.message}")
             YouTubeFeedPage(failureReason = "YouTube couldn't load this feed. Check your connection.")
         }
     }
