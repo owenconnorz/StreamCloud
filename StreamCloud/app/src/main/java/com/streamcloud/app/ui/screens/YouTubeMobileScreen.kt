@@ -1,6 +1,9 @@
 package com.streamcloud.app.ui.screens
 
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,6 +59,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -63,6 +67,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,7 +95,6 @@ import com.streamcloud.app.data.ytmusic.YouTubeShelfKind
 import com.streamcloud.app.ui.account.YtMusicLoginActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
@@ -135,6 +139,7 @@ fun YouTubeMobileScreen(
     var loadingMore by remember { mutableStateOf(false) }
     var usingGeneralFallback by remember { mutableStateOf(false) }
     var feedError by remember { mutableStateOf<String?>(null) }
+    var feedStage by remember { mutableStateOf("Starting the feed request") }
     var retryToken by remember { mutableStateOf(0) }
 
     fun submitSearch() {
@@ -164,11 +169,18 @@ fun YouTubeMobileScreen(
         }
     }
 
+    val watchdogHandler = remember { Handler(Looper.getMainLooper()) }
+    val latestLoading by rememberUpdatedState(loading)
+    val latestFeedBlocks by rememberUpdatedState(feedBlocks)
+    val latestFeedStage by rememberUpdatedState(feedStage)
+
     LaunchedEffect(destination, cookie, retryToken) {
         loading = true
         loadingMore = false
         usingGeneralFallback = false
         feedError = null
+        feedStage = "Requesting the $destination feed"
+        Log.i("YouTubeHomeFeed", "Starting $destination feed request")
         continuation = null
         feedBlocks = emptyList()
         listState.scrollToItem(0)
@@ -176,6 +188,7 @@ fun YouTubeMobileScreen(
         val needsGeneralFallback = destination in setOf("Home", "Subs", "Shorts")
         val primaryFeed = async {
             try {
+                Log.i("YouTubeHomeFeed", "Starting primary $destination request")
                 withTimeoutOrNull(PRIMARY_FEED_TIMEOUT_MS) {
                     when (destination) {
                         "Home" -> YouTubeHomeRepository.home(cookie)
@@ -209,8 +222,10 @@ fun YouTubeMobileScreen(
         val generalFeed = if (needsGeneralFallback) {
             async {
                 try {
+                    Log.i("YouTubeHomeFeed", "Starting Trending fallback search")
                     withTimeoutOrNull(GENERAL_FEED_TIMEOUT_MS) {
                         val tracks = NewPipeRepository.searchYouTubeVideos("trending videos").take(18)
+                        Log.i("YouTubeHomeFeed", "Trending fallback returned ${tracks.size} videos")
                         val items = tracks.map(YtTrack::asFeedVideo)
                         items.takeIf { it.isNotEmpty() }?.let {
                             YouTubeFeedPage(
@@ -240,7 +255,10 @@ fun YouTubeMobileScreen(
                 feedBlocks = page.blocks
                 continuation = page.continuation
                 if (page.blocks.isEmpty()) {
+                    feedStage = "Primary feed returned no videos"
                     feedError = page.failureReason ?: "YouTube couldn't load this feed."
+                } else {
+                    feedStage = "Feed loaded"
                 }
             } else {
                 val firstCompleted = select<Int> {
@@ -250,14 +268,17 @@ fun YouTubeMobileScreen(
 
                 if (firstCompleted == 0) {
                     val page = primaryFeed.await()
+                    Log.i("YouTubeHomeFeed", "Primary feed returned ${page.blocks.size} blocks")
                     if (page.blocks.isNotEmpty()) {
                         feedBlocks = page.blocks
+                        feedStage = "Feed loaded"
                         continuation = page.continuation
                     } else {
                         val fallbackPage = generalFeed.await()
                         val fallbackBlocks = fallbackPage?.blocks.orEmpty()
                         feedBlocks = fallbackBlocks
                         usingGeneralFallback = fallbackBlocks.isNotEmpty()
+                        feedStage = if (fallbackBlocks.isNotEmpty()) "Trending fallback loaded" else "Both feed sources returned no videos"
                         if (fallbackBlocks.isEmpty()) {
                             feedError = page.failureReason
                                 ?: fallbackPage?.failureReason
@@ -270,13 +291,17 @@ fun YouTubeMobileScreen(
                     if (fallbackBlocks.isNotEmpty()) {
                         feedBlocks = fallbackBlocks
                         usingGeneralFallback = true
+                        feedStage = "Trending fallback loaded"
                     } else {
                         val page = primaryFeed.await()
+                        Log.i("YouTubeHomeFeed", "Primary feed returned ${page.blocks.size} blocks")
                         if (page.blocks.isNotEmpty()) {
                             feedBlocks = page.blocks
+                            feedStage = "Feed loaded"
                             continuation = page.continuation
                             usingGeneralFallback = false
                         } else {
+                            feedStage = "Both feed sources returned no videos"
                             feedError = page.failureReason
                                 ?: fallbackPage?.failureReason
                                 ?: "YouTube couldn't load this feed."
@@ -287,20 +312,31 @@ fun YouTubeMobileScreen(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
+            Log.e("YouTubeHomeFeed", "Feed request failed at $feedStage", error)
+            feedStage = "Feed request failed"
             feedError = error.message ?: "YouTube couldn't load this feed."
         } finally {
             primaryFeed.cancel()
             generalFeed?.cancel()
             loading = false
+            Log.i("YouTubeHomeFeed", "Finished $destination feed request")
         }
     }
 
-    LaunchedEffect(destination, cookie, retryToken, loading) {
-        if (!loading) return@LaunchedEffect
-        delay(FEED_UI_WATCHDOG_MS)
-        if (loading && feedBlocks.isEmpty()) {
-            feedError = "YouTube is taking too long to respond. Check your connection and try again."
-            loading = false
+    DisposableEffect(destination, cookie, retryToken, loading) {
+        if (!loading) {
+            onDispose {}
+        } else {
+            val timeout = Runnable {
+                if (latestLoading && latestFeedBlocks.isEmpty()) {
+                    val stage = latestFeedStage
+                    Log.e("YouTubeHomeFeed", "UI watchdog expired during: $stage")
+                    feedError = "The feed stopped responding during: $stage. Check your connection and try again."
+                    loading = false
+                }
+            }
+            watchdogHandler.postDelayed(timeout, FEED_UI_WATCHDOG_MS)
+            onDispose { watchdogHandler.removeCallbacks(timeout) }
         }
     }
 
@@ -437,7 +473,11 @@ fun YouTubeMobileScreen(
                 }
                 if (loading && feedBlocks.isEmpty()) {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = YouTubeRed)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            CircularProgressIndicator(color = YouTubeRed)
+                            Spacer(Modifier.height(14.dp))
+                            Text(feedStage, color = YouTubeMuted, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 } else if (feedBlocks.isEmpty() && !feedError.isNullOrBlank()) {
                     Column(
