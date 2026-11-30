@@ -182,8 +182,10 @@ fun YouTubeMobileScreen(
         feedStage = "Requesting the $destination feed"
         Log.i("YouTubeHomeFeed", "Starting $destination feed request")
         continuation = null
+        if (listState.layoutInfo.totalItemsCount > 0) {
+            listState.scrollToItem(0)
+        }
         feedBlocks = emptyList()
-        listState.scrollToItem(0)
 
         val needsGeneralFallback = destination in setOf("Home", "Subs", "Shorts")
         val primaryFeed = async {
