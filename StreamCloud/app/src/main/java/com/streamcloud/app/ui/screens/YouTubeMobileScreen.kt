@@ -104,7 +104,6 @@ private val YouTubeRed = Color(0xFFFF0033)
 
 private const val PRIMARY_FEED_TIMEOUT_MS = 14_000L
 private const val GENERAL_FEED_TIMEOUT_MS = 18_000L
-private const val GENERAL_FEED_FALLBACK_DELAY_MS = 2_000L
 private const val FEED_UI_WATCHDOG_MS = 22_000L
 
 private val topCategories = listOf("Home", "Subs", "Music", "Live")
@@ -210,20 +209,20 @@ fun YouTubeMobileScreen(
         val generalFeed = if (needsGeneralFallback) {
             async {
                 try {
-                    if (cookie.isNotBlank()) delay(GENERAL_FEED_FALLBACK_DELAY_MS)
                     withTimeoutOrNull(GENERAL_FEED_TIMEOUT_MS) {
-                        val blocks = NewPipeRepository.browseYouTubeVideos()
-                            .mapNotNull { section ->
-                                val items = section.videos.take(18).map(YtTrack::asFeedVideo)
-                                items.takeIf { it.isNotEmpty() }?.let {
+                        val tracks = NewPipeRepository.searchYouTubeVideos("trending videos").take(18)
+                        val items = tracks.map(YtTrack::asFeedVideo)
+                        items.takeIf { it.isNotEmpty() }?.let {
+                            YouTubeFeedPage(
+                                blocks = listOf(
                                     YouTubeFeedBlock.Shelf(
-                                        title = section.title,
+                                        title = "Trending",
                                         kind = YouTubeShelfKind.Videos,
                                         items = it,
-                                    )
-                                }
-                            }
-                        blocks.takeIf { it.isNotEmpty() }?.let { YouTubeFeedPage(blocks = it) }
+                                    ),
+                                ),
+                            )
+                        }
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -271,17 +270,17 @@ fun YouTubeMobileScreen(
                     if (fallbackBlocks.isNotEmpty()) {
                         feedBlocks = fallbackBlocks
                         usingGeneralFallback = true
-                    }
-
-                    val page = primaryFeed.await()
-                    if (page.blocks.isNotEmpty()) {
-                        feedBlocks = page.blocks
-                        continuation = page.continuation
-                        usingGeneralFallback = false
-                    } else if (fallbackBlocks.isEmpty()) {
-                        feedError = page.failureReason
-                            ?: fallbackPage?.failureReason
-                            ?: "YouTube couldn't load this feed."
+                    } else {
+                        val page = primaryFeed.await()
+                        if (page.blocks.isNotEmpty()) {
+                            feedBlocks = page.blocks
+                            continuation = page.continuation
+                            usingGeneralFallback = false
+                        } else {
+                            feedError = page.failureReason
+                                ?: fallbackPage?.failureReason
+                                ?: "YouTube couldn't load this feed."
+                        }
                     }
                 }
             }
