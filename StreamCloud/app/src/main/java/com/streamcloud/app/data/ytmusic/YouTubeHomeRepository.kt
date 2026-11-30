@@ -134,7 +134,7 @@ object YouTubeHomeRepository {
         endpoint: String = "browse",
         body: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit,
     ): YouTubeFeedPage {
-        try {
+        return try {
             val requestBody = buildJsonObject {
                 putJsonObject("context") {
                     putJsonObject("client") {
