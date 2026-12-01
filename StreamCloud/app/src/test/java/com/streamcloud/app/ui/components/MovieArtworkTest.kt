@@ -43,26 +43,46 @@ class MovieArtworkTest {
     }
 
     @Test
-    fun `tv poster artwork requests a larger TMDB size`() {
+    fun `tv posters use the Nuvio sized TMDB poster`() {
+        assertEquals(
+            "https://image.tmdb.org/t/p/w500/poster.jpg",
+            tvTmdbArtworkUrl("https://image.tmdb.org/t/p/w500/poster.jpg"),
+        )
+    }
+
+    @Test
+    fun `tv backdrops keep the Nuvio sized TMDB backdrop`() {
+        assertEquals(
+            "https://image.tmdb.org/t/p/w1280/backdrop.jpg",
+            tvTmdbArtworkUrl("https://image.tmdb.org/t/p/w1280/backdrop.jpg"),
+        )
+    }
+
+    @Test
+    fun `small tv posters are raised only to the Nuvio poster size`() {
+        assertEquals(
+            "https://image.tmdb.org/t/p/w500/poster.jpg",
+            tvTmdbArtworkUrl("https://image.tmdb.org/t/p/w342/poster.jpg"),
+        )
+    }
+
+    @Test
+    fun `already larger or original tv artwork is not upgraded further`() {
         assertEquals(
             "https://image.tmdb.org/t/p/w780/poster.jpg",
-            tvHighResolutionTmdbArtworkUrl("https://image.tmdb.org/t/p/w500/poster.jpg"),
+            tvTmdbArtworkUrl("https://image.tmdb.org/t/p/w780/poster.jpg"),
         )
-    }
-
-    @Test
-    fun `tv backdrops request original TMDB artwork`() {
         assertEquals(
             "https://image.tmdb.org/t/p/original/backdrop.jpg",
-            tvHighResolutionTmdbArtworkUrl("https://image.tmdb.org/t/p/w1280/backdrop.jpg"),
+            tvTmdbArtworkUrl("https://image.tmdb.org/t/p/original/backdrop.jpg"),
         )
     }
 
     @Test
-    fun `tv artwork resolution upgrade leaves other image hosts unchanged`() {
+    fun `tv artwork sizing leaves other image hosts unchanged`() {
         assertEquals(
             "https://images.example.test/w500/poster.jpg",
-            tvHighResolutionTmdbArtworkUrl("https://images.example.test/w500/poster.jpg"),
+            tvTmdbArtworkUrl("https://images.example.test/w500/poster.jpg"),
         )
     }
 }

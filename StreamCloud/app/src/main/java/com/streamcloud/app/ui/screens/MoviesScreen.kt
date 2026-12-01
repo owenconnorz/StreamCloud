@@ -106,7 +106,7 @@ import com.streamcloud.app.data.stremio.displayCatalogTitle
 import com.streamcloud.app.data.stremio.StremioMetaPreview
 import com.streamcloud.app.data.SettingsRepository
 import com.streamcloud.app.ui.components.MovieArtwork
-import com.streamcloud.app.ui.components.tvHighResolutionTmdbArtworkUrl
+import com.streamcloud.app.ui.components.tvTmdbArtworkUrl
 import com.streamcloud.app.ui.components.TmdbTrailerPreview
 import com.streamcloud.app.ui.components.WatchedPosterBadge
 import com.streamcloud.app.ui.viewmodel.CsPluginRow
@@ -3179,7 +3179,7 @@ private fun TvHeroBackdrop(
             ) { item ->
                 if (item != null) {
                     AsyncImage(
-                        model = tvHighResolutionTmdbArtworkUrl(item.imageUrl),
+                        model = tvTmdbArtworkUrl(item.imageUrl),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
@@ -3258,7 +3258,7 @@ private fun TvHeroBackdrop(
                     ) {
                         if (!titleLogoUrl.isNullOrBlank() && !titleLogoFailed) {
                             AsyncImage(
-                                model = tvHighResolutionTmdbArtworkUrl(titleLogoUrl),
+                                model = tvTmdbArtworkUrl(titleLogoUrl),
                                 contentDescription = hero.title,
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
@@ -3694,7 +3694,7 @@ private fun HeroBannerSlide(
             .then(if (!isTv) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
         AsyncImage(
-            model = if (isTv) tvHighResolutionTmdbArtworkUrl(item.imageUrl) else item.imageUrl,
+            model = if (isTv) tvTmdbArtworkUrl(item.imageUrl) else item.imageUrl,
             contentDescription = item.title,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
@@ -3962,7 +3962,7 @@ private fun HeroBannerTitle(
 ) {
     if (!logoUrl.isNullOrBlank()) {
         AsyncImage(
-            model = if (isTv) tvHighResolutionTmdbArtworkUrl(logoUrl) else logoUrl,
+            model = if (isTv) tvTmdbArtworkUrl(logoUrl) else logoUrl,
             contentDescription = "$title logo",
             contentScale = ContentScale.Fit,
             modifier = Modifier
@@ -4269,7 +4269,7 @@ private fun ContinueWatchingCard(
 
     Box(cardModifier) {
         AsyncImage(
-            model = if (isTv) tvHighResolutionTmdbArtworkUrl(landscapeImageUrl) else landscapeImageUrl,
+            model = if (isTv) tvTmdbArtworkUrl(landscapeImageUrl) else landscapeImageUrl,
             contentDescription = entry.title,
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -4524,7 +4524,7 @@ private fun CsHomePosterCard(
                 item.posterUrl
             }
             AsyncImage(
-                model = if (isTv) tvHighResolutionTmdbArtworkUrl(artworkUrl) else artworkUrl,
+                model = if (isTv) tvTmdbArtworkUrl(artworkUrl) else artworkUrl,
                 contentDescription = item.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -4651,7 +4651,7 @@ private fun MidPoster(
         ) {
             val artworkUrl = if (isExpanded) m.backdropUrl ?: imageUrl else imageUrl
             AsyncImage(
-                model = if (isTv) tvHighResolutionTmdbArtworkUrl(artworkUrl) else artworkUrl,
+                model = if (isTv) tvTmdbArtworkUrl(artworkUrl) else artworkUrl,
                 contentDescription = m.displayTitle,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -4905,7 +4905,7 @@ private fun PosterGrid(
                     ) {
                         Box(Modifier.fillMaxWidth().aspectRatio(ratio)) {
                             AsyncImage(
-                                model = if (isTv) tvHighResolutionTmdbArtworkUrl(imageUrl) else imageUrl,
+                                model = if (isTv) tvTmdbArtworkUrl(imageUrl) else imageUrl,
                                 contentDescription = m.displayTitle,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
@@ -4957,7 +4957,7 @@ private fun CwOptionsSheet(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AsyncImage(
-                model = if (isTv) tvHighResolutionTmdbArtworkUrl(entry.posterUrl) else entry.posterUrl,
+                model = if (isTv) tvTmdbArtworkUrl(entry.posterUrl) else entry.posterUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -5095,7 +5095,7 @@ private fun PosterOptionsSheet(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AsyncImage(
-                model = if (isTv) tvHighResolutionTmdbArtworkUrl(item.posterUrl) else item.posterUrl,
+                model = if (isTv) tvTmdbArtworkUrl(item.posterUrl) else item.posterUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
