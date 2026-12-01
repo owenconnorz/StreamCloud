@@ -71,12 +71,19 @@ import com.streamcloud.app.player.toAddonSubtitles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicLong
+
+private const val MAX_CONCURRENT_PROVIDER_SCANS = 10
+private const val PROVIDER_SCAN_START_STAGGER_MS = 60L
 
 private data class PickerGroupState(
     val addonName: String,
@@ -212,26 +219,32 @@ fun StreamPickerOverlay(
         val tt = imdbId ?: ""
 
         coroutineScope {
+            val scanSemaphore = Semaphore(permits = MAX_CONCURRENT_PROVIDER_SCANS)
+            var nextScanIndex = 0
             installedAddons.forEach { addon ->
+                val scanIndex = nextScanIndex++
                 launch {
+                    if (scanIndex > 0) delay(scanIndex * PROVIDER_SCAN_START_STAGGER_MS)
                     val sources = withContext(Dispatchers.IO) {
-                        try {
-                            val ids = buildList {
-                                if (tt.isNotBlank()) add(tt)
-                                if (!tt.startsWith("tmdb:")) add("tmdb:$tmdbId")
+                        scanSemaphore.withPermit {
+                            try {
+                                val ids = buildList {
+                                    if (tt.isNotBlank()) add(tt)
+                                    if (!tt.startsWith("tmdb:")) add("tmdb:$tmdbId")
+                                }
+                                val seen = mutableSetOf<String>()
+                                ids.flatMap { id ->
+                                    withTimeoutOrNull(20_000L) {
+                                        sl.stremio.fetchStreams(addon, stremioType, id)
+                                            .mapNotNull { it.pickerToPlayerSource(addon) }
+                                    } ?: emptyList()
+                                }.filter { seen.add(it.url) }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Throwable) {
+                                Log.d("StreamPicker", "Stremio ${addon.name}: ${e.message}")
+                                emptyList()
                             }
-                            val seen = mutableSetOf<String>()
-                            ids.flatMap { id ->
-                                withTimeoutOrNull(20_000L) {
-                                    sl.stremio.fetchStreams(addon, stremioType, id)
-                                        .mapNotNull { it.pickerToPlayerSource(addon) }
-                                } ?: emptyList()
-                            }.filter { seen.add(it.url) }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Throwable) {
-                            Log.d("StreamPicker", "Stremio ${addon.name}: ${e.message}")
-                            emptyList()
                         }
                     }
                     updateGroup("stremio:${addon.id}", streams = sources)
@@ -239,27 +252,31 @@ fun StreamPickerOverlay(
             }
 
             installedNuvio.forEach { provider ->
+                val scanIndex = nextScanIndex++
                 launch {
+                    if (scanIndex > 0) delay(scanIndex * PROVIDER_SCAN_START_STAGGER_MS)
                     val streams = withContext(Dispatchers.IO) {
-                        withTimeoutOrNull(30_000L) {
-                            try {
-                                val seen = mutableSetOf<String>()
-                                sl.nuvio.resolveSingle(
-                                    provider = provider,
-                                    tmdbId = tmdbId.toString(),
-                                    mediaType = mediaType,
-                                    season = season,
-                                    episode = episode,
-                                    imdbId = imdbId,
-                                ).map { it.pickerToPlayerSource(provider) }
-                                    .filter { seen.add(it.url) }
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Throwable) {
-                                Log.d("StreamPicker", "Nuvio ${provider.name}: ${e.message}")
-                                emptyList()
-                            }
-                        } ?: emptyList()
+                        scanSemaphore.withPermit {
+                            withTimeoutOrNull(30_000L) {
+                                try {
+                                    val seen = mutableSetOf<String>()
+                                    sl.nuvio.resolveSingle(
+                                        provider = provider,
+                                        tmdbId = tmdbId.toString(),
+                                        mediaType = mediaType,
+                                        season = season,
+                                        episode = episode,
+                                        imdbId = imdbId,
+                                    ).map { it.pickerToPlayerSource(provider) }
+                                        .filter { seen.add(it.url) }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Throwable) {
+                                    Log.d("StreamPicker", "Nuvio ${provider.name}: ${e.message}")
+                                    emptyList()
+                                }
+                            } ?: emptyList()
+                        }
                     }
                     val err = if (streams.isEmpty()) NuvioRuntime.lastError(provider.id) else null
                     updateGroup("nuvio:${provider.id}", streams = streams, error = err)
@@ -267,41 +284,61 @@ fun StreamPickerOverlay(
             }
 
             eligibleCs.forEach { plugin ->
+                val scanIndex = nextScanIndex++
                 launch {
+                    if (scanIndex > 0) delay(scanIndex * PROVIDER_SCAN_START_STAGGER_MS)
+                    val lastPartialUiUpdateMs = AtomicLong(Long.MIN_VALUE)
                     val result = withContext(Dispatchers.IO) {
-                        withTimeoutOrNull(120_000L) {
-                            try {
-                                resolveCsForPicker(
-                                    context = context,
-                                    plugin = plugin,
-                                    title = csTitle,
-                                    year = csYear,
-                                    mediaType = mediaType,
-                                    contentKind = contentKind,
-                                    season = season,
-                                    episode = episode,
-                                    onPartialStreams = { partialStreams ->
-                                        withContext(Dispatchers.Main.immediate) {
-                                            updatePartialGroupStreams(
-                                                "cs:${plugin.internalName}",
-                                                partialStreams,
-                                            )
+                        scanSemaphore.withPermit {
+                            withTimeoutOrNull(120_000L) {
+                                try {
+                                    resolveCsForPicker(
+                                        context = context,
+                                        plugin = plugin,
+                                        title = csTitle,
+                                        year = csYear,
+                                        mediaType = mediaType,
+                                        contentKind = contentKind,
+                                        season = season,
+                                        episode = episode,
+                                        onPartialStreams = { partialStreams ->
+                                            val now = android.os.SystemClock.elapsedRealtime()
+                                            var shouldUpdate = false
+                                            while (true) {
+                                                val previous = lastPartialUiUpdateMs.get()
+                                                if (
+                                                    previous != Long.MIN_VALUE &&
+                                                    now - previous < 250L
+                                                ) break
+                                                if (lastPartialUiUpdateMs.compareAndSet(previous, now)) {
+                                                    shouldUpdate = true
+                                                    break
+                                                }
+                                            }
+                                            if (shouldUpdate) {
+                                                withContext(Dispatchers.Main.immediate) {
+                                                    updatePartialGroupStreams(
+                                                        "cs:${plugin.internalName}",
+                                                        partialStreams,
+                                                    )
+                                                }
+                                            }
                                         }
-                                    },
-                                )
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Throwable) {
-                                Log.d("StreamPicker", "CS ${plugin.name}: ${e.message}")
-                                CloudStreamPickerResult(
-                                    streams = emptyList(),
-                                    error = "CloudStream plugin failed: ${e.message ?: "unknown error"}",
-                                )
-                            }
-                        } ?: CloudStreamPickerResult(
-                            streams = emptyList(),
-                            error = "CloudStream plugin timed out after 120 seconds.",
-                        )
+                                    )
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Throwable) {
+                                    Log.d("StreamPicker", "CS ${plugin.name}: ${e.message}")
+                                    CloudStreamPickerResult(
+                                        streams = emptyList(),
+                                        error = "CloudStream plugin failed: ${e.message ?: "unknown error"}",
+                                    )
+                                }
+                            } ?: CloudStreamPickerResult(
+                                streams = emptyList(),
+                                error = "CloudStream plugin timed out after 120 seconds.",
+                            )
+                        }
                     }
                     updateGroup(
                         "cs:${plugin.internalName}",
