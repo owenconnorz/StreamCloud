@@ -83,6 +83,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
+import com.streamcloud.app.data.AppLogger
 import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.data.MovieAudioPreferences
 import com.streamcloud.app.data.intro.IntroDbService
@@ -164,6 +165,7 @@ fun NativePlayerScreen(
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
+    val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
     val scope = rememberCoroutineScope()
     val sl = remember(context) { ServiceLocator.get(context) }
 
@@ -638,7 +640,7 @@ fun NativePlayerScreen(
         }
     }
 
-    fun advanceAfterSourceFailure(failedUrl: String) {
+    fun advanceAfterSourceFailure(failedUrl: String, failureDetail: String? = null) {
         val failed = failedSourceUrls.value + failedUrl
         failedSourceUrls.value = failed
         val nextIdx = sources.indexOfFirst { it.url !in failed }
@@ -647,7 +649,10 @@ fun NativePlayerScreen(
             autoSwitchIdx.value = nextIdx
         } else {
             autoSwitchBanner = "All sources failed"
-            playbackError = "All available sources failed. Try refreshing the streams."
+            playbackError = buildString {
+                append("All available sources failed. Try refreshing the streams.")
+                failureDetail?.takeIf(String::isNotBlank)?.let { append("\n\n").append(it) }
+            }
         }
     }
 
@@ -661,6 +666,8 @@ fun NativePlayerScreen(
                 if (state == Player.STATE_ENDED) markCompletedPlayback(completionTarget)
             }
             override fun onPlayerError(error: PlaybackException) {
+                val failureDetail = "${error.errorCodeName} (${error.errorCode})"
+                AppLogger.e("VideoPlayback", "Media3 playback error: $failureDetail")
                 val failedUrl = activeAutoSource?.url ?: streamUrl
                 if (TorrentMagnet.isTorrentSource(failedUrl)) {
                     if (retryingTorrentUrl.value == failedUrl) return
@@ -694,10 +701,10 @@ fun NativePlayerScreen(
                     }
                 }
                 if (sources.size <= 1) {
-                    playbackError = "This stream could not be played. It may have expired or been rejected by the provider."
+                    playbackError = "This stream could not be played. It may have expired or been rejected by the provider.\n\nError: $failureDetail"
                     return
                 }
-                advanceAfterSourceFailure(failedUrl)
+                advanceAfterSourceFailure(failedUrl, failureDetail)
             }
         }
         ex.addListener(listener)
@@ -706,7 +713,7 @@ fun NativePlayerScreen(
                 positionMs = ex.currentPosition.coerceAtLeast(0L)
                 durationMs = ex.duration.coerceAtLeast(0L)
                 isPlaying  = ex.isPlaying
-                delay(500)
+                delay(if (isTv) 1_000 else 500)
             }
         } finally {
             ex.removeListener(listener)
@@ -908,7 +915,6 @@ fun NativePlayerScreen(
     }
 
     // ── UI state ──────────────────────────────────────────────────────────
-    val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
     val playerFocusRequester = remember { FocusRequester() }
     val primaryPlaybackFocusRequester = remember { FocusRequester() }
     val seekBarFocusRequester = remember { FocusRequester() }
