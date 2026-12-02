@@ -8,6 +8,7 @@ import com.streamcloud.app.data.plugins.CloudStreamContentKind
 import com.streamcloud.app.data.plugins.detectCloudStreamContentKind
 import com.streamcloud.app.data.plugins.supportsPickerContent
 import com.streamcloud.app.data.streamPickerTabLabel
+import com.streamcloud.app.data.shouldPreserveFirstCloudStreamLinkOrder
 import com.streamcloud.app.player.PlayerSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -153,6 +154,10 @@ internal suspend fun discoverPlayerSources(
                                 preferredRoute.resultName.takeIf { useSelectedRoute },
                             preferredApiName =
                                 preferredRoute.apiName.takeIf { useSelectedRoute },
+                            prioritizeFirstLink = shouldPreserveFirstCloudStreamLinkOrder(
+                                "cs:${preferredPlugin.internalName}",
+                                preferredPlugin.name,
+                            ),
                         )
                     } catch (error: CancellationException) {
                         throw error
@@ -295,6 +300,10 @@ internal suspend fun discoverPlayerSources(
                                     contentKind = contentKind,
                                     season = season,
                                     episode = episode,
+                                    prioritizeFirstLink = shouldPreserveFirstCloudStreamLinkOrder(
+                                        "cs:${plugin.internalName}",
+                                        plugin.name,
+                                    ),
                                     onPartialStreams = onPartialCloudStreamSources,
                                 )
                             } catch (error: CancellationException) {

@@ -40,6 +40,25 @@ fun orderStreamProviderEntries(
         .map { it.value }
 }
 
+fun providerScanStartDelayMs(
+    providerKey: String,
+    providerOrder: List<String>,
+    staggerMs: Long,
+): Long {
+    val rank = providerOrder.indexOf(providerKey).takeIf { it >= 0 } ?: providerOrder.size
+    return rank.toLong() * staggerMs.coerceAtLeast(0L)
+}
+
+fun shouldPreserveFirstCloudStreamLinkOrder(
+    providerKey: String,
+    providerName: String,
+): Boolean {
+    if (!providerKey.startsWith("cs:")) return false
+    fun normalize(value: String) = value.filter { it.isLetterOrDigit() }.lowercase()
+    return normalize(providerKey.removePrefix("cs:")) == "streamplay" ||
+        normalize(providerName) == "streamplay"
+}
+
 fun prioritizeStreamPickerTabs(
     tabs: List<Pair<String, String>>,
 ): List<Pair<String, String>> {

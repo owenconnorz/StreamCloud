@@ -117,8 +117,14 @@ object PluginRuntime {
         val createdAtMs: Long,
         val results: List<CloudStreamSearchMatch>,
     )
+    private data class CachedDetail(
+        val createdAtMs: Long,
+        val response: LoadResponse,
+    )
     private val searchCache = ConcurrentHashMap<String, CachedSearch>()
+    private val detailCache = ConcurrentHashMap<String, CachedDetail>()
     private const val SEARCH_CACHE_TTL_MS = 2 * 60 * 1000L
+    private const val DETAIL_CACHE_TTL_MS = 2 * 60 * 1000L
 
     fun lastErrorFor(filePath: String): String? = lastErrors[filePath]
     fun lastLogFor(filePath: String): String? = lastLogs[filePath]
@@ -858,6 +864,17 @@ object PluginRuntime {
         preferredApi: MainAPI? = null,
         preferredApiName: String? = null,
     ): LoadResponse? = withContext(Dispatchers.IO) {
+        val cacheApiName = (preferredApi?.name ?: preferredApiName).orEmpty().lowercase()
+        val cacheKey = "$filePath\u0000${url.trim()}\u0000$cacheApiName"
+        val now = System.currentTimeMillis()
+        detailCache[cacheKey]?.let { cached ->
+            if (now - cached.createdAtMs <= DETAIL_CACHE_TTL_MS) {
+                lastErrors.remove(filePath)
+                return@withContext cached.response
+            }
+            detailCache.remove(cacheKey, cached)
+        }
+
         val apis = load(context, filePath)
         if (apis.isEmpty()) return@withContext null
         val selectedPreferredApi = preferredApi ?: preferredApiName
@@ -883,6 +900,21 @@ object PluginRuntime {
                 "No title details were returned for this result."
             }
         }
+        if (response != null) {
+            detailCache[cacheKey] = CachedDetail(now, response)
+            if (detailCache.size > 128) {
+                val cutoff = now - DETAIL_CACHE_TTL_MS
+                detailCache.entries
+                    .filter { it.value.createdAtMs < cutoff }
+                    .forEach { detailCache.remove(it.key, it.value) }
+                if (detailCache.size > 128) {
+                    detailCache.entries
+                        .sortedBy { it.value.createdAtMs }
+                        .take(detailCache.size - 128)
+                        .forEach { detailCache.remove(it.key, it.value) }
+                }
+            }
+        }
         response
     }
 
@@ -895,6 +927,7 @@ object PluginRuntime {
         preferredApi: MainAPI? = null,
         onResolvedLink: suspend (ExtractorLink) -> Unit = {},
         preferredApiName: String? = null,
+        prioritizeFirstLink: Boolean = false,
     ): Pair<List<ExtractorLink>, List<SubtitleFile>> = withContext(Dispatchers.IO) {
         load(context, filePath)
         val loaded = cache[filePath]
@@ -910,7 +943,8 @@ object PluginRuntime {
         val diagnostics = CopyOnWriteArrayList<String>()
         val fetchCounter = AtomicInteger(0)
         val extractors = loaded.extractors
-        val extractorResolutionLimit = Semaphore(4)
+        val resolutionPermits = if (prioritizeFirstLink) 1 else 4
+        val extractorResolutionLimit = Semaphore(resolutionPermits)
         val loadScope = this
         lastErrors.remove(filePath)
         lastLogs.remove(filePath)
@@ -960,6 +994,7 @@ object PluginRuntime {
             }
 
             val chainedJobs = CopyOnWriteArrayList<kotlinx.coroutines.Deferred<Int>>()
+            val chainedResolutionLimit = Semaphore(resolutionPermits)
             val completed = withTimeoutOrNull(EXTRACTOR_RESOLUTION_TIMEOUT_MS) {
                 try {
                     match.getUrl(
@@ -972,13 +1007,15 @@ object PluginRuntime {
                             // more. Resolve each emission immediately so auto-play does not
                             // wait for the extractor's entire callback pass to finish.
                             chainedJobs += loadScope.async {
-                                try {
-                                    resolveCandidate(link, seen, match.name)
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Throwable) {
-                                    record("${match.name}: ${e::class.simpleName}: ${e.message}", asError = true)
-                                    0
+                                chainedResolutionLimit.withPermit {
+                                    try {
+                                        resolveCandidate(link, seen, match.name)
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Throwable) {
+                                        record("${match.name}: ${e::class.simpleName}: ${e.message}", asError = true)
+                                        0
+                                    }
                                 }
                             }
                         },
@@ -1112,6 +1149,9 @@ object PluginRuntime {
         searchCache.keys
             .filter { it.startsWith("$filePath\u0000") }
             .forEach { key -> searchCache.remove(key) }
+        detailCache.keys
+            .filter { it.startsWith("$filePath\u0000") }
+            .forEach { key -> detailCache.remove(key) }
         lastErrors.remove(filePath)
         lastLogs.remove(filePath)
         fetchCountByPlugin.remove(filePath)

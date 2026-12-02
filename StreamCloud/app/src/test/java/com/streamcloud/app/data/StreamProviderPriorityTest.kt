@@ -37,6 +37,37 @@ class StreamProviderPriorityTest {
     }
 
     @Test
+    fun providerScansStartInSavedPriorityOrder() {
+        val order = listOf("cs:streamplay", "nuvio:backup", "stremio:catalog")
+
+        assertEquals(0L, providerScanStartDelayMs("cs:streamplay", order, 60L))
+        assertEquals(60L, providerScanStartDelayMs("nuvio:backup", order, 60L))
+        assertEquals(120L, providerScanStartDelayMs("stremio:catalog", order, 60L))
+    }
+
+    @Test
+    fun streamPlayKeepsFirstExtractorLinkOrderWithoutChangingOtherProviders() {
+        assertTrue(
+            shouldPreserveFirstCloudStreamLinkOrder(
+                providerKey = "cs:streamplay",
+                providerName = "StreamPlay",
+            ),
+        )
+        assertTrue(
+            shouldPreserveFirstCloudStreamLinkOrder(
+                providerKey = "cs:other",
+                providerName = "Stream Play",
+            ),
+        )
+        assertFalse(
+            shouldPreserveFirstCloudStreamLinkOrder(
+                providerKey = "nuvio:streamplay",
+                providerName = "StreamPlay",
+            ),
+        )
+    }
+
+    @Test
     fun cloudStreamTabsAppearFirstAndAreClearlyLabeled() {
         val tabs = prioritizeStreamPickerTabs(
             listOf(

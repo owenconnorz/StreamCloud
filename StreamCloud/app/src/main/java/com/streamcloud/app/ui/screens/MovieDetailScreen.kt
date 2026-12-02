@@ -72,7 +72,10 @@ import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.TvSeriesLoadResponse
 import android.util.Log
 import com.streamcloud.app.data.ServiceLocator
+import com.streamcloud.app.data.buildStreamProviderPriorityEntries
+import com.streamcloud.app.data.orderStreamProviderEntries
 import com.streamcloud.app.data.shouldAutoPlayBestStream
+import com.streamcloud.app.data.shouldPreserveFirstCloudStreamLinkOrder
 import com.streamcloud.app.data.api.TmdbCastMember
 import com.streamcloud.app.data.api.TmdbCredits
 import com.streamcloud.app.data.api.TmdbEpisode
@@ -84,6 +87,10 @@ import com.streamcloud.app.data.nuvio.InstalledNuvioProvider
 import com.streamcloud.app.data.nuvio.NuvioStream
 import com.streamcloud.app.data.plugins.InstalledPlugin
 import com.streamcloud.app.data.plugins.PluginRuntime
+import com.streamcloud.app.data.plugins.CloudStreamContentKind
+import com.streamcloud.app.data.plugins.detectCloudStreamContentKind
+import com.streamcloud.app.data.plugins.supportsPickerContent
+import com.streamcloud.app.data.plugins.allowsPickerMovieApiFallback
 import com.streamcloud.app.data.downloads.MovieDownloader
 import com.streamcloud.app.data.library.LibraryDb
 import com.streamcloud.app.data.library.WatchlistEntity
@@ -110,6 +117,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
@@ -163,6 +171,9 @@ fun MovieDetailScreen(
     val installedAddons by sl.stremio.addons.collectAsState(initial = emptyList())
     val installedNuvio by sl.nuvio.installed.collectAsState(initial = emptyList())
     val installedCsPlugins by sl.plugins.installed.collectAsState(initial = emptyList())
+    val savedProviderOrder by produceState<List<String>?>(null, sl.settings.streamProviderPriorityOrder) {
+        sl.settings.streamProviderPriorityOrder.collect { value = it }
+    }
     val watchlistDao = remember { LibraryDb.get(context.applicationContext).watchlist() }
     val isWatchlisted by remember(movieId) {
         watchlistDao.isWatchlisted(movieId)
@@ -284,6 +295,65 @@ fun MovieDetailScreen(
             }
         } catch (e: Exception) {
             error = "Failed to load: ${e.message}"
+        }
+    }
+
+    LaunchedEffect(
+        movie,
+        savedProviderOrder,
+        installedAddons,
+        installedNuvio,
+        installedCsPlugins,
+        openSourcePickerOnStart,
+    ) {
+        val currentMovie = movie ?: return@LaunchedEffect
+        val savedOrder = savedProviderOrder ?: return@LaunchedEffect
+        if (showStreamPicker || openSourcePickerOnStart) return@LaunchedEffect
+
+        val contentKind = detectCloudStreamContentKind(
+            mediaType = mediaType,
+            isAdult = currentMovie.adult,
+            genreIds = currentMovie.genreIds,
+            genreNames = currentMovie.genres.map { it.name },
+            originalLanguage = currentMovie.originalLanguage,
+            originCountries = currentMovie.originCountry,
+            title = currentMovie.displayTitle,
+        )
+        val eligiblePlugins = installedCsPlugins.filter { it.supportsPickerContent(contentKind) }
+        val entries = buildStreamProviderPriorityEntries(
+            installedAddons,
+            installedNuvio,
+            eligiblePlugins,
+        )
+        val firstProvider = orderStreamProviderEntries(entries, savedOrder).firstOrNull()
+            ?: return@LaunchedEffect
+        if (!firstProvider.key.startsWith("cs:")) return@LaunchedEffect
+
+        val plugin = eligiblePlugins.firstOrNull {
+            "cs:${it.internalName}" == firstProvider.key
+        } ?: return@LaunchedEffect
+        withTimeoutOrNull(12_000L) {
+            val allowMovieApiFallback =
+                contentKind == CloudStreamContentKind.MOVIE &&
+                    plugin.allowsPickerMovieApiFallback()
+            val matches = PluginRuntime.searchWithApi(
+                context = context.applicationContext,
+                filePath = plugin.filePath,
+                query = currentMovie.displayTitle,
+                contentKind = contentKind,
+                allowMovieApiFallback = allowMovieApiFallback,
+            )
+            val year = (currentMovie.releaseDate ?: currentMovie.firstAirDate)
+                ?.substringBefore('-')
+                ?.toIntOrNull()
+            val best = pickerBestMatch(matches, currentMovie.displayTitle, year, contentKind)
+                ?: return@withTimeoutOrNull
+            PluginRuntime.loadDetail(
+                context = context.applicationContext,
+                filePath = plugin.filePath,
+                url = best.response.url,
+                preferredApi = best.api,
+            )
         }
     }
 
@@ -541,10 +611,21 @@ fun MovieDetailScreen(
                     is AnimeLoadResponse -> detail.episodes.values.flatten().singleOrNull()?.data
                     else -> null
                 } ?: run { csPickerError = "Could not load details from ${plugin.name}."; return@launch }
-                val (links, subs) = runCatching { PluginRuntime.loadLinks(context, plugin.filePath, dataStr) }
+                val prioritizeFirstLink = shouldPreserveFirstCloudStreamLinkOrder(
+                    "cs:${plugin.internalName}",
+                    plugin.name,
+                )
+                val (links, subs) = runCatching {
+                    PluginRuntime.loadLinks(
+                        context,
+                        plugin.filePath,
+                        dataStr,
+                        prioritizeFirstLink = prioritizeFirstLink,
+                    )
+                }
                     .getOrElse { emptyList<ExtractorLink>() to emptyList<SubtitleFile>() }
                 if (links.isEmpty()) { csPickerError = "No streams found for \"$title\" in ${plugin.name}."; return@launch }
-                csPickerSources = links.sortedByDescending { it.quality }
+                csPickerSources = if (prioritizeFirstLink) links else links.sortedByDescending { it.quality }
                 csPickerSubs = subs
                 csPickerSelSource = csPickerSources.first()
             } catch (e: Throwable) {

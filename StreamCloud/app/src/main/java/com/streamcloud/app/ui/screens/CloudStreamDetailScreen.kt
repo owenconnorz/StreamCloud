@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.streamcloud.app.data.plugins.PluginRepository
 import com.streamcloud.app.data.plugins.PluginRuntime
+import com.streamcloud.app.data.shouldPreserveFirstCloudStreamLinkOrder
 import com.streamcloud.app.player.PlayerSource
 import com.streamcloud.app.player.WatchProgressKey
 import com.lagradost.cloudstream3.Episode
@@ -170,7 +171,15 @@ fun CloudStreamDetailScreen(
                     sourcesState = SourcesState.Fetching
                     scope.launch {
                         try {
-                            val (links, _) = PluginRuntime.loadLinks(context, installed.filePath, dataUrl)
+                            val (links, _) = PluginRuntime.loadLinks(
+                                context,
+                                installed.filePath,
+                                dataUrl,
+                                prioritizeFirstLink = shouldPreserveFirstCloudStreamLinkOrder(
+                                    "cs:${installed.internalName}",
+                                    installed.name,
+                                ),
+                            )
                             cachedSources = links
                             sourcesState = SourcesState.Done(links.size)
                         } catch (_: Throwable) {
@@ -202,7 +211,16 @@ fun CloudStreamDetailScreen(
                 ) {
                     cachedSources
                 } else {
-                    val (l, _) = PluginRuntime.loadLinks(context, path, data)
+                    val prioritizeFirstLink = shouldPreserveFirstCloudStreamLinkOrder(
+                        "cs:$pluginInternalName",
+                        pluginDisplayName.orEmpty(),
+                    )
+                    val (l, _) = PluginRuntime.loadLinks(
+                        context,
+                        path,
+                        data,
+                        prioritizeFirstLink = prioritizeFirstLink,
+                    )
                     l
                 }
                 if (links.isEmpty()) {
@@ -217,7 +235,16 @@ fun CloudStreamDetailScreen(
                     return@launch
                 }
                 val sources = links.toPlayerSources(pluginDisplayName ?: pluginInternalName)
-                val sorted = sources.sortedByDescending { it.qualityScoreCs() }
+                val sorted = if (
+                    shouldPreserveFirstCloudStreamLinkOrder(
+                        "cs:$pluginInternalName",
+                        pluginDisplayName.orEmpty(),
+                    )
+                ) {
+                    sources
+                } else {
+                    sources.sortedByDescending { it.qualityScoreCs() }
+                }
                 val displayTitle = listOfNotNull(initialTitle, episodeTitle).joinToString(" · ")
                 val response = (state as? CsDetailState.Ready)?.response
                 val poster = response?.posterUrl ?: initialPoster

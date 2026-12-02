@@ -39,8 +39,10 @@ import com.streamcloud.app.data.buildStreamProviderPriorityEntries
 import com.streamcloud.app.data.firstReadyProviderItem
 import com.streamcloud.app.data.orderStreamProviderEntries
 import com.streamcloud.app.data.prioritizeStreamPickerTabs
+import com.streamcloud.app.data.providerScanStartDelayMs
 import com.streamcloud.app.data.shouldShowAutoPlayResolvingState
 import com.streamcloud.app.data.shouldKeepStreamPickerTab
+import com.streamcloud.app.data.shouldPreserveFirstCloudStreamLinkOrder
 import com.streamcloud.app.data.streamPickerTabLabel
 import com.streamcloud.app.ui.theme.MoviesThemeWrapper
 import com.streamcloud.app.ui.theme.tvFocusBorder
@@ -220,11 +222,15 @@ fun StreamPickerOverlay(
 
         coroutineScope {
             val scanSemaphore = Semaphore(permits = MAX_CONCURRENT_PROVIDER_SCANS)
-            var nextScanIndex = 0
+            val orderedProviderKeys = groupOrder.map { it.first }
             installedAddons.forEach { addon ->
-                val scanIndex = nextScanIndex++
+                val scanDelayMs = providerScanStartDelayMs(
+                    "stremio:${addon.id}",
+                    orderedProviderKeys,
+                    PROVIDER_SCAN_START_STAGGER_MS,
+                )
                 launch {
-                    if (scanIndex > 0) delay(scanIndex * PROVIDER_SCAN_START_STAGGER_MS)
+                    if (scanDelayMs > 0L) delay(scanDelayMs)
                     val sources = withContext(Dispatchers.IO) {
                         scanSemaphore.withPermit {
                             try {
@@ -252,9 +258,13 @@ fun StreamPickerOverlay(
             }
 
             installedNuvio.forEach { provider ->
-                val scanIndex = nextScanIndex++
+                val scanDelayMs = providerScanStartDelayMs(
+                    "nuvio:${provider.id}",
+                    orderedProviderKeys,
+                    PROVIDER_SCAN_START_STAGGER_MS,
+                )
                 launch {
-                    if (scanIndex > 0) delay(scanIndex * PROVIDER_SCAN_START_STAGGER_MS)
+                    if (scanDelayMs > 0L) delay(scanDelayMs)
                     val streams = withContext(Dispatchers.IO) {
                         scanSemaphore.withPermit {
                             withTimeoutOrNull(30_000L) {
@@ -284,9 +294,14 @@ fun StreamPickerOverlay(
             }
 
             eligibleCs.forEach { plugin ->
-                val scanIndex = nextScanIndex++
+                val providerKey = "cs:${plugin.internalName}"
+                val scanDelayMs = providerScanStartDelayMs(
+                    providerKey,
+                    orderedProviderKeys,
+                    PROVIDER_SCAN_START_STAGGER_MS,
+                )
                 launch {
-                    if (scanIndex > 0) delay(scanIndex * PROVIDER_SCAN_START_STAGGER_MS)
+                    if (scanDelayMs > 0L) delay(scanDelayMs)
                     val lastPartialUiUpdateMs = AtomicLong(Long.MIN_VALUE)
                     val result = withContext(Dispatchers.IO) {
                         scanSemaphore.withPermit {
@@ -301,6 +316,10 @@ fun StreamPickerOverlay(
                                         contentKind = contentKind,
                                         season = season,
                                         episode = episode,
+                                        prioritizeFirstLink = shouldPreserveFirstCloudStreamLinkOrder(
+                                            providerKey,
+                                            plugin.name,
+                                        ),
                                         onPartialStreams = { partialStreams ->
                                             val now = android.os.SystemClock.elapsedRealtime()
                                             var shouldUpdate = false
@@ -354,14 +373,19 @@ fun StreamPickerOverlay(
     val isAnyLoading = groups.values.any { it.isLoading }
     val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
     val firstPickerFocus = remember { FocusRequester() }
-    val sourcesByProvider = remember(groups) {
-          groups.mapValues { (_, group) ->
-              group.streams.sortedWith(
-                  compareBy<PlayerSource> { it.isMagnet }
-                      .thenByDescending { pickerQualityRank(it.qualityTag) },
-              )
-          }
-      }
+    val sourcesByProvider = remember(groups, groupOrder) {
+        groupOrder.associate { (key, name) ->
+            val streams = groups[key]?.streams.orEmpty()
+            key to if (shouldPreserveFirstCloudStreamLinkOrder(key, name)) {
+                streams
+            } else {
+                streams.sortedWith(
+                    compareBy<PlayerSource> { it.isMagnet }
+                        .thenByDescending { pickerQualityRank(it.qualityTag) },
+                )
+            }
+        }
+    }
       val filteredSourcesByProvider = remember(
           sourcesByProvider,
           qualityFilterEnabled,
@@ -1033,6 +1057,7 @@ internal suspend fun resolveCsForPicker(
     preferredResultUrl: String? = null,
     preferredResultName: String? = null,
     preferredApiName: String? = null,
+    prioritizeFirstLink: Boolean = false,
 ): CloudStreamPickerResult {
     return try {
         val routedResultUrl = preferredResultUrl?.takeIf { it.isNotBlank() }
@@ -1173,6 +1198,7 @@ internal suspend fun resolveCsForPicker(
                 isCasting = false,
                 preferredApi = best?.api,
                 preferredApiName = if (best == null) selectedApiName else null,
+                prioritizeFirstLink = prioritizeFirstLink,
                 onResolvedLink = { link ->
                     val source = listOf(link)
         .pickerToCsSources(plugin.name, sourceRoute)
@@ -1227,7 +1253,7 @@ private fun pickerEpisodeData(
     return episodes.singleOrNull()?.data
 }
 
-private fun pickerBestMatch(
+internal fun pickerBestMatch(
     results: List<CloudStreamSearchMatch>,
     title: String,
     year: Int?,
