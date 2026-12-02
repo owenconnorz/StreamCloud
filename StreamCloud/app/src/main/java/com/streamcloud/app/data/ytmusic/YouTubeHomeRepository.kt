@@ -116,6 +116,14 @@ object YouTubeHomeRepository {
         return browse(cookie, browseId = "FEsubscriptions")
     }
 
+    internal fun preferAccountFeed(
+        accountPage: YouTubeFeedPage,
+        generalPage: YouTubeFeedPage?,
+    ): YouTubeFeedPage =
+        accountPage.takeIf { it.blocks.isNotEmpty() }
+            ?: generalPage?.takeIf { it.blocks.isNotEmpty() }
+            ?: accountPage
+
     suspend fun shorts(cookie: String): YouTubeFeedPage =
         browse(cookie, browseId = "FEshorts")
 

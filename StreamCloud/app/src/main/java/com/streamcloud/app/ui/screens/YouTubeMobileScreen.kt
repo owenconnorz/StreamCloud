@@ -187,7 +187,7 @@ fun YouTubeMobileScreen(
         }
         feedBlocks = emptyList()
 
-        val needsGeneralFallback = destination in setOf("Home", "Subs", "Shorts")
+        val needsGeneralFallback = destination in setOf("Home", "Shorts")
         val primaryFeed = async {
             try {
                 Log.i("YouTubeHomeFeed", "Starting primary $destination request")
@@ -277,11 +277,19 @@ fun YouTubeMobileScreen(
                         continuation = page.continuation
                     } else {
                         val fallbackPage = generalFeed.await()
-                        val fallbackBlocks = fallbackPage?.blocks.orEmpty()
-                        feedBlocks = fallbackBlocks
-                        usingGeneralFallback = fallbackBlocks.isNotEmpty()
-                        feedStage = if (fallbackBlocks.isNotEmpty()) "Trending fallback loaded" else "Both feed sources returned no videos"
-                        if (fallbackBlocks.isEmpty()) {
+                        val selectedPage = YouTubeHomeRepository.preferAccountFeed(page, fallbackPage)
+                        feedBlocks = selectedPage.blocks
+                        continuation = selectedPage.continuation
+                        val usingFallback = page.blocks.isEmpty() && selectedPage.blocks.isNotEmpty()
+                        usingGeneralFallback = usingFallback
+                        feedStage = when {
+                            usingFallback -> "Trending fallback loaded"
+                            selectedPage.blocks.isNotEmpty() -> "Feed loaded"
+                            else -> "Both feed sources returned no videos"
+                        }
+                        if (usingFallback) {
+                            feedError = page.failureReason
+                        } else if (selectedPage.blocks.isEmpty()) {
                             feedError = page.failureReason
                                 ?: fallbackPage?.failureReason
                                 ?: "YouTube couldn't load this feed."
@@ -293,21 +301,29 @@ fun YouTubeMobileScreen(
                     if (fallbackBlocks.isNotEmpty()) {
                         feedBlocks = fallbackBlocks
                         usingGeneralFallback = true
-                        feedStage = "Trending fallback loaded"
-                    } else {
-                        val page = primaryFeed.await()
-                        Log.i("YouTubeHomeFeed", "Primary feed returned ${page.blocks.size} blocks")
-                        if (page.blocks.isNotEmpty()) {
-                            feedBlocks = page.blocks
-                            feedStage = "Feed loaded"
-                            continuation = page.continuation
-                            usingGeneralFallback = false
-                        } else {
-                            feedStage = "Both feed sources returned no videos"
-                            feedError = page.failureReason
-                                ?: fallbackPage?.failureReason
-                                ?: "YouTube couldn't load this feed."
-                        }
+                        feedStage = "Waiting for account feed"
+                    }
+
+                    // The public search can finish before the authenticated browse request.
+                    // Keep showing it while the account request completes instead of cancelling
+                    // that request and permanently settling on generic recommendations.
+                    val page = primaryFeed.await()
+                    Log.i("YouTubeHomeFeed", "Primary feed returned ${page.blocks.size} blocks")
+                    val selectedPage = YouTubeHomeRepository.preferAccountFeed(page, fallbackPage)
+                    feedBlocks = selectedPage.blocks
+                    continuation = selectedPage.continuation
+                    usingGeneralFallback = page.blocks.isEmpty() && selectedPage.blocks.isNotEmpty()
+                    feedStage = when {
+                        page.blocks.isNotEmpty() -> "Feed loaded"
+                        selectedPage.blocks.isNotEmpty() -> "Trending fallback loaded"
+                        else -> "Both feed sources returned no videos"
+                    }
+                    if (page.blocks.isEmpty() && selectedPage.blocks.isEmpty()) {
+                        feedError = page.failureReason
+                            ?: fallbackPage?.failureReason
+                            ?: "YouTube couldn't load this feed."
+                    } else if (usingGeneralFallback) {
+                        feedError = page.failureReason
                     }
                 }
             }
@@ -466,11 +482,20 @@ fun YouTubeMobileScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            "Showing general videos while your account feed is unavailable",
+                            if (loading) {
+                                "Loading your account feed. Showing general videos for now."
+                            } else {
+                                "Showing general videos while your account feed is unavailable."
+                            },
                             modifier = Modifier.weight(1f),
                             color = YouTubeMuted,
                             style = MaterialTheme.typography.bodySmall,
                         )
+                        if (!loading) {
+                            TextButton(onClick = { retryToken++ }) {
+                                Text("Retry", color = YouTubeText)
+                            }
+                        }
                     }
                 }
                 if (loading && feedBlocks.isEmpty()) {

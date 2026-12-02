@@ -1,5 +1,6 @@
 package com.streamcloud.app.data.ytmusic
 
+import com.streamcloud.app.data.newpipe.YtTrack
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
@@ -7,6 +8,26 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class YouTubeHomeRepositoryTest {
+    @Test
+    fun accountFeedWinsWhenGeneralFallbackFinishesFirst() {
+        val accountPage = pageWithVideo("Recommended for you", "account001")
+        val generalPage = pageWithVideo("Trending video", "trending001")
+
+        val selected = YouTubeHomeRepository.preferAccountFeed(accountPage, generalPage)
+
+        assertEquals("Recommended for you", selected.singleVideoTitle())
+    }
+
+    @Test
+    fun generalFallbackIsUsedWhenAccountFeedHasNoVideos() {
+        val accountPage = YouTubeFeedPage(failureReason = "Account feed unavailable")
+        val generalPage = pageWithVideo("Trending video", "trending001")
+
+        val selected = YouTubeHomeRepository.preferAccountFeed(accountPage, generalPage)
+
+        assertEquals("Trending video", selected.singleVideoTitle())
+    }
+
     @Test
     fun parsesVideoCardsAndContinuationFromHomeGrid() {
         val response = Json.parseToJsonElement(
@@ -213,4 +234,28 @@ class YouTubeHomeRepositoryTest {
         assertEquals("@Creator", post.post.author)
         assertEquals("A community update", post.post.text)
     }
+
+    private fun pageWithVideo(title: String, videoId: String) =
+        YouTubeFeedPage(
+            blocks = listOf(
+                YouTubeFeedBlock.Video(
+                    YouTubeFeedVideo(
+                        track = YtTrack(
+                            title = title,
+                            uploader = "Creator",
+                            durationSec = 60,
+                            url = "https://www.youtube.com/watch?v=$videoId",
+                            thumbnail = null,
+                            isVideo = true,
+                        ),
+                        uploaderAvatar = null,
+                        viewLabel = "",
+                        publishedLabel = "",
+                    ),
+                ),
+            ),
+        )
+
+    private fun YouTubeFeedPage.singleVideoTitle() =
+        (blocks.single() as YouTubeFeedBlock.Video).item.track.title
 }
