@@ -89,6 +89,115 @@ class YouTubeHomeRepositoryTest {
     }
 
     @Test
+    fun parsesModernVideoViewModelCardsFromHomeGrid() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "contents": {
+                "richGridRenderer": {
+                  "contents": [
+                    {
+                      "richItemRenderer": {
+                        "content": {
+                          "videoViewModel": {
+                            "videoId": "modernvid01",
+                            "title": { "content": "A modern recommended video" },
+                            "shortBylineText": { "simpleText": "Modern Creator" },
+                            "thumbnail": {
+                              "sources": [
+                                { "url": "https://i.ytimg.com/vi/modernvid01/hqdefault.jpg" }
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val page = YouTubeHomeRepository.parseFeed(response)
+        val video = page.blocks.single() as YouTubeFeedBlock.Video
+
+        assertEquals("A modern recommended video", video.item.track.title)
+        assertEquals("Modern Creator", video.item.track.uploader)
+        assertEquals("https://www.youtube.com/watch?v=modernvid01", video.item.track.url)
+    }
+
+    @Test
+    fun parsesVideoLockupViewModelCards() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "contents": {
+                "richGridRenderer": {
+                  "contents": [
+                    {
+                      "lockupViewModel": {
+                        "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+                        "contentId": "lockupvid01",
+                        "metadata": {
+                          "lockupMetadataViewModel": {
+                            "title": { "content": "A video lockup card" },
+                            "metadata": {
+                              "contentMetadataViewModel": {
+                                "metadataRows": [
+                                  { "metadataParts": [{ "text": { "content": "Lockup Creator" } }] }
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "contentImage": {
+                          "thumbnailViewModel": {
+                            "image": {
+                              "sources": [
+                                { "url": "https://i.ytimg.com/vi/lockupvid01/hqdefault.jpg" }
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val page = YouTubeHomeRepository.parseFeed(response)
+        val video = page.blocks.single() as YouTubeFeedBlock.Video
+
+        assertEquals("A video lockup card", video.item.track.title)
+        assertEquals("https://www.youtube.com/watch?v=lockupvid01", video.item.track.url)
+    }
+
+    @Test
+    fun reportsRendererTypesWhenNoFeedItemsAreSupported() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "contents": {
+                "richGridRenderer": {
+                  "contents": [
+                    { "newLayoutRenderer": { "contentId": "unknown01" } }
+                  ]
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val page = YouTubeHomeRepository.parseFeed(response)
+
+        assertTrue(page.failureReason.orEmpty().contains("newLayoutRenderer"))
+    }
+
+    @Test
     fun parsesVideoResultsFromNativeSearchResponse() {
         val response = Json.parseToJsonElement(
             """

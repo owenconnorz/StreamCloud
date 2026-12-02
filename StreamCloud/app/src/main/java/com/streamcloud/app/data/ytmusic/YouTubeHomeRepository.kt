@@ -290,6 +290,13 @@ object YouTubeHomeRepository {
                 }
         }
 
+        (response.findAll("videoViewModel") + response.findAll("lockupViewModel"))
+            .mapNotNull { parseModernVideo(it as? JsonObject) }
+            .distinctBy { it.track.url }
+            .forEach { video ->
+                if (seen.add(video.track.url)) blocks += YouTubeFeedBlock.Video(video)
+            }
+
         val existingShorts = blocks.filterIsInstance<YouTubeFeedBlock.Shelf>()
             .filter { it.kind == YouTubeShelfKind.Shorts }
             .flatMap { it.items }
@@ -320,11 +327,27 @@ object YouTubeHomeRepository {
             blocks = blocks,
             continuation = response.findContinuationToken(),
             failureReason = if (blocks.isEmpty()) {
-                "YouTube's response contained no feed items this app can display."
+                val structures = response.feedStructureSummary()
+                if (structures.isEmpty()) {
+                    "YouTube's response contained no supported feed items."
+                } else {
+                    "No supported feed items. Response types: ${structures.joinToString(", ")}."
+                }
             } else {
                 null
             },
         )
+    }
+
+    private fun JsonObject.feedStructureSummary(): List<String> {
+        val types = linkedSetOf<String>()
+        walk { element ->
+            val renderer = element as? JsonObject ?: return@walk
+            renderer.keys.forEach { key ->
+                if (key.endsWith("Renderer") || key.endsWith("ViewModel")) types += key
+            }
+        }
+        return types.take(6)
     }
 
     private fun parseShelf(renderer: JsonObject): YouTubeFeedBlock? {
@@ -414,6 +437,50 @@ object YouTubeHomeRepository {
             uploaderAvatar = channelThumbnail,
             viewLabel = viewLabel,
             publishedLabel = renderer["publishedTimeText"].text().orEmpty(),
+        )
+    }
+
+    private fun parseModernVideo(renderer: JsonObject?): YouTubeFeedVideo? {
+        renderer ?: return null
+        val contentType = renderer["contentType"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val id = renderer.findFirst("videoId")?.jsonPrimitive?.contentOrNull
+            ?.takeIf { it.matches(VIDEO_ID) }
+            ?: renderer["contentId"]?.jsonPrimitive?.contentOrNull
+                ?.takeIf {
+                    it.matches(VIDEO_ID) &&
+                        (contentType.contains("VIDEO", ignoreCase = true) ||
+                            renderer.containsKey("videoId"))
+                }
+            ?: return null
+        val titleElement = renderer["title"]
+            ?: renderer["headline"]
+            ?: renderer.findFirst("title")
+            ?: renderer.findFirst("headline")
+        val title = titleElement.text()?.takeIf(String::isNotBlank) ?: return null
+        val uploader = renderer["ownerText"].text()
+            ?: renderer["shortBylineText"].text()
+            ?: renderer["longBylineText"].text()
+            ?: renderer.findFirst("subtitle").text()
+            ?: "YouTube creator"
+        val thumbnail = renderer["thumbnail"].bestThumbnail()
+            ?: renderer.bestThumbnailAnywhere()
+        val viewLabel = renderer.findFirst("viewCountText").text().orEmpty()
+        val durationLabel = renderer.findFirst("lengthText").text()
+            ?: renderer.findFirst("durationText").text().orEmpty()
+        val track = YtTrack(
+            title = title,
+            uploader = uploader,
+            durationSec = parseDuration(durationLabel),
+            url = "$ORIGIN/watch?v=$id",
+            thumbnail = thumbnail,
+            isVideo = true,
+            viewCount = parseCount(viewLabel),
+        )
+        return YouTubeFeedVideo(
+            track = track,
+            uploaderAvatar = renderer.findFirst("channelThumbnail")?.bestThumbnailAnywhere(),
+            viewLabel = viewLabel,
+            publishedLabel = renderer.findFirst("publishedTimeText").text().orEmpty(),
         )
     }
 
