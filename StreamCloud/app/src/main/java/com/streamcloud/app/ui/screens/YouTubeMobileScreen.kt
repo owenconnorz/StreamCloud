@@ -485,7 +485,8 @@ fun YouTubeMobileScreen(
                             if (loading) {
                                 "Loading your account feed. Showing general videos for now."
                             } else {
-                                "Showing general videos while your account feed is unavailable."
+                                feedError?.let { "Account feed unavailable: $it" }
+                                    ?: "Showing general videos while your account feed is unavailable."
                             },
                             modifier = Modifier.weight(1f),
                             color = YouTubeMuted,

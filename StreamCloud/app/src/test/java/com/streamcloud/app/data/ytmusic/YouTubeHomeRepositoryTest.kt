@@ -29,6 +29,13 @@ class YouTubeHomeRepositoryTest {
     }
 
     @Test
+    fun authenticationHttpFailuresSuggestReconnectingWithoutHidingStatus() {
+        assertTrue(YouTubeHomeRepository.httpFailureReason(401).contains("HTTP 401"))
+        assertTrue(YouTubeHomeRepository.httpFailureReason(401).contains("reconnect it in Settings"))
+        assertTrue(YouTubeHomeRepository.httpFailureReason(403).contains("HTTP 403"))
+    }
+
+    @Test
     fun parsesVideoCardsAndContinuationFromHomeGrid() {
         val response = Json.parseToJsonElement(
             """

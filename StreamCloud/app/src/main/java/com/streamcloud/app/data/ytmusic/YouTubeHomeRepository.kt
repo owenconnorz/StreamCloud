@@ -124,6 +124,13 @@ object YouTubeHomeRepository {
             ?: generalPage?.takeIf { it.blocks.isNotEmpty() }
             ?: accountPage
 
+    internal fun httpFailureReason(statusCode: Int): String =
+        when (statusCode) {
+            401, 403 ->
+                "YouTube rejected the request (HTTP $statusCode). The saved sign-in may have expired; reconnect it in Settings, then retry."
+            else -> "YouTube couldn't load this feed (HTTP $statusCode)."
+        }
+
     suspend fun shorts(cookie: String): YouTubeFeedPage =
         browse(cookie, browseId = "FEshorts")
 
@@ -198,7 +205,7 @@ object YouTubeHomeRepository {
                                 if (!it.isSuccessful) {
                                     Log.w(TAG, "YouTube $endpoint returned HTTP ${it.code}")
                                     YouTubeFeedPage(
-                                        failureReason = "YouTube couldn't load this feed (HTTP ${it.code}).",
+                                        failureReason = httpFailureReason(it.code),
                                     )
                                 } else {
                                     val content = it.body?.string().orEmpty()
@@ -312,7 +319,11 @@ object YouTubeHomeRepository {
         return YouTubeFeedPage(
             blocks = blocks,
             continuation = response.findContinuationToken(),
-            failureReason = if (blocks.isEmpty()) "YouTube returned no videos for this feed." else null,
+            failureReason = if (blocks.isEmpty()) {
+                "YouTube's response contained no feed items this app can display."
+            } else {
+                null
+            },
         )
     }
 
