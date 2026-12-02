@@ -127,6 +127,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -196,6 +198,11 @@ private sealed class Tab(
     data object Adult    : Tab("adult", "Adult", Icons.Filled.Whatshot, Icons.Outlined.Whatshot)
     data object Settings : Tab("settings", "Settings", Icons.Filled.Settings, Icons.Outlined.Settings)
 }
+
+private const val TV_NAV_TRANSITION_DURATION_MS = 200
+
+private fun shouldSkipTvRouteTransition(fromRoute: String?, toRoute: String?): Boolean =
+    fromRoute?.startsWith("player/") == true || toRoute?.startsWith("player/") == true
 
 private sealed interface MobileNavEntry {
     val key: String
@@ -779,16 +786,52 @@ fun StreamCloudApp(
                  navController = nav,
                  startDestination = startRoute,
                   enterTransition = {
-                       fadeIn(animationSpec = tween(durationMillis = 150, delayMillis = 35))
+                        val fromRoute = initialState.destination.route
+                        val toRoute = targetState.destination.route
+                        when {
+                            isTv && shouldSkipTvRouteTransition(fromRoute, toRoute) ->
+                                EnterTransition.None
+                            isTv -> fadeIn(
+                                animationSpec = tween(durationMillis = TV_NAV_TRANSITION_DURATION_MS),
+                            )
+                            else -> fadeIn(animationSpec = tween(durationMillis = 150, delayMillis = 35))
+                        }
                    },
                    exitTransition = {
-                       fadeOut(animationSpec = tween(durationMillis = 35))
+                        val fromRoute = initialState.destination.route
+                        val toRoute = targetState.destination.route
+                        when {
+                            isTv && shouldSkipTvRouteTransition(fromRoute, toRoute) ->
+                                ExitTransition.None
+                            isTv -> fadeOut(
+                                animationSpec = tween(durationMillis = TV_NAV_TRANSITION_DURATION_MS),
+                            )
+                            else -> fadeOut(animationSpec = tween(durationMillis = 35))
+                        }
                    },
                    popEnterTransition = {
-                       fadeIn(animationSpec = tween(durationMillis = 150, delayMillis = 35))
+                        val fromRoute = initialState.destination.route
+                        val toRoute = targetState.destination.route
+                        when {
+                            isTv && shouldSkipTvRouteTransition(fromRoute, toRoute) ->
+                                EnterTransition.None
+                            isTv -> fadeIn(
+                                animationSpec = tween(durationMillis = TV_NAV_TRANSITION_DURATION_MS),
+                            )
+                            else -> fadeIn(animationSpec = tween(durationMillis = 150, delayMillis = 35))
+                        }
                    },
                    popExitTransition = {
-                       fadeOut(animationSpec = tween(durationMillis = 35))
+                        val fromRoute = initialState.destination.route
+                        val toRoute = targetState.destination.route
+                        when {
+                            isTv && shouldSkipTvRouteTransition(fromRoute, toRoute) ->
+                                ExitTransition.None
+                            isTv -> fadeOut(
+                                animationSpec = tween(durationMillis = TV_NAV_TRANSITION_DURATION_MS),
+                            )
+                            else -> fadeOut(animationSpec = tween(durationMillis = 35))
+                        }
                    },
              ) {
                 composable(Tab.Movies.route) {
