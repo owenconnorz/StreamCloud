@@ -9,6 +9,13 @@ class UpdateCheckerAssetSelectionTest {
     private val tvArm64 = "StreamCloud-tv-arm64-v8a-release.apk"
     private val tvArm32 = "StreamCloud-tv-armeabi-v7a-release.apk"
     private val mobile = "StreamCloud-mobile-release.apk"
+    private val wear = "StreamCloud-wear-release.apk"
+
+    private fun release(tag: String, vararg assets: String) = GhRelease(
+        tagName = tag,
+        htmlUrl = "https://example.test/releases/$tag",
+        assets = assets.map { GhAsset(name = it, downloadUrl = "https://example.test/$it") },
+    )
 
     @Test
     fun tvPrefersArm64SplitEvenWhenUniversalComesFirst() {
@@ -67,5 +74,32 @@ class UpdateCheckerAssetSelectionTest {
                 supportedAbis = listOf("arm64-v8a"),
             ),
         )
+    }
+
+    @Test
+    fun tvPrefersLatestEndpointWhenReleaseListIsStale() {
+        val selected = selectCompatibleRelease(
+            latest = release("V2677", tvUniversal, tvArm64),
+            releases = listOf(release("V2674", tvUniversal, tvArm64)),
+            isTv = true,
+            supportedAbis = listOf("arm64-v8a"),
+        )
+
+        assertEquals("V2677", selected?.tagName)
+    }
+
+    @Test
+    fun tvFallsBackToLatestCompatibleReleaseWhenLatestIsWearOnly() {
+        val selected = selectCompatibleRelease(
+            latest = release("V2678", wear),
+            releases = listOf(
+                release("V2677", tvUniversal, tvArm64),
+                release("V2674", tvUniversal, tvArm64),
+            ),
+            isTv = true,
+            supportedAbis = listOf("arm64-v8a"),
+        )
+
+        assertEquals("V2677", selected?.tagName)
     }
 }

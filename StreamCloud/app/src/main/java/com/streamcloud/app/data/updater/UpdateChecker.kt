@@ -19,14 +19,14 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 @Serializable
-private data class GhAsset(
+internal data class GhAsset(
     val name: String,
     @SerialName("browser_download_url") val downloadUrl: String,
     val size: Long = 0,
 )
 
 @Serializable
-private data class GhRelease(
+internal data class GhRelease(
     @SerialName("tag_name") val tagName: String,
     val name: String? = null,
     val body: String? = null,
@@ -69,6 +69,23 @@ internal fun selectReleaseApkAssetName(
     }
 }
 
+internal fun selectCompatibleRelease(
+    latest: GhRelease?,
+    releases: List<GhRelease>,
+    isTv: Boolean,
+    supportedAbis: List<String>,
+): GhRelease? {
+    fun hasMatchingApk(release: GhRelease): Boolean =
+        selectReleaseApkAssetName(
+            assetNames = release.assets.map { it.name },
+            isTv = isTv,
+            supportedAbis = supportedAbis,
+        ) != null
+
+    return latest?.takeIf(::hasMatchingApk)
+        ?: releases.firstOrNull(::hasMatchingApk)
+}
+
 class UpdateChecker(private val context: Context) {
 
     private val http: OkHttpClient = OkHttpClient.Builder()
@@ -80,31 +97,42 @@ class UpdateChecker(private val context: Context) {
     suspend fun fetchLatest(includeOlder: Boolean = false): UpdateInfo? = withContext(Dispatchers.IO) {
         val owner = BuildConfig.GITHUB_OWNER
         val repo = BuildConfig.GITHUB_REPO
-        val req = Request.Builder()
-            .url("https://api.github.com/repos/$owner/$repo/releases?per_page=10")
-            .header("Accept", "application/vnd.github+json")
-            .header("X-GitHub-Api-Version", "2022-11-28")
-            .header("User-Agent", "StreamCloud-Updater")
-            .build()
-        val body = http.newCall(req).execute().use { resp ->
-            when (resp.code) {
-                200 -> resp.body?.string().orEmpty()
-                404 -> error(
-                    "GitHub repo `$owner/$repo` has no releases yet, or is private.\n" +
-                            "First push to GitHub triggers a build that publishes the first release."
-                )
-                403 -> error("GitHub API rate limit hit. Try again in a few minutes.")
-                else -> error("GitHub API HTTP ${resp.code} ${resp.message}")
-            }
+        val releasesUrl = "https://api.github.com/repos/$owner/$repo/releases"
+        val latestRelease = fetchGithubJson("$releasesUrl/latest")?.let { json ->
+            Net.json.decodeFromString(GhRelease.serializer(), json)
         }
-        val releases = Net.json.decodeFromString(
-            kotlinx.serialization.builtins.ListSerializer(GhRelease.serializer()), body,
-        )
-        if (releases.isEmpty()) return@withContext null
-        val latest = releases
-            .firstOrNull { rel -> rel.assets.any { it.name.endsWith(".apk", ignoreCase = true) } }
-            ?: error("Latest release has no APK assets attached. Re-run the GitHub Actions build.")
 
+        val isTv = BuildConfig.TV_BUILD ||
+            (context.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
+            Configuration.UI_MODE_TYPE_TELEVISION
+        val supportedAbis = Build.SUPPORTED_ABIS.toList()
+        val latestHasCompatibleApk = latestRelease?.let { release ->
+            selectReleaseApkAssetName(
+                assetNames = release.assets.map { it.name },
+                isTv = isTv,
+                supportedAbis = supportedAbis,
+            ) != null
+        } == true
+        val releases = if (latestHasCompatibleApk) {
+            emptyList()
+        } else {
+            val body = fetchGithubJson("$releasesUrl?per_page=100")
+                ?: error(
+                    "GitHub repo `$owner/$repo` has no releases yet, or is private.\n" +
+                        "First push to GitHub triggers a build that publishes the first release."
+                )
+            Net.json.decodeFromString(
+                kotlinx.serialization.builtins.ListSerializer(GhRelease.serializer()),
+                body,
+            )
+        }
+
+        val latest = selectCompatibleRelease(
+            latest = latestRelease,
+            releases = releases,
+            isTv = isTv,
+            supportedAbis = supportedAbis,
+        ) ?: return@withContext null
         val apk = pickBestApk(latest.assets) ?: return@withContext null
 
         val tagBuildNumber = Regex("(\\d+)").find(latest.tagName)?.value?.toIntOrNull() ?: 0
@@ -121,6 +149,23 @@ class UpdateChecker(private val context: Context) {
             sizeBytes = apk.size,
             isNewerThanInstalled = isNewer,
         )
+    }
+
+    private fun fetchGithubJson(url: String): String? {
+        val req = Request.Builder()
+            .url(url)
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .header("User-Agent", "StreamCloud-Updater")
+            .build()
+        return http.newCall(req).execute().use { resp ->
+            when (resp.code) {
+                200 -> resp.body?.string().orEmpty()
+                404 -> null
+                403 -> error("GitHub API rate limit hit. Try again in a few minutes.")
+                else -> error("GitHub API HTTP ${resp.code} ${resp.message}")
+            }
+        }
     }
 
 
