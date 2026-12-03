@@ -482,6 +482,11 @@ fun YouTubeVideoPlayerRoute(
     uploader: String = "",
     onBack: () -> Unit,
     onPlayRelated: (YtTrack) -> Unit = {},
+    allowMiniPlayer: Boolean = true,
+    miniPlayerSession: YouTubeMiniPlayerSession? = null,
+    onSessionAvailable: (YouTubeMiniPlayerSession) -> Unit = {},
+    onSessionReleased: (YouTubeMiniPlayerSession) -> Unit = {},
+    onMinimize: (YouTubeMiniPlayerSession) -> Unit = {},
 ) {
     YouTubeWatchPage(
         watchUrl = watchUrl,
@@ -489,5 +494,10 @@ fun YouTubeVideoPlayerRoute(
         uploader = uploader,
         onBack = onBack,
         onPlayRelated = onPlayRelated,
+        allowMiniPlayer = allowMiniPlayer,
+        miniPlayerSession = miniPlayerSession,
+        onSessionAvailable = onSessionAvailable,
+        onSessionReleased = onSessionReleased,
+        onMinimize = onMinimize,
     )
 }

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,6 +90,11 @@ internal fun YouTubeWatchPage(
     uploader: String,
     onBack: () -> Unit,
     onPlayRelated: (YtTrack) -> Unit,
+    allowMiniPlayer: Boolean,
+    miniPlayerSession: YouTubeMiniPlayerSession?,
+    onSessionAvailable: (YouTubeMiniPlayerSession) -> Unit,
+    onSessionReleased: (YouTubeMiniPlayerSession) -> Unit,
+    onMinimize: (YouTubeMiniPlayerSession) -> Unit,
 ) {
     val context = LocalContext.current
     val services = remember(context) { ServiceLocator.get(context) }
@@ -97,8 +104,9 @@ internal fun YouTubeWatchPage(
             .takeIf { it.matches(Regex("[A-Za-z0-9_-]{11}")) }
     }
     val scope = rememberCoroutineScope()
+    val reusableSession = miniPlayerSession?.takeIf { it.watchUrl == watchUrl }
     var stream by remember(watchUrl) {
-        mutableStateOf<NewPipeRepository.ExtractedVideoStream?>(null)
+        mutableStateOf(reusableSession?.stream)
     }
     var streamError by remember(watchUrl) { mutableStateOf<String?>(null) }
     var retry by remember(watchUrl) { mutableStateOf(0) }
@@ -109,10 +117,14 @@ internal fun YouTubeWatchPage(
     var showAllComments by remember { mutableStateOf(false) }
     var commentsRetry by remember(videoId) { mutableStateOf(0) }
     var playbackError by remember(stream?.url) { mutableStateOf<String?>(null) }
+    var isMinimizing by remember(watchUrl) { mutableStateOf(false) }
 
-    BackHandler(onBack = onBack)
-
-    LaunchedEffect(watchUrl, retry) {
+    LaunchedEffect(watchUrl, retry, reusableSession?.player) {
+        if (reusableSession != null) {
+            stream = reusableSession.stream
+            streamError = null
+            return@LaunchedEffect
+        }
         stream = null
         streamError = null
         streamError = try {
@@ -148,8 +160,8 @@ internal fun YouTubeWatchPage(
     }
 
     val activeStream = stream
-    val player = remember(activeStream?.url, activeStream?.userAgent) {
-        activeStream?.let { resolved ->
+    val player = remember(reusableSession?.player, activeStream?.url, activeStream?.userAgent) {
+        reusableSession?.player ?: activeStream?.let { resolved ->
             val requestHeaders = mapOf("User-Agent" to resolved.userAgent)
             val httpFactory = DefaultHttpDataSource.Factory()
                 .setUserAgent(resolved.userAgent)
@@ -164,7 +176,39 @@ internal fun YouTubeWatchPage(
                 }
         }
     }
-    DisposableEffect(player) {
+    val playerSession = remember(player, watchUrl, activeStream, reusableSession) {
+        when {
+            player == null || activeStream == null -> null
+            reusableSession?.player === player -> reusableSession
+            else -> YouTubeMiniPlayerSession(
+                watchUrl = watchUrl,
+                title = title,
+                uploader = uploader,
+                stream = activeStream,
+                player = player,
+            )
+        }
+    }
+    val minimizingCurrentPlayer by rememberUpdatedState(isMinimizing)
+    val releaseSession by rememberUpdatedState(onSessionReleased)
+    fun minimizeVideo() {
+        val session = playerSession
+        if (allowMiniPlayer && session != null) {
+            isMinimizing = true
+            onMinimize(session)
+        } else {
+            onBack()
+        }
+    }
+
+    BackHandler {
+        minimizeVideo()
+    }
+
+    LaunchedEffect(playerSession) {
+        playerSession?.let(onSessionAvailable)
+    }
+    DisposableEffect(player, playerSession) {
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 playbackError = error.message ?: "Playback stopped unexpectedly."
@@ -173,7 +217,7 @@ internal fun YouTubeWatchPage(
         player?.addListener(listener)
         onDispose {
             player?.removeListener(listener)
-            player?.release()
+            if (!minimizingCurrentPlayer) playerSession?.let(releaseSession)
         }
     }
 
@@ -184,22 +228,36 @@ internal fun YouTubeWatchPage(
             Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black),
         ) {
             when {
-                player != null -> AndroidView(
-                    modifier = Modifier.fillMaxSize(),
-                    factory = { viewContext ->
-                        PlayerView(viewContext).apply {
-                            useController = true
-                            controllerShowTimeoutMs = 4_000
-                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                            setShowNextButton(false)
-                            setShowPreviousButton(false)
-                            setShutterBackgroundColor(android.graphics.Color.BLACK)
-                            setBackgroundColor(android.graphics.Color.BLACK)
+                player != null -> {
+                    AndroidView(
+                        modifier = Modifier.fillMaxSize(),
+                        factory = { viewContext ->
+                            PlayerView(viewContext).apply {
+                                useController = true
+                                controllerShowTimeoutMs = 4_000
+                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                setShowNextButton(false)
+                                setShowPreviousButton(false)
+                                setShutterBackgroundColor(android.graphics.Color.BLACK)
+                                setBackgroundColor(android.graphics.Color.BLACK)
+                            }
+                        },
+                        update = { it.player = player },
+                        onRelease = { it.player = null },
+                    )
+                    if (allowMiniPlayer) {
+                        IconButton(
+                            onClick = ::minimizeVideo,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(8.dp)
+                                .background(Color(0x99000000), CircleShape),
+                            colors = IconButtonDefaults.iconButtonColors(contentColor = WatchText),
+                        ) {
+                            Icon(Icons.Filled.ExpandMore, "Minimize video")
                         }
-                    },
-                    update = { it.player = player },
-                    onRelease = { it.player = null },
-                )
+                    }
+                }
                 streamError != null -> Column(
                     Modifier.fillMaxSize().padding(20.dp),
                     verticalArrangement = Arrangement.Center,
@@ -390,7 +448,7 @@ internal fun YouTubeWatchPage(
                     )
                 }
                 items(related, key = { it.url }) { track ->
-                    RelatedVideoRow(track = track, onClick = { onPlayRelated(track) })
+                    RelatedVideoCard(track = track, onClick = { onPlayRelated(track) })
                 }
             }
         }
@@ -581,17 +639,20 @@ private fun CommentRow(comment: YouTubeComment) {
 }
 
 @Composable
-private fun RelatedVideoRow(
+private fun RelatedVideoCard(
     track: YtTrack,
     onClick: () -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        Modifier.fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
     ) {
         Box(
-            Modifier.fillMaxWidth(0.40f).aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(8.dp)).background(WatchSurface),
+            Modifier.fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(10.dp))
+                .background(WatchSurface),
         ) {
             AsyncImage(
                 model = track.thumbnail,
@@ -610,28 +671,44 @@ private fun RelatedVideoRow(
                 )
             }
         }
-        Column(Modifier.weight(1f).padding(start = 11.dp)) {
-            Text(
-                track.title,
-                color = WatchText,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Medium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                listOfNotNull(
-                    track.uploader.takeIf(String::isNotBlank),
-                    track.viewCount.takeIf { it > 0 }?.let { "${formatWatchCount(it)} views" },
-                ).joinToString(" · "),
-                modifier = Modifier.padding(top = 4.dp),
-                color = WatchMuted,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Row(
+            Modifier.fillMaxWidth().padding(top = 9.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Box(
+                Modifier.size(34.dp).clip(CircleShape).background(WatchSurface),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    track.uploader.take(1).uppercase(Locale.getDefault()).ifBlank { "Y" },
+                    color = WatchText,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(
+                    track.title,
+                    color = WatchText,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    listOfNotNull(
+                        track.uploader.takeIf(String::isNotBlank),
+                        track.viewCount.takeIf { it > 0 }?.let { "${formatWatchCount(it)} views" },
+                    ).joinToString(" · "),
+                    modifier = Modifier.padding(top = 4.dp),
+                    color = WatchMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(Icons.Filled.MoreHoriz, "Video options", tint = WatchText)
         }
-        Icon(Icons.Filled.MoreHoriz, "Video options", tint = WatchText)
     }
 }
 

@@ -230,10 +230,19 @@ fun StreamCloudApp(
 ) {
     val nav = rememberNavController()
     val playerSurfaceState = com.streamcloud.app.ui.player.rememberPlayerSurfaceState()
+    var youtubeMiniPlayerSession by remember {
+        mutableStateOf<com.streamcloud.app.ui.screens.YouTubeMiniPlayerSession?>(null)
+    }
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val context = LocalContext.current
     val sl = remember { ServiceLocator.get(context) }
+    DisposableEffect(youtubeMiniPlayerSession) {
+        val ownedPlayer = youtubeMiniPlayerSession?.player
+        onDispose {
+            ownedPlayer?.release()
+        }
+    }
     val appearancePalette by sl.settings.colorPalette.collectAsState(initial = "modern_blue")
     val isTvFormFactor = LocalUiFormFactor.current == UiFormFactor.Tv
     var librarySectionMode by remember(isTvFormFactor) {
@@ -2239,6 +2248,20 @@ fun StreamCloudApp(
                         title = title,
                         uploader = uploader,
                         onBack = { nav.popBackStack() },
+                        allowMiniPlayer = !isTv,
+                        miniPlayerSession = youtubeMiniPlayerSession?.takeIf { it.watchUrl == url },
+                        onSessionAvailable = { youtubeMiniPlayerSession = it },
+                        onSessionReleased = { session ->
+                            if (youtubeMiniPlayerSession?.player === session.player) {
+                                youtubeMiniPlayerSession = null
+                            } else {
+                                session.player.release()
+                            }
+                        },
+                        onMinimize = { session ->
+                            youtubeMiniPlayerSession = session
+                            nav.popBackStack()
+                        },
                         onPlayRelated = { track ->
                             val nextUrl = URLEncoder.encode(track.url, "UTF-8")
                             val nextTitle = URLEncoder.encode(track.title, "UTF-8")
@@ -2748,6 +2771,31 @@ fun StreamCloudApp(
                 nav.navigate("artist/$encoded")
             },
         )
+
+        val miniSession = youtubeMiniPlayerSession
+        if (
+            miniSession != null &&
+            !isTvFormFactor &&
+            currentRoute?.startsWith("player/youtube/") != true &&
+            playerSurfaceState.progress < 0.02f
+        ) {
+            com.streamcloud.app.ui.screens.YouTubeMiniPlayerOverlay(
+                session = miniSession,
+                onExpand = {
+                    val encodedUrl = URLEncoder.encode(miniSession.watchUrl, "UTF-8")
+                    val encodedTitle = URLEncoder.encode(miniSession.title, "UTF-8")
+                    val encodedUploader = URLEncoder.encode(miniSession.uploader, "UTF-8")
+                    nav.navigate(
+                        "player/youtube/$encodedUrl/$encodedTitle?uploader=$encodedUploader",
+                    )
+                },
+                onDismissed = {
+                    if (youtubeMiniPlayerSession?.player === miniSession.player) {
+                        youtubeMiniPlayerSession = null
+                    }
+                },
+            )
+        }
     }
 
     }
