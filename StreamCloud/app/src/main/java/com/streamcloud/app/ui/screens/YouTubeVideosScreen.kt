@@ -476,7 +476,7 @@ private fun formatYouTubeViews(count: Long): String = when {
 
 @OptIn(UnstableApi::class)
 @Composable
-fun YouTubeVideoPlayerRoute(
+internal fun YouTubeVideoPlayerRoute(
     watchUrl: String,
     title: String,
     uploader: String = "",
