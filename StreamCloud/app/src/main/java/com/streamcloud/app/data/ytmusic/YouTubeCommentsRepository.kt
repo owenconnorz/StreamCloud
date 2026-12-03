@@ -125,7 +125,7 @@ object YouTubeCommentsRepository {
     }
 
     internal fun parsePage(response: JsonObject): YouTubeCommentsPage {
-        val count = response.findFirst("commentsHeaderRenderer")
+        val count = (response.findFirst("commentsHeaderRenderer") as? JsonObject)
             ?.get("countText")
             .text()
             .orEmpty()
@@ -143,7 +143,7 @@ object YouTubeCommentsRepository {
             }
         }.distinctBy(YouTubeComment::id)
 
-        val continuation = response.findFirst("continuationCommand")
+        val continuation = (response.findFirst("continuationCommand") as? JsonObject)
             ?.get("token")
             .text()
         return YouTubeCommentsPage(

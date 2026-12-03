@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -66,6 +65,7 @@ import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.data.newpipe.NewPipeRepository
+import com.streamcloud.app.data.newpipe.StreamMeta
 import com.streamcloud.app.data.newpipe.YtTrack
 import com.streamcloud.app.data.ytmusic.YouTubeComment
 import com.streamcloud.app.data.ytmusic.YouTubeCommentsPage
@@ -102,7 +102,7 @@ internal fun YouTubeWatchPage(
     }
     var streamError by remember(watchUrl) { mutableStateOf<String?>(null) }
     var retry by remember(watchUrl) { mutableStateOf(0) }
-    var metadata by remember(videoId) { mutableStateOf<NewPipeRepository.StreamMeta?>(null) }
+    var metadata by remember(videoId) { mutableStateOf<StreamMeta?>(null) }
     var commentsPage by remember(videoId) { mutableStateOf(YouTubeCommentsPage()) }
     var commentsLoading by remember(videoId) { mutableStateOf(true) }
     var commentsLoadingMore by remember { mutableStateOf(false) }
