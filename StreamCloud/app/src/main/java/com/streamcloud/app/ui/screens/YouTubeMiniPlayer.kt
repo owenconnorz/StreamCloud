@@ -105,7 +105,10 @@ internal fun YouTubeMiniPlayerOverlay(
         modifier = Modifier
             .fillMaxSize(),
     ) {
-        val progress = boundsProgress.value
+        // Springs can briefly overshoot their target (including below zero when
+        // returning to the full-size player). Keep visual values in range so
+        // animated corner sizes never become invalid Compose shapes.
+        val progress = boundsProgress.value.coerceIn(0f, 1f)
         val miniWidth = 216.dp.coerceAtMost(maxWidth * 0.68f)
         val miniHeight = miniWidth * 9f / 16f
         val endX = (maxWidth - miniWidth).coerceAtLeast(0.dp)
