@@ -806,10 +806,10 @@ private fun YouTubeVideoCard(
                 IconButton(onClick = { onMessage("Likes aren't available in StreamCloud yet.") }) {
                     Icon(Icons.Filled.ThumbUp, "Likes unavailable", tint = YouTubeText)
                 }
-                IconButton(onClick = { onMessage("Comments aren't available in StreamCloud yet.") }) {
+                IconButton(onClick = onPlay) {
                     Icon(
                         Icons.Filled.ChatBubbleOutline,
-                        "Comments unavailable",
+                        "Open video comments",
                         tint = YouTubeText,
                     )
                 }

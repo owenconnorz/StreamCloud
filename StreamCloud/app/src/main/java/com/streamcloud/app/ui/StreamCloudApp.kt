@@ -1386,7 +1386,8 @@ fun StreamCloudApp(
                         onPlayVideo = { track ->
                             val url = URLEncoder.encode(track.url, "UTF-8")
                             val title = URLEncoder.encode(track.title, "UTF-8")
-                            nav.navigate("player/youtube/$url/$title")
+                            val uploader = URLEncoder.encode(track.uploader, "UTF-8")
+                            nav.navigate("player/youtube/$url/$title?uploader=$uploader")
                         },
                     )
                 }
@@ -2217,18 +2218,35 @@ fun StreamCloudApp(
                 }
 
                 composable(
-                    "player/youtube/{url}/{title}",
+                    "player/youtube/{url}/{title}?uploader={uploader}",
                     arguments = listOf(
                         navArgument("url") { type = NavType.StringType },
                         navArgument("title") { type = NavType.StringType },
+                        navArgument("uploader") {
+                            type = NavType.StringType
+                            defaultValue = ""
+                        },
                     ),
                 ) { entry ->
                     val url = URLDecoder.decode(entry.arguments!!.getString("url")!!, "UTF-8")
                     val title = URLDecoder.decode(entry.arguments!!.getString("title")!!, "UTF-8")
+                    val uploader = URLDecoder.decode(
+                        entry.arguments?.getString("uploader").orEmpty(),
+                        "UTF-8",
+                    )
                     com.streamcloud.app.ui.screens.YouTubeVideoPlayerRoute(
                         watchUrl = url,
                         title = title,
+                        uploader = uploader,
                         onBack = { nav.popBackStack() },
+                        onPlayRelated = { track ->
+                            val nextUrl = URLEncoder.encode(track.url, "UTF-8")
+                            val nextTitle = URLEncoder.encode(track.title, "UTF-8")
+                            val nextUploader = URLEncoder.encode(track.uploader, "UTF-8")
+                            nav.navigate(
+                                "player/youtube/$nextUrl/$nextTitle?uploader=$nextUploader",
+                            )
+                        },
                     )
                 }
                 composable(

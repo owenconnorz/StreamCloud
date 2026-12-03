@@ -479,46 +479,15 @@ private fun formatYouTubeViews(count: Long): String = when {
 fun YouTubeVideoPlayerRoute(
     watchUrl: String,
     title: String,
+    uploader: String = "",
     onBack: () -> Unit,
+    onPlayRelated: (YtTrack) -> Unit = {},
 ) {
-    var stream by remember(watchUrl) {
-        mutableStateOf<com.streamcloud.app.data.newpipe.NewPipeRepository.ExtractedVideoStream?>(null)
-    }
-    var error by remember(watchUrl) { mutableStateOf<String?>(null) }
-    var retry by remember(watchUrl) { mutableStateOf(0) }
-
-    LaunchedEffect(watchUrl, retry) {
-        stream = null
-        error = null
-        val resolved = NewPipeRepository.resolveVerifiedMuxedVideoStream(watchUrl)
-        if (resolved == null) {
-            error = "YouTube couldn't prepare a playable video stream."
-        } else {
-            stream = resolved
-        }
-    }
-
-    when {
-        stream != null -> com.streamcloud.app.player.NativePlayerScreen(
-            streamUrl = stream!!.url,
-            title = title,
-            headers = mapOf("User-Agent" to stream!!.userAgent),
-            forceDirectPlay = true,
-            onBack = onBack,
-        )
-        error != null -> Column(
-            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(error!!, style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(16.dp))
-            Button(onClick = { retry++ }) { Text("Try again") }
-            TextButton(onClick = onBack) { Text("Go back") }
-        }
-        else -> Box(
-            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-            contentAlignment = Alignment.Center,
-        ) { CircularProgressIndicator() }
-    }
+    YouTubeWatchPage(
+        watchUrl = watchUrl,
+        title = title,
+        uploader = uploader,
+        onBack = onBack,
+        onPlayRelated = onPlayRelated,
+    )
 }

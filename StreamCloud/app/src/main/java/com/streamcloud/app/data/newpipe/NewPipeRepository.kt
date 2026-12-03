@@ -57,6 +57,8 @@ data class StreamMeta(
     val description: String,
     val uploaderAvatarUrl: String?,
     val uploaderSubscriberCount: Long,
+    val relatedVideos: List<YtTrack> = emptyList(),
+    val relatedVideosLoaded: Boolean = false,
 )
 
 data class MusicSearchSections(
@@ -768,8 +770,14 @@ object NewPipeRepository {
      * Fetches lightweight metadata (views, likes, upload date, description, uploader avatar)
      * for a YouTube video. Results are cached in memory by videoId.
      */
-    suspend fun fetchStreamMeta(videoId: String): StreamMeta = withContext(Dispatchers.IO) {
-        streamMetaCache[videoId]?.let { return@withContext it }
+    suspend fun fetchStreamMeta(
+        videoId: String,
+        includeRelatedVideos: Boolean = false,
+    ): StreamMeta = withContext(Dispatchers.IO) {
+        streamMetaCache[videoId]
+            ?.takeIf { !includeRelatedVideos || it.relatedVideosLoaded }
+            ?.let { return@withContext it }
+        val cached = streamMetaCache[videoId]
         val url = "https://www.youtube.com/watch?v=$videoId"
         val info = BravePipeStreamInfo.getInfo(BravePipe.getService(0), url)
         StreamMeta(
@@ -781,6 +789,15 @@ object NewPipeRepository {
                 ?: info.uploaderAvatars?.firstOrNull()?.url)
                 ?.replace(Regex("=s\\d+"), "=s400"),
             uploaderSubscriberCount = info.uploaderSubscriberCount.coerceAtLeast(0L),
+            relatedVideos = if (includeRelatedVideos) {
+                info.relatedItems
+                    .filterIsInstance<StreamInfoItem>()
+                    .mapNotNull { it.toTrack(isVideo = true) }
+                    .take(12)
+            } else {
+                cached?.relatedVideos.orEmpty()
+            },
+            relatedVideosLoaded = includeRelatedVideos || cached?.relatedVideosLoaded == true,
         ).also { streamMetaCache[videoId] = it }
     }
 }

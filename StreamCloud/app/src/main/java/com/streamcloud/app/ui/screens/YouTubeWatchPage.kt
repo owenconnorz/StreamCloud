@@ -1,0 +1,651 @@
+package com.streamcloud.app.ui.screens
+
+import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import coil.compose.AsyncImage
+import com.streamcloud.app.data.ServiceLocator
+import com.streamcloud.app.data.newpipe.NewPipeRepository
+import com.streamcloud.app.data.newpipe.YtTrack
+import com.streamcloud.app.data.ytmusic.YouTubeComment
+import com.streamcloud.app.data.ytmusic.YouTubeCommentsPage
+import com.streamcloud.app.data.ytmusic.YouTubeCommentsRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+private val WatchBackground = Color(0xFF0F0F0F)
+private val WatchSurface = Color(0xFF212121)
+private val WatchText = Color(0xFFF1F1F1)
+private val WatchMuted = Color(0xFFAAAAAA)
+private val WatchRed = Color(0xFFFF0033)
+
+@OptIn(UnstableApi::class)
+@Composable
+internal fun YouTubeWatchPage(
+    watchUrl: String,
+    title: String,
+    uploader: String,
+    onBack: () -> Unit,
+    onPlayRelated: (YtTrack) -> Unit,
+) {
+    val context = LocalContext.current
+    val services = remember(context) { ServiceLocator.get(context) }
+    val cookie by services.settings.ytMusicCookie.collectAsState(initial = "")
+    val videoId = remember(watchUrl) {
+        watchUrl.substringAfter("v=", "").substringBefore('&')
+            .takeIf { it.matches(Regex("[A-Za-z0-9_-]{11}")) }
+    }
+    val scope = rememberCoroutineScope()
+    var stream by remember(watchUrl) {
+        mutableStateOf<NewPipeRepository.ExtractedVideoStream?>(null)
+    }
+    var streamError by remember(watchUrl) { mutableStateOf<String?>(null) }
+    var retry by remember(watchUrl) { mutableStateOf(0) }
+    var metadata by remember(videoId) { mutableStateOf<NewPipeRepository.StreamMeta?>(null) }
+    var commentsPage by remember(videoId) { mutableStateOf(YouTubeCommentsPage()) }
+    var commentsLoading by remember(videoId) { mutableStateOf(true) }
+    var commentsLoadingMore by remember { mutableStateOf(false) }
+    var showAllComments by remember { mutableStateOf(false) }
+    var commentsRetry by remember(videoId) { mutableStateOf(0) }
+    var playbackError by remember(stream?.url) { mutableStateOf<String?>(null) }
+
+    BackHandler(onBack = onBack)
+
+    LaunchedEffect(watchUrl, retry) {
+        stream = null
+        streamError = null
+        streamError = try {
+            stream = NewPipeRepository.resolveVerifiedMuxedVideoStream(watchUrl)
+                ?: throw IllegalStateException("YouTube couldn't prepare a playable video stream.")
+            null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            failure.message ?: "YouTube couldn't prepare a playable video stream."
+        }
+    }
+
+    LaunchedEffect(videoId) {
+        if (videoId == null) return@LaunchedEffect
+        metadata = runCatching {
+            NewPipeRepository.fetchStreamMeta(videoId, includeRelatedVideos = true)
+        }.getOrNull()
+    }
+
+    LaunchedEffect(videoId, cookie, commentsRetry) {
+        if (videoId == null) {
+            commentsLoading = false
+            commentsPage = YouTubeCommentsPage(
+                failureReason = "Comments couldn't be loaded because this video URL is invalid.",
+            )
+            return@LaunchedEffect
+        }
+        commentsLoading = true
+        commentsPage = YouTubeCommentsPage()
+        commentsPage = YouTubeCommentsRepository.load(videoId, cookie)
+        commentsLoading = false
+    }
+
+    val activeStream = stream
+    val player = remember(activeStream?.url, activeStream?.userAgent) {
+        activeStream?.let { resolved ->
+            val requestHeaders = mapOf("User-Agent" to resolved.userAgent)
+            val httpFactory = DefaultHttpDataSource.Factory()
+                .setUserAgent(resolved.userAgent)
+                .setDefaultRequestProperties(requestHeaders - "User-Agent")
+            ExoPlayer.Builder(context)
+                .setMediaSourceFactory(DefaultMediaSourceFactory(httpFactory))
+                .build()
+                .apply {
+                    setMediaItem(MediaItem.fromUri(resolved.url))
+                    playWhenReady = true
+                    prepare()
+                }
+        }
+    }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                playbackError = error.message ?: "Playback stopped unexpectedly."
+            }
+        }
+        player?.addListener(listener)
+        onDispose {
+            player?.removeListener(listener)
+            player?.release()
+        }
+    }
+
+    Column(
+        Modifier.fillMaxSize().background(WatchBackground),
+    ) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black),
+        ) {
+            when {
+                player != null -> AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { viewContext ->
+                        PlayerView(viewContext).apply {
+                            useController = true
+                            controllerShowTimeoutMs = 4_000
+                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                            setShowNextButton(false)
+                            setShowPreviousButton(false)
+                            setShutterBackgroundColor(android.graphics.Color.BLACK)
+                            setBackgroundColor(android.graphics.Color.BLACK)
+                        }
+                    },
+                    update = { it.player = player },
+                    onRelease = { it.player = null },
+                )
+                streamError != null -> Column(
+                    Modifier.fillMaxSize().padding(20.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        streamError.orEmpty(),
+                        color = WatchText,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    TextButton(onClick = { retry++ }) { Text("Try again", color = WatchText) }
+                }
+                else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = WatchRed)
+                }
+            }
+        }
+        if (playbackError != null) {
+            Text(
+                playbackError.orEmpty(),
+                modifier = Modifier.fillMaxWidth().background(WatchSurface).padding(10.dp),
+                color = WatchMuted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            item {
+                Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 12.dp, top = 12.dp)) {
+                    Text(
+                        title,
+                        color = WatchText,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val meta = metadata
+                    val stats = listOfNotNull(
+                        meta?.viewCount?.takeIf { it > 0 }?.let { "${formatWatchCount(it)} views" },
+                        meta?.uploadDate?.takeIf(String::isNotBlank),
+                    ).joinToString(" · ")
+                    if (stats.isNotBlank()) {
+                        Text(
+                            stats,
+                            modifier = Modifier.padding(top = 5.dp),
+                            color = WatchMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (!meta?.uploaderAvatarUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = meta?.uploaderAvatarUrl,
+                                contentDescription = null,
+                                modifier = Modifier.size(38.dp).clip(CircleShape),
+                                contentScale = ContentScale.Crop,
+                            )
+                        } else {
+                            Box(
+                                Modifier.size(38.dp).clip(CircleShape).background(WatchSurface),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    uploader.take(1).uppercase(Locale.getDefault()).ifBlank { "Y" },
+                                    color = WatchText,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                            Text(
+                                uploader.ifBlank { "YouTube channel" },
+                                color = WatchText,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            meta?.uploaderSubscriberCount?.takeIf { it > 0 }?.let {
+                                Text(
+                                    "${formatWatchCount(it)} subscribers",
+                                    color = WatchMuted,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        WatchAction(
+                            icon = { Icon(Icons.Filled.ThumbUp, null, tint = WatchText) },
+                            label = meta?.likeCount?.takeIf { it > 0 }?.let(::formatWatchCount) ?: "Like",
+                        )
+                        IconButton(
+                            onClick = {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, watchUrl)
+                                    }.let { Intent.createChooser(it, "Share video") },
+                                )
+                            },
+                        ) {
+                            Icon(Icons.Filled.Share, "Share video", tint = WatchText)
+                        }
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.Filled.ArrowBack, "Back", tint = WatchText)
+                        }
+                    }
+                    if (meta?.description?.isNotBlank() == true) {
+                        var descriptionExpanded by remember(videoId) { mutableStateOf(false) }
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                descriptionExpanded = !descriptionExpanded
+                            },
+                            color = WatchSurface,
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(
+                                    stats.ifBlank { "Video details" },
+                                    color = WatchText,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    meta.description,
+                                    modifier = Modifier.padding(top = 5.dp),
+                                    color = WatchMuted,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = if (descriptionExpanded) Int.MAX_VALUE else 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    if (descriptionExpanded) "Show less" else "more",
+                                    modifier = Modifier.padding(top = 4.dp),
+                                    color = WatchText,
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                CommentsSection(
+                    page = commentsPage,
+                    loading = commentsLoading,
+                    loadingMore = commentsLoadingMore,
+                    showAll = showAllComments,
+                    onToggle = { showAllComments = !showAllComments },
+                    onRetry = { commentsRetry++ },
+                    onLoadMore = {
+                        val token = commentsPage.continuation
+                        if (token != null && !commentsLoadingMore && videoId != null) {
+                            scope.launch {
+                                commentsLoadingMore = true
+                                val next = YouTubeCommentsRepository.load(videoId, cookie, token)
+                                commentsPage = commentsPage.copy(
+                                    comments = (commentsPage.comments + next.comments)
+                                        .distinctBy(YouTubeComment::id),
+                                    continuation = next.continuation,
+                                    failureReason = next.failureReason,
+                                )
+                                commentsLoadingMore = false
+                            }
+                        }
+                    },
+                )
+            }
+            val related = metadata?.relatedVideos.orEmpty()
+                .filterNot { it.url == watchUrl }
+                .take(12)
+            if (related.isNotEmpty()) {
+                item {
+                    Text(
+                        "More videos",
+                        modifier = Modifier.padding(start = 14.dp, top = 17.dp, bottom = 8.dp),
+                        color = WatchText,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                items(related, key = { it.url }) { track ->
+                    RelatedVideoRow(track = track, onClick = { onPlayRelated(track) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WatchAction(
+    icon: @Composable () -> Unit,
+    label: String,
+) {
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = WatchSurface,
+    ) {
+        Row(
+            Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            icon()
+            Text(label, color = WatchText, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun CommentsSection(
+    page: YouTubeCommentsPage,
+    loading: Boolean,
+    loadingMore: Boolean,
+    showAll: Boolean,
+    onToggle: () -> Unit,
+    onRetry: () -> Unit,
+    onLoadMore: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle),
+            color = WatchSurface,
+            shape = RoundedCornerShape(12.dp),
+        ) {
+            Column(Modifier.padding(12.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Text(
+                        "Comments",
+                        color = WatchText,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (page.countLabel.isNotBlank()) {
+                        Text(page.countLabel, color = WatchMuted, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Icon(Icons.Filled.ExpandMore, "Show comments", tint = WatchText)
+                }
+                when {
+                    loading -> Row(
+                        Modifier.padding(top = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator(
+                            Modifier.size(18.dp),
+                            color = WatchRed,
+                            strokeWidth = 2.dp,
+                        )
+                        Text(
+                            "Loading comments…",
+                            modifier = Modifier.padding(start = 9.dp),
+                            color = WatchMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    page.comments.isNotEmpty() -> {
+                        val visible = if (showAll) page.comments else page.comments.take(1)
+                        visible.forEach { comment ->
+                            CommentRow(comment)
+                        }
+                    }
+                    page.failureReason != null -> {
+                        Text(
+                            page.failureReason,
+                            modifier = Modifier.padding(top = 8.dp),
+                            color = WatchMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        TextButton(onClick = onRetry) { Text("Retry", color = WatchText) }
+                    }
+                    else -> Text(
+                        "No comments are available for this video.",
+                        modifier = Modifier.padding(top = 8.dp),
+                        color = WatchMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
+        if (showAll && page.continuation != null) {
+            TextButton(
+                onClick = onLoadMore,
+                enabled = !loadingMore,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            ) {
+                if (loadingMore) {
+                    CircularProgressIndicator(Modifier.size(16.dp), color = WatchRed, strokeWidth = 2.dp)
+                } else {
+                    Text("Load more comments", color = WatchText)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CommentRow(comment: YouTubeComment) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 11.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        if (!comment.avatar.isNullOrBlank()) {
+            AsyncImage(
+                model = comment.avatar,
+                contentDescription = null,
+                modifier = Modifier.size(28.dp).clip(CircleShape),
+                contentScale = ContentScale.Crop,
+            )
+        } else {
+            Box(
+                Modifier.size(28.dp).clip(CircleShape).background(Color(0xFF454545)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(comment.author.take(1).uppercase(), color = WatchText, fontSize = 12.sp)
+            }
+        }
+        Column(Modifier.weight(1f).padding(start = 9.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    comment.author,
+                    color = WatchText,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (comment.publishedLabel.isNotBlank()) {
+                    Text(
+                        "  ${comment.publishedLabel}",
+                        color = WatchMuted,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+            Text(
+                comment.text,
+                modifier = Modifier.padding(top = 4.dp),
+                color = WatchText,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 5,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (comment.likeLabel.isNotBlank()) {
+                Row(
+                    modifier = Modifier.padding(top = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Filled.ThumbUp,
+                        contentDescription = null,
+                        modifier = Modifier.size(13.dp),
+                        tint = WatchMuted,
+                    )
+                    Text(
+                        comment.likeLabel,
+                        modifier = Modifier.padding(start = 5.dp),
+                        color = WatchMuted,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RelatedVideoRow(
+    track: YtTrack,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.fillMaxWidth(0.40f).aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(8.dp)).background(WatchSurface),
+        ) {
+            AsyncImage(
+                model = track.thumbnail,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+            if (track.durationSec > 0) {
+                Text(
+                    formatWatchDuration(track.durationSec),
+                    modifier = Modifier.align(Alignment.BottomEnd)
+                        .background(Color(0xCC000000), RoundedCornerShape(topStart = 5.dp))
+                        .padding(horizontal = 5.dp, vertical = 2.dp),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+        }
+        Column(Modifier.weight(1f).padding(start = 11.dp)) {
+            Text(
+                track.title,
+                color = WatchText,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                listOfNotNull(
+                    track.uploader.takeIf(String::isNotBlank),
+                    track.viewCount.takeIf { it > 0 }?.let { "${formatWatchCount(it)} views" },
+                ).joinToString(" · "),
+                modifier = Modifier.padding(top = 4.dp),
+                color = WatchMuted,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(Icons.Filled.MoreHoriz, "Video options", tint = WatchText)
+    }
+}
+
+private fun formatWatchCount(count: Long): String = when {
+    count >= 1_000_000_000 -> "%.1fB".format(count / 1_000_000_000.0)
+    count >= 1_000_000 -> "%.1fM".format(count / 1_000_000.0)
+    count >= 1_000 -> "%.1fK".format(count / 1_000.0)
+    else -> count.toString()
+}
+
+private fun formatWatchDuration(totalSeconds: Long): String {
+    val hours = totalSeconds / 3600
+    val minutes = totalSeconds % 3600 / 60
+    val seconds = totalSeconds % 60
+    return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds)
+    else "%d:%02d".format(minutes, seconds)
+}
