@@ -1392,6 +1392,16 @@ fun StreamCloudApp(
                     com.streamcloud.app.ui.screens.YouTubeVideosScreen(
                         tvNavFocusRequester = tvNavHeroFocus,
                         onAccountClick = { navigateToTab(nav, Tab.Settings.route) },
+                        onOpenMusic = { navigateToTab(nav, Tab.Music.route) },
+                        onOpenDownloads = { navigateToTab(nav, Tab.Library.route) },
+                        onOpenPlaylist = { id, title, thumbnail ->
+                            com.streamcloud.app.data.ytmusic.YtPlaylistArtworkHandoff
+                                .remember(id, thumbnail)
+                            val encodedId = URLEncoder.encode(id, "UTF-8")
+                            val encodedTitle = URLEncoder.encode(title, "UTF-8")
+                            val encodedThumbnail = URLEncoder.encode(thumbnail.orEmpty(), "UTF-8")
+                            nav.navigate("yt-playlist/$encodedId/$encodedTitle?thumb=$encodedThumbnail")
+                        },
                         onPlayVideo = { track ->
                             val url = URLEncoder.encode(track.url, "UTF-8")
                             val title = URLEncoder.encode(track.title, "UTF-8")

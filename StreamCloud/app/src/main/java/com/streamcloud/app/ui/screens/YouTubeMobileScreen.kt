@@ -117,16 +117,24 @@ private val extraCategories = listOf("Gaming", "Technology", "News")
 fun YouTubeMobileScreen(
     onPlayVideo: (YtTrack) -> Unit,
     onAccountClick: () -> Unit,
+    onOpenMusic: () -> Unit,
+    onOpenDownloads: () -> Unit,
+    onOpenPlaylist: (String, String, String?) -> Unit,
 ) {
     val context = LocalContext.current
     val services = remember(context) { ServiceLocator.get(context) }
     val cookie by services.settings.ytMusicCookie.collectAsState(initial = "")
     val avatar by services.settings.ytMusicUserAvatar.collectAsState(initial = "")
+    val accountName by services.settings.ytMusicUserName.collectAsState(initial = "")
+    val accounts by services.settings.ytMusicAccounts.collectAsState(initial = emptyList())
+    val activeAccountId by services.settings.activeYtMusicAccountId.collectAsState(initial = null)
+    val premiumStatus by com.streamcloud.app.data.ytmusic.YtPlayerUtils.ytMusicPremiumStatus.collectAsState()
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
 
     var destination by remember { mutableStateOf("Home") }
+    var showAccountMenu by remember { mutableStateOf(false) }
     var moreExpanded by remember { mutableStateOf(false) }
     var searchMode by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
@@ -162,11 +170,12 @@ fun YouTubeMobileScreen(
     }
 
     fun openAccount() {
-        if (cookie.isBlank()) {
-            context.startActivity(Intent(context, YtMusicLoginActivity::class.java))
-        } else {
-            onAccountClick()
-        }
+        searchMode = false
+        destination = "You"
+    }
+
+    fun startSignIn() {
+        context.startActivity(Intent(context, YtMusicLoginActivity::class.java))
     }
 
     val watchdogHandler = remember { Handler(Looper.getMainLooper()) }
@@ -179,7 +188,8 @@ fun YouTubeMobileScreen(
         loadingMore = false
         usingGeneralFallback = false
         feedError = null
-        feedStage = "Requesting the $destination feed"
+        feedStage = if (destination == "You") "Requesting your watch history"
+        else "Requesting the $destination feed"
         Log.i("YouTubeHomeFeed", "Starting $destination feed request")
         continuation = null
         if (listState.layoutInfo.totalItemsCount > 0) {
@@ -196,6 +206,7 @@ fun YouTubeMobileScreen(
                         "Home" -> YouTubeHomeRepository.home(cookie)
                         "Subs" -> YouTubeHomeRepository.subscriptions(cookie)
                         "Shorts" -> YouTubeHomeRepository.shorts(cookie)
+                        "You" -> YouTubeHomeRepository.history(cookie)
                         "Music", "Live", "Gaming", "Technology", "News" -> {
                             val query = when (destination) {
                                 "Music" -> "music videos"
@@ -392,6 +403,9 @@ fun YouTubeMobileScreen(
         searchResults = emptyList()
         searchError = null
     }
+    BackHandler(enabled = destination == "You" && !searchMode) {
+        destination = "Home"
+    }
 
     Box(
         Modifier
@@ -400,24 +414,26 @@ fun YouTubeMobileScreen(
             .statusBarsPadding(),
     ) {
         Column(Modifier.fillMaxSize()) {
-            YouTubeTopBar(
-                searchMode = searchMode,
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                onSearch = ::submitSearch,
-                onOpenSearch = {
-                    searchMode = true
-                    searchError = null
-                },
-                onCloseSearch = {
-                    searchMode = false
-                    searchQuery = ""
-                    searchResults = emptyList()
-                    searchError = null
-                },
-            )
+            if (destination != "You" || searchMode) {
+                YouTubeTopBar(
+                    searchMode = searchMode,
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    onSearch = ::submitSearch,
+                    onOpenSearch = {
+                        searchMode = true
+                        searchError = null
+                    },
+                    onCloseSearch = {
+                        searchMode = false
+                        searchQuery = ""
+                        searchResults = emptyList()
+                        searchError = null
+                    },
+                )
+            }
 
-            if (!searchMode) {
+            if (!searchMode && destination != "You") {
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -457,8 +473,8 @@ fun YouTubeMobileScreen(
                 }
             }
 
-            if (searchMode) {
-                YouTubeSearchResults(
+            when {
+                searchMode -> YouTubeSearchResults(
                     modifier = Modifier.weight(1f),
                     query = searchQuery,
                     results = searchResults,
@@ -467,69 +483,100 @@ fun YouTubeMobileScreen(
                     onSearch = ::submitSearch,
                     onPlayVideo = onPlayVideo,
                 )
-            } else {
-                if (destination in setOf("Home", "Subs") && cookie.isBlank()) {
-                    AccountPrompt(onConnect = ::openAccount)
-                }
-                if (usingGeneralFallback && cookie.isNotBlank()) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 5.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(YouTubeCard)
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            if (loading) {
-                                "Loading your account feed. Showing general videos for now."
-                            } else {
-                                feedError?.let { "Account feed unavailable: $it" }
-                                    ?: "Showing general videos while your account feed is unavailable."
-                            },
-                            modifier = Modifier.weight(1f),
-                            color = YouTubeMuted,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        if (!loading) {
-                            TextButton(onClick = { retryToken++ }) {
-                                Text("Retry", color = YouTubeText)
+                destination == "You" -> YouTubeYouScreen(
+                    modifier = Modifier.weight(1f),
+                    accountName = accountName,
+                    accountAvatar = avatar,
+                    accountCookie = cookie,
+                    premiumStatus = premiumStatus,
+                    historyVideos = feedBlocks.flatMap { block ->
+                        when (block) {
+                            is YouTubeFeedBlock.Video -> listOf(block.item)
+                            is YouTubeFeedBlock.Shelf -> block.items
+                            else -> emptyList()
+                        }
+                    }.distinctBy { it.track.url },
+                    historyLoading = loading,
+                    historyError = feedError,
+                    onRetryHistory = { retryToken++ },
+                    onPlayVideo = onPlayVideo,
+                    onAccountMenu = { showAccountMenu = true },
+                    onOpenSearch = {
+                        searchMode = true
+                        searchError = null
+                    },
+                    onOpenSettings = onAccountClick,
+                    onOpenMusic = onOpenMusic,
+                    onOpenDownloads = onOpenDownloads,
+                    onOpenPlaylist = onOpenPlaylist,
+                    onMessage = { message ->
+                        scope.launch { snackbarHostState.showSnackbar(message) }
+                    },
+                )
+                else -> {
+                    if (destination in setOf("Home", "Subs") && cookie.isBlank()) {
+                        AccountPrompt(onConnect = ::startSignIn)
+                    }
+                    if (usingGeneralFallback && cookie.isNotBlank()) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 5.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(YouTubeCard)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                if (loading) {
+                                    "Loading your account feed. Showing general videos for now."
+                                } else {
+                                    feedError?.let { "Account feed unavailable: $it" }
+                                        ?: "Showing general videos while your account feed is unavailable."
+                                },
+                                modifier = Modifier.weight(1f),
+                                color = YouTubeMuted,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            if (!loading) {
+                                TextButton(onClick = { retryToken++ }) {
+                                    Text("Retry", color = YouTubeText)
+                                }
                             }
                         }
                     }
-                }
-                if (loading && feedBlocks.isEmpty()) {
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator(color = YouTubeRed)
-                            Spacer(Modifier.height(14.dp))
-                            Text(feedStage, color = YouTubeMuted, style = MaterialTheme.typography.bodySmall)
+                    if (loading && feedBlocks.isEmpty()) {
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                CircularProgressIndicator(color = YouTubeRed)
+                                Spacer(Modifier.height(14.dp))
+                                Text(feedStage, color = YouTubeMuted, style = MaterialTheme.typography.bodySmall)
+                            }
                         }
-                    }
-                } else if (feedBlocks.isEmpty() && !feedError.isNullOrBlank()) {
-                    Column(
-                        Modifier.weight(1f).fillMaxWidth().padding(28.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(feedError.orEmpty(), color = YouTubeMuted)
-                        Spacer(Modifier.height(12.dp))
-                        TextButton(onClick = { retryToken++ }) {
-                            Text("Try again", color = YouTubeText)
+                    } else if (feedBlocks.isEmpty() && !feedError.isNullOrBlank()) {
+                        Column(
+                            Modifier.weight(1f).fillMaxWidth().padding(28.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(feedError.orEmpty(), color = YouTubeMuted)
+                            Spacer(Modifier.height(12.dp))
+                            TextButton(onClick = { retryToken++ }) {
+                                Text("Try again", color = YouTubeText)
+                            }
                         }
+                    } else {
+                        YouTubeFeedList(
+                            modifier = Modifier.weight(1f),
+                            blocks = feedBlocks,
+                            listState = listState,
+                            loadingMore = loadingMore,
+                            onPlayVideo = onPlayVideo,
+                            onMessage = { message ->
+                                scope.launch { snackbarHostState.showSnackbar(message) }
+                            },
+                        )
                     }
-                } else {
-                    YouTubeFeedList(
-                        modifier = Modifier.weight(1f),
-                        blocks = feedBlocks,
-                        listState = listState,
-                        loadingMore = loadingMore,
-                        onPlayVideo = onPlayVideo,
-                        onMessage = { message ->
-                            scope.launch { snackbarHostState.showSnackbar(message) }
-                        },
-                    )
                 }
             }
 
@@ -556,6 +603,40 @@ fun YouTubeMobileScreen(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 58.dp),
         )
+        if (showAccountMenu) {
+            YtMusicAccountSheet(
+                userName = accountName,
+                avatarUrl = avatar,
+                signedIn = cookie.isNotBlank(),
+                accounts = accounts,
+                activeAccountId = activeAccountId,
+                onDismiss = { showAccountMenu = false },
+                onSignIn = {
+                    showAccountMenu = false
+                    context.startActivity(Intent(context, YtMusicLoginActivity::class.java))
+                },
+                onSwitchAccount = {
+                    runCatching { android.webkit.CookieManager.getInstance().removeAllCookies(null) }
+                    showAccountMenu = false
+                    context.startActivity(Intent(context, YtMusicLoginActivity::class.java))
+                },
+                onSelectAccount = { accountId ->
+                    scope.launch {
+                        services.settings.setActiveYtMusicAccount(accountId)
+                        showAccountMenu = false
+                    }
+                },
+                onSignOut = {
+                    scope.launch {
+                        services.settings.clearYtMusicAccount()
+                        com.streamcloud.app.data.newpipe.NewPipeDownloader.instance.ytMusicCookie = ""
+                        runCatching { android.webkit.CookieManager.getInstance().removeAllCookies(null) }
+                        showAccountMenu = false
+                    }
+                },
+                onOpenSettings = onAccountClick,
+            )
+        }
     }
 }
 
@@ -1305,7 +1386,7 @@ private fun YouTubeBottomBar(
             modifier = Modifier.weight(1f),
             icon = Icons.Filled.AccountCircle,
             label = "You",
-            selected = false,
+            selected = selected == "You",
             onClick = onAccountClick,
             avatar = avatar,
         )

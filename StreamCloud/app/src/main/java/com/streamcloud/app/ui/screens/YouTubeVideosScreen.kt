@@ -79,11 +79,17 @@ fun YouTubeVideosScreen(
     onPlayVideo: (YtTrack) -> Unit,
     tvNavFocusRequester: androidx.compose.ui.focus.FocusRequester? = null,
     onAccountClick: () -> Unit = {},
+    onOpenMusic: () -> Unit = {},
+    onOpenDownloads: () -> Unit = {},
+    onOpenPlaylist: (String, String, String?) -> Unit = { _, _, _ -> },
 ) {
     if (LocalUiFormFactor.current == UiFormFactor.Mobile) {
         YouTubeMobileScreen(
             onPlayVideo = onPlayVideo,
             onAccountClick = onAccountClick,
+            onOpenMusic = onOpenMusic,
+            onOpenDownloads = onOpenDownloads,
+            onOpenPlaylist = onOpenPlaylist,
         )
     } else {
         YouTubeTvVideosScreen(

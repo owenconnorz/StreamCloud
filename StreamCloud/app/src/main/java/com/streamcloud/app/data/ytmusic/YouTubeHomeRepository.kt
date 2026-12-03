@@ -134,6 +134,13 @@ object YouTubeHomeRepository {
     suspend fun shorts(cookie: String): YouTubeFeedPage =
         browse(cookie, browseId = "FEshorts")
 
+    suspend fun history(cookie: String): YouTubeFeedPage {
+        if (cookie.isBlank()) {
+            return YouTubeFeedPage(failureReason = "Sign in to see your YouTube watch history.")
+        }
+        return browse(cookie, browseId = "FEhistory")
+    }
+
     suspend fun continueFeed(cookie: String, continuation: String): YouTubeFeedPage =
         request(cookie) {
             put("continuation", continuation)

@@ -128,6 +128,51 @@ class YouTubeHomeRepositoryTest {
     }
 
     @Test
+    fun parsesVideoHistoryFromBrowseResponseOutsideHomeGrid() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "contents": {
+                "twoColumnBrowseResultsRenderer": {
+                  "tabs": [{
+                    "tabRenderer": {
+                      "content": {
+                        "sectionListRenderer": {
+                          "contents": [{
+                            "itemSectionRenderer": {
+                              "contents": [{
+                                "videoRenderer": {
+                                  "videoId": "historyvid01",
+                                  "title": { "simpleText": "Recently watched video" },
+                                  "ownerText": { "runs": [{ "text": "History Creator" }] },
+                                  "thumbnail": {
+                                    "thumbnails": [
+                                      { "url": "https://i.ytimg.com/vi/historyvid01/hqdefault.jpg" }
+                                    ]
+                                  }
+                                }
+                              }]
+                            }
+                          }]
+                        }
+                      }
+                    }
+                  }]
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val page = YouTubeHomeRepository.parseFeed(response)
+        val video = page.blocks.filterIsInstance<YouTubeFeedBlock.Video>().single()
+
+        assertEquals("Recently watched video", video.item.track.title)
+        assertEquals("History Creator", video.item.track.uploader)
+        assertEquals("https://www.youtube.com/watch?v=historyvid01", video.item.track.url)
+    }
+
+    @Test
     fun parsesVideoLockupViewModelCards() {
         val response = Json.parseToJsonElement(
             """
