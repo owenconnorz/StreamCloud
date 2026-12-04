@@ -3,8 +3,10 @@ package com.streamcloud.app.data.ytmusic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -90,6 +92,71 @@ object YouTubeActionsRepository {
         return mutate(cookie, if (subscribed) "subscription/subscribe" else "subscription/unsubscribe") {
             putJsonArray("channelIds") { add(JsonPrimitive(channelId)) }
         }
+    }
+
+    suspend fun isSubscribed(cookie: String, channelId: String): Boolean? = withContext(Dispatchers.IO) {
+        if (cookie.isBlank() || !channelId.startsWith("UC") || channelId.length <= 2) {
+            return@withContext null
+        }
+        try {
+            val payload = buildJsonObject {
+                putJsonObject("context") {
+                    putJsonObject("client") {
+                        put("clientName", "WEB")
+                        put("clientVersion", CLIENT_VERSION)
+                        put("hl", "en")
+                        put("gl", "GB")
+                        put("originalUrl", "$ORIGIN/")
+                        put("platform", "DESKTOP")
+                    }
+                    putJsonObject("user") { put("lockedSafetyMode", false) }
+                }
+                putJsonArray("channelIds") { add(JsonPrimitive(channelId)) }
+            }
+            val request = Request.Builder()
+                .url("$ORIGIN/youtubei/v1/subscription/get_channel_status?prettyPrint=false")
+                .post(payload.toString().toRequestBody("application/json".toMediaType()))
+                .header("User-Agent", YouTubeCommentsRepository.WEB_USER_AGENT)
+                .header("Origin", ORIGIN)
+                .header("X-Origin", ORIGIN)
+                .header("Referer", "$ORIGIN/")
+                .header("X-YouTube-Client-Name", "1")
+                .header("X-YouTube-Client-Version", CLIENT_VERSION)
+                .header("X-Goog-AuthUser", "0")
+                .header("Cookie", cookie)
+                .apply {
+                    YtMusicAuth.sapisidHashHeader(cookie, ORIGIN)
+                        ?.let { header("Authorization", it) }
+                }
+                .build()
+
+            http.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@withContext null
+                val responseJson = response.body?.string().orEmpty()
+                    .takeIf(String::isNotBlank)
+                    ?.let { runCatching { json.parseToJsonElement(it).jsonObject }.getOrNull() }
+                    ?: return@withContext null
+                parseSubscriptionState(responseJson, channelId)
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    internal fun parseSubscriptionState(response: JsonObject, channelId: String): Boolean? {
+        val statuses = response["status"] as? JsonArray ?: return null
+        val statusObjects = statuses.mapNotNull { it as? JsonObject }
+        val matchingStatus = statusObjects
+            .firstOrNull { status ->
+                status["channelId"]?.jsonPrimitive?.contentOrNull == channelId
+            }
+            ?: statusObjects.singleOrNull()?.takeIf { it["channelId"] == null }
+            ?: return null
+        return matchingStatus["subscribed"]?.jsonPrimitive?.booleanOrNull
+            ?: matchingStatus["subscriptionState"]?.jsonPrimitive?.contentOrNull
+                ?.equals("SUBSCRIBED", ignoreCase = true)
     }
 
     suspend fun saveToWatchLater(cookie: String, videoId: String): YouTubeActionResult =

@@ -45,6 +45,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -104,6 +105,9 @@ internal fun YouTubeShortsViewer(
     val loadMore by rememberUpdatedState(onLoadMore)
     val currentIndex = listState.firstVisibleItemIndex.coerceIn(0, (videos.size - 1).coerceAtLeast(0))
     val current = videos.getOrNull(currentIndex)
+    val prefetchedStreams = remember {
+        mutableStateMapOf<String, NewPipeRepository.ExtractedVideoStream>()
+    }
     val videoId = remember(current?.track?.url) {
         current?.track?.url?.substringAfter("v=", "")?.substringBefore('&')
             ?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{11}")) }
@@ -120,6 +124,9 @@ internal fun YouTubeShortsViewer(
     var commentsRetry by remember(videoId) { mutableStateOf(0) }
     var retryStream by remember(current?.track?.url) { mutableStateOf(0) }
     var isPreparing by remember(current?.track?.url) { mutableStateOf(false) }
+    var renderedVideoId by remember(current?.track?.url) { mutableStateOf<String?>(null) }
+    var playerVideoId by remember { mutableStateOf<String?>(null) }
+    val visiblePlayerVideoId by rememberUpdatedState(playerVideoId)
 
     val player = remember(context) {
         ExoPlayer.Builder(context).build().apply {
@@ -142,16 +149,19 @@ internal fun YouTubeShortsViewer(
         actionMessage = null
         rating = null
         saved = false
+        renderedVideoId = null
         if (videoId == null || current == null) {
             player.stop()
+            player.clearMediaItems()
+            playerVideoId = null
             isPreparing = false
             return@LaunchedEffect
         }
         isPreparing = true
         player.pause()
-        player.clearMediaItems()
         try {
-            val resolved = NewPipeRepository.resolveVerifiedMuxedVideoStream(current.track.url)
+            val resolved = prefetchedStreams.remove(current.track.url)
+                ?: NewPipeRepository.resolveVerifiedMuxedVideoStream(current.track.url)
                 ?: throw IllegalStateException("This Short couldn't be played.")
             val headers = mapOf("User-Agent" to resolved.userAgent)
             val sourceFactory = DefaultHttpDataSource.Factory()
@@ -161,6 +171,7 @@ internal fun YouTubeShortsViewer(
                 DefaultMediaSourceFactory(sourceFactory)
                     .createMediaSource(MediaItem.fromUri(resolved.url)),
             )
+            playerVideoId = videoId
             player.prepare()
             player.play()
         } catch (cancelled: CancellationException) {
@@ -168,6 +179,27 @@ internal fun YouTubeShortsViewer(
         } catch (error: Exception) {
             streamError = error.message ?: "This Short couldn't be played."
             isPreparing = false
+        }
+    }
+
+    LaunchedEffect(currentIndex, videos, isPreparing) {
+        if (isPreparing) return@LaunchedEffect
+        val next = videos.getOrNull(currentIndex + 1) ?: return@LaunchedEffect
+        val nextUrl = next.track.url
+        if (prefetchedStreams.containsKey(nextUrl)) return@LaunchedEffect
+        delay(300L)
+        try {
+            val resolved = NewPipeRepository.resolveVerifiedMuxedVideoStream(nextUrl)
+            if (resolved != null) {
+                prefetchedStreams.keys
+                    .filter { it != nextUrl }
+                    .forEach { prefetchedStreams.remove(it) }
+                prefetchedStreams[nextUrl] = resolved
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Resolve again on demand if the preview request fails.
         }
     }
 
@@ -180,6 +212,10 @@ internal fun YouTubeShortsViewer(
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
+            override fun onRenderedFirstFrame() {
+                renderedVideoId = visiblePlayerVideoId
+            }
+
             override fun onPlaybackStateChanged(playbackState: Int) {
                 isPreparing = playbackState == Player.STATE_BUFFERING || playbackState == Player.STATE_IDLE
             }
@@ -211,14 +247,22 @@ internal fun YouTubeShortsViewer(
                 PlayerView(viewContext).apply {
                     useController = false
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                    setShutterBackgroundColor(android.graphics.Color.BLACK)
-                    setBackgroundColor(android.graphics.Color.BLACK)
+                    setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
                     keepScreenOn = true
                 }
             },
             update = { it.player = player },
             onRelease = { it.player = null },
         )
+        if (current != null && renderedVideoId != videoId) {
+            AsyncImage(
+                model = current.track.thumbnail,
+                contentDescription = current.track.title,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        }
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(

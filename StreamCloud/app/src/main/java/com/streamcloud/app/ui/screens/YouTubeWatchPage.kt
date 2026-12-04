@@ -157,7 +157,15 @@ internal fun YouTubeWatchPage(
     var videoActionPending by remember(videoId) { mutableStateOf(false) }
     var actionMessage by remember(videoId) { mutableStateOf<String?>(null) }
     var savedToWatchLater by remember(videoId) { mutableStateOf(false) }
-    var subscribed by remember(metadata?.uploaderUrl) { mutableStateOf(false) }
+    var subscribed by remember(metadata?.uploaderUrl, videoId) { mutableStateOf<Boolean?>(null) }
+    var subscriptionLoading by remember(metadata?.uploaderUrl, videoId) { mutableStateOf(false) }
+    val uploaderChannelId = remember(metadata?.uploaderUrl) {
+        metadata?.uploaderUrl
+            ?.substringAfter("/channel/", "")
+            ?.substringBefore('/')
+            ?.substringBefore('?')
+            ?.takeIf { it.startsWith("UC") }
+    }
     var selectedRelatedFilter by remember(videoId) { mutableStateOf("All") }
     var speedMenuExpanded by remember(videoId) { mutableStateOf(false) }
     var qualityMenuExpanded by remember(videoId) { mutableStateOf(false) }
@@ -238,6 +246,17 @@ internal fun YouTubeWatchPage(
         metadata = runCatching {
             NewPipeRepository.fetchStreamMeta(videoId, includeRelatedVideos = true)
         }.getOrNull()
+    }
+
+    LaunchedEffect(cookie, uploaderChannelId) {
+        subscribed = null
+        subscriptionLoading = cookie.isNotBlank() && uploaderChannelId != null
+        if (cookie.isBlank() || uploaderChannelId == null) return@LaunchedEffect
+        try {
+            subscribed = YouTubeActionsRepository.isSubscribed(cookie, uploaderChannelId)
+        } finally {
+            subscriptionLoading = false
+        }
     }
 
     LaunchedEffect(videoId, cookie, commentsRetry) {
@@ -904,12 +923,7 @@ internal fun YouTubeWatchPage(
                             }
                         }
                         val channelUrl = meta?.uploaderUrl
-                        val channelId = remember(channelUrl) {
-                            channelUrl?.substringAfter("/channel/", "")
-                                ?.substringBefore('/')
-                                ?.substringBefore('?')
-                                ?.takeIf { it.startsWith("UC") }
-                        }
+                        val channelId = uploaderChannelId
                         if (!channelUrl.isNullOrBlank()) {
                             TextButton(
                                 onClick = {
@@ -922,20 +936,37 @@ internal fun YouTubeWatchPage(
                                     } else if (!videoActionPending) {
                                         scope.launch {
                                             videoActionPending = true
-                                            val result = YouTubeActionsRepository.subscribe(
-                                                cookie,
-                                                channelId,
-                                                subscribed = !subscribed,
-                                            )
-                                            if (result.success) subscribed = !subscribed
-                                            actionMessage = result.message
+                                            if (subscribed == null) {
+                                                subscribed = YouTubeActionsRepository.isSubscribed(cookie, channelId)
+                                                if (subscribed == null) {
+                                                    actionMessage = "YouTube couldn't verify this channel's subscription status. Try again."
+                                                }
+                                            } else {
+                                                val targetSubscribed = subscribed != true
+                                                val result = YouTubeActionsRepository.subscribe(
+                                                    cookie,
+                                                    channelId,
+                                                    subscribed = targetSubscribed,
+                                                )
+                                                if (result.success) subscribed = targetSubscribed
+                                                actionMessage = result.message
+                                            }
                                             videoActionPending = false
                                         }
                                     }
                                 },
-                                enabled = channelId == null || !videoActionPending,
+                                enabled = channelId == null || (!videoActionPending && !subscriptionLoading),
                             ) {
-                                Text(if (subscribed) "Subscribed" else if (channelId == null) "View channel" else "Subscribe")
+                                Text(
+                                    when {
+                                        channelId == null -> "View channel"
+                                        subscriptionLoading -> "Checking…"
+                                        subscribed == true -> "Subscribed"
+                                        subscribed == false -> "Subscribe"
+                                        cookie.isBlank() -> "Subscribe"
+                                        else -> "Check status"
+                                    },
+                                )
                             }
                         }
                     }

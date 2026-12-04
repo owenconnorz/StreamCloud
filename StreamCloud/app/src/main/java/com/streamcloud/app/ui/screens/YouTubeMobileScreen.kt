@@ -103,6 +103,7 @@ import com.streamcloud.app.data.downloads.YouTubeVideoDownloadRepository
 import com.streamcloud.app.ui.account.YtMusicLoginActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
@@ -622,7 +623,11 @@ fun YouTubeMobileScreen(
                                     scope.launch {
                                         loadingMore = true
                                         try {
-                                            val next = YouTubeHomeRepository.continueFeed(cookie, token)
+                                            val next = YouTubeHomeRepository.continueShorts(
+                                                cookie,
+                                                token,
+                                                continuationEndpoint,
+                                            )
                                             if (next.blocks.isNotEmpty()) {
                                                 feedBlocks = (feedBlocks + next.blocks)
                                                     .distinctBy(YouTubeFeedBlock::key)
@@ -903,6 +908,36 @@ private fun YouTubeFeedList(
     onPlayVideo: (YtTrack) -> Unit,
     onMessage: (String) -> Unit,
 ) {
+    val previewCandidateUrl by remember(blocks, listState) {
+        derivedStateOf {
+            val layout = listState.layoutInfo
+            val viewportHeight = (layout.viewportEndOffset - layout.viewportStartOffset)
+                .coerceAtLeast(1)
+            layout.visibleItemsInfo
+                .mapNotNull { visibleItem ->
+                    val video = (blocks.getOrNull(visibleItem.index) as? YouTubeFeedBlock.Video)
+                        ?.item ?: return@mapNotNull null
+                    val visibleStart = maxOf(visibleItem.offset, layout.viewportStartOffset)
+                    val visibleEnd = minOf(
+                        visibleItem.offset + visibleItem.size,
+                        layout.viewportEndOffset,
+                    )
+                    val visiblePixels = (visibleEnd - visibleStart).coerceAtLeast(0)
+                    video.track.url to visiblePixels.toFloat() / viewportHeight
+                }
+                .maxByOrNull { it.second }
+                ?.takeIf { it.second >= 0.42f && !listState.isScrollInProgress }
+                ?.first
+        }
+    }
+    var activePreviewUrl by remember(blocks) { mutableStateOf<String?>(null) }
+    LaunchedEffect(previewCandidateUrl) {
+        activePreviewUrl = null
+        val candidate = previewCandidateUrl ?: return@LaunchedEffect
+        delay(700L)
+        if (!listState.isScrollInProgress) activePreviewUrl = candidate
+    }
+
     LazyColumn(
         modifier = modifier,
         state = listState,
@@ -913,6 +948,7 @@ private fun YouTubeFeedList(
             when (block) {
                 is YouTubeFeedBlock.Video -> YouTubeVideoCard(
                     video = block.item,
+                    isPreviewActive = activePreviewUrl == block.item.track.url,
                     onPlay = { onPlayVideo(block.item.track) },
                     onMessage = onMessage,
                 )
@@ -963,6 +999,7 @@ private fun YouTubeFeedList(
 @Composable
 private fun YouTubeVideoCard(
     video: YouTubeFeedVideo,
+    isPreviewActive: Boolean,
     onPlay: () -> Unit,
     onMessage: (String) -> Unit,
 ) {
@@ -994,15 +1031,14 @@ private fun YouTubeVideoCard(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .background(Color(0xFF303030))
-                .clickable(onClick = onPlay),
+                .background(Color(0xFF303030)),
         ) {
-            AsyncImage(
-                model = track.thumbnail,
-                contentDescription = track.title,
+            YouTubeFeedVideoPreview(
+                track = track,
+                active = isPreviewActive,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
             )
+            Box(Modifier.fillMaxSize().clickable(onClick = onPlay))
             if (track.durationSec > 0) {
                 Text(
                     formatYouTubeDuration(track.durationSec),
