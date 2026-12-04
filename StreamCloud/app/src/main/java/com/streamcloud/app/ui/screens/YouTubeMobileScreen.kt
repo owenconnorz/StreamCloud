@@ -182,6 +182,7 @@ fun YouTubeMobileScreen(
     var searchError by remember { mutableStateOf<String?>(null) }
     var feedBlocks by remember { mutableStateOf<List<YouTubeFeedBlock>>(emptyList()) }
     var continuation by remember { mutableStateOf<String?>(null) }
+    var continuationEndpoint by remember { mutableStateOf("browse") }
     var loading by remember { mutableStateOf(true) }
     var loadingMore by remember { mutableStateOf(false) }
     var usingGeneralFallback by remember { mutableStateOf(false) }
@@ -255,6 +256,7 @@ fun YouTubeMobileScreen(
         else "Requesting the $destination feed"
         Log.i("YouTubeHomeFeed", "Starting $destination feed request")
         continuation = null
+        continuationEndpoint = "browse"
         if (listState.layoutInfo.totalItemsCount > 0) {
             listState.scrollToItem(0)
         }
@@ -330,6 +332,7 @@ fun YouTubeMobileScreen(
                 val page = primaryFeed.await()
                 feedBlocks = page.blocks
                 continuation = page.continuation
+                continuationEndpoint = page.continuationEndpoint
                 if (page.blocks.isEmpty()) {
                     feedStage = "Primary feed returned no videos"
                     feedError = page.failureReason ?: "YouTube couldn't load this feed."
@@ -349,11 +352,13 @@ fun YouTubeMobileScreen(
                         feedBlocks = page.blocks
                         feedStage = "Feed loaded"
                         continuation = page.continuation
+                        continuationEndpoint = page.continuationEndpoint
                     } else {
                         val fallbackPage = generalFeed.await()
                         val selectedPage = YouTubeHomeRepository.preferAccountFeed(page, fallbackPage)
                         feedBlocks = selectedPage.blocks
                         continuation = selectedPage.continuation
+                        continuationEndpoint = selectedPage.continuationEndpoint
                         val usingFallback = page.blocks.isEmpty() && selectedPage.blocks.isNotEmpty()
                         usingGeneralFallback = usingFallback
                         feedStage = when {
@@ -386,6 +391,7 @@ fun YouTubeMobileScreen(
                     val selectedPage = YouTubeHomeRepository.preferAccountFeed(page, fallbackPage)
                     feedBlocks = selectedPage.blocks
                     continuation = selectedPage.continuation
+                    continuationEndpoint = selectedPage.continuationEndpoint
                     usingGeneralFallback = page.blocks.isEmpty() && selectedPage.blocks.isNotEmpty()
                     feedStage = when {
                         page.blocks.isNotEmpty() -> "Feed loaded"
@@ -445,11 +451,16 @@ fun YouTubeMobileScreen(
         }
         loadingMore = true
         try {
-            val next = YouTubeHomeRepository.continueFeed(cookie, token)
+            val next = if (destination == "Shorts") {
+                YouTubeHomeRepository.continueShorts(cookie, token, continuationEndpoint)
+            } else {
+                YouTubeHomeRepository.continueFeed(cookie, token, continuationEndpoint)
+            }
             if (next.blocks.isNotEmpty()) {
                 feedBlocks = (feedBlocks + next.blocks).distinctBy(YouTubeFeedBlock::key)
             }
             continuation = next.continuation
+            continuationEndpoint = next.continuationEndpoint
             if (next.blocks.isEmpty()) continuation = null
         } catch (cancelled: CancellationException) {
             throw cancelled

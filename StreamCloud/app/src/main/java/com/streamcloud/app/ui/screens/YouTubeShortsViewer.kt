@@ -372,6 +372,7 @@ internal fun YouTubeShortsViewer(
                 cookie = cookie,
                 videoId = videoId,
                 onDismiss = { commentsOpen = false },
+                onRetry = { commentsRetry++ },
                 onCommentChanged = { commentsRetry++ },
                     onLoadMore = {
                         val token = commentsPage.continuation
@@ -566,6 +567,7 @@ private fun ShortsCommentsDialog(
     cookie: String,
     videoId: String,
     onDismiss: () -> Unit,
+    onRetry: () -> Unit,
     onCommentChanged: () -> Unit,
     onLoadMore: () -> Unit,
     onMessage: (String) -> Unit,
@@ -587,7 +589,12 @@ private fun ShortsCommentsDialog(
             Column {
                 when {
                     loading && page.comments.isEmpty() -> CircularProgressIndicator()
-                    page.comments.isEmpty() -> Text(page.failureReason ?: "No comments are available.")
+                    page.comments.isEmpty() -> {
+                        Text(page.failureReason ?: "No comments are available.")
+                        TextButton(onClick = onRetry, enabled = !loading) {
+                            Text(if (loading) "Retrying…" else "Retry")
+                        }
+                    }
                     else -> LazyColumn(Modifier.height(280.dp)) {
                         items(page.comments.take(20), key = { it.id }) { comment ->
                             Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {

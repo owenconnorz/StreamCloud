@@ -8,6 +8,37 @@ import org.junit.Test
 
 class YouTubeCommentsRepositoryTest {
     @Test
+    fun extractsCommentsContinuationFromWatchPageInitialData() {
+        val html = """
+            <html><body>
+              <script>
+                var ytInitialData = {
+                  "engagementPanels": [{
+                    "engagementPanelSectionListRenderer": {
+                      "panelIdentifier": "engagement-panel-comments-section",
+                      "content": {
+                        "continuationItemRenderer": {
+                          "continuationEndpoint": {
+                            "continuationCommand": { "token": "comments-token" }
+                          }
+                        }
+                      }
+                    }
+                  }]
+                };
+              </script>
+            </body></html>
+        """.trimIndent()
+
+        val initialData = YouTubeCommentsRepository.extractInitialData(html)
+        assertNotNull(initialData)
+        assertEquals(
+            "comments-token",
+            YouTubeCommentsRepository.findCommentsContinuation(initialData!!),
+        )
+    }
+
+    @Test
     fun parsesCommentTextAuthorAvatarAndContinuation() {
         val response = Json.parseToJsonElement(
             """

@@ -36,6 +36,20 @@ class YouTubeHomeRepositoryTest {
     }
 
     @Test
+    fun fallsBackToShortsFilteredSearchWhenDedicatedBrowseIsRejected() {
+        val browsePage = YouTubeFeedPage(failureReason = "YouTube couldn't load this feed (HTTP 400).")
+        val searchPage = pageWithVideo("Short clip", "shortclip01").copy(continuation = "next-search")
+
+        val selected = YouTubeHomeRepository.preferShortsPage(browsePage, searchPage)
+
+        val shelf = selected.blocks.single() as YouTubeFeedBlock.Shelf
+        assertEquals(YouTubeShelfKind.Shorts, shelf.kind)
+        assertEquals("Short clip", shelf.items.single().track.title)
+        assertEquals("search", selected.continuationEndpoint)
+        assertEquals("next-search", selected.continuation)
+    }
+
+    @Test
     fun parsesVideoCardsAndContinuationFromHomeGrid() {
         val response = Json.parseToJsonElement(
             """

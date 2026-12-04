@@ -90,6 +90,7 @@ data class YouTubeFeedPage(
     val blocks: List<YouTubeFeedBlock> = emptyList(),
     val continuation: String? = null,
     val failureReason: String? = null,
+    val continuationEndpoint: String = "browse",
 )
 
 /**
@@ -143,8 +144,59 @@ object YouTubeHomeRepository {
             else -> "YouTube couldn't load this feed (HTTP $statusCode)."
         }
 
-    suspend fun shorts(cookie: String): YouTubeFeedPage =
-        browse(cookie, browseId = "FEshorts")
+    suspend fun shorts(cookie: String): YouTubeFeedPage {
+        val browsePage = browse(cookie, browseId = "FEshorts")
+        toShortsPage(browsePage, "browse")?.let { return it }
+
+        // FEshorts is rejected by some YouTube WEB client versions. The Shorts search filter
+        // uses the same InnerTube client but remains available when the dedicated browse ID does not.
+        val searchPage = searchVideos(cookie, query = "shorts", params = SHORTS_SEARCH_PARAMS)
+        return preferShortsPage(browsePage, searchPage)
+    }
+
+    internal fun preferShortsPage(
+        browsePage: YouTubeFeedPage,
+        searchPage: YouTubeFeedPage,
+    ): YouTubeFeedPage {
+        toShortsPage(browsePage, "browse")?.let { return it }
+        return toShortsPage(searchPage, "search")
+            ?: browsePage.copy(
+                failureReason = searchPage.failureReason ?: browsePage.failureReason,
+            )
+    }
+
+    suspend fun continueShorts(
+        cookie: String,
+        continuation: String,
+        endpoint: String,
+    ): YouTubeFeedPage {
+        val page = continueFeed(cookie, continuation, endpoint)
+        return toShortsPage(page, endpoint)
+            ?: page.copy(
+                failureReason = page.failureReason ?: "YouTube returned no more Shorts.",
+            )
+    }
+
+    private fun toShortsPage(
+        page: YouTubeFeedPage,
+        endpoint: String,
+    ): YouTubeFeedPage? {
+        val alreadyShorts = page.blocks.filterIsInstance<YouTubeFeedBlock.Shelf>()
+            .filter { it.kind == YouTubeShelfKind.Shorts }
+            .flatMap { it.items }
+        val videos = (alreadyShorts + page.blocks.flatMap { block ->
+            when (block) {
+                is YouTubeFeedBlock.Video -> listOf(block.item)
+                is YouTubeFeedBlock.Shelf -> block.items
+                else -> emptyList()
+            }
+        }).distinctBy { it.track.url }
+        if (videos.isEmpty()) return null
+        return page.copy(
+            blocks = listOf(YouTubeFeedBlock.Shelf("Shorts", YouTubeShelfKind.Shorts, videos)),
+            continuationEndpoint = endpoint,
+        )
+    }
 
     suspend fun history(cookie: String): YouTubeFeedPage {
         if (cookie.isBlank()) {
@@ -153,10 +205,14 @@ object YouTubeHomeRepository {
         return browse(cookie, browseId = "FEhistory")
     }
 
-    suspend fun continueFeed(cookie: String, continuation: String): YouTubeFeedPage =
-        request(cookie) {
+    suspend fun continueFeed(
+        cookie: String,
+        continuation: String,
+        endpoint: String = "browse",
+    ): YouTubeFeedPage =
+        request(cookie, endpoint = endpoint) {
             put("continuation", continuation)
-        }
+        }.copy(continuationEndpoint = endpoint)
 
     private suspend fun browse(cookie: String, browseId: String): YouTubeFeedPage =
         request(cookie) {
@@ -574,6 +630,7 @@ object YouTubeHomeRepository {
     }
 
     private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
+    private const val SHORTS_SEARCH_PARAMS = "EgIYAQ%3D%3D"
     private const val WEB_USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"

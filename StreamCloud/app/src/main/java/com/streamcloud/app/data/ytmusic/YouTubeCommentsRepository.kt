@@ -18,6 +18,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.jsoup.Jsoup
 import java.io.ByteArrayOutputStream
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
@@ -74,55 +75,10 @@ object YouTubeCommentsRepository {
             return@withContext YouTubeCommentsPage(failureReason = "This YouTube video ID is invalid.")
         }
         try {
-            val body = buildJsonObject {
-                putJsonObject("context") {
-                    putJsonObject("client") {
-                        put("clientName", "WEB")
-                        put("clientVersion", CLIENT_VERSION)
-                        put("hl", "en")
-                        put("gl", "GB")
-                        put("originalUrl", "$ORIGIN/watch?v=$videoId")
-                        put("platform", "DESKTOP")
-                    }
-                    putJsonObject("user") { put("lockedSafetyMode", false) }
-                }
-                if (continuation.isNullOrBlank()) put("videoId", videoId)
-                else put("continuation", continuation)
+            if (continuation.isNullOrBlank()) {
+                return@withContext loadInitialPage(videoId, cookie)
             }
-            val request = Request.Builder()
-                .url("$ORIGIN/youtubei/v1/next?prettyPrint=false")
-                .post(body.toString().toRequestBody("application/json".toMediaType()))
-                .header("User-Agent", WEB_USER_AGENT)
-                .header("Origin", ORIGIN)
-                .header("X-Origin", ORIGIN)
-                .header("Referer", "$ORIGIN/watch?v=$videoId")
-                .header("X-YouTube-Client-Name", "1")
-                .header("X-YouTube-Client-Version", CLIENT_VERSION)
-                .apply {
-                    if (cookie.isNotBlank()) {
-                        header("Cookie", cookie)
-                        YtMusicAuth.sapisidHashHeader(cookie, ORIGIN)
-                            ?.let { header("Authorization", it) }
-                    }
-                }
-                .build()
-
-            http.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    Log.w(TAG, "YouTube comments returned HTTP ${response.code}")
-                    YouTubeCommentsPage(
-                        failureReason = "YouTube comments couldn't be loaded (HTTP ${response.code}).",
-                    )
-                } else {
-                    val content = response.body?.string().orEmpty()
-                    val parsed = json.parseToJsonElement(content) as? JsonObject
-                    if (parsed == null) {
-                        YouTubeCommentsPage(failureReason = "YouTube returned unreadable comments.")
-                    } else {
-                        parsePage(parsed)
-                    }
-                }
-            }
+            loadContinuation(videoId, cookie, continuation)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -132,6 +88,152 @@ object YouTubeCommentsRepository {
                     ?: "YouTube comments couldn't be loaded. Check your connection and retry.",
             )
         }
+    }
+
+    private fun loadInitialPage(videoId: String, cookie: String): YouTubeCommentsPage {
+        val request = Request.Builder()
+            .url("$ORIGIN/watch?v=$videoId")
+            .header("User-Agent", WEB_USER_AGENT)
+            .header("Accept", "text/html,application/xhtml+xml")
+            .header("Accept-Language", "en-GB,en;q=0.9")
+            .header("Referer", "$ORIGIN/")
+            .apply { if (cookie.isNotBlank()) header("Cookie", cookie) }
+            .build()
+
+        val initialData = http.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                return YouTubeCommentsPage(
+                    failureReason = "YouTube's watch page couldn't be loaded (HTTP ${response.code}).",
+                )
+            }
+            val html = response.body?.string().orEmpty()
+            extractInitialData(html)
+                ?: return YouTubeCommentsPage(
+                    failureReason = "YouTube didn't provide a comments feed for this video.",
+                )
+        }
+        val pageSeed = parsePage(initialData)
+        if (pageSeed.comments.isNotEmpty()) return pageSeed
+
+        val token = findCommentsContinuation(initialData)
+            ?: return pageSeed.copy(
+                failureReason = "YouTube didn't expose comments for this video. They may be disabled or unavailable.",
+            )
+        val loaded = loadContinuation(videoId, cookie, token)
+        return loaded.copy(
+            countLabel = loaded.countLabel.ifBlank { pageSeed.countLabel },
+            createCommentParams = loaded.createCommentParams ?: pageSeed.createCommentParams,
+        )
+    }
+
+    private fun loadContinuation(
+        videoId: String,
+        cookie: String,
+        continuation: String,
+    ): YouTubeCommentsPage {
+        val body = buildJsonObject {
+            putJsonObject("context") {
+                putJsonObject("client") {
+                    put("clientName", "WEB")
+                    put("clientVersion", CLIENT_VERSION)
+                    put("hl", "en")
+                    put("gl", "GB")
+                    put("originalUrl", "$ORIGIN/watch?v=$videoId")
+                    put("platform", "DESKTOP")
+                    put("clientScreen", "WATCH")
+                }
+                putJsonObject("user") { put("lockedSafetyMode", false) }
+            }
+            put("continuation", continuation)
+        }
+        val request = Request.Builder()
+            .url("$ORIGIN/youtubei/v1/next?prettyPrint=false")
+            .post(body.toString().toRequestBody("application/json".toMediaType()))
+            .header("User-Agent", WEB_USER_AGENT)
+            .header("Origin", ORIGIN)
+            .header("X-Origin", ORIGIN)
+            .header("Referer", "$ORIGIN/watch?v=$videoId")
+            .header("X-YouTube-Client-Name", "1")
+            .header("X-YouTube-Client-Version", CLIENT_VERSION)
+            .header("X-Goog-AuthUser", "0")
+            .apply {
+                if (cookie.isNotBlank()) {
+                    header("Cookie", cookie)
+                    YtMusicAuth.sapisidHashHeader(cookie, ORIGIN)
+                        ?.let { header("Authorization", it) }
+                }
+            }
+            .build()
+
+        return http.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                Log.w(TAG, "YouTube comments returned HTTP ${response.code}")
+                YouTubeCommentsPage(
+                    failureReason = "YouTube comments couldn't be loaded (HTTP ${response.code}).",
+                )
+            } else {
+                val content = response.body?.string().orEmpty()
+                val parsed = json.parseToJsonElement(content) as? JsonObject
+                if (parsed == null) {
+                    YouTubeCommentsPage(failureReason = "YouTube returned unreadable comments.")
+                } else {
+                    parsePage(parsed)
+                }
+            }
+        }
+    }
+
+    internal fun extractInitialData(html: String): JsonObject? {
+        val scriptData = Jsoup.parse(html)
+            .select("script")
+            .firstNotNullOfOrNull { script ->
+                extractAssignedJson(script.data(), "ytInitialData")
+                    ?: extractAssignedJson(script.html(), "ytInitialData")
+            }
+        if (scriptData != null) {
+            return runCatching { json.parseToJsonElement(scriptData) as? JsonObject }.getOrNull()
+        }
+        return extractAssignedJson(html, "ytInitialData")
+            ?.let { runCatching { json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
+    }
+
+    private fun extractAssignedJson(source: String, variable: String): String? {
+        val marker = Regex("""(?:var\s+)?${Regex.escape(variable)}\s*=\s*""")
+            .find(source) ?: return null
+        val start = source.indexOf('{', marker.range.last + 1)
+        if (start < 0) return null
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (index in start until source.length) {
+            val char = source[index]
+            if (inString) {
+                when {
+                    escaped -> escaped = false
+                    char == '\\' -> escaped = true
+                    char == '"' -> inString = false
+                }
+            } else {
+                when (char) {
+                    '"' -> inString = true
+                    '{' -> depth++
+                    '}' -> {
+                        depth--
+                        if (depth == 0) return source.substring(start, index + 1)
+                    }
+                }
+            }
+        }
+        return null
+    }
+
+    internal fun findCommentsContinuation(response: JsonObject): String? {
+        val panels = response.findAll("engagementPanelSectionListRenderer")
+            .mapNotNull { it as? JsonObject }
+        val commentsPanel = panels.firstOrNull {
+            it["panelIdentifier"].text()?.contains("comment", ignoreCase = true) == true
+        }
+        return commentsPanel?.let { (it as JsonElement).findContinuationToken() }
     }
 
     suspend fun createComment(
@@ -271,9 +373,7 @@ object YouTubeCommentsRepository {
             }
         }.distinctBy(YouTubeComment::id)
 
-        val continuation = (response.findFirst("continuationCommand") as? JsonObject)
-            ?.get("token")
-            .text()
+        val continuation = response.findContinuationToken()
         return YouTubeCommentsPage(
             comments = comments,
             countLabel = count,
@@ -281,7 +381,7 @@ object YouTubeCommentsRepository {
             createCommentParams = (response.findFirst("createCommentEndpoint") as? JsonObject)
                 ?.let { it["createCommentParams"].text() ?: it["params"].text() },
             failureReason = if (comments.isEmpty() && continuation == null) {
-                "YouTube didn't return any comments for this video."
+                "YouTube didn't expose comments for this video. They may be disabled or unavailable."
             } else {
                 null
             },
