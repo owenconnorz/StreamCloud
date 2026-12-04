@@ -865,7 +865,7 @@ private fun CommentsSection(
                                         videoId,
                                         cookie,
                                         commentDraft,
-                                        commentsPage.createCommentParams,
+                                        page.createCommentParams,
                                     )
                                     if (result.success) {
                                         commentDraft = ""
