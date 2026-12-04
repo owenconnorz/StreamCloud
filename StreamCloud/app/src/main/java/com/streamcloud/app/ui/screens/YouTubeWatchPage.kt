@@ -8,6 +8,7 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +34,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ThumbDown
@@ -48,6 +49,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -69,6 +72,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -77,9 +81,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
+import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -89,6 +95,7 @@ import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import androidx.core.content.ContextCompat
 import com.streamcloud.app.data.ServiceLocator
+import com.streamcloud.app.cast.CastButton
 import com.streamcloud.app.data.downloads.YouTubeVideoDownloadRepository
 import com.streamcloud.app.data.newpipe.NewPipeRepository
 import com.streamcloud.app.data.newpipe.StreamMeta
@@ -99,7 +106,9 @@ import com.streamcloud.app.data.ytmusic.YouTubeCommentsRepository
 import com.streamcloud.app.data.ytmusic.YouTubeActionsRepository
 import com.streamcloud.app.data.ytmusic.YouTubeHomeRepository
 import com.streamcloud.app.data.ytmusic.YouTubeVideoRating
+import com.streamcloud.app.ui.icons.AppIcons
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -152,6 +161,18 @@ internal fun YouTubeWatchPage(
     var subscribed by remember(metadata?.uploaderUrl) { mutableStateOf(false) }
     var selectedRelatedFilter by remember(videoId) { mutableStateOf("All") }
     var speedMenuExpanded by remember(videoId) { mutableStateOf(false) }
+    var qualityMenuExpanded by remember(videoId) { mutableStateOf(false) }
+    var audioMenuExpanded by remember(videoId) { mutableStateOf(false) }
+    var captionsMenuExpanded by remember(videoId) { mutableStateOf(false) }
+    var settingsMenuExpanded by remember(videoId) { mutableStateOf(false) }
+    var castDialogVisible by remember(videoId) { mutableStateOf(false) }
+    var controlsVisible by remember(watchUrl) { mutableStateOf(true) }
+    var controlsRevision by remember(watchUrl) { mutableStateOf(0) }
+    var isFullscreen by remember(watchUrl) { mutableStateOf(false) }
+    var isScrubbing by remember(watchUrl) { mutableStateOf(false) }
+    var sliderProgress by remember(watchUrl) { mutableStateOf(0f) }
+    var controlPositionMs by remember(watchUrl) { mutableStateOf(0L) }
+    var controlDurationMs by remember(watchUrl) { mutableStateOf(0L) }
     var playbackSpeed by remember(videoId) { mutableStateOf(1f) }
     var pendingVideoDownload by remember(watchUrl) { mutableStateOf(false) }
     var videoDownloadPending by remember(watchUrl) { mutableStateOf(false) }
@@ -251,6 +272,74 @@ internal fun YouTubeWatchPage(
                 }
         }
     }
+    var playerIsPlaying by remember(player) { mutableStateOf(player?.isPlaying == true) }
+    val videoTrackOptions = player?.currentTracks?.groups.orEmpty()
+        .filter { it.type == C.TRACK_TYPE_VIDEO }
+        .flatMap { group ->
+            (0 until group.mediaTrackGroup.length).map { index -> group to index }
+        }
+        .distinctBy { (group, index) -> group.mediaTrackGroup.getFormat(index).height }
+        .sortedByDescending { (group, index) -> group.mediaTrackGroup.getFormat(index).height }
+    val audioTrackOptions = player?.currentTracks?.groups.orEmpty()
+        .filter { it.type == C.TRACK_TYPE_AUDIO }
+        .flatMap { group ->
+            (0 until group.mediaTrackGroup.length).map { index -> group to index }
+        }
+    val captionTrackOptions = player?.currentTracks?.groups.orEmpty()
+        .filter { it.type == C.TRACK_TYPE_TEXT }
+        .flatMap { group ->
+            (0 until group.mediaTrackGroup.length).map { index -> group to index }
+        }
+    val qualityLabel = player?.videoFormat?.height
+        ?.takeIf { it > 0 }
+        ?.let { "${it}p" }
+        ?: "Auto"
+
+    fun revealControls() {
+        controlsVisible = true
+        controlsRevision++
+    }
+
+    fun seekBy(deltaMs: Long) {
+        val duration = player?.duration ?: return
+        if (duration <= 0L || duration == C.TIME_UNSET) return
+        player.seekTo((player.currentPosition + deltaMs).coerceIn(0L, duration))
+        revealControls()
+    }
+
+    LaunchedEffect(player) {
+        val activePlayer = player ?: return@LaunchedEffect
+        while (true) {
+            val duration = activePlayer.duration
+            if (duration > 0L && duration != C.TIME_UNSET) {
+                controlDurationMs = duration
+                if (!isScrubbing) {
+                    controlPositionMs = activePlayer.currentPosition.coerceIn(0L, duration)
+                    sliderProgress = controlPositionMs.toFloat() / duration
+                }
+            }
+            delay(250)
+        }
+    }
+    LaunchedEffect(
+        controlsVisible,
+        playerIsPlaying,
+        isScrubbing,
+        controlsRevision,
+        speedMenuExpanded,
+        qualityMenuExpanded,
+        audioMenuExpanded,
+        captionsMenuExpanded,
+        settingsMenuExpanded,
+    ) {
+        if (controlsVisible && playerIsPlaying && !isScrubbing &&
+            !speedMenuExpanded && !qualityMenuExpanded && !audioMenuExpanded &&
+            !captionsMenuExpanded && !settingsMenuExpanded
+        ) {
+            delay(4_000)
+            controlsVisible = false
+        }
+    }
     LaunchedEffect(player, playbackSpeed) {
         player?.playbackParameters = PlaybackParameters(playbackSpeed)
     }
@@ -280,7 +369,7 @@ internal fun YouTubeWatchPage(
     }
 
     BackHandler {
-        minimizeVideo()
+        if (isFullscreen) isFullscreen = false else minimizeVideo()
     }
 
     LaunchedEffect(playerSession) {
@@ -288,6 +377,14 @@ internal fun YouTubeWatchPage(
     }
     DisposableEffect(player, playerSession) {
         val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                playerIsPlaying = isPlaying
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                playerIsPlaying = player?.isPlaying == true
+            }
+
             override fun onPlayerError(error: PlaybackException) {
                 playbackError = error.message ?: "Playback stopped unexpectedly."
             }
@@ -328,7 +425,11 @@ internal fun YouTubeWatchPage(
         )
         Column(Modifier.fillMaxSize()) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black),
+            if (isFullscreen) {
+                Modifier.weight(1f).fillMaxWidth().background(Color.Black)
+            } else {
+                Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)
+            },
         ) {
             when {
                 player != null -> {
@@ -336,11 +437,8 @@ internal fun YouTubeWatchPage(
                         modifier = Modifier.fillMaxSize(),
                         factory = { viewContext ->
                             PlayerView(viewContext).apply {
-                                useController = true
-                                controllerShowTimeoutMs = 4_000
+                                useController = false
                                 resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                                setShowNextButton(false)
-                                setShowPreviousButton(false)
                                 setShutterBackgroundColor(android.graphics.Color.BLACK)
                                 setBackgroundColor(android.graphics.Color.BLACK)
                             }
@@ -348,16 +446,369 @@ internal fun YouTubeWatchPage(
                         update = { it.player = player },
                         onRelease = { it.player = null },
                     )
-                    if (allowMiniPlayer) {
-                        IconButton(
-                            onClick = ::minimizeVideo,
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(8.dp)
-                                .background(Color(0x99000000), CircleShape),
-                            colors = IconButtonDefaults.iconButtonColors(contentColor = WatchText),
-                        ) {
-                            Icon(Icons.Filled.ExpandMore, "Minimize video")
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .clickable {
+                                if (controlsVisible) controlsVisible = false else revealControls()
+                            },
+                    )
+                    AnimatedVisibility(
+                        visible = controlsVisible,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        Box(Modifier.fillMaxSize()) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(76.dp)
+                                    .align(Alignment.TopCenter)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(Color.Black.copy(alpha = 0.72f), Color.Transparent),
+                                        ),
+                                    ),
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .align(Alignment.TopCenter)
+                                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                PlayerControlIconButton(
+                                    image = AppIcons.Filled.ExpandMore,
+                                    description = "Minimize video",
+                                    onClick = ::minimizeVideo,
+                                )
+                                Box {
+                                    PlayerControlIconButton(
+                                        image = Icons.Filled.Headphones,
+                                        description = "Audio tracks",
+                                        onClick = {
+                                            revealControls()
+                                            audioMenuExpanded = true
+                                        },
+                                    )
+                                    DropdownMenu(
+                                        expanded = audioMenuExpanded,
+                                        onDismissRequest = { audioMenuExpanded = false },
+                                    ) {
+                                        if (audioTrackOptions.size <= 1) {
+                                            DropdownMenuItem(
+                                                text = {
+                                                    Text(
+                                                        if (audioTrackOptions.isEmpty()) "No audio tracks available"
+                                                        else "No alternate audio tracks",
+                                                    )
+                                                },
+                                                enabled = false,
+                                                onClick = {},
+                                            )
+                                        } else {
+                                            audioTrackOptions.forEachIndexed { index, (group, trackIndex) ->
+                                                val format = group.mediaTrackGroup.getFormat(trackIndex)
+                                                DropdownMenuItem(
+                                                    text = {
+                                                        Text(
+                                                            format.label?.takeIf(String::isNotBlank)
+                                                                ?: format.language?.takeIf(String::isNotBlank)
+                                                                ?: "Audio ${index + 1}",
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        player.trackSelectionParameters =
+                                                            player.trackSelectionParameters.buildUpon()
+                                                                .setDisabledTrackTypes(emptySet())
+                                                                .addOverride(
+                                                                    TrackSelectionOverride(
+                                                                        group.mediaTrackGroup,
+                                                                        trackIndex,
+                                                                    ),
+                                                                )
+                                                                .build()
+                                                        audioMenuExpanded = false
+                                                    },
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.weight(1f))
+                                CastButton(
+                                    modifier = Modifier,
+                                    tint = WatchText,
+                                    showDialog = castDialogVisible,
+                                    onShowDialogChange = { castDialogVisible = it },
+                                )
+                                Box {
+                                    PlayerControlIconButton(
+                                        image = AppIcons.Filled.ClosedCaption,
+                                        description = "Captions",
+                                        onClick = {
+                                            revealControls()
+                                            captionsMenuExpanded = true
+                                        },
+                                    )
+                                    DropdownMenu(
+                                        expanded = captionsMenuExpanded,
+                                        onDismissRequest = { captionsMenuExpanded = false },
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text("Off") },
+                                            onClick = {
+                                                player.trackSelectionParameters =
+                                                    player.trackSelectionParameters.buildUpon()
+                                                        .setDisabledTrackTypes(setOf(C.TRACK_TYPE_TEXT))
+                                                        .build()
+                                                captionsMenuExpanded = false
+                                            },
+                                        )
+                                        if (captionTrackOptions.isEmpty()) {
+                                            DropdownMenuItem(
+                                                text = { Text("No captions available") },
+                                                enabled = false,
+                                                onClick = {},
+                                            )
+                                        } else {
+                                            captionTrackOptions.forEachIndexed { index, (group, trackIndex) ->
+                                                val format = group.mediaTrackGroup.getFormat(trackIndex)
+                                                DropdownMenuItem(
+                                                    text = {
+                                                        Text(
+                                                            format.label?.takeIf(String::isNotBlank)
+                                                                ?: format.language?.takeIf(String::isNotBlank)
+                                                                ?: "Caption ${index + 1}",
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        player.trackSelectionParameters =
+                                                            player.trackSelectionParameters.buildUpon()
+                                                                .setDisabledTrackTypes(emptySet())
+                                                                .addOverride(
+                                                                    TrackSelectionOverride(
+                                                                        group.mediaTrackGroup,
+                                                                        trackIndex,
+                                                                    ),
+                                                                )
+                                                                .build()
+                                                        captionsMenuExpanded = false
+                                                    },
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                Box {
+                                    PlayerControlIconButton(
+                                        image = AppIcons.Filled.Settings,
+                                        description = "Player settings",
+                                        onClick = {
+                                            revealControls()
+                                            settingsMenuExpanded = true
+                                        },
+                                    )
+                                    DropdownMenu(
+                                        expanded = settingsMenuExpanded,
+                                        onDismissRequest = { settingsMenuExpanded = false },
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text("Playback speed · ${formatPlaybackSpeed(playbackSpeed)}") },
+                                            onClick = {
+                                                settingsMenuExpanded = false
+                                                speedMenuExpanded = true
+                                                revealControls()
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Quality · $qualityLabel") },
+                                            onClick = {
+                                                settingsMenuExpanded = false
+                                                qualityMenuExpanded = true
+                                                revealControls()
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Audio track") },
+                                            onClick = {
+                                                settingsMenuExpanded = false
+                                                audioMenuExpanded = true
+                                                revealControls()
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Captions") },
+                                            onClick = {
+                                                settingsMenuExpanded = false
+                                                captionsMenuExpanded = true
+                                                revealControls()
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.align(Alignment.Center),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(22.dp),
+                            ) {
+                                PlayerSeekButton(
+                                    image = AppIcons.Filled.Replay10,
+                                    label = "5",
+                                    description = "Back 5 seconds",
+                                    onClick = { seekBy(-5_000L) },
+                                )
+                                PlayerControlIconButton(
+                                    image = if (playerIsPlaying) AppIcons.Filled.Pause else AppIcons.Filled.PlayArrow,
+                                    description = if (playerIsPlaying) "Pause" else "Play",
+                                    size = 58.dp,
+                                    iconSize = 34.dp,
+                                    onClick = {
+                                        if (playerIsPlaying) player.pause() else player.play()
+                                        revealControls()
+                                    },
+                                )
+                                PlayerSeekButton(
+                                    image = AppIcons.Filled.Forward10,
+                                    label = "15",
+                                    description = "Forward 15 seconds",
+                                    onClick = { seekBy(15_000L) },
+                                )
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .align(Alignment.BottomCenter)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)),
+                                        ),
+                                    )
+                                    .padding(start = 10.dp, end = 8.dp, top = 18.dp, bottom = 2.dp),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Text(
+                                        "${formatWatchDuration(controlPositionMs / 1_000L)} / " +
+                                            formatWatchDuration(controlDurationMs / 1_000L),
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(Color.Black.copy(alpha = 0.54f))
+                                            .padding(horizontal = 7.dp, vertical = 4.dp),
+                                        color = Color.White,
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                    Spacer(Modifier.weight(1f))
+                                    Box {
+                                        PlayerControlPill(
+                                            text = formatPlaybackSpeed(playbackSpeed),
+                                            onClick = {
+                                                revealControls()
+                                                speedMenuExpanded = true
+                                            },
+                                        )
+                                        DropdownMenu(
+                                            expanded = speedMenuExpanded,
+                                            onDismissRequest = { speedMenuExpanded = false },
+                                        ) {
+                                            listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+                                                .forEach { speed ->
+                                                    DropdownMenuItem(
+                                                        text = { Text(formatPlaybackSpeed(speed)) },
+                                                        onClick = {
+                                                            playbackSpeed = speed
+                                                            player.playbackParameters = PlaybackParameters(speed)
+                                                            speedMenuExpanded = false
+                                                            revealControls()
+                                                        },
+                                                    )
+                                                }
+                                        }
+                                    }
+                                    Box {
+                                        PlayerControlPill(
+                                            text = qualityLabel,
+                                            onClick = {
+                                                revealControls()
+                                                qualityMenuExpanded = true
+                                            },
+                                        )
+                                        DropdownMenu(
+                                            expanded = qualityMenuExpanded,
+                                            onDismissRequest = { qualityMenuExpanded = false },
+                                        ) {
+                                            if (videoTrackOptions.size <= 1) {
+                                                DropdownMenuItem(
+                                                    text = {
+                                                        Text(
+                                                            if (qualityLabel == "Auto") "Quality selected automatically"
+                                                            else "Only $qualityLabel is available",
+                                                        )
+                                                    },
+                                                    enabled = false,
+                                                    onClick = {},
+                                                )
+                                            } else {
+                                                videoTrackOptions.forEach { (group, trackIndex) ->
+                                                    val height = group.mediaTrackGroup.getFormat(trackIndex).height
+                                                    DropdownMenuItem(
+                                                        text = { Text("${height}p") },
+                                                        onClick = {
+                                                            player.trackSelectionParameters =
+                                                                player.trackSelectionParameters.buildUpon()
+                                                                    .addOverride(
+                                                                        TrackSelectionOverride(
+                                                                            group.mediaTrackGroup,
+                                                                            trackIndex,
+                                                                        ),
+                                                                    )
+                                                                    .build()
+                                                            qualityMenuExpanded = false
+                                                        },
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    PlayerControlIconButton(
+                                        image = AppIcons.Filled.Fullscreen,
+                                        description = if (isFullscreen) "Exit full screen" else "Full screen",
+                                        size = 36.dp,
+                                        iconSize = 22.dp,
+                                        onClick = {
+                                            isFullscreen = !isFullscreen
+                                            revealControls()
+                                        },
+                                    )
+                                }
+                                Slider(
+                                    value = sliderProgress.coerceIn(0f, 1f),
+                                    onValueChange = {
+                                        isScrubbing = true
+                                        sliderProgress = it
+                                        if (controlDurationMs > 0L) {
+                                            controlPositionMs = (it * controlDurationMs).toLong()
+                                        }
+                                        revealControls()
+                                    },
+                                    onValueChangeFinished = {
+                                        if (controlDurationMs > 0L) {
+                                            player.seekTo((sliderProgress * controlDurationMs).toLong())
+                                        }
+                                        isScrubbing = false
+                                    },
+                                    enabled = controlDurationMs > 0L,
+                                    modifier = Modifier.fillMaxWidth().height(24.dp),
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = WatchRed,
+                                        activeTrackColor = WatchRed,
+                                        inactiveTrackColor = Color.White.copy(alpha = 0.46f),
+                                    ),
+                                )
+                            }
                         }
                     }
                 }
@@ -378,6 +829,7 @@ internal fun YouTubeWatchPage(
                 }
             }
         }
+        if (!isFullscreen) {
         if (playbackError != null) {
             Text(
                 playbackError.orEmpty(),
@@ -610,26 +1062,6 @@ internal fun YouTubeWatchPage(
                             enabled = !videoDownloadPending && videoId != null,
                             onClick = ::requestVideoDownload,
                         )
-                        Box {
-                            TextButton(onClick = { speedMenuExpanded = true }) {
-                                Text("${playbackSpeed}×", color = WatchText)
-                            }
-                            DropdownMenu(
-                                expanded = speedMenuExpanded,
-                                onDismissRequest = { speedMenuExpanded = false },
-                            ) {
-                                listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { speed ->
-                                    DropdownMenuItem(
-                                        text = { Text("${speed}×") },
-                                        onClick = {
-                                            playbackSpeed = speed
-                                            player?.playbackParameters = PlaybackParameters(speed)
-                                            speedMenuExpanded = false
-                                        },
-                                    )
-                                }
-                            }
-                        }
                         IconButton(
                             onClick = {
                                 context.startActivity(
@@ -791,6 +1223,72 @@ internal fun YouTubeWatchPage(
             }
         }
         }
+        }
+    }
+}
+
+@Composable
+private fun PlayerControlIconButton(
+    image: ImageVector,
+    description: String,
+    onClick: () -> Unit,
+    size: androidx.compose.ui.unit.Dp = 40.dp,
+    iconSize: androidx.compose.ui.unit.Dp = 22.dp,
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(size).background(Color.Black.copy(alpha = 0.48f), CircleShape),
+        colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White),
+    ) {
+        Icon(image, description, modifier = Modifier.size(iconSize))
+    }
+}
+
+@Composable
+private fun PlayerSeekButton(
+    image: ImageVector,
+    label: String,
+    description: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.34f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(image, description, modifier = Modifier.size(31.dp), tint = Color.White)
+        Text(
+            label,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp),
+            color = Color.White,
+            style = MaterialTheme.typography.labelSmall,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+@Composable
+private fun PlayerControlPill(
+    text: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        color = Color.Black.copy(alpha = 0.52f),
+        shape = CircleShape,
+    ) {
+        Text(
+            text,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            color = Color.White,
+            style = MaterialTheme.typography.labelMedium,
+        )
     }
 }
 
@@ -1292,3 +1790,6 @@ private fun formatWatchDuration(totalSeconds: Long): String {
     return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds)
     else "%d:%02d".format(minutes, seconds)
 }
+
+private fun formatPlaybackSpeed(speed: Float): String =
+    if (speed % 1f == 0f) "${speed.toInt()}x" else "${speed}x"
