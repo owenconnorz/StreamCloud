@@ -50,6 +50,12 @@ data class YouTubeCommunityPost(
     val text: String,
     val images: List<String>,
     val publishedLabel: String,
+    val postId: String? = null,
+    val likeLabel: String = "",
+    val commentLabel: String = "",
+    val likeActionParams: String? = null,
+    val unlikeActionParams: String? = null,
+    val isLiked: Boolean = false,
 )
 
 sealed interface YouTubeFeedBlock {
@@ -75,7 +81,8 @@ sealed interface YouTubeFeedBlock {
     }
 
     data class Community(val post: YouTubeCommunityPost) : YouTubeFeedBlock {
-        override val key: String = "community:${post.author}:${post.text.take(48)}"
+        override val key: String =
+            post.postId?.let { "community:$it" } ?: "community:${post.author}:${post.text.take(48)}"
     }
 }
 
@@ -104,9 +111,14 @@ object YouTubeHomeRepository {
     suspend fun home(cookie: String): YouTubeFeedPage =
         browse(cookie, browseId = "FEwhat_to_watch")
 
-    suspend fun searchVideos(cookie: String, query: String): YouTubeFeedPage =
+    suspend fun searchVideos(
+        cookie: String,
+        query: String,
+        params: String? = null,
+    ): YouTubeFeedPage =
         request(cookie, endpoint = "search") {
             put("query", query)
+            params?.takeIf(String::isNotBlank)?.let { put("params", it) }
         }
 
     suspend fun subscriptions(cookie: String): YouTubeFeedPage {
@@ -402,6 +414,12 @@ object YouTubeHomeRepository {
         val images = renderer.findAll("backstageImageRenderer")
             .mapNotNull { (it as? JsonObject)?.bestThumbnailAnywhere() }
             .distinct()
+        val likeButton = renderer.findFirst("likeButton") as? JsonObject
+        val likeToggle = likeButton?.findFirst("toggleButtonRenderer") as? JsonObject
+        val likeEndpoint = (likeToggle?.findFirst("defaultServiceEndpoint") as? JsonObject)
+            ?.findFirst("performCommentActionEndpoint") as? JsonObject
+        val unlikeEndpoint = (likeToggle?.findFirst("toggledServiceEndpoint") as? JsonObject)
+            ?.findFirst("performCommentActionEndpoint") as? JsonObject
         return YouTubeCommunityPost(
             author = renderer["authorText"].text()
                 ?: renderer["authorName"].text()
@@ -411,6 +429,13 @@ object YouTubeHomeRepository {
             text = text,
             images = images,
             publishedLabel = renderer["publishedTimeText"].text().orEmpty(),
+            postId = (renderer.findFirst("postId") ?: renderer.findFirst("backstagePostId"))
+                ?.jsonPrimitive?.contentOrNull,
+            likeLabel = renderer.findFirst("voteCount").text().orEmpty(),
+            commentLabel = renderer.findFirst("commentCount").text().orEmpty(),
+            likeActionParams = likeEndpoint?.get("params")?.text(),
+            unlikeActionParams = unlikeEndpoint?.get("params")?.text(),
+            isLiked = likeToggle?.get("isToggled")?.jsonPrimitive?.contentOrNull == "true",
         )
     }
 

@@ -1,7 +1,13 @@
 package com.streamcloud.app.ui.screens
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,15 +28,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,6 +70,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -65,13 +79,17 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
+import androidx.core.content.ContextCompat
 import com.streamcloud.app.data.ServiceLocator
+import com.streamcloud.app.data.downloads.YouTubeVideoDownloadRepository
 import com.streamcloud.app.data.newpipe.NewPipeRepository
 import com.streamcloud.app.data.newpipe.StreamMeta
 import com.streamcloud.app.data.newpipe.YtTrack
 import com.streamcloud.app.data.ytmusic.YouTubeComment
 import com.streamcloud.app.data.ytmusic.YouTubeCommentsPage
 import com.streamcloud.app.data.ytmusic.YouTubeCommentsRepository
+import com.streamcloud.app.data.ytmusic.YouTubeActionsRepository
+import com.streamcloud.app.data.ytmusic.YouTubeVideoRating
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -118,6 +136,53 @@ internal fun YouTubeWatchPage(
     var commentsRetry by remember(videoId) { mutableStateOf(0) }
     var playbackError by remember(stream?.url) { mutableStateOf<String?>(null) }
     var isMinimizing by remember(watchUrl) { mutableStateOf(false) }
+    var videoRating by remember(videoId) { mutableStateOf<YouTubeVideoRating?>(null) }
+    var videoActionPending by remember(videoId) { mutableStateOf(false) }
+    var actionMessage by remember(videoId) { mutableStateOf<String?>(null) }
+    var savedToWatchLater by remember(videoId) { mutableStateOf(false) }
+    var subscribed by remember(metadata?.uploaderUrl) { mutableStateOf(false) }
+    var speedMenuExpanded by remember(videoId) { mutableStateOf(false) }
+    var playbackSpeed by remember(videoId) { mutableStateOf(1f) }
+    var pendingVideoDownload by remember(watchUrl) { mutableStateOf(false) }
+    var videoDownloadPending by remember(watchUrl) { mutableStateOf(false) }
+
+    fun enqueueVideoDownload() {
+        scope.launch {
+            videoDownloadPending = true
+            val track = YtTrack(
+                title = title,
+                uploader = uploader,
+                durationSec = 0L,
+                url = watchUrl,
+                thumbnail = null,
+                isVideo = true,
+            )
+            val result = YouTubeVideoDownloadRepository.enqueue(context, track, cookie)
+            actionMessage = result.message
+            videoDownloadPending = false
+        }
+    }
+
+    val downloadPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val shouldStart = pendingVideoDownload
+        pendingVideoDownload = false
+        if (granted && shouldStart) enqueueVideoDownload()
+        else if (shouldStart) actionMessage = "Storage permission is needed to save video downloads."
+    }
+
+    fun requestVideoDownload() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingVideoDownload = true
+            downloadPermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        } else {
+            enqueueVideoDownload()
+        }
+    }
 
     LaunchedEffect(watchUrl, retry, reusableSession?.player) {
         if (reusableSession != null) {
@@ -175,6 +240,9 @@ internal fun YouTubeWatchPage(
                     prepare()
                 }
         }
+    }
+    LaunchedEffect(player, playbackSpeed) {
+        player?.playbackParameters = PlaybackParameters(playbackSpeed)
     }
     val playerSession = remember(player, watchUrl, activeStream, reusableSession) {
         when {
@@ -347,6 +415,41 @@ internal fun YouTubeWatchPage(
                                 )
                             }
                         }
+                        val channelUrl = meta?.uploaderUrl
+                        val channelId = remember(channelUrl) {
+                            channelUrl?.substringAfter("/channel/", "")
+                                ?.substringBefore('/')
+                                ?.substringBefore('?')
+                                ?.takeIf { it.startsWith("UC") }
+                        }
+                        if (!channelUrl.isNullOrBlank()) {
+                            TextButton(
+                                onClick = {
+                                    if (channelId == null) {
+                                        runCatching {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(channelUrl)))
+                                        }
+                                    } else if (cookie.isBlank()) {
+                                        actionMessage = "Sign in to subscribe to this channel."
+                                    } else if (!videoActionPending) {
+                                        scope.launch {
+                                            videoActionPending = true
+                                            val result = YouTubeActionsRepository.subscribe(
+                                                cookie,
+                                                channelId,
+                                                subscribed = !subscribed,
+                                            )
+                                            if (result.success) subscribed = !subscribed
+                                            actionMessage = result.message
+                                            videoActionPending = false
+                                        }
+                                    }
+                                },
+                                enabled = channelId == null || !videoActionPending,
+                            ) {
+                                Text(if (subscribed) "Subscribed" else if (channelId == null) "View channel" else "Subscribe")
+                            }
+                        }
                     }
                     Row(
                         Modifier.fillMaxWidth().padding(bottom = 10.dp),
@@ -354,9 +457,139 @@ internal fun YouTubeWatchPage(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         WatchAction(
-                            icon = { Icon(Icons.Filled.ThumbUp, null, tint = WatchText) },
+                            icon = {
+                                Icon(
+                                    Icons.Filled.ThumbUp,
+                                    null,
+                                    tint = if (videoRating == YouTubeVideoRating.Like) Color(0xFF3EA6FF) else WatchText,
+                                )
+                            },
                             label = meta?.likeCount?.takeIf { it > 0 }?.let(::formatWatchCount) ?: "Like",
+                            selected = videoRating == YouTubeVideoRating.Like,
+                            enabled = !videoActionPending && videoId != null,
+                            onClick = {
+                                val current = videoRating
+                                if (cookie.isBlank()) {
+                                    actionMessage = "Sign in to your YouTube account to rate this video."
+                                } else if (!videoActionPending && videoId != null) {
+                                    val requested = if (current == YouTubeVideoRating.Like) {
+                                        YouTubeVideoRating.None
+                                    } else {
+                                        YouTubeVideoRating.Like
+                                    }
+                                    scope.launch {
+                                        videoActionPending = true
+                                        val result = if (requested == YouTubeVideoRating.None) {
+                                            YouTubeActionsRepository.removeVideoRating(
+                                                cookie,
+                                                videoId,
+                                                current ?: YouTubeVideoRating.Like,
+                                            )
+                                        } else {
+                                            YouTubeActionsRepository.rateVideo(cookie, videoId, requested)
+                                        }
+                                        if (result.success) videoRating = requested
+                                        actionMessage = result.message
+                                        videoActionPending = false
+                                    }
+                                }
+                            },
                         )
+                        WatchAction(
+                            icon = {
+                                Icon(
+                                    Icons.Filled.ThumbDown,
+                                    null,
+                                    tint = if (videoRating == YouTubeVideoRating.Dislike) Color(0xFF3EA6FF) else WatchText,
+                                )
+                            },
+                            label = "Dislike",
+                            selected = videoRating == YouTubeVideoRating.Dislike,
+                            enabled = !videoActionPending && videoId != null,
+                            onClick = {
+                                val current = videoRating
+                                if (cookie.isBlank()) {
+                                    actionMessage = "Sign in to your YouTube account to rate this video."
+                                } else if (!videoActionPending && videoId != null) {
+                                    val requested = if (current == YouTubeVideoRating.Dislike) {
+                                        YouTubeVideoRating.None
+                                    } else {
+                                        YouTubeVideoRating.Dislike
+                                    }
+                                    scope.launch {
+                                        videoActionPending = true
+                                        val result = if (requested == YouTubeVideoRating.None) {
+                                            YouTubeActionsRepository.removeVideoRating(
+                                                cookie,
+                                                videoId,
+                                                current ?: YouTubeVideoRating.Dislike,
+                                            )
+                                        } else {
+                                            YouTubeActionsRepository.rateVideo(cookie, videoId, requested)
+                                        }
+                                        if (result.success) videoRating = requested
+                                        actionMessage = result.message
+                                        videoActionPending = false
+                                    }
+                                }
+                            },
+                        )
+                        WatchAction(
+                            icon = { Icon(Icons.Filled.BookmarkBorder, null, tint = WatchText) },
+                            label = if (savedToWatchLater) "Saved" else "Save",
+                            selected = savedToWatchLater,
+                            enabled = !videoActionPending && videoId != null,
+                            onClick = {
+                                if (cookie.isBlank()) {
+                                    actionMessage = "Sign in to save this video to Watch Later."
+                                } else if (!videoActionPending && videoId != null) {
+                                    scope.launch {
+                                        videoActionPending = true
+                                        val shouldSave = !savedToWatchLater
+                                        val result = if (shouldSave) {
+                                            YouTubeActionsRepository.saveToWatchLater(cookie, videoId)
+                                        } else {
+                                            YouTubeActionsRepository.removeFromWatchLater(cookie, videoId)
+                                        }
+                                        if (result.success) savedToWatchLater = shouldSave
+                                        actionMessage = result.message
+                                            ?: if (result.success) {
+                                                if (shouldSave) "Saved to Watch Later." else "Removed from Watch Later."
+                                            } else {
+                                                null
+                                            }
+                                        videoActionPending = false
+                                    }
+                                }
+                            },
+                        )
+                        WatchAction(
+                            icon = { Icon(Icons.Filled.Download, null, tint = WatchText) },
+                            label = if (videoDownloadPending) "Downloading" else "Download",
+                            selected = videoDownloadPending,
+                            enabled = !videoDownloadPending && videoId != null,
+                            onClick = ::requestVideoDownload,
+                        )
+                        Box {
+                            TextButton(onClick = { speedMenuExpanded = true }) {
+                                Text("${playbackSpeed}×", color = WatchText)
+                            }
+                            DropdownMenu(
+                                expanded = speedMenuExpanded,
+                                onDismissRequest = { speedMenuExpanded = false },
+                            ) {
+                                listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { speed ->
+                                    DropdownMenuItem(
+                                        text = { Text("${speed}×") },
+                                        onClick = {
+                                            playbackSpeed = speed
+                                            player?.playbackParameters = PlaybackParameters(speed)
+                                            speedMenuExpanded = false
+                                        },
+                                    )
+                                }
+                            }
+                        }
                         IconButton(
                             onClick = {
                                 context.startActivity(
@@ -372,6 +605,14 @@ internal fun YouTubeWatchPage(
                         IconButton(onClick = onBack) {
                             Icon(Icons.Filled.ArrowBack, "Back", tint = WatchText)
                         }
+                    }
+                    actionMessage?.let { message ->
+                        Text(
+                            message,
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                            color = WatchMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                     }
                     if (meta?.description?.isNotBlank() == true) {
                         var descriptionExpanded by remember(videoId) { mutableStateOf(false) }
@@ -414,8 +655,11 @@ internal fun YouTubeWatchPage(
                     loading = commentsLoading,
                     loadingMore = commentsLoadingMore,
                     showAll = showAllComments,
+                    cookie = cookie,
+                    videoId = videoId,
                     onToggle = { showAllComments = !showAllComments },
                     onRetry = { commentsRetry++ },
+                    onCommentChanged = { commentsRetry++ },
                     onLoadMore = {
                         val token = commentsPage.continuation
                         if (token != null && !commentsLoadingMore && videoId != null) {
@@ -459,10 +703,17 @@ internal fun YouTubeWatchPage(
 private fun WatchAction(
     icon: @Composable () -> Unit,
     label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
 ) {
+    val shape = RoundedCornerShape(22.dp)
     Surface(
+        modifier = Modifier
+            .clip(shape)
+            .clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(22.dp),
-        color = WatchSurface,
+        color = if (selected) Color(0xFF303942) else WatchSurface,
     ) {
         Row(
             Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
@@ -481,10 +732,21 @@ private fun CommentsSection(
     loading: Boolean,
     loadingMore: Boolean,
     showAll: Boolean,
+    cookie: String,
+    videoId: String?,
     onToggle: () -> Unit,
     onRetry: () -> Unit,
+    onCommentChanged: () -> Unit,
     onLoadMore: () -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
+    var commentDraft by remember(videoId) { mutableStateOf("") }
+    var commentSending by remember(videoId) { mutableStateOf(false) }
+    var replyTarget by remember(videoId) { mutableStateOf<YouTubeComment?>(null) }
+    var replyDraft by remember(videoId) { mutableStateOf("") }
+    var replySending by remember(videoId) { mutableStateOf(false) }
+    var mutationMessage by remember(videoId) { mutableStateOf<String?>(null) }
+
     Column(
         Modifier
             .fillMaxWidth()
@@ -532,7 +794,27 @@ private fun CommentsSection(
                     page.comments.isNotEmpty() -> {
                         val visible = if (showAll) page.comments else page.comments.take(1)
                         visible.forEach { comment ->
-                            CommentRow(comment)
+                            CommentRow(
+                                comment = comment,
+                                onLike = { params, onResult ->
+                                    if (cookie.isBlank()) {
+                                        mutationMessage = "Sign in to react to comments."
+                                        onResult(false)
+                                    } else {
+                                        scope.launch {
+                                            val result = YouTubeCommentsRepository.toggleCommentReaction(cookie, params)
+                                            mutationMessage = result.message
+                                            onResult(result.success)
+                                        }
+                                    }
+                                },
+                                onReply = {
+                                    replyTarget = comment
+                                    replyDraft = ""
+                                    mutationMessage = null
+                                },
+                                onMessage = { mutationMessage = it },
+                            )
                         }
                     }
                     page.failureReason != null -> {
@@ -553,6 +835,64 @@ private fun CommentsSection(
                 }
             }
         }
+        if (showAll) {
+            if (cookie.isBlank()) {
+                Text(
+                    "Sign in to add a comment or reply.",
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    color = WatchMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            } else if (videoId != null) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedTextField(
+                        value = commentDraft,
+                        onValueChange = { commentDraft = it },
+                        modifier = Modifier.weight(1f),
+                        enabled = !commentSending,
+                        placeholder = { Text("Add a comment…") },
+                        maxLines = 3,
+                    )
+                    TextButton(
+                        onClick = {
+                            if (!commentSending && commentDraft.isNotBlank()) {
+                                scope.launch {
+                                    commentSending = true
+                                    val result = YouTubeCommentsRepository.createComment(
+                                        videoId,
+                                        cookie,
+                                        commentDraft,
+                                        commentsPage.createCommentParams,
+                                    )
+                                    if (result.success) {
+                                        commentDraft = ""
+                                        mutationMessage = "Comment posted."
+                                        onCommentChanged()
+                                    } else {
+                                        mutationMessage = result.message
+                                    }
+                                    commentSending = false
+                                }
+                            }
+                        },
+                        enabled = !commentSending && commentDraft.isNotBlank(),
+                    ) {
+                        Text(if (commentSending) "Sending…" else "Send", color = WatchText)
+                    }
+                }
+            }
+        }
+        mutationMessage?.let { message ->
+            Text(
+                message,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                color = WatchMuted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
         if (showAll && page.continuation != null) {
             TextButton(
                 onClick = onLoadMore,
@@ -567,10 +907,67 @@ private fun CommentsSection(
             }
         }
     }
+    val target = replyTarget
+    if (target != null && videoId != null) {
+        AlertDialog(
+            onDismissRequest = { if (!replySending) replyTarget = null },
+            title = { Text("Reply to ${target.author}") },
+            text = {
+                OutlinedTextField(
+                    value = replyDraft,
+                    onValueChange = { replyDraft = it },
+                    enabled = !replySending,
+                    placeholder = { Text("Write a reply…") },
+                    maxLines = 4,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (!replySending && replyDraft.isNotBlank()) {
+                            scope.launch {
+                                replySending = true
+                                val result = YouTubeCommentsRepository.replyToComment(
+                                    videoId,
+                                    target.id,
+                                    cookie,
+                                    replyDraft,
+                                    replyParams = target.replyParams,
+                                )
+                                if (result.success) {
+                                    replyTarget = null
+                                    replyDraft = ""
+                                    mutationMessage = "Reply posted."
+                                    onCommentChanged()
+                                } else {
+                                    mutationMessage = result.message
+                                }
+                                replySending = false
+                            }
+                        }
+                    },
+                    enabled = !replySending && replyDraft.isNotBlank() && cookie.isNotBlank(),
+                ) {
+                    Text(if (replySending) "Sending…" else "Reply")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { replyTarget = null }, enabled = !replySending) {
+                    Text("Cancel")
+                }
+            },
+        )
+    }
 }
 
 @Composable
-private fun CommentRow(comment: YouTubeComment) {
+private fun CommentRow(
+    comment: YouTubeComment,
+    onLike: (String, (Boolean) -> Unit) -> Unit,
+    onReply: () -> Unit,
+    onMessage: (String) -> Unit,
+) {
+    var liked by remember(comment.id) { mutableStateOf(comment.isLiked) }
     Row(
         Modifier.fillMaxWidth().padding(top = 11.dp),
         verticalAlignment = Alignment.Top,
@@ -632,6 +1029,31 @@ private fun CommentRow(comment: YouTubeComment) {
                         color = WatchMuted,
                         style = MaterialTheme.typography.labelSmall,
                     )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = {
+                        val params = if (liked) comment.unlikeActionParams else comment.likeActionParams
+                        if (params.isNullOrBlank()) {
+                            onMessage("YouTube didn't provide a reaction for this comment.")
+                        } else {
+                            onLike(params) { success ->
+                                if (success) liked = !liked
+                            }
+                        }
+                    },
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Icon(
+                        Icons.Filled.ThumbUp,
+                        contentDescription = if (liked) "Unlike comment" else "Like comment",
+                        modifier = Modifier.size(16.dp),
+                        tint = if (liked) Color(0xFF3EA6FF) else WatchMuted,
+                    )
+                }
+                TextButton(onClick = onReply) {
+                    Text("Reply", color = WatchMuted, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

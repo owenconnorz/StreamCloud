@@ -6,15 +6,20 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.add
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.ByteArrayOutputStream
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -27,12 +32,17 @@ data class YouTubeComment(
     val text: String,
     val publishedLabel: String,
     val likeLabel: String,
+    val likeActionParams: String? = null,
+    val unlikeActionParams: String? = null,
+    val replyParams: String? = null,
+    val isLiked: Boolean = false,
 )
 
 data class YouTubeCommentsPage(
     val comments: List<YouTubeComment> = emptyList(),
     val countLabel: String = "",
     val continuation: String? = null,
+    val createCommentParams: String? = null,
     val failureReason: String? = null,
 )
 
@@ -44,7 +54,7 @@ object YouTubeCommentsRepository {
     private const val TAG = "YouTubeComments"
     private const val ORIGIN = "https://www.youtube.com"
     private const val CLIENT_VERSION = "2.20260213.00.00"
-    private const val WEB_USER_AGENT =
+    internal const val WEB_USER_AGENT =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 
@@ -124,6 +134,124 @@ object YouTubeCommentsRepository {
         }
     }
 
+    suspend fun createComment(
+        videoId: String,
+        cookie: String,
+        text: String,
+        createParams: String? = null,
+    ): YouTubeActionResult {
+        val cleanText = text.trim()
+        if (!videoId.matches(Regex("[A-Za-z0-9_-]{11}"))) {
+            return YouTubeActionResult(false, "This YouTube video ID is invalid.")
+        }
+        if (cleanText.isEmpty()) return YouTubeActionResult(false, "Write a comment before sending it.")
+        return mutate(cookie, "comment/create_comment") {
+            put("createCommentParams", createParams ?: createCommentParams(videoId))
+            put("commentText", cleanText)
+        }
+    }
+
+    suspend fun replyToComment(
+        videoId: String,
+        parentCommentId: String,
+        cookie: String,
+        text: String,
+        replyParams: String? = null,
+    ): YouTubeActionResult {
+        val cleanText = text.trim()
+        if (!videoId.matches(Regex("[A-Za-z0-9_-]{11}")) || parentCommentId.isBlank()) {
+            return YouTubeActionResult(false, "This YouTube comment is unavailable.")
+        }
+        if (cleanText.isEmpty()) return YouTubeActionResult(false, "Write a reply before sending it.")
+        return mutate(cookie, "comment/create_comment_reply") {
+            put("createReplyParams", replyParams ?: createReplyParams(videoId, parentCommentId))
+            put("commentText", cleanText)
+        }
+    }
+
+    suspend fun toggleCommentReaction(
+        cookie: String,
+        actionParams: String,
+    ): YouTubeActionResult =
+        YouTubeActionsRepository.performCommentAction(cookie, actionParams)
+
+    private suspend fun mutate(
+        cookie: String,
+        endpoint: String,
+        body: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit,
+    ): YouTubeActionResult = withContext(Dispatchers.IO) {
+        if (cookie.isBlank()) {
+            return@withContext YouTubeActionResult(false, "Sign in to your YouTube account to comment.")
+        }
+        try {
+            val payload = buildJsonObject {
+                putJsonObject("context") {
+                    putJsonObject("client") {
+                        put("clientName", "WEB")
+                        put("clientVersion", CLIENT_VERSION)
+                        put("hl", "en")
+                        put("gl", "GB")
+                        put("originalUrl", "$ORIGIN/")
+                        put("platform", "DESKTOP")
+                    }
+                    putJsonObject("user") { put("lockedSafetyMode", false) }
+                }
+                body()
+            }
+            val request = Request.Builder()
+                .url("$ORIGIN/youtubei/v1/$endpoint?prettyPrint=false")
+                .post(payload.toString().toRequestBody("application/json".toMediaType()))
+                .header("User-Agent", WEB_USER_AGENT)
+                .header("Origin", ORIGIN)
+                .header("X-Origin", ORIGIN)
+                .header("Referer", "$ORIGIN/")
+                .header("X-YouTube-Client-Name", "1")
+                .header("X-YouTube-Client-Version", CLIENT_VERSION)
+                .header("Cookie", cookie)
+                .apply {
+                    YtMusicAuth.sapisidHashHeader(cookie, ORIGIN)
+                        ?.let { header("Authorization", it) }
+                }
+                .build()
+
+            http.newCall(request).execute().use { response ->
+                val responseText = response.body?.string().orEmpty()
+                val result = responseText.takeIf(String::isNotBlank)
+                    ?.let { runCatching { json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
+                val message = result?.let(::mutationFailure)
+                when {
+                    !response.isSuccessful -> YouTubeActionResult(
+                        false,
+                        message ?: "YouTube rejected the comment (HTTP ${response.code}).",
+                    )
+                    message != null -> YouTubeActionResult(false, message)
+                    else -> YouTubeActionResult(true)
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            YouTubeActionResult(
+                false,
+                error.message?.takeIf(String::isNotBlank) ?: "YouTube couldn't send this comment.",
+            )
+        }
+    }
+
+    private fun mutationFailure(response: JsonObject): String? {
+        val error = response.findFirst("error") as? JsonObject
+        val message = error?.get("message")?.jsonPrimitive?.contentOrNull
+            ?.takeIf(String::isNotBlank)
+        if (message != null) return message
+        val status = (response.findFirst("actionResult") as? JsonObject)
+            ?.get("status")?.jsonPrimitive?.contentOrNull
+        return status?.takeIf {
+            it.contains("FAIL", ignoreCase = true) ||
+                it.contains("ERROR", ignoreCase = true) ||
+                it.contains("REJECT", ignoreCase = true)
+        }?.let { "YouTube couldn't accept this comment." }
+    }
+
     internal fun parsePage(response: JsonObject): YouTubeCommentsPage {
         val count = (response.findFirst("commentsHeaderRenderer") as? JsonObject)
             ?.get("countText")
@@ -150,6 +278,8 @@ object YouTubeCommentsRepository {
             comments = comments,
             countLabel = count,
             continuation = continuation,
+            createCommentParams = (response.findFirst("createCommentEndpoint") as? JsonObject)
+                ?.let { it["createCommentParams"].text() ?: it["params"].text() },
             failureReason = if (comments.isEmpty() && continuation == null) {
                 "YouTube didn't return any comments for this video."
             } else {
@@ -168,6 +298,11 @@ object YouTubeCommentsRepository {
             text = text,
             publishedLabel = this["publishedTimeText"].text().orEmpty(),
             likeLabel = this["voteCount"].text().orEmpty(),
+            likeActionParams = this.actionParamsForButton("likeButton", "defaultServiceEndpoint"),
+            unlikeActionParams = this.actionParamsForButton("likeButton", "toggledServiceEndpoint"),
+            replyParams = this.findFirst("createCommentReplyEndpoint")
+                ?.let { (it as? JsonObject)?.get("params")?.text() },
+            isLiked = commentIsLiked(),
         )
     }
 
@@ -184,7 +319,29 @@ object YouTubeCommentsRepository {
             text = text,
             publishedLabel = this["publishedTimeText"].text().orEmpty(),
             likeLabel = this["voteCount"].text().orEmpty(),
+            likeActionParams = this.actionParamsForButton("likeButton", "defaultServiceEndpoint"),
+            unlikeActionParams = this.actionParamsForButton("likeButton", "toggledServiceEndpoint"),
+            replyParams = this.findFirst("createCommentReplyEndpoint")
+                ?.let { (it as? JsonObject)?.get("params")?.text() },
+            isLiked = commentIsLiked(),
         )
+    }
+
+    private fun JsonObject.commentIsLiked(): Boolean {
+        val button = findFirst("likeButton") as? JsonObject ?: return false
+        val toggle = button.findFirst("toggleButtonRenderer") as? JsonObject ?: return false
+        return toggle["isToggled"]?.jsonPrimitive?.booleanOrNull ?: false
+    }
+
+    private fun JsonObject.actionParamsForButton(
+        buttonName: String,
+        serviceEndpointName: String,
+    ): String? {
+        val button = findFirst(buttonName) as? JsonObject ?: return null
+        val toggle = button.findFirst("toggleButtonRenderer") as? JsonObject ?: button
+        val service = toggle.findFirst(serviceEndpointName) as? JsonObject ?: return null
+        val action = service.findFirst("performCommentActionEndpoint") as? JsonObject ?: return null
+        return action["params"].text()
     }
 
     private fun JsonObject.findFirst(name: String): JsonElement? {
@@ -231,5 +388,67 @@ object YouTubeCommentsRepository {
             ?: return obj.findFirst("url")?.jsonPrimitive?.contentOrNull
         return thumbnails.mapNotNull { (it as? JsonObject)?.get("url")?.jsonPrimitive?.contentOrNull }
             .lastOrNull()
+    }
+
+    internal fun createCommentParams(videoId: String): String =
+        encodeCommentParams(
+            ProtoBytes()
+                .string(2, videoId)
+                .message(5, ProtoBytes())
+                .varint(10, 7),
+        )
+
+    internal fun createReplyParams(videoId: String, parentCommentId: String): String =
+        encodeCommentParams(
+            ProtoBytes()
+                .string(2, videoId)
+                .string(4, parentCommentId)
+                .message(5, ProtoBytes().varint(1, 0))
+                .varint(10, 7),
+        )
+
+    private fun encodeCommentParams(proto: ProtoBytes): String =
+        URLEncoder.encode(
+            android.util.Base64.encodeToString(proto.toByteArray(), android.util.Base64.NO_WRAP),
+            Charsets.UTF_8.name(),
+        )
+
+    /** Minimal protobuf writer for YouTube's comment-create parameter envelope. */
+    private class ProtoBytes {
+        private val bytes = ByteArrayOutputStream()
+
+        fun string(field: Int, value: String): ProtoBytes = apply {
+            val encoded = value.toByteArray(Charsets.UTF_8)
+            tag(field, 2)
+            writeVarint(encoded.size.toLong())
+            bytes.write(encoded)
+        }
+
+        fun message(field: Int, value: ProtoBytes): ProtoBytes = apply {
+            val encoded = value.toByteArray()
+            tag(field, 2)
+            writeVarint(encoded.size.toLong())
+            bytes.write(encoded)
+        }
+
+        fun varint(field: Int, value: Int): ProtoBytes = apply {
+            tag(field, 0)
+            writeVarint(value.toLong())
+        }
+
+        fun toByteArray(): ByteArray = bytes.toByteArray()
+
+        private fun tag(field: Int, wireType: Int) {
+            writeVarint(((field shl 3) or wireType).toLong())
+        }
+
+        private fun writeVarint(value: Long) {
+            var remaining = value
+            while (remaining and 0x7f.inv().toLong() != 0L) {
+                bytes.write(((remaining and 0x7f) or 0x80).toInt())
+                remaining = remaining ushr 7
+            }
+            bytes.write(remaining.toInt())
+        }
     }
 }

@@ -22,7 +22,20 @@ class YouTubeCommentsRepositoryTest {
                             "itemSectionRenderer": {
                               "header": {
                                 "commentsHeaderRenderer": {
-                                  "countText": { "simpleText": "233" }
+                                    "countText": { "simpleText": "233" },
+                                    "createRenderer": {
+                                      "commentSimpleboxRenderer": {
+                                        "submitButton": {
+                                          "buttonRenderer": {
+                                            "command": {
+                                              "createCommentEndpoint": {
+                                                "createCommentParams": "create-comment-params"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
                                 }
                               },
                               "contents": [
@@ -70,10 +83,59 @@ class YouTubeCommentsRepositoryTest {
 
         assertEquals("233", page.countLabel)
         assertEquals("next-comments", page.continuation)
+        assertEquals("create-comment-params", page.createCommentParams)
         assertEquals("Vince", page.comments.single().author)
         assertEquals("Happy Christmas Vince!", page.comments.single().text)
         assertEquals("https://example.com/avatar.jpg", page.comments.single().avatar)
         assertEquals("12", page.comments.single().likeLabel)
+    }
+
+    @Test
+    fun extractsCommentReactionAndReplyActions() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "commentThreadRenderer": {
+                "comment": {
+                  "commentRenderer": {
+                    "commentId": "action-comment",
+                    "authorText": { "simpleText": "Creator" },
+                    "contentText": { "simpleText": "A comment" },
+                    "actionButtons": {
+                      "commentActionButtonsRenderer": {
+                        "likeButton": {
+                          "toggleButtonRenderer": {
+                            "isToggled": true,
+                            "defaultServiceEndpoint": {
+                              "performCommentActionEndpoint": { "params": "like-action" }
+                            },
+                            "toggledServiceEndpoint": {
+                              "performCommentActionEndpoint": { "params": "unlike-action" }
+                            }
+                          }
+                        },
+                        "replyButton": {
+                          "buttonRenderer": {
+                            "command": {
+                              "createCommentReplyEndpoint": { "params": "reply-action" }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val comment = YouTubeCommentsRepository.parsePage(response).comments.single()
+
+        assertEquals("like-action", comment.likeActionParams)
+        assertEquals("unlike-action", comment.unlikeActionParams)
+        assertEquals("reply-action", comment.replyParams)
+        assertEquals(true, comment.isLiked)
     }
 
     @Test

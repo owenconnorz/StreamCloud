@@ -57,6 +57,7 @@ data class StreamMeta(
     val description: String,
     val uploaderAvatarUrl: String?,
     val uploaderSubscriberCount: Long,
+    val uploaderUrl: String? = null,
     val relatedVideos: List<YtTrack> = emptyList(),
     val relatedVideosLoaded: Boolean = false,
 )
@@ -118,6 +119,7 @@ object NewPipeRepository {
         val url: String,
         val resolverLabel: String,
         val userAgent: String = PipePipeDownloader.PLAYBACK_USER_AGENT,
+        val container: String? = null,
     )
 
     private data class AudioCandidate(
@@ -683,7 +685,11 @@ object NewPipeRepository {
                         "${candidate.height.takeIf { it > 0 }?.let { "${it}p" } ?: "video"} " +
                         "after range validation",
                 )
-                return ExtractedVideoStream(candidate.url, resolverLabel)
+                return ExtractedVideoStream(
+                    url = candidate.url,
+                    resolverLabel = resolverLabel,
+                    container = candidate.container,
+                )
             }
         }
         AppLogger.w(TAG, "$resolverLabel returned ${ranked.size} video URLs, but none passed validation")
@@ -789,6 +795,7 @@ object NewPipeRepository {
                 ?: info.uploaderAvatars?.firstOrNull()?.url)
                 ?.replace(Regex("=s\\d+"), "=s400"),
             uploaderSubscriberCount = info.uploaderSubscriberCount.coerceAtLeast(0L),
+            uploaderUrl = info.uploaderUrl,
             relatedVideos = if (includeRelatedVideos) {
                 info.relatedItems
                     .filterIsInstance<StreamInfoItem>()

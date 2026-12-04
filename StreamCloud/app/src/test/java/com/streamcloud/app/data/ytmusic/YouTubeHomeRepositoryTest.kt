@@ -89,6 +89,45 @@ class YouTubeHomeRepositoryTest {
     }
 
     @Test
+    fun parsesCommunityPostReactionStateAndActions() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "backstagePostRenderer": {
+                "postId": "post-123",
+                "authorText": { "simpleText": "Creator" },
+                "contentText": { "simpleText": "A community update" },
+                "voteCount": { "simpleText": "42" },
+                "commentCount": { "simpleText": "8" },
+                "actionButtons": {
+                  "likeButton": {
+                    "toggleButtonRenderer": {
+                      "isToggled": true,
+                      "defaultServiceEndpoint": {
+                        "performCommentActionEndpoint": { "params": "like-post" }
+                      },
+                      "toggledServiceEndpoint": {
+                        "performCommentActionEndpoint": { "params": "unlike-post" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val post = (YouTubeHomeRepository.parseFeed(response).blocks.single() as YouTubeFeedBlock.Community).post
+
+        assertEquals("post-123", post.postId)
+        assertEquals("42", post.likeLabel)
+        assertEquals("8", post.commentLabel)
+        assertEquals("like-post", post.likeActionParams)
+        assertEquals("unlike-post", post.unlikeActionParams)
+        assertTrue(post.isLiked)
+    }
+
+    @Test
     fun parsesModernVideoViewModelCardsFromHomeGrid() {
         val response = Json.parseToJsonElement(
             """
