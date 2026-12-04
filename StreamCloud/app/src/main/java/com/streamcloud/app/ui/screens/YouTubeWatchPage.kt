@@ -21,12 +21,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ExpandMore
@@ -59,8 +63,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -89,6 +97,7 @@ import com.streamcloud.app.data.ytmusic.YouTubeComment
 import com.streamcloud.app.data.ytmusic.YouTubeCommentsPage
 import com.streamcloud.app.data.ytmusic.YouTubeCommentsRepository
 import com.streamcloud.app.data.ytmusic.YouTubeActionsRepository
+import com.streamcloud.app.data.ytmusic.YouTubeHomeRepository
 import com.streamcloud.app.data.ytmusic.YouTubeVideoRating
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -141,6 +150,7 @@ internal fun YouTubeWatchPage(
     var actionMessage by remember(videoId) { mutableStateOf<String?>(null) }
     var savedToWatchLater by remember(videoId) { mutableStateOf(false) }
     var subscribed by remember(metadata?.uploaderUrl) { mutableStateOf(false) }
+    var selectedRelatedFilter by remember(videoId) { mutableStateOf("All") }
     var speedMenuExpanded by remember(videoId) { mutableStateOf(false) }
     var playbackSpeed by remember(videoId) { mutableStateOf(1f) }
     var pendingVideoDownload by remember(watchUrl) { mutableStateOf(false) }
@@ -289,9 +299,34 @@ internal fun YouTubeWatchPage(
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().background(WatchBackground),
-    ) {
+    Box(Modifier.fillMaxSize().background(WatchBackground)) {
+        if (videoId != null) {
+            AsyncImage(
+                model = "https://i.ytimg.com/vi/$videoId/hqdefault.jpg",
+                contentDescription = null,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = 1.35f
+                        scaleY = 1.35f
+                    }
+                    .blur(58.dp),
+                contentScale = ContentScale.Crop,
+                alpha = 0.82f,
+            )
+        }
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.Black.copy(alpha = 0.34f),
+                        WatchBackground.copy(alpha = 0.66f),
+                        WatchBackground.copy(alpha = 0.94f),
+                    ),
+                ),
+            ),
+        )
+        Column(Modifier.fillMaxSize()) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black),
         ) {
@@ -367,6 +402,11 @@ internal fun YouTubeWatchPage(
                         meta?.viewCount?.takeIf { it > 0 }?.let { "${formatWatchCount(it)} views" },
                         meta?.uploadDate?.takeIf(String::isNotBlank),
                     ).joinToString(" · ")
+                    val displayUploader = meta?.uploaderName
+                        ?.takeIf(String::isNotBlank)
+                        ?.takeUnless { YouTubeHomeRepository.isPlaceholderCreator(it) }
+                        ?: uploader.takeUnless { YouTubeHomeRepository.isPlaceholderCreator(it) }
+                        ?: "YouTube channel"
                     if (stats.isNotBlank()) {
                         Text(
                             stats,
@@ -392,7 +432,7 @@ internal fun YouTubeWatchPage(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    uploader.take(1).uppercase(Locale.getDefault()).ifBlank { "Y" },
+                                    displayUploader.take(1).uppercase(Locale.getDefault()),
                                     color = WatchText,
                                     fontWeight = FontWeight.Bold,
                                 )
@@ -400,7 +440,7 @@ internal fun YouTubeWatchPage(
                         }
                         Column(Modifier.weight(1f).padding(start = 10.dp)) {
                             Text(
-                                uploader.ifBlank { "YouTube channel" },
+                                displayUploader,
                                 color = WatchText,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
@@ -620,7 +660,7 @@ internal fun YouTubeWatchPage(
                             modifier = Modifier.fillMaxWidth().clickable {
                                 descriptionExpanded = !descriptionExpanded
                             },
-                            color = WatchSurface,
+                            color = WatchSurface.copy(alpha = 0.84f),
                             shape = RoundedCornerShape(12.dp),
                         ) {
                             Column(Modifier.padding(12.dp)) {
@@ -682,19 +722,74 @@ internal fun YouTubeWatchPage(
                 .filterNot { it.url == watchUrl }
                 .take(12)
             if (related.isNotEmpty()) {
-                item {
-                    Text(
-                        "More videos",
-                        modifier = Modifier.padding(start = 14.dp, top = 17.dp, bottom = 8.dp),
-                        color = WatchText,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
+                val creatorName = metadata?.uploaderName
+                    ?.takeIf(String::isNotBlank)
+                    ?.takeUnless { YouTubeHomeRepository.isPlaceholderCreator(it) }
+                    ?: uploader
+                val fromCreator = related.filter {
+                    it.uploader.equals(creatorName, ignoreCase = true)
                 }
-                items(related, key = { it.url }) { track ->
-                    RelatedVideoCard(track = track, onClick = { onPlayRelated(track) })
+                val otherCreators = related.filterNot {
+                    it.uploader.equals(creatorName, ignoreCase = true)
+                }
+                val filters = buildList {
+                    add("All")
+                    if (fromCreator.isNotEmpty()) add("From $creatorName")
+                    if (otherCreators.isNotEmpty()) add("Other creators")
+                }
+                if (selectedRelatedFilter !in filters) selectedRelatedFilter = "All"
+                val visibleRelated = when (selectedRelatedFilter) {
+                    "From $creatorName" -> fromCreator
+                    "Other creators" -> otherCreators
+                    else -> related
+                }
+                item {
+                    Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 14.dp)) {
+                        Text(
+                            "Up next",
+                            modifier = Modifier.padding(start = 14.dp, bottom = 9.dp),
+                            color = WatchText,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(filters, key = { it }) { filter ->
+                                val selected = selectedRelatedFilter == filter
+                                Text(
+                                    filter,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(22.dp))
+                                        .background(
+                                            if (selected) WatchText
+                                            else WatchSurface.copy(alpha = 0.88f),
+                                        )
+                                        .clickable { selectedRelatedFilter = filter }
+                                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                                    color = if (selected) WatchBackground else WatchText,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                        LazyRow(
+                            modifier = Modifier.padding(top = 12.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(visibleRelated, key = YtTrack::url) { track ->
+                                RelatedVideoCard(
+                                    track = track,
+                                    onClick = { onPlayRelated(track) },
+                                )
+                            }
+                        }
+                    }
                 }
             }
+        }
         }
     }
 }
@@ -713,7 +808,7 @@ private fun WatchAction(
             .clip(shape)
             .clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(22.dp),
-        color = if (selected) Color(0xFF303942) else WatchSurface,
+        color = if (selected) Color(0xFF303942) else WatchSurface.copy(alpha = 0.86f),
     ) {
         Row(
             Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
@@ -754,7 +849,7 @@ private fun CommentsSection(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle),
-            color = WatchSurface,
+            color = WatchSurface.copy(alpha = 0.88f),
             shape = RoundedCornerShape(12.dp),
         ) {
             Column(Modifier.padding(12.dp)) {
@@ -772,10 +867,15 @@ private fun CommentsSection(
                         Text(page.countLabel, color = WatchMuted, style = MaterialTheme.typography.bodySmall)
                     }
                     Spacer(Modifier.weight(1f))
-                    Icon(Icons.Filled.ExpandMore, "Show comments", tint = WatchText)
+                    Icon(
+                        Icons.Filled.ChevronRight,
+                        if (showAll) "Hide comments" else "Show comments",
+                        modifier = Modifier.rotate(if (showAll) 90f else 0f),
+                        tint = WatchText,
+                    )
                 }
                 when {
-                    loading -> Row(
+                    loading && page.comments.isEmpty() -> Row(
                         Modifier.padding(top = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -792,29 +892,32 @@ private fun CommentsSection(
                         )
                     }
                     page.comments.isNotEmpty() -> {
-                        val visible = if (showAll) page.comments else page.comments.take(1)
-                        visible.forEach { comment ->
-                            CommentRow(
-                                comment = comment,
-                                onLike = { params, onResult ->
-                                    if (cookie.isBlank()) {
-                                        mutationMessage = "Sign in to react to comments."
-                                        onResult(false)
-                                    } else {
-                                        scope.launch {
-                                            val result = YouTubeCommentsRepository.toggleCommentReaction(cookie, params)
-                                            mutationMessage = result.message
-                                            onResult(result.success)
+                        if (!showAll) {
+                            CommentPreview(page.comments.first())
+                        } else {
+                            page.comments.forEach { comment ->
+                                CommentRow(
+                                    comment = comment,
+                                    onLike = { params, onResult ->
+                                        if (cookie.isBlank()) {
+                                            mutationMessage = "Sign in to react to comments."
+                                            onResult(false)
+                                        } else {
+                                            scope.launch {
+                                                val result = YouTubeCommentsRepository.toggleCommentReaction(cookie, params)
+                                                mutationMessage = result.message
+                                                onResult(result.success)
+                                            }
                                         }
-                                    }
-                                },
-                                onReply = {
-                                    replyTarget = comment
-                                    replyDraft = ""
-                                    mutationMessage = null
-                                },
-                                onMessage = { mutationMessage = it },
-                            )
+                                    },
+                                    onReply = {
+                                        replyTarget = comment
+                                        replyDraft = ""
+                                        mutationMessage = null
+                                    },
+                                    onMessage = { mutationMessage = it },
+                                )
+                            }
                         }
                     }
                     page.failureReason != null -> {
@@ -961,6 +1064,47 @@ private fun CommentsSection(
 }
 
 @Composable
+private fun CommentPreview(comment: YouTubeComment) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        if (!comment.avatar.isNullOrBlank()) {
+            AsyncImage(
+                model = comment.avatar,
+                contentDescription = null,
+                modifier = Modifier.size(28.dp).clip(CircleShape),
+                contentScale = ContentScale.Crop,
+            )
+        } else {
+            Box(
+                Modifier.size(28.dp).clip(CircleShape).background(Color(0xFF454545)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(comment.author.take(1).uppercase(), color = WatchText, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        Column(Modifier.weight(1f).padding(start = 9.dp)) {
+            Text(
+                comment.author,
+                color = WatchMuted,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                comment.text,
+                modifier = Modifier.padding(top = 3.dp),
+                color = WatchText,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
 private fun CommentRow(
     comment: YouTubeComment,
     onLike: (String, (Boolean) -> Unit) -> Unit,
@@ -1066,7 +1210,7 @@ private fun RelatedVideoCard(
     onClick: () -> Unit,
 ) {
     Column(
-        Modifier.fillMaxWidth()
+        Modifier.width(340.dp)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp),
     ) {

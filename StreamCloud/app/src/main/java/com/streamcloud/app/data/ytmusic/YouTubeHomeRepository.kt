@@ -165,6 +165,15 @@ object YouTubeHomeRepository {
             )
     }
 
+    internal fun isPlaceholderCreator(name: String): Boolean {
+        val normalized = name.trim().lowercase()
+        return normalized.isBlank() || normalized in setOf(
+            "youtube creator",
+            "youtube channel",
+            "unknown creator",
+        )
+    }
+
     suspend fun continueShorts(
         cookie: String,
         continuation: String,
@@ -501,10 +510,7 @@ object YouTubeHomeRepository {
             ?.takeIf { it.matches(VIDEO_ID) }
             ?: return null
         val title = renderer["title"].text()?.takeIf(String::isNotBlank) ?: return null
-        val uploader = renderer["ownerText"].text()
-            ?: renderer["shortBylineText"].text()
-            ?: renderer["longBylineText"].text()
-            ?: "YouTube creator"
+        val uploader = renderer.creatorName() ?: "YouTube creator"
         val thumbnail = renderer["thumbnail"].bestThumbnail()
             ?: renderer.bestThumbnailAnywhere()
         val durationLabel = renderer["lengthText"].text().orEmpty()
@@ -545,10 +551,9 @@ object YouTubeHomeRepository {
             ?: renderer.findFirst("title")
             ?: renderer.findFirst("headline")
         val title = titleElement.text()?.takeIf(String::isNotBlank) ?: return null
-        val uploader = renderer["ownerText"].text()
-            ?: renderer["shortBylineText"].text()
-            ?: renderer["longBylineText"].text()
+        val uploader = renderer.creatorName()
             ?: renderer.findFirst("subtitle").text()
+                ?.takeUnless { isPlaceholderCreator(it) }
             ?: "YouTube creator"
         val thumbnail = renderer["thumbnail"].bestThumbnail()
             ?: renderer.bestThumbnailAnywhere()
@@ -583,7 +588,8 @@ object YouTubeHomeRepository {
             ?: renderer["accessibilityText"].text()
             ?: return null
         val uploader = metadata?.get("secondaryText").text()
-            ?: renderer["shortBylineText"].text()
+            ?.takeUnless { isPlaceholderCreator(it) }
+            ?: renderer.creatorName()
             ?: "YouTube creator"
         val track = YtTrack(
             title = title,
@@ -606,6 +612,22 @@ object YouTubeHomeRepository {
             ?: (this as? JsonPrimitive)?.contentOrNull
             ?: (this as? JsonObject)?.get("simpleText")?.jsonPrimitive?.contentOrNull
             ?: (this as? JsonObject)?.get("content")?.jsonPrimitive?.contentOrNull
+
+    private fun JsonObject.creatorName(): String? {
+        val candidates = sequenceOf(
+            this["ownerText"].text(),
+            this["shortBylineText"].text(),
+            this["longBylineText"].text(),
+            this["bylineText"].text(),
+            this["channelTitle"].text(),
+            this["channelName"].text(),
+            this["ownerName"].text(),
+            (this.findFirst("videoOwnerRenderer") as? JsonObject)?.get("title").text(),
+            (this.findFirst("channelRenderer") as? JsonObject)?.get("title").text(),
+        )
+        return candidates.mapNotNull { it?.trim()?.takeIf(String::isNotBlank) }
+            .firstOrNull { !isPlaceholderCreator(it) }
+    }
 
     private fun parseDuration(label: String): Long {
         if (label.isBlank()) return 0L

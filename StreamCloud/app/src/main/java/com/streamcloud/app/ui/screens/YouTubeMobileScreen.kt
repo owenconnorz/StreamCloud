@@ -967,6 +967,23 @@ private fun YouTubeVideoCard(
     onMessage: (String) -> Unit,
 ) {
     val track = video.track
+    var creatorName by remember(track.url, track.uploader) {
+        mutableStateOf(track.uploader)
+    }
+    var creatorAvatar by remember(track.url, video.uploaderAvatar) {
+        mutableStateOf(video.uploaderAvatar)
+    }
+    LaunchedEffect(track.url, track.uploader) {
+        if (!YouTubeHomeRepository.isPlaceholderCreator(track.uploader)) return@LaunchedEffect
+        val videoId = track.url.substringAfter("v=", "").substringBefore('&')
+            .takeIf { it.matches(Regex("[A-Za-z0-9_-]{11}")) }
+            ?: return@LaunchedEffect
+        val details = runCatching { NewPipeRepository.fetchStreamMeta(videoId) }.getOrNull()
+        details?.uploaderName?.takeIf(String::isNotBlank)?.let { creatorName = it }
+        if (creatorAvatar.isNullOrBlank()) {
+            creatorAvatar = details?.uploaderAvatarUrl
+        }
+    }
     Column(
         Modifier
             .fillMaxWidth()
@@ -1013,13 +1030,13 @@ private fun YouTubeVideoCard(
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 YouTubeAvatar(
-                    imageUrl = video.uploaderAvatar,
-                    label = track.uploader,
+                    imageUrl = creatorAvatar,
+                    label = creatorName,
                     size = 34.dp,
                 )
                 Column(Modifier.weight(1f).padding(start = 9.dp)) {
                     Text(
-                        track.uploader,
+                        creatorName,
                         color = YouTubeMuted,
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,

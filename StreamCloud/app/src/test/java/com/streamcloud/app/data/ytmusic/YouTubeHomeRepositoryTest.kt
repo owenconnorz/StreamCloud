@@ -181,6 +181,34 @@ class YouTubeHomeRepositoryTest {
     }
 
     @Test
+    fun prefersRealChannelNameWhenFeedContainsGenericCreatorLabel() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "videoRenderer": {
+                "videoId": "channelvid01",
+                "title": { "simpleText": "A recommended video" },
+                "ownerText": { "simpleText": "YouTube creator" },
+                "bylineText": { "runs": [{ "text": "Actual Channel Name" }] }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val video = YouTubeHomeRepository.parseFeed(response)
+            .blocks.filterIsInstance<YouTubeFeedBlock.Video>().single()
+
+        assertEquals("Actual Channel Name", video.item.track.uploader)
+    }
+
+    @Test
+    fun detectsGenericCreatorLabelsForMetadataFallback() {
+        assertTrue(YouTubeHomeRepository.isPlaceholderCreator("YouTube creator"))
+        assertTrue(YouTubeHomeRepository.isPlaceholderCreator(" "))
+        assertTrue(!YouTubeHomeRepository.isPlaceholderCreator("Mark McCann"))
+    }
+
+    @Test
     fun parsesVideoHistoryFromBrowseResponseOutsideHomeGrid() {
         val response = Json.parseToJsonElement(
             """

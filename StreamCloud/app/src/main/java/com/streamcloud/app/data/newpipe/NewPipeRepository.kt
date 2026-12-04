@@ -60,6 +60,7 @@ data class StreamMeta(
     val uploaderUrl: String? = null,
     val relatedVideos: List<YtTrack> = emptyList(),
     val relatedVideosLoaded: Boolean = false,
+    val uploaderName: String = "",
 )
 
 data class MusicSearchSections(
@@ -791,6 +792,7 @@ object NewPipeRepository {
             likeCount = info.likeCount.coerceAtLeast(0L),
             uploadDate = info.textualUploadDate,
             description = info.description?.content.orEmpty(),
+            uploaderName = info.uploaderName.orEmpty(),
             uploaderAvatarUrl = (info.uploaderAvatars?.maxByOrNull { it.width }?.url
                 ?: info.uploaderAvatars?.firstOrNull()?.url)
                 ?.replace(Regex("=s\\d+"), "=s400"),
