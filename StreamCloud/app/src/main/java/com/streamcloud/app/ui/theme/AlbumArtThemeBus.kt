@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
 import androidx.media3.common.util.UnstableApi
 import androidx.palette.graphics.Palette
@@ -22,7 +23,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
 @UnstableApi
 object AlbumArtThemeBus {
@@ -46,7 +46,7 @@ object AlbumArtThemeBus {
     val accent:          StateFlow<Color>   = _accent.asStateFlow()
     val accentSecondary: StateFlow<Color>   = _accentSecondary.asStateFlow()
     val hasArtwork:      StateFlow<Boolean> = _hasArtwork.asStateFlow()
-    /** Very dark tinted background for the miniplayer card (L≈0.12). */
+    /** Brighter artwork-derived surface for the mini-player card. */
     val miniPlayerBg:    StateFlow<Color>   = _miniPlayerBg.asStateFlow()
     /** Slightly lighter/different tint for the floating nav pill (L≈0.22). */
     val navPillBg:       StateFlow<Color>   = _navPillBg.asStateFlow()
@@ -125,42 +125,61 @@ object AlbumArtThemeBus {
     )
 
     /**
-     * Select a meaningful colour from the artwork without inventing a hue.
-     *
-     * Palette's neutral swatches use hue 0, so increasing their saturation
-     * makes black-and-white artwork incorrectly become red. Prefer a
-     * sufficiently represented chromatic swatch, otherwise keep the most
-     * populous neutral swatch genuinely neutral.
+     * Choose an artwork seed using population and vibrancy rather than always
+     * selecting the most saturated swatch. Warm skin-tone colors are ignored
+     * unless the artwork makes them a strong, deliberate accent.
      */
     internal fun selectAlbumArtColorSample(
         samples: List<AlbumArtColorSample>,
     ): AlbumArtColorSample? {
         val usable = samples.filter {
             it.population > 0 &&
-                it.lightness in 0.06f..0.94f &&
-                it.saturation in 0f..1f
+                it.lightness in 0.05f..0.95f &&
+                it.saturation in 0f..1f &&
+                isAllowedArtworkColor(it)
         }
         if (usable.isEmpty()) return null
 
-        val totalPopulation = usable.sumOf { it.population }.coerceAtLeast(1)
-        val meaningfulPopulation = maxOf(8, (totalPopulation * 0.025f).roundToInt())
-        val chromatic = usable.filter {
-            it.saturation >= 0.18f && it.population >= meaningfulPopulation
-        }
-        val candidates = chromatic.ifEmpty { usable }
+        val dominant = usable.maxByOrNull { it.population } ?: return null
+        val best = usable.maxByOrNull { sample ->
+            val hsv = hsvForArtworkSample(sample)
+            val vibrancyBonus = if (hsv[1] > 0.3f && hsv[2] > 0.3f) 1.5f else 1f
+            sample.population * vibrancyBonus * (hsv[1] + hsv[2])
+        } ?: return dominant
+        val bestHsv = hsvForArtworkSample(best)
 
-        return candidates.maxByOrNull {
-            it.population.toFloat() * (1f + it.saturation * 0.35f)
+        return if (bestHsv[1] > 0.25f && bestHsv[2] > 0.2f && bestHsv[2] < 0.9f) {
+            best
+        } else {
+            dominant
         }
     }
 
-    /** Preserve the artwork's hue and saturation; only adjust lightness for legibility. */
-    internal fun themeHslForAlbumArt(sample: AlbumArtColorSample): FloatArray =
-        floatArrayOf(
+    /** Keep the artwork hue while applying a bounded vividness lift and brightness cap. */
+    internal fun themeHsvForAlbumArt(sample: AlbumArtColorSample): FloatArray {
+        val hsv = hsvForArtworkSample(sample)
+        val isVibrant = hsv[1] > 0.25f && hsv[2] > 0.2f && hsv[2] < 0.9f
+        val saturationBoost = if (isVibrant) 1.3f else 1.1f
+        return floatArrayOf(
             sample.hue,
-            (sample.saturation * 1.08f).coerceAtMost(0.86f),
-            sample.lightness.coerceIn(0.46f, 0.68f),
+            (hsv[1] * saturationBoost).coerceAtMost(1f),
+            (hsv[2] * 0.9f).coerceIn(0.4f, 0.85f),
         )
+    }
+
+    private fun isAllowedArtworkColor(sample: AlbumArtColorSample): Boolean =
+        sample.hue !in 10f..37f || sample.saturation > 0.82f
+
+    private fun hsvForArtworkSample(sample: AlbumArtColorSample): FloatArray {
+        val lightness = sample.lightness
+        val value = lightness + sample.saturation * minOf(lightness, 1f - lightness)
+        val saturation = if (value <= 0f) {
+            0f
+        } else {
+            (2f * (1f - lightness / value)).coerceIn(0f, 1f)
+        }
+        return floatArrayOf(sample.hue, saturation, value.coerceIn(0f, 1f))
+    }
 
     private suspend fun computePalette(context: Context, url: String): PaletteResult? =
         withContext(Dispatchers.IO) palette@{
@@ -175,7 +194,7 @@ object AlbumArtThemeBus {
                 val bitmap: Bitmap = (res.drawable as? BitmapDrawable)?.bitmap
                     ?: return@palette null
 
-                val palette = Palette.from(bitmap).maximumColorCount(32).generate()
+                val palette = Palette.from(bitmap).maximumColorCount(8).generate()
                 val primary = selectAlbumArtColorSample(
                     palette.swatches.map { swatch ->
                         val hsl = swatch.hsl
@@ -188,36 +207,39 @@ object AlbumArtThemeBus {
                     },
                 ) ?: return@palette null
 
-                // Keep the actual artwork hue and saturation. In particular,
-                // neutral covers must stay neutral instead of becoming hue 0/red.
-                val hslV = themeHslForAlbumArt(primary)
-                val accent = Color(ColorUtils.HSLToColor(hslV))
+                // Preserve the selected artwork hue; neutral covers stay neutral
+                // while vivid covers receive only a bounded saturation lift.
+                val hsv = themeHsvForAlbumArt(primary)
+                val accent = Color.hsv(hsv[0], hsv[1], hsv[2])
 
                 // ── Secondary (legacy compat) ──────────────────────────────────────
-                val hslSec = hslV.copyOf()
-                hslSec[1] = hslV[1] * 0.65f
-                hslSec[2] = (hslV[2] - 0.28f).coerceAtLeast(0.18f)
+                val hslSec = FloatArray(3)
+                ColorUtils.colorToHSL(accent.toArgb(), hslSec)
+                hslSec[1] *= 0.65f
+                hslSec[2] = (hslSec[2] - 0.28f).coerceAtLeast(0.18f)
                 val secondary = Color(ColorUtils.HSLToColor(hslSec))
 
                 // ── Miniplayer background ─────────────────────────────────────────
-                // Same hue as accent, very dark (L≈0.12), moderate saturation.
-                // Mirrors Metrolist's dark-muted/dominant-dark treatment.
-                val hslMini = hslV.copyOf()
-                hslMini[1] = hslV[1] * 0.55f
-                hslMini[2] = 0.12f
+                // Keep the artwork hue prominent on the player surface.
+                val hslMini = FloatArray(3)
+                ColorUtils.colorToHSL(accent.toArgb(), hslMini)
+                hslMini[1] = (hslMini[1] * 0.92f).coerceAtMost(0.92f)
+                hslMini[2] = 0.52f
                 val miniPlayerBg = Color(ColorUtils.HSLToColor(hslMini))
 
                 // ── Nav-pill background ───────────────────────────────────────────
-                // Same hue but distinctly lighter (L≈0.22) and less saturated than
-                // the miniplayer — gives a clearly different colour to each element.
-                val hslNav = hslV.copyOf()
-                hslNav[1] = hslV[1] * 0.32f
+                // Same hue but distinctly darker (L≈0.22) and less saturated than
+                // the mini-player — keeps navigation visually separate.
+                val hslNav = FloatArray(3)
+                ColorUtils.colorToHSL(accent.toArgb(), hslNav)
+                hslNav[1] *= 0.32f
                 hslNav[2] = 0.22f
                 val navPillBg = Color(ColorUtils.HSLToColor(hslNav))
 
                 // ── Screen background tint ────────────────────────────────────────
                 // Barely perceptible — same hue, very low saturation, almost-black.
-                val hslBg = hslV.copyOf()
+                val hslBg = FloatArray(3)
+                ColorUtils.colorToHSL(accent.toArgb(), hslBg)
                 hslBg[1] = 0.08f
                 hslBg[2] = 0.06f
                 val bgTint = Color(ColorUtils.HSLToColor(hslBg))

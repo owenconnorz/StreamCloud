@@ -86,14 +86,37 @@ class ThemeDynamicPropagationTest {
             population = 1_000,
         )
 
-        val themed = AlbumArtThemeBus.themeHslForAlbumArt(sample)
+        val themed = AlbumArtThemeBus.themeHsvForAlbumArt(sample)
 
         assertEquals(0f, themed[0], 0.001f)
         assertEquals(0f, themed[1], 0.001f)
     }
 
     @Test
-    fun meaningfulArtworkColourBeatsAnecdotalTinyAccentPixel() {
+    fun artworkPaletteWeightsVibrantColorsAgainstDominantNeutralColors() {
+        val selected = AlbumArtThemeBus.selectAlbumArtColorSample(
+            listOf(
+                AlbumArtThemeBus.AlbumArtColorSample(
+                    hue = 0f,
+                    saturation = 0.02f,
+                    lightness = 0.42f,
+                    population = 700,
+                ),
+                AlbumArtThemeBus.AlbumArtColorSample(
+                    hue = 215f,
+                    saturation = 0.8f,
+                    lightness = 0.4f,
+                    population = 300,
+                ),
+            ),
+        )
+
+        val sample = requireNotNull(selected)
+        assertEquals(215f, sample.hue, 0.001f)
+    }
+
+    @Test
+    fun tinyVibrantArtworkDetailDoesNotReplaceTheMainPalette() {
         val selected = AlbumArtThemeBus.selectAlbumArtColorSample(
             listOf(
                 AlbumArtThemeBus.AlbumArtColorSample(
@@ -111,8 +134,51 @@ class ThemeDynamicPropagationTest {
             ),
         )
 
-        val sample = requireNotNull(selected)
-        assertEquals(215f, sample.hue, 0.001f)
+        assertEquals(215f, requireNotNull(selected).hue, 0.001f)
+    }
+
+    @Test
+    fun mutedSkinToneAmberDoesNotOverrideTheArtworkPalette() {
+        val selected = AlbumArtThemeBus.selectAlbumArtColorSample(
+            listOf(
+                AlbumArtThemeBus.AlbumArtColorSample(
+                    hue = 24f,
+                    saturation = 0.68f,
+                    lightness = 0.45f,
+                    population = 800,
+                ),
+                AlbumArtThemeBus.AlbumArtColorSample(
+                    hue = 210f,
+                    saturation = 0.55f,
+                    lightness = 0.36f,
+                    population = 200,
+                ),
+            ),
+        )
+
+        assertEquals(210f, requireNotNull(selected).hue, 0.001f)
+    }
+
+    @Test
+    fun saturatedAmberArtworkCanStillSupplyItsOwnThemeColor() {
+        val selected = AlbumArtThemeBus.selectAlbumArtColorSample(
+            listOf(
+                AlbumArtThemeBus.AlbumArtColorSample(
+                    hue = 24f,
+                    saturation = 0.9f,
+                    lightness = 0.5f,
+                    population = 800,
+                ),
+                AlbumArtThemeBus.AlbumArtColorSample(
+                    hue = 210f,
+                    saturation = 0.55f,
+                    lightness = 0.36f,
+                    population = 200,
+                ),
+            ),
+        )
+
+        assertEquals(24f, requireNotNull(selected).hue, 0.001f)
     }
 
     @Test

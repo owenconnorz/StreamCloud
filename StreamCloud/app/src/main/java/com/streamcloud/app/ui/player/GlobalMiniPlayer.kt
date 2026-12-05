@@ -135,23 +135,27 @@ fun GlobalMiniPlayer(
         }
     }
 
-    val accent by AlbumArtThemeBus.accent.collectAsState()
-    val navPillBgColor by AlbumArtThemeBus.navPillBg.collectAsState()
+    val miniPlayerBgColor by AlbumArtThemeBus.miniPlayerBg.collectAsState()
 
     val bgColor by animateColorAsState(
         targetValue = when {
             forceSpotifyStyle -> Color(0xFF121212)
-            dynamicMiniTheme -> navPillBgColor
+            dynamicMiniTheme -> miniPlayerBgColor
             else -> Color(0xFF1C1C1E)
         },
         animationSpec = tween(600),
         label = "miniPlayerBg",
     )
+    val miniPlayerContentColor = if (dynamicMiniTheme && bgColor.luminance() > 0.18f) {
+        Color.Black
+    } else {
+        Color.White
+    }
 
     val ringColor by animateColorAsState(
         targetValue = when {
             forceSpotifyStyle -> Color(0xFF1ED760)
-            dynamicMiniTheme -> accent
+            dynamicMiniTheme -> miniPlayerContentColor
             else -> Color.White
         },
         animationSpec = tween(600),
@@ -159,22 +163,23 @@ fun GlobalMiniPlayer(
     )
     val themedControlBackground = when {
         forceSpotifyStyle -> Color(0xFF242424)
-        dynamicMiniTheme -> accent.copy(alpha = 0.18f)
+        dynamicMiniTheme -> miniPlayerContentColor.copy(alpha = 0.12f)
         else -> Color(0xFF2C2C2E)
     }
     val themedControlActiveBackground = when {
         forceSpotifyStyle -> Color(0xFF1ED760)
-        dynamicMiniTheme -> accent
+        dynamicMiniTheme -> miniPlayerContentColor
         else -> Color(0xFF2C2C2E)
     }
     val themedControlIcon = when {
         forceSpotifyStyle -> Color(0xFF1ED760)
-        dynamicMiniTheme -> accent
+        dynamicMiniTheme -> miniPlayerContentColor
         else -> Color.White
     }
     val onThemedControlActive = when {
         forceSpotifyStyle -> Color.Black
-        dynamicMiniTheme && accent.luminance() > 0.4f -> Color.Black
+        dynamicMiniTheme && miniPlayerContentColor == Color.Black -> Color.White
+        dynamicMiniTheme -> Color.Black
         else -> Color.White
     }
 
@@ -544,7 +549,7 @@ fun GlobalMiniPlayer(
                 Text(
                     text = title.orEmpty(),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color.White,
+                    color = miniPlayerContentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
@@ -553,7 +558,7 @@ fun GlobalMiniPlayer(
                 Text(
                     text = artist.orEmpty(),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFAAAAAA),
+                    color = miniPlayerContentColor.copy(alpha = 0.72f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),

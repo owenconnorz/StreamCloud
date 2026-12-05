@@ -188,7 +188,7 @@ fun StreamCloudTheme(content: @Composable () -> Unit) {
 
         // Album-art extracted palette — highest priority when dynamic theme is ON and artwork exists
         useAlbumArtDynamicTheme -> {
-            val accent    = albumArtAccent   // vivid, already HSL-boosted by AlbumArtThemeBus
+            val accent    = albumArtAccent   // selected and toned from the album-art palette
             val secondary = albumArtSecond   // same hue, darker/more muted
 
             // Strong tint on backgrounds so the whole UI reflects the album palette
