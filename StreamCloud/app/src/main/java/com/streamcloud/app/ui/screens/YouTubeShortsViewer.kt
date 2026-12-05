@@ -425,10 +425,16 @@ internal fun YouTubeShortsViewer(
                             scope.launch {
                                 commentsLoading = true
                                 try {
-                                    val next = YouTubeCommentsRepository.load(videoId, cookie, token)
+                                    val next = YouTubeCommentsRepository.load(
+                                        videoId,
+                                        cookie,
+                                        token,
+                                        commentsPage.visitorData,
+                                    )
                                     commentsPage = commentsPage.copy(
                                         comments = (commentsPage.comments + next.comments).distinctBy(YouTubeComment::id),
                                         continuation = next.continuation,
+                                        visitorData = next.visitorData ?: commentsPage.visitorData,
                                         failureReason = next.failureReason,
                                     )
                                 } catch (cancelled: CancellationException) {

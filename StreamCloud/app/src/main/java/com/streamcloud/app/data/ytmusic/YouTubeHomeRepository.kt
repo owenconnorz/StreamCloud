@@ -3,7 +3,9 @@ package com.streamcloud.app.data.ytmusic
 import android.util.Log
 import com.streamcloud.app.data.newpipe.YtTrack
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -25,6 +27,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
+import org.jsoup.Jsoup
 
 enum class YouTubeShelfKind {
     Videos,
@@ -126,7 +129,88 @@ object YouTubeHomeRepository {
         if (cookie.isBlank()) {
             return YouTubeFeedPage(failureReason = "Connect your YouTube account to view subscriptions.")
         }
-        return browse(cookie, browseId = "FEsubscriptions")
+        val apiPage = browse(cookie, browseId = "FEsubscriptions")
+        if (apiPage.blocks.isNotEmpty()) return apiPage
+        val webPage = subscriptionsFromWebPage(cookie)
+        return preferAccountFeed(apiPage, webPage)
+    }
+
+    private suspend fun subscriptionsFromWebPage(cookie: String): YouTubeFeedPage =
+        withContext(Dispatchers.IO) {
+            try {
+                val request = Request.Builder()
+                    .url("$ORIGIN/feed/subscriptions")
+                    .header("User-Agent", WEB_USER_AGENT)
+                    .header("Accept", "text/html,application/xhtml+xml")
+                    .header("Accept-Language", "en-GB,en;q=0.9")
+                    .header("Referer", "$ORIGIN/")
+                    .header("Cookie", cookie)
+                    .build()
+                http.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        return@withContext YouTubeFeedPage(
+                            failureReason = "YouTube's subscriptions page couldn't be loaded (HTTP ${response.code}).",
+                        )
+                    }
+                    val html = response.body?.string().orEmpty()
+                    val initialData = extractInitialData(html)
+                        ?: return@withContext YouTubeFeedPage(
+                            failureReason = "YouTube didn't provide a readable subscriptions page.",
+                        )
+                    parseFeed(initialData)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w(TAG, "YouTube subscriptions page request failed: ${error.message}")
+                YouTubeFeedPage(
+                    failureReason = "YouTube couldn't load your subscriptions. Check your connection and retry.",
+                )
+            }
+        }
+
+    internal fun extractInitialData(html: String): JsonObject? {
+        val scriptData = Jsoup.parse(html)
+            .select("script")
+            .firstNotNullOfOrNull { script ->
+                extractAssignedJson(script.data(), "ytInitialData")
+                    ?: extractAssignedJson(script.html(), "ytInitialData")
+            }
+        if (scriptData != null) {
+            return runCatching { json.parseToJsonElement(scriptData) as? JsonObject }.getOrNull()
+        }
+        return extractAssignedJson(html, "ytInitialData")
+            ?.let { runCatching { json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
+    }
+
+    private fun extractAssignedJson(source: String, variable: String): String? {
+        val marker = Regex("""(?:var\s+)?${Regex.escape(variable)}\s*=\s*""")
+            .find(source) ?: return null
+        val start = source.indexOf('{', marker.range.last + 1)
+        if (start < 0) return null
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (index in start until source.length) {
+            val char = source[index]
+            if (inString) {
+                when {
+                    escaped -> escaped = false
+                    char == '\\' -> escaped = true
+                    char == '"' -> inString = false
+                }
+            } else {
+                when (char) {
+                    '"' -> inString = true
+                    '{' -> depth++
+                    '}' -> {
+                        depth--
+                        if (depth == 0) return source.substring(start, index + 1)
+                    }
+                }
+            }
+        }
+        return null
     }
 
     internal fun preferAccountFeed(
@@ -349,7 +433,7 @@ object YouTubeHomeRepository {
                 return@forEach
             }
 
-            val videoRenderer = entry.findFirst("videoRenderer") as? JsonObject
+            val videoRenderer = findVideoRenderers(entry).firstOrNull()
             parseVideo(videoRenderer)?.let { video ->
                 if (seen.add(video.track.url)) blocks += YouTubeFeedBlock.Video(video)
             }
@@ -366,8 +450,8 @@ object YouTubeHomeRepository {
             }
 
         if (blocks.none { it is YouTubeFeedBlock.Video }) {
-            response.findAll("videoRenderer")
-                .mapNotNull { parseVideo(it as? JsonObject) }
+            findVideoRenderers(response)
+                .mapNotNull(::parseVideo)
                 .distinctBy { it.track.url }
                 .forEach { video ->
                     if (seen.add(video.track.url)) blocks += YouTubeFeedBlock.Video(video)
@@ -455,10 +539,15 @@ object YouTubeHomeRepository {
             (nestedShelf.findAll("reelItemRenderer") + nestedShelf.findAll("shortsLockupViewModel"))
                 .mapNotNull { parseShort(it as? JsonObject) }
         } else {
-            nestedShelf.findAll("videoRenderer").mapNotNull { parseVideo(it as? JsonObject) }
+            findVideoRenderers(nestedShelf).mapNotNull(::parseVideo)
         }.distinctBy { it.track.url }
         return items.takeIf { it.isNotEmpty() }?.let { YouTubeFeedBlock.Shelf(title, kind, it) }
     }
+
+    private fun findVideoRenderers(element: JsonElement): List<JsonObject> =
+        listOf("videoRenderer", "gridVideoRenderer", "compactVideoRenderer", "videoWithContextRenderer")
+            .flatMap { key -> element.findAll(key).mapNotNull { it as? JsonObject } }
+            .distinctBy { it["videoId"]?.jsonPrimitive?.contentOrNull }
 
     private fun parsePlayable(renderer: JsonObject?): YouTubePlayable? {
         renderer ?: return null

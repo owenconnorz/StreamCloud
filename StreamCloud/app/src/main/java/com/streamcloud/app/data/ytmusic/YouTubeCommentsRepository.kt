@@ -44,6 +44,7 @@ data class YouTubeCommentsPage(
     val countLabel: String = "",
     val continuation: String? = null,
     val createCommentParams: String? = null,
+    val visitorData: String? = null,
     val failureReason: String? = null,
 )
 
@@ -70,6 +71,7 @@ object YouTubeCommentsRepository {
         videoId: String,
         cookie: String,
         continuation: String? = null,
+        visitorData: String? = null,
     ): YouTubeCommentsPage = withContext(Dispatchers.IO) {
         if (!videoId.matches(Regex("[A-Za-z0-9_-]{11}"))) {
             return@withContext YouTubeCommentsPage(failureReason = "This YouTube video ID is invalid.")
@@ -78,7 +80,7 @@ object YouTubeCommentsRepository {
             if (continuation.isNullOrBlank()) {
                 return@withContext loadInitialPage(videoId, cookie)
             }
-            loadContinuation(videoId, cookie, continuation)
+            loadContinuation(videoId, cookie, continuation, visitorData)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -119,10 +121,18 @@ object YouTubeCommentsRepository {
             ?: return pageSeed.copy(
                 failureReason = "YouTube didn't expose comments for this video. They may be disabled or unavailable.",
             )
-        val loaded = loadContinuation(videoId, cookie, token)
+        val visitorData = (initialData["responseContext"] as? JsonObject)
+            ?.get("visitorData")?.jsonPrimitive?.contentOrNull
+        val loaded = loadContinuation(videoId, cookie, token, visitorData)
         return loaded.copy(
             countLabel = loaded.countLabel.ifBlank { pageSeed.countLabel },
             createCommentParams = loaded.createCommentParams ?: pageSeed.createCommentParams,
+            visitorData = loaded.visitorData ?: visitorData,
+            failureReason = loaded.failureReason ?: if (loaded.comments.isEmpty()) {
+                "YouTube returned no readable comments. Retry, or check this video in YouTube."
+            } else {
+                null
+            },
         )
     }
 
@@ -130,6 +140,7 @@ object YouTubeCommentsRepository {
         videoId: String,
         cookie: String,
         continuation: String,
+        visitorData: String? = null,
     ): YouTubeCommentsPage {
         val body = buildJsonObject {
             putJsonObject("context") {
@@ -141,6 +152,7 @@ object YouTubeCommentsRepository {
                     put("originalUrl", "$ORIGIN/watch?v=$videoId")
                     put("platform", "DESKTOP")
                     put("clientScreen", "WATCH")
+                    visitorData?.takeIf(String::isNotBlank)?.let { put("visitorData", it) }
                 }
                 putJsonObject("user") { put("lockedSafetyMode", false) }
             }
@@ -156,6 +168,10 @@ object YouTubeCommentsRepository {
             .header("X-YouTube-Client-Name", "1")
             .header("X-YouTube-Client-Version", CLIENT_VERSION)
             .header("X-Goog-AuthUser", "0")
+            .apply {
+                visitorData?.takeIf(String::isNotBlank)
+                    ?.let { header("X-Goog-Visitor-Id", it) }
+            }
             .apply {
                 if (cookie.isNotBlank()) {
                     header("Cookie", cookie)
@@ -380,6 +396,8 @@ object YouTubeCommentsRepository {
             continuation = continuation,
             createCommentParams = (response.findFirst("createCommentEndpoint") as? JsonObject)
                 ?.let { it["createCommentParams"].text() ?: it["params"].text() },
+            visitorData = (response["responseContext"] as? JsonObject)
+                ?.get("visitorData")?.jsonPrimitive?.contentOrNull,
             failureReason = if (comments.isEmpty() && continuation == null) {
                 "YouTube didn't expose comments for this video. They may be disabled or unavailable."
             } else {

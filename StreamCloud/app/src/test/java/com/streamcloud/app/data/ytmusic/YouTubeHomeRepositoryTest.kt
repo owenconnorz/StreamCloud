@@ -181,6 +181,91 @@ class YouTubeHomeRepositoryTest {
     }
 
     @Test
+    fun parsesGridVideoCardsFromSubscriptionsFeed() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "contents": {
+                "twoColumnBrowseResultsRenderer": {
+                  "tabs": [{
+                    "tabRenderer": {
+                      "content": {
+                        "sectionListRenderer": {
+                          "contents": [{
+                            "itemSectionRenderer": {
+                              "contents": [{
+                                "gridVideoRenderer": {
+                                  "videoId": "subscrib001",
+                                  "title": { "simpleText": "Subscribed channel upload" },
+                                  "shortBylineText": { "simpleText": "Subscribed Creator" },
+                                  "thumbnail": {
+                                    "thumbnails": [
+                                      { "url": "https://i.ytimg.com/vi/subscrib001/hqdefault.jpg" }
+                                    ]
+                                  }
+                                }
+                              }]
+                            }
+                          }]
+                        }
+                      }
+                    }
+                  }]
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val video = YouTubeHomeRepository.parseFeed(response)
+            .blocks.filterIsInstance<YouTubeFeedBlock.Video>().single()
+
+        assertEquals("Subscribed channel upload", video.item.track.title)
+        assertEquals("Subscribed Creator", video.item.track.uploader)
+        assertEquals("https://www.youtube.com/watch?v=subscrib001", video.item.track.url)
+    }
+
+    @Test
+    fun extractsInitialDataFromSubscriptionsHtml() {
+        val html = """
+            <html><body><script>
+              var ytInitialData = {
+                "contents": {
+                  "twoColumnBrowseResultsRenderer": {
+                    "tabs": [{
+                      "tabRenderer": {
+                        "content": {
+                          "sectionListRenderer": {
+                            "contents": [{
+                              "itemSectionRenderer": {
+                                "contents": [{
+                                  "gridVideoRenderer": {
+                                    "videoId": "subscrib001",
+                                    "title": { "simpleText": "A subscribed video" },
+                                    "ownerText": { "simpleText": "Creator" }
+                                  }
+                                }]
+                              }
+                            }]
+                          }
+                        }
+                      }
+                    }]
+                  }
+                }
+              };
+            </script></body></html>
+        """.trimIndent()
+
+        val initialData = YouTubeHomeRepository.extractInitialData(html)
+        val video = YouTubeHomeRepository.parseFeed(initialData!!)
+            .blocks.filterIsInstance<YouTubeFeedBlock.Video>().single()
+
+        assertEquals("A subscribed video", video.item.track.title)
+        assertEquals("https://www.youtube.com/watch?v=subscrib001", video.item.track.url)
+    }
+
+    @Test
     fun prefersRealChannelNameWhenFeedContainsGenericCreatorLabel() {
         val response = Json.parseToJsonElement(
             """

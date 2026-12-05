@@ -194,4 +194,26 @@ class YouTubeCommentsRepositoryTest {
         assertNotNull(comment.publishedLabel)
         assertEquals("2 hours ago", comment.publishedLabel)
     }
+
+    @Test
+    fun keepsVisitorDataForAuthenticatedCommentContinuation() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "responseContext": { "visitorData": "visitor-session" },
+              "contents": {
+                "commentViewModel": {
+                  "commentId": "visitor-comment",
+                  "contentText": { "content": "A comment tied to the current session" }
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val page = YouTubeCommentsRepository.parsePage(response)
+
+        assertEquals("visitor-session", page.visitorData)
+        assertEquals("visitor-comment", page.comments.single().id)
+    }
 }

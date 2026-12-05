@@ -97,6 +97,7 @@ import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.cast.CastButton
 import com.streamcloud.app.data.downloads.YouTubeVideoDownloadRepository
 import com.streamcloud.app.data.newpipe.NewPipeRepository
+import com.streamcloud.app.data.newpipe.PipePipeDownloader
 import com.streamcloud.app.data.newpipe.StreamMeta
 import com.streamcloud.app.data.newpipe.YtTrack
 import com.streamcloud.app.data.ytmusic.YouTubeComment
@@ -105,6 +106,7 @@ import com.streamcloud.app.data.ytmusic.YouTubeCommentsRepository
 import com.streamcloud.app.data.ytmusic.YouTubeActionsRepository
 import com.streamcloud.app.data.ytmusic.YouTubeHomeRepository
 import com.streamcloud.app.data.ytmusic.YouTubeVideoRating
+import com.streamcloud.app.data.ytmusic.YtPlayerUtils
 import com.streamcloud.app.ui.icons.AppIcons
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -231,7 +233,21 @@ internal fun YouTubeWatchPage(
         stream = null
         streamError = null
         streamError = try {
-            stream = NewPipeRepository.resolveVerifiedMuxedVideoStream(watchUrl)
+            val playerResult = videoId?.let {
+                YtPlayerUtils.resolveVideoStream(it, requireAudioTrack = true)
+            }
+            val playerStream = playerResult
+                ?.takeIf { it.hasAudioTrack }
+                ?.let { result ->
+                    result.url?.let { url ->
+                        NewPipeRepository.ExtractedVideoStream(
+                            url = url,
+                            resolverLabel = "INNERTUBE",
+                            userAgent = result.userAgent ?: PipePipeDownloader.PLAYBACK_USER_AGENT,
+                        )
+                    }
+                }
+            stream = playerStream ?: NewPipeRepository.resolveVerifiedMuxedVideoStream(watchUrl)
                 ?: throw IllegalStateException("YouTube couldn't prepare a playable video stream.")
             null
         } catch (cancelled: CancellationException) {
@@ -1164,11 +1180,17 @@ internal fun YouTubeWatchPage(
                         if (token != null && !commentsLoadingMore && videoId != null) {
                             scope.launch {
                                 commentsLoadingMore = true
-                                val next = YouTubeCommentsRepository.load(videoId, cookie, token)
+                                val next = YouTubeCommentsRepository.load(
+                                    videoId,
+                                    cookie,
+                                    token,
+                                    commentsPage.visitorData,
+                                )
                                 commentsPage = commentsPage.copy(
                                     comments = (commentsPage.comments + next.comments)
                                         .distinctBy(YouTubeComment::id),
                                     continuation = next.continuation,
+                                    visitorData = next.visitorData ?: commentsPage.visitorData,
                                     failureReason = next.failureReason,
                                 )
                                 commentsLoadingMore = false
