@@ -341,7 +341,6 @@ fun StreamCloudApp(
         val validRoutes = buildSet<String> {
             add(Tab.Movies.route)
             add(Tab.Music.route)
-            add(Tab.YouTube.route)
             add(Tab.Library.route)
             if (Tab.LocalFiles.route !in hiddenRoutes) add(Tab.LocalFiles.route)
             if (Tab.LiveTv.route !in hiddenRoutes) add(Tab.LiveTv.route)
@@ -406,7 +405,6 @@ fun StreamCloudApp(
         val pool: Map<String, Tab> = buildMap {
             put(Tab.Movies.route, Tab.Movies)
             put(Tab.Music.route, Tab.Music)
-            put(Tab.YouTube.route, Tab.YouTube)
             put(Tab.Library.route, Tab.Library)
             if (Tab.LocalFiles.route !in hiddenRoutes) {
                 put(Tab.LocalFiles.route, Tab.LocalFiles)
@@ -1350,6 +1348,11 @@ fun StreamCloudApp(
                 composable(Tab.Music.route)    {
                     MusicScreen(
                         tvNavFocusRequester = tvNavHeroFocus,
+                        onOpenYouTubeVideos = {
+                            nav.navigate(Tab.YouTube.route) {
+                                launchSingleTop = true
+                            }
+                        },
                         onSpotifyPlaylistClick = { id, title ->
                             when {
                                 id.startsWith("artist:") -> {

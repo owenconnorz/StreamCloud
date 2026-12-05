@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -59,6 +60,7 @@ fun MusicScreen(
     onSearchClick: () -> Unit = {},
     onSpotifySearchClick: () -> Unit = onSearchClick,
     onSearchWithQuery: (String) -> Unit = {},
+    onOpenYouTubeVideos: () -> Unit = {},
     tvNavFocusRequester: FocusRequester? = null,
     onSpotifyPlaylistClick: (String, String) -> Unit = { _, _ -> },
 ) {
@@ -260,6 +262,14 @@ fun MusicScreen(
                                 }
                             },
                         )
+                        if (provider == MusicProvider.YouTubeMusic) {
+                            YouTubeVideoSourceOptionRow(
+                                onClick = {
+                                    showProviders = false
+                                    onOpenYouTubeVideos()
+                                },
+                            )
+                        }
                     }
                 }
                 if (repositories.isEmpty()) {
@@ -493,6 +503,47 @@ fun MusicScreen(
                 TextButton(onClick = { showAddRepository = false }) { Text("Cancel") }
             },
         )
+    }
+}
+
+@Composable
+private fun YouTubeVideoSourceOptionRow(onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    Surface(
+        modifier = Modifier.fillMaxWidth().clip(shape).clickable(onClick = onClick),
+        shape = shape,
+        color = colors.surfaceVariant.copy(alpha = 0.52f),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_youtube_music_logo),
+                contentDescription = null,
+                modifier = Modifier.size(42.dp),
+            )
+            Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp)) {
+                Text(
+                    "YouTube",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurface,
+                )
+                Text(
+                    "Videos, Shorts, subscriptions and discovery",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 2,
+                )
+            }
+            Icon(
+                Icons.Default.ChevronRight,
+                contentDescription = "Open YouTube",
+                tint = colors.onSurfaceVariant,
+            )
+        }
     }
 }
 
