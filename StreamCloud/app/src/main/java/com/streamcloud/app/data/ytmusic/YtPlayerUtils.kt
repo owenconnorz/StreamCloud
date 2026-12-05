@@ -661,7 +661,7 @@ object YtPlayerUtils {
             }
 
             val result = tryClient(
-                client = client,
+                profile = client,
                 videoId = videoId,
                 preferItag = preferItag,
                 audioQuality = selectedAudioQuality,
