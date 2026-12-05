@@ -11,6 +11,7 @@
 - [Remote cast transition ownership](remote-cast-transition-ownership.md) — Serialize Cast/DLNA handoffs and clean up the exact callback-owned Cast session, never a generic current session.
 - [YouTube Music video surfaces](yt-music-video-surfaces.md) — Preserve explicit video intent and accept adaptive visual streams for Now Playing.
 - [YouTube InnerTube preference](youtube-innertube-preference.md) — Use the independently implemented InnerTube approach the user selected; never mention Nuvio in GitHub commit messages.
+- [Google YouTube subscriptions](google-youtube-subscriptions.md) — Use the signed-in Google account as the subscription source, not Flow-style local subscriptions or device sync.
 - [Nuvio trailer resolution](nuvio-trailer-resolution.md) — Trailer IDs come from TMDB; pair adaptive YouTube audio/video only in players that merge both tracks.
 - [Personalized DJ privacy](personalized-dj-privacy.md) — Keep listener preference signals on-device; external music searches are discovery-only and disclosed.
 - [Music prefetch priority](music-prefetch-priority.md) — Foreground playback and the active queue must outrank speculative visible-list stream warm-up.

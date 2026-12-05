@@ -55,10 +55,6 @@ data class YouTubeCommentsPage(
 object YouTubeCommentsRepository {
     private const val TAG = "YouTubeComments"
     private const val ORIGIN = "https://www.youtube.com"
-    private const val CLIENT_VERSION = "2.20260213.00.00"
-    internal const val WEB_USER_AGENT =
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
-            "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private val http = OkHttpClient.Builder()
@@ -80,7 +76,7 @@ object YouTubeCommentsRepository {
             if (continuation.isNullOrBlank()) {
                 return@withContext loadInitialPage(videoId, cookie)
             }
-            loadContinuation(videoId, cookie, continuation, visitorData)
+            loadNextPage(videoId, cookie, continuation, visitorData)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -92,10 +88,53 @@ object YouTubeCommentsRepository {
         }
     }
 
-    private fun loadInitialPage(videoId: String, cookie: String): YouTubeCommentsPage {
+    private suspend fun loadInitialPage(videoId: String, cookie: String): YouTubeCommentsPage {
+        val htmlSeed = loadInitialFromHtml(videoId, cookie, visitorData = null)
+        if (htmlSeed.comments.isNotEmpty()) return htmlSeed
+
+        // Follow the watch page's comments-panel continuation first, as YouTube's web player
+        // does. If that panel is missing, ask /next for the initial watch response as recovery.
+        val seed = if (htmlSeed.continuation != null) {
+            htmlSeed
+        } else {
+            val apiSeed = loadNextPage(
+                videoId,
+                cookie,
+                continuation = null,
+                visitorData = htmlSeed.visitorData,
+            )
+            when {
+                apiSeed.comments.isNotEmpty() -> return apiSeed
+                apiSeed.continuation != null -> apiSeed
+                else -> apiSeed.copy(failureReason = apiSeed.failureReason ?: htmlSeed.failureReason)
+            }
+        }
+        val token = seed.continuation
+            ?: return seed.copy(
+                failureReason = seed.failureReason
+                    ?: "YouTube didn't expose comments for this video. They may be disabled or unavailable.",
+            )
+        val loaded = loadNextPage(videoId, cookie, token, seed.visitorData)
+        return loaded.copy(
+            countLabel = loaded.countLabel.ifBlank { seed.countLabel },
+            createCommentParams = loaded.createCommentParams ?: seed.createCommentParams,
+            visitorData = loaded.visitorData ?: seed.visitorData,
+            failureReason = loaded.failureReason ?: if (loaded.comments.isEmpty()) {
+                "YouTube returned no readable comments. Retry, or check this video in YouTube."
+            } else {
+                null
+            },
+        )
+    }
+
+    private fun loadInitialFromHtml(
+        videoId: String,
+        cookie: String,
+        visitorData: String?,
+    ): YouTubeCommentsPage {
         val request = Request.Builder()
             .url("$ORIGIN/watch?v=$videoId")
-            .header("User-Agent", WEB_USER_AGENT)
+            .header("User-Agent", YouTubeWebClientVersions.WEB_USER_AGENT)
             .header("Accept", "text/html,application/xhtml+xml")
             .header("Accept-Language", "en-GB,en;q=0.9")
             .header("Referer", "$ORIGIN/")
@@ -115,61 +154,64 @@ object YouTubeCommentsRepository {
                 )
         }
         val pageSeed = parsePage(initialData)
-        if (pageSeed.comments.isNotEmpty()) return pageSeed
-
-        val token = findCommentsContinuation(initialData)
-            ?: return pageSeed.copy(
-                failureReason = "YouTube didn't expose comments for this video. They may be disabled or unavailable.",
-            )
-        val visitorData = (initialData["responseContext"] as? JsonObject)
+        val responseVisitorData = (initialData["responseContext"] as? JsonObject)
             ?.get("visitorData")?.jsonPrimitive?.contentOrNull
-        val loaded = loadContinuation(videoId, cookie, token, visitorData)
-        return loaded.copy(
-            countLabel = loaded.countLabel.ifBlank { pageSeed.countLabel },
-            createCommentParams = loaded.createCommentParams ?: pageSeed.createCommentParams,
-            visitorData = loaded.visitorData ?: visitorData,
-            failureReason = loaded.failureReason ?: if (loaded.comments.isEmpty()) {
-                "YouTube returned no readable comments. Retry, or check this video in YouTube."
+        val commentContinuation = findCommentsContinuation(initialData)
+        return pageSeed.copy(
+            continuation = commentContinuation,
+            visitorData = responseVisitorData ?: visitorData,
+            failureReason = if (pageSeed.comments.isEmpty() && commentContinuation == null) {
+                pageSeed.failureReason
+                    ?: "YouTube didn't expose comments for this video. They may be disabled or unavailable."
             } else {
                 null
             },
         )
     }
 
-    private fun loadContinuation(
+    private suspend fun loadNextPage(
         videoId: String,
         cookie: String,
-        continuation: String,
-        visitorData: String? = null,
+        continuation: String?,
+        visitorData: String?,
     ): YouTubeCommentsPage {
+        val clientVersion = YouTubeWebClientVersions.youtube()
+        val requestVisitorData = visitorData?.takeIf(String::isNotBlank)
+            ?: YtPlayerUtils.visitorDataForWebRequests()
         val body = buildJsonObject {
             putJsonObject("context") {
                 putJsonObject("client") {
                     put("clientName", "WEB")
-                    put("clientVersion", CLIENT_VERSION)
+                    put("clientVersion", clientVersion)
                     put("hl", "en")
                     put("gl", "GB")
                     put("originalUrl", "$ORIGIN/watch?v=$videoId")
                     put("platform", "DESKTOP")
                     put("clientScreen", "WATCH")
-                    visitorData?.takeIf(String::isNotBlank)?.let { put("visitorData", it) }
+                    requestVisitorData?.let { put("visitorData", it) }
                 }
                 putJsonObject("user") { put("lockedSafetyMode", false) }
             }
-            put("continuation", continuation)
+            if (continuation.isNullOrBlank()) {
+                put("videoId", videoId)
+            } else {
+                put("continuation", continuation)
+            }
         }
         val request = Request.Builder()
             .url("$ORIGIN/youtubei/v1/next?prettyPrint=false")
             .post(body.toString().toRequestBody("application/json".toMediaType()))
-            .header("User-Agent", WEB_USER_AGENT)
+            .header("User-Agent", YouTubeWebClientVersions.WEB_USER_AGENT)
+            .header("Accept-Language", "en-GB,en;q=0.9")
             .header("Origin", ORIGIN)
             .header("X-Origin", ORIGIN)
             .header("Referer", "$ORIGIN/watch?v=$videoId")
             .header("X-YouTube-Client-Name", "1")
-            .header("X-YouTube-Client-Version", CLIENT_VERSION)
+            .header("X-YouTube-Client-Version", clientVersion)
+            .header("X-Goog-Api-Format-Version", "1")
             .header("X-Goog-AuthUser", "0")
             .apply {
-                visitorData?.takeIf(String::isNotBlank)
+                requestVisitorData
                     ?.let { header("X-Goog-Visitor-Id", it) }
             }
             .apply {
@@ -193,7 +235,22 @@ object YouTubeCommentsRepository {
                 if (parsed == null) {
                     YouTubeCommentsPage(failureReason = "YouTube returned unreadable comments.")
                 } else {
-                    parsePage(parsed)
+                    val page = parsePage(parsed)
+                    val commentContinuation = if (continuation.isNullOrBlank()) {
+                        findCommentsContinuation(parsed)
+                    } else {
+                        findCommentsContinuation(parsed) ?: page.continuation
+                    }
+                    page.copy(
+                        continuation = commentContinuation,
+                        visitorData = page.visitorData ?: requestVisitorData,
+                        failureReason = if (page.comments.isEmpty() && commentContinuation == null) {
+                            page.failureReason
+                                ?: "YouTube didn't expose comments for this video. They may be disabled or unavailable."
+                        } else {
+                            null
+                        },
+                    )
                 }
             }
         }
@@ -302,15 +359,18 @@ object YouTubeCommentsRepository {
             return@withContext YouTubeActionResult(false, "Sign in to your YouTube account to comment.")
         }
         try {
+            val clientVersion = YouTubeWebClientVersions.youtube()
+            val visitorData = YtPlayerUtils.visitorDataForWebRequests()
             val payload = buildJsonObject {
                 putJsonObject("context") {
                     putJsonObject("client") {
                         put("clientName", "WEB")
-                        put("clientVersion", CLIENT_VERSION)
+                        put("clientVersion", clientVersion)
                         put("hl", "en")
                         put("gl", "GB")
                         put("originalUrl", "$ORIGIN/")
                         put("platform", "DESKTOP")
+                        visitorData?.let { put("visitorData", it) }
                     }
                     putJsonObject("user") { put("lockedSafetyMode", false) }
                 }
@@ -319,12 +379,16 @@ object YouTubeCommentsRepository {
             val request = Request.Builder()
                 .url("$ORIGIN/youtubei/v1/$endpoint?prettyPrint=false")
                 .post(payload.toString().toRequestBody("application/json".toMediaType()))
-                .header("User-Agent", WEB_USER_AGENT)
+                .header("User-Agent", YouTubeWebClientVersions.WEB_USER_AGENT)
                 .header("Origin", ORIGIN)
                 .header("X-Origin", ORIGIN)
                 .header("Referer", "$ORIGIN/")
                 .header("X-YouTube-Client-Name", "1")
-                .header("X-YouTube-Client-Version", CLIENT_VERSION)
+                .header("X-YouTube-Client-Version", clientVersion)
+                .header("X-Goog-Api-Format-Version", "1")
+                .apply {
+                    visitorData?.let { header("X-Goog-Visitor-Id", it) }
+                }
                 .header("Cookie", cookie)
                 .apply {
                     YtMusicAuth.sapisidHashHeader(cookie, ORIGIN)

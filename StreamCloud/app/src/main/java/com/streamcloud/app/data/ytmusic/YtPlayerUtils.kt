@@ -6,6 +6,7 @@ import android.util.Log
 import com.streamcloud.app.data.AppLogger
 import com.streamcloud.app.data.newpipe.NewPipeRepository
 import com.streamcloud.app.data.ytmusic.potoken.PoTokenGenerator
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -82,7 +83,7 @@ object YtPlayerUtils {
             clientName            = "WEB_REMIX",
             clientId              = "67",
             clientVersion         = "1.20260213.01.00",
-            userAgent             = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
+            userAgent             = YouTubeWebClientVersions.WEB_USER_AGENT,
             useWebAuth            = true,
             useWebPoTokens        = true,
             useSignatureTimestamp = true,
@@ -391,17 +392,23 @@ object YtPlayerUtils {
         }
     }
 
-    private fun ensureVisitorData() {
+    internal suspend fun visitorDataForWebRequests(): String? = withContext(Dispatchers.IO) {
+        ensureVisitorData()
+        cachedVisitorData?.takeIf(String::isNotBlank)
+    }
+
+    private suspend fun ensureVisitorData() {
         val now = System.currentTimeMillis()
         if (cachedVisitorData != null && now - visitorDataFetchedAt < 6 * 3_600_000L) return
         try {
+            val clientVersion = YouTubeWebClientVersions.youtube()
             // Use the current web client version and include an API key — the visitor_id
             // endpoint returns HTTP 4xx without a key on newer YouTube server versions.
             val body = buildJsonObject {
                 putJsonObject("context") {
                     putJsonObject("client") {
                         put("clientName", "WEB")
-                        put("clientVersion", "2.20260213.00.00")
+                        put("clientVersion", clientVersion)
                         put("hl", contentLanguage)
                         put("gl", contentCountry)
                     }
@@ -414,7 +421,7 @@ object YtPlayerUtils {
                 .header("Content-Type", "application/json")
                 .header("Origin", "https://www.youtube.com")
                 .header("X-YouTube-Client-Name", "1")
-                .header("X-YouTube-Client-Version", "2.20260213.00.00")
+                .header("X-YouTube-Client-Version", clientVersion)
                 .build()
             http.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) {
@@ -437,6 +444,8 @@ object YtPlayerUtils {
                     fetchVisitorDataFromBrowse(now)
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             AppLogger.w(TAG, "visitorData fetch failed: ${e.message} — trying browse fallback")
             fetchVisitorDataFromBrowse(System.currentTimeMillis())
@@ -444,13 +453,14 @@ object YtPlayerUtils {
     }
 
     /** Fallback: extract visitorData from a simple YTM browse response. */
-    private fun fetchVisitorDataFromBrowse(now: Long) {
+    private suspend fun fetchVisitorDataFromBrowse(now: Long) {
         try {
+            val clientVersion = YouTubeWebClientVersions.music()
             val body = buildJsonObject {
                 putJsonObject("context") {
                     putJsonObject("client") {
                         put("clientName", "WEB_REMIX")
-                        put("clientVersion", "1.20260213.01.00")
+                        put("clientVersion", clientVersion)
                         put("hl", contentLanguage)
                         put("gl", contentCountry)
                     }
@@ -464,7 +474,7 @@ object YtPlayerUtils {
                 .header("Content-Type", "application/json")
                 .header("Origin", "https://music.youtube.com")
                 .header("X-YouTube-Client-Name", "67")
-                .header("X-YouTube-Client-Version", "1.20260213.01.00")
+                .header("X-YouTube-Client-Version", clientVersion)
                 .build()
             http.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) {
@@ -479,10 +489,19 @@ object YtPlayerUtils {
                 visitorDataFetchedAt = now
                 AppLogger.i(TAG, "visitorData ready (browse fallback): ${vd.take(20)}…")
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             AppLogger.w(TAG, "visitorData browse fallback failed: ${e.message} — WEB_REMIX will be skipped")
         }
     }
+
+    private suspend fun withCurrentWebClientVersion(client: ClientConfig): ClientConfig =
+        when (client.clientName) {
+            "WEB" -> client.copy(clientVersion = YouTubeWebClientVersions.youtube())
+            "WEB_REMIX" -> client.copy(clientVersion = YouTubeWebClientVersions.music())
+            else -> client
+        }
 
     data class AudioFormatInfo(
         val url: String,
@@ -875,7 +894,8 @@ object YtPlayerUtils {
 
         for (client in clients) {
             try {
-                val root = fetchPlayerResponse(client, videoId, null, null) ?: continue
+                val requestClient = withCurrentWebClientVersion(client)
+                val root = fetchPlayerResponse(requestClient, videoId, null, null) ?: continue
                 val streamingData = root["streamingData"]?.jsonObject ?: continue
 
                 val muxedFormats = streamingData["formats"]?.jsonArray
@@ -888,7 +908,7 @@ object YtPlayerUtils {
                     ?: emptyList()
 
                 if (muxedFormats.isEmpty() && adaptiveVideoFormats.isEmpty()) {
-                    AppLogger.i(TAG, "resolveVideoStream $videoId via ${client.label} — no visual MP4")
+                    AppLogger.i(TAG, "resolveVideoStream $videoId via ${requestClient.label} — no visual MP4")
                     continue
                 }
                 foundVisualTrack = true
@@ -896,7 +916,7 @@ object YtPlayerUtils {
                 if (requireAudioTrack && muxedFormats.isEmpty()) {
                     AppLogger.i(
                         TAG,
-                        "resolveVideoStream $videoId via ${client.label} — no muxed audio/video track",
+                        "resolveVideoStream $videoId via ${requestClient.label} — no muxed audio/video track",
                     )
                     continue
                 }
@@ -929,7 +949,7 @@ object YtPlayerUtils {
                     ?: best["cipher"]?.jsonPrimitive?.content
                         ?.let(::parseCipherUrl)
                 if (rawUrl.isNullOrBlank()) {
-                    AppLogger.w(TAG, "resolveVideoStream $videoId via ${client.label} — visual URL is ciphered")
+                    AppLogger.w(TAG, "resolveVideoStream $videoId via ${requestClient.label} — visual URL is ciphered")
                     continue
                 }
 
@@ -938,12 +958,12 @@ object YtPlayerUtils {
                 val visualSource = if (best in muxedFormats) "muxed" else "adaptive-video"
                 AppLogger.i(
                     TAG,
-                    "resolveVideoStream $videoId via ${client.label} — itag=$itag $visualSource ok",
+                    "resolveVideoStream $videoId via ${requestClient.label} — itag=$itag $visualSource ok",
                 )
                 return@withContext VideoStreamResult(
                     isMusicVideo = true,
                     url = withCpn(rawUrl, cpn),
-                    userAgent = client.userAgent,
+                    userAgent = requestClient.userAgent,
                     hasAudioTrack = visualSource == "muxed",
                 )
             } catch (e: Exception) {
@@ -994,8 +1014,8 @@ object YtPlayerUtils {
         data class Error(val cause: Throwable?) : ClientResult
     }
 
-    private fun tryClient(
-        client: ClientConfig,
+    private suspend fun tryClient(
+        profile: ClientConfig,
         videoId: String,
         preferItag: Int?,
         audioQuality: String,
@@ -1004,6 +1024,7 @@ object YtPlayerUtils {
         webSessionSnapshot: WebSessionSnapshot? = null,
     ): ClientResult {
         return try {
+            val client = withCurrentWebClientVersion(profile)
             val root = fetchPlayerResponse(client, videoId, poToken, webSessionSnapshot)
                 ?: return ClientResult.Error(null)
 
@@ -1116,7 +1137,9 @@ object YtPlayerUtils {
                 putJsonObject("client") {
                     put("clientName", client.clientName)
                     put("clientVersion", client.clientVersion)
-                    put("userAgent", client.userAgent)
+                    if (client.clientName == "MWEB") {
+                        put("userAgent", client.userAgent)
+                    }
                     put("hl", contentLanguage)
                     put("gl", contentCountry)
                     if (vd != null) put("visitorData", vd)

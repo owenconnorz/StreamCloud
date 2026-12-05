@@ -103,8 +103,6 @@ data class YouTubeFeedPage(
 object YouTubeHomeRepository {
     private const val TAG = "YouTubeHome"
     private const val ORIGIN = "https://www.youtube.com"
-    private const val CLIENT_VERSION = "2.20260213.00.00"
-
     private val http = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
@@ -140,7 +138,7 @@ object YouTubeHomeRepository {
             try {
                 val request = Request.Builder()
                     .url("$ORIGIN/feed/subscriptions")
-                    .header("User-Agent", WEB_USER_AGENT)
+                    .header("User-Agent", YouTubeWebClientVersions.WEB_USER_AGENT)
                     .header("Accept", "text/html,application/xhtml+xml")
                     .header("Accept-Language", "en-GB,en;q=0.9")
                     .header("Referer", "$ORIGIN/")
@@ -318,15 +316,18 @@ object YouTubeHomeRepository {
         body: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit,
     ): YouTubeFeedPage {
         return try {
+            val clientVersion = YouTubeWebClientVersions.youtube()
+            val visitorData = YtPlayerUtils.visitorDataForWebRequests()
             val requestBody = buildJsonObject {
                 putJsonObject("context") {
                     putJsonObject("client") {
                         put("clientName", "WEB")
-                        put("clientVersion", CLIENT_VERSION)
+                        put("clientVersion", clientVersion)
                         put("hl", "en")
                         put("gl", "GB")
                         put("originalUrl", "$ORIGIN/")
                         put("platform", "DESKTOP")
+                        visitorData?.takeIf(String::isNotBlank)?.let { put("visitorData", it) }
                     }
                     putJsonObject("user") {
                         put("lockedSafetyMode", false)
@@ -337,13 +338,17 @@ object YouTubeHomeRepository {
             val request = Request.Builder()
                 .url("$ORIGIN/youtubei/v1/$endpoint?prettyPrint=false")
                 .post(requestBody.toString().toRequestBody("application/json".toMediaType()))
-                .header("User-Agent", WEB_USER_AGENT)
+                .header("User-Agent", YouTubeWebClientVersions.WEB_USER_AGENT)
                 .header("Origin", ORIGIN)
                 .header("X-Origin", ORIGIN)
                 .header("Referer", "$ORIGIN/")
                 .header("X-YouTube-Client-Name", "1")
-                .header("X-YouTube-Client-Version", CLIENT_VERSION)
+                .header("X-YouTube-Client-Version", clientVersion)
                 .header("X-Goog-AuthUser", "0")
+                .apply {
+                    visitorData?.takeIf(String::isNotBlank)
+                        ?.let { header("X-Goog-Visitor-Id", it) }
+                }
                 .apply {
                     if (cookie.isNotBlank()) {
                         header("Cookie", cookie)
@@ -742,7 +747,4 @@ object YouTubeHomeRepository {
 
     private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
     private const val SHORTS_SEARCH_PARAMS = "EgIYAQ%3D%3D"
-    private const val WEB_USER_AGENT =
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
-            "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 }

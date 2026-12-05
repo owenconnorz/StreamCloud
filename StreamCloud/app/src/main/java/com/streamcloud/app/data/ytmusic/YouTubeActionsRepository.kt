@@ -38,7 +38,6 @@ data class YouTubeActionResult(
  */
 object YouTubeActionsRepository {
     private const val ORIGIN = "https://www.youtube.com"
-    private const val CLIENT_VERSION = "2.20260213.00.00"
     private const val VIDEO_ID_PATTERN = "[A-Za-z0-9_-]{11}"
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
@@ -99,15 +98,18 @@ object YouTubeActionsRepository {
             return@withContext null
         }
         try {
+            val clientVersion = YouTubeWebClientVersions.youtube()
+            val visitorData = YtPlayerUtils.visitorDataForWebRequests()
             val payload = buildJsonObject {
                 putJsonObject("context") {
                     putJsonObject("client") {
                         put("clientName", "WEB")
-                        put("clientVersion", CLIENT_VERSION)
+                        put("clientVersion", clientVersion)
                         put("hl", "en")
                         put("gl", "GB")
                         put("originalUrl", "$ORIGIN/")
                         put("platform", "DESKTOP")
+                        visitorData?.takeIf(String::isNotBlank)?.let { put("visitorData", it) }
                     }
                     putJsonObject("user") { put("lockedSafetyMode", false) }
                 }
@@ -116,13 +118,17 @@ object YouTubeActionsRepository {
             val request = Request.Builder()
                 .url("$ORIGIN/youtubei/v1/subscription/get_channel_status?prettyPrint=false")
                 .post(payload.toString().toRequestBody("application/json".toMediaType()))
-                .header("User-Agent", YouTubeCommentsRepository.WEB_USER_AGENT)
+                .header("User-Agent", YouTubeWebClientVersions.WEB_USER_AGENT)
                 .header("Origin", ORIGIN)
                 .header("X-Origin", ORIGIN)
                 .header("Referer", "$ORIGIN/")
                 .header("X-YouTube-Client-Name", "1")
-                .header("X-YouTube-Client-Version", CLIENT_VERSION)
+                .header("X-YouTube-Client-Version", clientVersion)
                 .header("X-Goog-AuthUser", "0")
+                .apply {
+                    visitorData?.takeIf(String::isNotBlank)
+                        ?.let { header("X-Goog-Visitor-Id", it) }
+                }
                 .header("Cookie", cookie)
                 .apply {
                     YtMusicAuth.sapisidHashHeader(cookie, ORIGIN)
@@ -220,15 +226,18 @@ object YouTubeActionsRepository {
             return@withContext YouTubeActionResult(false, "Sign in to your YouTube account to do this.")
         }
         try {
+            val clientVersion = YouTubeWebClientVersions.youtube()
+            val visitorData = YtPlayerUtils.visitorDataForWebRequests()
             val payload = buildJsonObject {
                 putJsonObject("context") {
                     putJsonObject("client") {
                         put("clientName", "WEB")
-                        put("clientVersion", CLIENT_VERSION)
+                        put("clientVersion", clientVersion)
                         put("hl", "en")
                         put("gl", "GB")
                         put("originalUrl", "$ORIGIN/")
                         put("platform", "DESKTOP")
+                        visitorData?.takeIf(String::isNotBlank)?.let { put("visitorData", it) }
                     }
                     putJsonObject("user") { put("lockedSafetyMode", false) }
                 }
@@ -237,13 +246,17 @@ object YouTubeActionsRepository {
             val request = Request.Builder()
                 .url("$ORIGIN/youtubei/v1/$endpoint?prettyPrint=false")
                 .post(payload.toString().toRequestBody("application/json".toMediaType()))
-                .header("User-Agent", YouTubeCommentsRepository.WEB_USER_AGENT)
+                .header("User-Agent", YouTubeWebClientVersions.WEB_USER_AGENT)
                 .header("Origin", ORIGIN)
                 .header("X-Origin", ORIGIN)
                 .header("Referer", "$ORIGIN/")
                 .header("X-YouTube-Client-Name", "1")
-                .header("X-YouTube-Client-Version", CLIENT_VERSION)
+                .header("X-YouTube-Client-Version", clientVersion)
                 .header("X-Goog-AuthUser", "0")
+                .apply {
+                    visitorData?.takeIf(String::isNotBlank)
+                        ?.let { header("X-Goog-Visitor-Id", it) }
+                }
                 .header("Cookie", cookie)
                 .apply {
                     YtMusicAuth.sapisidHashHeader(cookie, ORIGIN)

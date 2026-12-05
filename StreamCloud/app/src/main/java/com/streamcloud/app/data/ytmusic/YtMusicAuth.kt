@@ -16,13 +16,13 @@ internal object YtMusicAuth {
             ?.takeIf { it.isNotEmpty() }
     }
 
+    internal fun sapisidValue(rawCookie: String): String? =
+        cookieValue(rawCookie, "SAPISID")
+            ?: cookieValue(rawCookie, "__Secure-3PAPISID")
+            ?: cookieValue(rawCookie, "__Secure-1PAPISID")
 
     fun sapisidHashHeader(rawCookie: String, originUrl: String = ORIGIN): String? {
-
-
-        val sapisid = cookieValue(rawCookie, "__Secure-3PAPISID")
-            ?: cookieValue(rawCookie, "SAPISID")
-            ?: return null
+        val sapisid = sapisidValue(rawCookie) ?: return null
         val timestamp = System.currentTimeMillis() / 1000L
         val payload = "$timestamp $sapisid $originUrl"
         val digest = MessageDigest.getInstance("SHA-1").digest(payload.toByteArray())
