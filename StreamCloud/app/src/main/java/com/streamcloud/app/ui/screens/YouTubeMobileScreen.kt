@@ -1173,11 +1173,9 @@ private fun YouTubeShortCard(
             .background(Color(0xFF303030))
             .clickable(onClick = onClick),
     ) {
-        AsyncImage(
-            model = video.track.thumbnail,
-            contentDescription = video.track.title,
+        YouTubeFeedThumbnail(
+            track = video.track,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
         )
         Box(
             Modifier
@@ -1247,14 +1245,12 @@ private fun YouTubeVideoShelf(
                         .clickable { onPlayVideo(video.track) },
                 ) {
                     Box {
-                        AsyncImage(
-                            model = video.track.thumbnail,
-                            contentDescription = video.track.title,
+                        YouTubeFeedThumbnail(
+                            track = video.track,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(1f)
                                 .clip(RoundedCornerShape(10.dp)),
-                            contentScale = ContentScale.Crop,
                         )
                         if (video.track.durationSec > 0) {
                             Text(

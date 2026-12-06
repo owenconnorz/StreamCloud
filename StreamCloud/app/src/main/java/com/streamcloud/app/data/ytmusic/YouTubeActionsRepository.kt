@@ -165,17 +165,37 @@ object YouTubeActionsRepository {
     }
 
     internal fun parseSubscriptionState(response: JsonObject, channelId: String): Boolean? {
-        val statuses = response["status"] as? JsonArray ?: return null
-        val statusObjects = statuses.mapNotNull { it as? JsonObject }
-        val matchingStatus = statusObjects
-            .firstOrNull { status ->
-                status["channelId"]?.jsonPrimitive?.contentOrNull == channelId
+        fun stateFor(status: JsonObject): Boolean? =
+            status["subscribed"]?.jsonPrimitive?.booleanOrNull
+                ?: status["isSubscribed"]?.jsonPrimitive?.booleanOrNull
+                ?: status["subscriptionState"]?.jsonPrimitive?.contentOrNull?.let {
+                    when {
+                        it.equals("SUBSCRIBED", ignoreCase = true) -> true
+                        it.equals("UNSUBSCRIBED", ignoreCase = true) -> false
+                        else -> null
+                    }
+                }
+
+        val statusObjects = buildList {
+            response.walkObjects { node ->
+                if (stateFor(node) != null) add(node)
             }
-            ?: statusObjects.singleOrNull()?.takeIf { it["channelId"] == null }
-            ?: return null
-        return matchingStatus["subscribed"]?.jsonPrimitive?.booleanOrNull
-            ?: matchingStatus["subscriptionState"]?.jsonPrimitive?.contentOrNull
-                ?.equals("SUBSCRIBED", ignoreCase = true)
+        }
+        statusObjects.firstOrNull {
+            it["channelId"]?.jsonPrimitive?.contentOrNull == channelId
+        }?.let { return stateFor(it) }
+
+        val topLevelStatuses = sequenceOf("status", "statuses", "channelStatus")
+            .flatMap { key ->
+                when (val value = response[key]) {
+                    is JsonArray -> value.mapNotNull { it as? JsonObject }.asSequence()
+                    is JsonObject -> sequenceOf(value)
+                    else -> emptySequence()
+                }
+            }.toList()
+        return topLevelStatuses.singleOrNull()
+            ?.takeIf { it["channelId"] == null }
+            ?.let(::stateFor)
     }
 
     private suspend fun subscriptionStateFromChannelPage(
@@ -227,6 +247,9 @@ object YouTubeActionsRepository {
                 if (node["channelId"]?.jsonPrimitive?.contentOrNull == channelId) {
                     matches = true
                 }
+                if (node["browseId"]?.jsonPrimitive?.contentOrNull == channelId) {
+                    matches = true
+                }
                 val ids = node["channelIds"] as? JsonArray
                 if (ids?.any { it.jsonPrimitive.contentOrNull == channelId } == true) {
                     matches = true
@@ -239,24 +262,47 @@ object YouTubeActionsRepository {
         val button = matching.singleOrNull()
             ?: buttons.singleOrNull()?.takeIf { matching.isEmpty() }
             ?: return null
-        val explicitState = button["subscribed"]?.jsonPrimitive?.booleanOrNull
-            ?: button["isSubscribed"]?.jsonPrimitive?.booleanOrNull
-            ?: button["subscriptionState"]?.jsonPrimitive?.contentOrNull
-                ?.let { it.equals("SUBSCRIBED", ignoreCase = true) }
-            ?: button["state"]?.jsonPrimitive?.contentOrNull?.let {
-                when {
-                    it.equals("SUBSCRIBED", ignoreCase = true) -> true
-                    it.equals("UNSUBSCRIBED", ignoreCase = true) -> false
-                    else -> null
-                }
-            }
+        fun JsonObject.explicitSubscriptionState(): Boolean? =
+            this["subscribed"]?.jsonPrimitive?.booleanOrNull
+                ?: this["isSubscribed"]?.jsonPrimitive?.booleanOrNull
+                ?: sequenceOf("subscriptionState", "state")
+                    .mapNotNull { key -> this[key]?.jsonPrimitive?.contentOrNull }
+                    .firstNotNullOfOrNull { value ->
+                        when {
+                            value.equals("SUBSCRIBED", ignoreCase = true) -> true
+                            value.equals("UNSUBSCRIBED", ignoreCase = true) -> false
+                            else -> null
+                        }
+                    }
+
+        var explicitState: Boolean? = null
+        button.walkObjects { node ->
+            if (explicitState == null) explicitState = node.explicitSubscriptionState()
+        }
         if (explicitState != null) return explicitState
 
-        val currentButtonLabel = button["buttonText"]?.let(::textValue)
-            ?: button["subscribeButtonText"]?.let(::textValue)
-        return when (currentButtonLabel?.trim()?.lowercase()) {
-            "subscribe", "subscribe to channel" -> false
-            "subscribed", "subscribed to channel" -> true
+        var hasSubscribeEndpoint = false
+        var hasUnsubscribeEndpoint = false
+        val labels = mutableListOf<String>()
+        button.walkObjects { node ->
+            hasSubscribeEndpoint = hasSubscribeEndpoint || node.containsKey("subscribeEndpoint")
+            hasUnsubscribeEndpoint = hasUnsubscribeEndpoint || node.containsKey("unsubscribeEndpoint")
+            sequenceOf(
+                "buttonText",
+                "subscribeButtonText",
+                "subscribedButtonText",
+                "title",
+                "accessibilityText",
+            ).mapNotNull { key -> node[key]?.let(::textValue) }
+                .forEach(labels::add)
+        }
+        if (hasUnsubscribeEndpoint xor hasSubscribeEndpoint) return hasUnsubscribeEndpoint
+
+        val label = labels.firstOrNull { it.isNotBlank() }?.trim()?.lowercase()
+        return when {
+            label == null -> null
+            label.contains("unsubscribe") || label.contains("subscribed") -> true
+            label == "subscribe" || label.startsWith("subscribe ") -> false
             else -> null
         }
     }

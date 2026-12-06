@@ -139,9 +139,59 @@ object YouTubeHomeRepository {
         channelId: String,
     ): Boolean? {
         if (cookie.isBlank() || !channelId.startsWith("UC")) return null
+        // The channels page contains the account's actual subscriptions, unlike the videos feed,
+        // which can omit a subscribed creator simply because they have not uploaded recently.
+        val subscribedChannelIds = subscriptionChannelIdsFromWebPage(cookie)
+        if (subscribedChannelIds?.contains(channelId) == true) return true
         val page = browse(cookie, browseId = "FEsubscriptions")
         return accountFeedContainsChannel(page, channelId)
     }
+
+    internal fun parseSubscriptionChannelIds(response: JsonObject): Set<String>? {
+        val channelRenderers = sequenceOf(
+            "channelRenderer",
+            "gridChannelRenderer",
+            "subscriptionChannelRenderer",
+        ).flatMap { key -> response.findAll(key).asSequence() }
+            .mapNotNull { it as? JsonObject }
+            .toList()
+        if (channelRenderers.isEmpty()) return null
+
+        val channelIds = channelRenderers.mapNotNull { renderer ->
+            sequenceOf(
+                renderer["channelId"],
+                renderer.findFirst("browseId"),
+                renderer.findFirst("channelId"),
+            ).mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                .firstOrNull { it.startsWith("UC") }
+        }.toSet()
+        return channelIds.takeIf { it.isNotEmpty() }
+    }
+
+    private suspend fun subscriptionChannelIdsFromWebPage(cookie: String): Set<String>? =
+        withContext(Dispatchers.IO) {
+            try {
+                val request = Request.Builder()
+                    .url("$ORIGIN/feed/channels")
+                    .header("User-Agent", YouTubeWebClientVersions.WEB_USER_AGENT)
+                    .header("Accept", "text/html,application/xhtml+xml")
+                    .header("Accept-Language", "en-GB,en;q=0.9")
+                    .header("Referer", "$ORIGIN/")
+                    .header("Cookie", cookie)
+                    .build()
+                http.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@withContext null
+                    val initialData = extractInitialData(response.body?.string().orEmpty())
+                        ?: return@withContext null
+                    parseSubscriptionChannelIds(initialData)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w(TAG, "YouTube account channels page request failed: ${error.message}")
+                null
+            }
+        }
 
     internal fun accountFeedContainsChannel(
         page: YouTubeFeedPage,
@@ -789,4 +839,8 @@ object YouTubeHomeRepository {
 
     private val VIDEO_ID = Regex("[A-Za-z0-9_-]{11}")
     private const val SHORTS_SEARCH_PARAMS = "EgIYAQ%3D%3D"
+
+    internal fun preferredVideoThumbnail(videoId: String): String? =
+        videoId.takeIf { VIDEO_ID.matches(it) }
+            ?.let { "https://i.ytimg.com/vi/$it/maxresdefault.jpg" }
 }

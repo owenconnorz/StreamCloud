@@ -78,4 +78,56 @@ class YouTubeActionsRepositoryTest {
 
         assertEquals(false, YouTubeActionsRepository.parseSubscriptionPageState(response, "UCexample123"))
     }
+
+    @Test
+    fun readsSubscribedStateFromModernUnsubscribeEndpoint() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "header": {
+                "subscribeButtonViewModel": {
+                  "buttonViewModel": {
+                    "title": "Subscribed",
+                    "onTap": {
+                      "innertubeCommand": {
+                        "unsubscribeEndpoint": {
+                          "channelIds": ["UCexample123"]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        assertEquals(true, YouTubeActionsRepository.parseSubscriptionPageState(response, "UCexample123"))
+    }
+
+    @Test
+    fun readsUnsubscribedStateFromModernSubscribeEndpoint() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "header": {
+                "subscribeButtonViewModel": {
+                  "buttonViewModel": {
+                    "title": "Subscribe",
+                    "onTap": {
+                      "innertubeCommand": {
+                        "subscribeEndpoint": {
+                          "channelIds": ["UCexample123"]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        assertEquals(false, YouTubeActionsRepository.parseSubscriptionPageState(response, "UCexample123"))
+    }
 }

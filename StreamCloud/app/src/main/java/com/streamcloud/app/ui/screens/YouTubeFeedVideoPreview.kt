@@ -28,6 +28,7 @@ import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.streamcloud.app.data.newpipe.NewPipeRepository
 import com.streamcloud.app.data.newpipe.YtTrack
+import com.streamcloud.app.data.ytmusic.YouTubeHomeRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
@@ -61,13 +62,36 @@ internal fun YouTubeFeedVideoPreview(
     if (active && isResumed) {
         ActiveYouTubeFeedPreview(track = track, modifier = modifier)
     } else {
-        AsyncImage(
-            model = track.thumbnail,
-            contentDescription = track.title,
-            modifier = modifier,
-            contentScale = ContentScale.Crop,
-        )
+        YouTubeFeedThumbnail(track = track, modifier = modifier)
     }
+}
+
+@Composable
+internal fun YouTubeFeedThumbnail(
+    track: YtTrack,
+    modifier: Modifier = Modifier,
+) {
+    val candidates = remember(track.url, track.thumbnail) {
+        val videoId = track.url.substringAfter("v=", "").substringBefore('&')
+        buildList {
+            YouTubeHomeRepository.preferredVideoThumbnail(videoId)?.let(::add)
+            if (videoId.matches(Regex("[A-Za-z0-9_-]{11}"))) {
+                add("https://i.ytimg.com/vi/$videoId/hqdefault.jpg")
+            }
+            track.thumbnail?.takeIf(String::isNotBlank)?.let(::add)
+        }.distinct()
+    }
+    var candidateIndex by remember(candidates) { mutableStateOf(0) }
+
+    AsyncImage(
+        model = candidates.getOrNull(candidateIndex),
+        contentDescription = track.title,
+        modifier = modifier,
+        contentScale = ContentScale.Crop,
+        onError = {
+            if (candidateIndex < candidates.lastIndex) candidateIndex++
+        },
+    )
 }
 
 @Composable
@@ -158,12 +182,7 @@ private fun ActiveYouTubeFeedPreview(
             )
         }
         if (player == null || !hasRenderedFrame) {
-            AsyncImage(
-                model = track.thumbnail,
-                contentDescription = track.title,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
+            YouTubeFeedThumbnail(track = track, modifier = Modifier.fillMaxSize())
         }
     }
 }

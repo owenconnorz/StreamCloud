@@ -103,6 +103,7 @@ class YouTubeHomeRepositoryTest {
         assertEquals("A recommended video", block.item.track.title)
         assertEquals("Creator", block.item.track.uploader)
         assertEquals("https://www.youtube.com/watch?v=abcdefghijk", block.item.track.url)
+        assertEquals("https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg", block.item.track.thumbnail)
         assertEquals(1_200_000L, block.item.track.viewCount)
         assertEquals(1_124L, block.item.track.durationSec)
         assertEquals("1 day ago", block.item.publishedLabel)
@@ -136,6 +137,49 @@ class YouTubeHomeRepositoryTest {
             null,
             YouTubeHomeRepository.accountFeedContainsChannel(page, "UCanother"),
         )
+    }
+
+    @Test
+    fun extractsGoogleAccountChannelIdsFromTheSubscriptionsChannelsPage() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "contents": {
+                "sectionListRenderer": {
+                  "contents": [
+                    {
+                      "channelRenderer": {
+                        "channelId": "UCsubscribed123",
+                        "title": { "simpleText": "Subscribed creator" }
+                      }
+                    },
+                    {
+                      "gridChannelRenderer": {
+                        "navigationEndpoint": {
+                          "browseEndpoint": { "browseId": "UCsubscribed456" }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        assertEquals(
+            setOf("UCsubscribed123", "UCsubscribed456"),
+            YouTubeHomeRepository.parseSubscriptionChannelIds(response),
+        )
+    }
+
+    @Test
+    fun buildsCanonicalMaxResolutionThumbnailUrlsOnlyForValidIds() {
+        assertEquals(
+            "https://i.ytimg.com/vi/abcdefghijk/maxresdefault.jpg",
+            YouTubeHomeRepository.preferredVideoThumbnail("abcdefghijk"),
+        )
+        assertEquals(null, YouTubeHomeRepository.preferredVideoThumbnail("not-a-video-id"))
     }
 
     @Test

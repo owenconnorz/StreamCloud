@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,6 +75,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -458,11 +461,29 @@ internal fun YouTubeWatchPage(
             ),
         )
         Column(Modifier.fillMaxSize()) {
+        val minimizeSwipeThresholdPx = with(LocalDensity.current) { 88.dp.toPx() }
         Box(
-            if (isFullscreen) {
+            (if (isFullscreen) {
                 Modifier.weight(1f).fillMaxWidth().background(Color.Black)
             } else {
                 Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)
+            }).pointerInput(allowMiniPlayer, isFullscreen, playerSession) {
+                if (!allowMiniPlayer) return@pointerInput
+                var downwardDistance = 0f
+                detectVerticalDragGestures(
+                    onVerticalDrag = { change, dragAmount ->
+                        downwardDistance = if (dragAmount > 0f) {
+                            downwardDistance + dragAmount
+                        } else {
+                            0f
+                        }
+                        if (downwardDistance > 0f) change.consume()
+                    },
+                    onDragEnd = {
+                        if (downwardDistance >= minimizeSwipeThresholdPx) minimizeVideo()
+                    },
+                    onDragCancel = { downwardDistance = 0f },
+                )
             },
         ) {
             when {
@@ -1132,9 +1153,7 @@ internal fun YouTubeWatchPage(
                     if (meta?.description?.isNotBlank() == true) {
                         var descriptionExpanded by remember(videoId) { mutableStateOf(false) }
                         Surface(
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                descriptionExpanded = !descriptionExpanded
-                            },
+                            modifier = Modifier.fillMaxWidth(),
                             color = WatchSurface.copy(alpha = 0.84f),
                             shape = RoundedCornerShape(12.dp),
                         ) {
@@ -1145,17 +1164,35 @@ internal fun YouTubeWatchPage(
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                 )
-                                Text(
-                                    meta.description,
-                                    modifier = Modifier.padding(top = 5.dp),
-                                    color = WatchMuted,
+                                YouTubeDescriptionText(
+                                    html = meta.description,
+                                    expanded = descriptionExpanded,
                                     style = MaterialTheme.typography.bodySmall,
-                                    maxLines = if (descriptionExpanded) Int.MAX_VALUE else 2,
-                                    overflow = TextOverflow.Ellipsis,
+                                    color = WatchMuted,
+                                    modifier = Modifier.padding(top = 5.dp),
+                                    onOpenLink = { rawUrl ->
+                                        val uri = runCatching { Uri.parse(rawUrl.trim()) }.getOrNull()
+                                        if (
+                                            uri != null &&
+                                            uri.scheme?.lowercase(Locale.ROOT) in setOf("http", "https") &&
+                                            !uri.host.isNullOrBlank()
+                                        ) {
+                                            runCatching {
+                                                context.startActivity(
+                                                    Intent(Intent.ACTION_VIEW, uri)
+                                                        .addCategory(Intent.CATEGORY_BROWSABLE),
+                                                )
+                                            }.onFailure {
+                                                actionMessage = "Couldn't open that link."
+                                            }
+                                        }
+                                    },
                                 )
                                 Text(
                                     if (descriptionExpanded) "Show less" else "more",
-                                    modifier = Modifier.padding(top = 4.dp),
+                                    modifier = Modifier
+                                        .padding(top = 4.dp)
+                                        .clickable { descriptionExpanded = !descriptionExpanded },
                                     color = WatchText,
                                     style = MaterialTheme.typography.labelLarge,
                                 )
