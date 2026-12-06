@@ -358,6 +358,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.navigation:navigation-compose:2.8.0")
+    implementation("androidx.constraintlayout:constraintlayout-compose:1.1.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     // Kotlin Coroutines + Serialization

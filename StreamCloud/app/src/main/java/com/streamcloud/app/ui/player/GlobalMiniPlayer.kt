@@ -37,7 +37,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
@@ -61,7 +60,6 @@ import com.streamcloud.app.data.library.LibraryDb
 import com.streamcloud.app.data.spotify.SpotifyPlaylistRepository
 import com.streamcloud.app.data.sonos.SonosRepository
 import com.streamcloud.app.data.ytmusic.YtMusicLibraryRepository
-import com.streamcloud.app.ui.theme.AlbumArtThemeBus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -78,6 +76,7 @@ fun GlobalMiniPlayer(
     onDismiss: () -> Unit = {},
     forceSpotifyStyle: Boolean = false,
     compactDocked: Boolean = false,
+    fillDockHeight: Boolean = false,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -130,18 +129,12 @@ fun GlobalMiniPlayer(
         } ?: ""
     }
 
-    val miniPlayerBgColor by AlbumArtThemeBus.miniPlayerBg.collectAsState()
-    val artworkAccent by AlbumArtThemeBus.accent.collectAsState()
     val miniPlayerAccent by animateColorAsState(
-        targetValue = artworkAccent,
+        targetValue = MaterialTheme.colorScheme.primary,
         animationSpec = tween(450),
         label = "miniPlayerAccent",
     )
-    val solidDynamicMiniPlayerColor = lerp(
-        Color(0xFF15181D),
-        miniPlayerBgColor,
-        0.10f,
-    )
+    val solidDynamicMiniPlayerColor = MaterialTheme.colorScheme.surfaceContainer
 
     val bgColor by animateColorAsState(
         targetValue = when {
@@ -152,7 +145,11 @@ fun GlobalMiniPlayer(
         animationSpec = tween(450),
         label = "miniPlayerBg",
     )
-    val miniPlayerContentColor = Color.White
+    val miniPlayerContentColor = when {
+        forceSpotifyStyle -> Color.White
+        dynamicMiniTheme -> MaterialTheme.colorScheme.onSurface
+        else -> Color.White
+    }
     val artworkSize by animateDpAsState(
         targetValue = if (compactDocked) 28.dp else 36.dp,
         animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
@@ -201,7 +198,7 @@ fun GlobalMiniPlayer(
     }
     val themedControlActiveBackground = when {
         forceSpotifyStyle -> Color(0xFF1ED760)
-        dynamicMiniTheme -> miniPlayerContentColor
+        dynamicMiniTheme -> MaterialTheme.colorScheme.primary
         else -> Color(0xFF2C2C2E)
     }
     val themedControlIcon = when {
@@ -211,8 +208,7 @@ fun GlobalMiniPlayer(
     }
     val onThemedControlActive = when {
         forceSpotifyStyle -> Color.Black
-        dynamicMiniTheme && miniPlayerContentColor == Color.Black -> Color.White
-        dynamicMiniTheme -> Color.Black
+        dynamicMiniTheme -> MaterialTheme.colorScheme.onPrimary
         else -> Color.White
     }
 
@@ -329,6 +325,7 @@ fun GlobalMiniPlayer(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (fillDockHeight) Modifier.fillMaxHeight() else Modifier)
                 .padding(horizontal = 16.dp, vertical = 4.dp)
                 .offset {
                     IntOffset(

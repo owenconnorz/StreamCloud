@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -147,10 +148,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layoutId
+import androidx.constraintlayout.compose.ConstraintLayout
+import androidx.constraintlayout.compose.ConstraintSet
+import androidx.constraintlayout.compose.Dimension
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -460,9 +466,6 @@ fun StreamCloudApp(
         }
         palettes[navPaletteId]!!.primary
     }
-    val albumArtAccent by AlbumArtThemeBus.accent.collectAsState()
-    val hasAlbumArt by AlbumArtThemeBus.hasArtwork.collectAsState()
-    val albumArtNavBackground by AlbumArtThemeBus.navPillBg.collectAsState()
     val isMusicRoute = remember(currentRoute, librarySectionMode) {
         val r = currentRoute ?: return@remember false
         (r == Tab.Library.route && librarySectionMode == "Music") ||
@@ -477,10 +480,7 @@ fun StreamCloudApp(
     }
     val navPillColor = when {
         isSpotifyScreen -> com.streamcloud.app.ui.screens.SpotifyBlack
-        hasAlbumArt &&
-            (currentRoute == Tab.Music.route ||
-                (currentRoute == Tab.Library.route && librarySectionMode == "Music")) ->
-            albumArtNavBackground
+        isMusicRoute -> MaterialTheme.colorScheme.surfaceContainer
         else -> MaterialTheme.colorScheme.surface
     }
     val animatedNavPillColor by animateColorAsState(
@@ -499,20 +499,28 @@ fun StreamCloudApp(
     }
     val musicNavAccentColor = if (isSpotifyScreen) {
         com.streamcloud.app.ui.screens.SpotifyGreen
-    } else if (hasAlbumArt) {
-        albumArtAccent
     } else {
-        navAccentColor
+        MaterialTheme.colorScheme.primary
     }
 
-    // Scroll-driven nav expand/collapse â expands when scrolling up, collapses on scroll down
+    // Fold after scrolling away from the top; reopen only after content reaches the top.
     var navExpanded by remember { mutableStateOf(true) }
+    var nestedContentScrollOffset by remember { mutableStateOf(0f) }
     val navScrollConnection = remember {
         object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                nestedContentScrollOffset =
+                    (nestedContentScrollOffset - consumed.y).coerceAtLeast(0f)
                 when {
-                    available.y < -8f -> navExpanded = false
-                    available.y > 8f -> navExpanded = true
+                    nestedContentScrollOffset <= 1f -> {
+                        nestedContentScrollOffset = 0f
+                        navExpanded = true
+                    }
+                    consumed.y < 0f -> navExpanded = false
                 }
                 return Offset.Zero
             }
@@ -521,6 +529,7 @@ fun StreamCloudApp(
     // Always expand when navigating to a new top-level tab
     LaunchedEffect(currentRoute) {
         navExpanded = true
+        nestedContentScrollOffset = 0f
         if (currentRoute == Tab.Settings.route) settingsFocusRequest++
     }
 
@@ -535,7 +544,6 @@ fun StreamCloudApp(
     val bottomDockCollapsed =
         !navExpanded && !isLibraryModeSelectorVisible && currentRoute != Tab.Adult.route
     val navPillVPad = if (bottomDockCollapsed) 2.dp else 6.dp
-    val navOuterBottomPad = 12.dp
 
     // Mini player is hidden on Settings, Plugins, and Adult routes
     val isSettingsOrAdult = currentRoute == Tab.Settings.route ||
@@ -2672,144 +2680,208 @@ fun StreamCloudApp(
                             currentRoute != Tab.Settings.route &&
                             (currentRoute != Tab.Adult.route || adultHomeNavigationVisible)
                     )
-                val dockHeightTarget = when {
-                    bottomDockCollapsed && (showMiniPlayer || showBottomBar) ->
-                        if (showBottomBar) 64.dp else 52.dp
-                    showMiniPlayer && showBottomBar -> 126.dp
-                    showMiniPlayer -> 56.dp
-                    showBottomBar -> 72.dp
-                    else -> 0.dp
-                } + if (isLibraryModeSelectorVisible) 56.dp else 0.dp
-                val bottomDockHeight by animateDpAsState(
-                    targetValue = dockHeightTarget,
-                    animationSpec = spring(
-                        dampingRatio = 0.84f,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
-                    label = "bottomDockHeight",
+                val dockFoldProgress by animateFloatAsState(
+                    targetValue = if (bottomDockCollapsed && showBottomBar) 1f else 0f,
+                    animationSpec = tween(280),
+                    label = "mobileDockFoldProgress",
                 )
-                val miniPlayerDockInset by animateDpAsState(
-                    targetValue = if (
-                        bottomDockCollapsed && showMiniPlayer && showBottomBar
-                    ) 64.dp else 0.dp,
-                    animationSpec = spring(
-                        dampingRatio = 0.84f,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
-                    label = "miniPlayerDockInset",
-                )
+                val dockConstraintSet = remember(
+                    bottomDockCollapsed,
+                    showBottomBar,
+                    showMiniPlayer,
+                ) {
+                    mobileBottomDockConstraintSet(
+                        collapsed = bottomDockCollapsed && showBottomBar,
+                        showBottomBar = showBottomBar,
+                        showMiniPlayer = showMiniPlayer,
+                    )
+                }
 
                 if (
                     !useRail &&
                     currentRoute != Tab.YouTube.route &&
                     (showMiniPlayer || showBottomBar)
                 ) {
-                    Box(
+                    Column(
                         Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .height(bottomDockHeight),
+                            .navigationBarsPadding(),
                     ) {
-                        if (showBottomBar) {
-                            Column(
-                                Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .fillMaxWidth(),
+                        if (isLibraryModeSelectorVisible) {
+                            LibraryModeBottomSelector(
+                                selectedMode = librarySectionMode,
+                                navPillColor = animatedNavPillColor,
+                                movieAccentColor = navAccentColor,
+                                musicAccentColor = musicNavAccentColor,
+                                spotifyMusic = isSpotifyScreen,
+                                onSelect = { librarySectionMode = it },
+                            )
+                        }
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val expandedToolbarWidth = (maxWidth - 32.dp).coerceAtLeast(48.dp)
+                            ConstraintLayout(
+                                constraintSet = dockConstraintSet,
+                                modifier = Modifier.fillMaxWidth(),
+                                animateChangesSpec = tween(280),
                             ) {
-                                if (isLibraryModeSelectorVisible) {
-                                    LibraryModeBottomSelector(
-                                        selectedMode = librarySectionMode,
-                                        navPillColor = animatedNavPillColor,
-                                        movieAccentColor = navAccentColor,
-                                        musicAccentColor = musicNavAccentColor,
-                                        spotifyMusic = isSpotifyScreen,
-                                        onSelect = { librarySectionMode = it },
-                                    )
-                                }
-                                Row(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(
-                                            start = 20.dp,
-                                            end = 20.dp,
-                                            bottom = navOuterBottomPad,
-                                        ),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    if (navLiquidGlass) {
+                                if (showBottomBar) {
+                                    val selectedTab = navigationTabs.firstOrNull {
+                                        it.route == currentRoute
+                                    } ?: navigationTabs.firstOrNull()
+                                    val selectedTabAccent = when {
+                                        selectedTab?.route == Tab.Music.route ->
+                                            musicNavAccentColor
+                                        selectedTab?.route == Tab.Library.route &&
+                                            librarySectionMode == "Music" ->
+                                            musicNavAccentColor
+                                        else -> navAccentColor
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .layoutId("mobileToolbar")
+                                            .clip(RoundedCornerShape(50)),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .requiredWidth(expandedToolbarWidth)
+                                                .fillMaxHeight()
+                                                .graphicsLayer {
+                                                    alpha = 1f - dockFoldProgress
+                                                },
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            if (navLiquidGlass) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .fillMaxHeight()
+                                                        .clip(RoundedCornerShape(50))
+                                                        .hazeEffect(state = hazeState) {
+                                                            blurRadius = 50.dp
+                                                        }
+                                                        .background(
+                                                            animatedNavPillColor.copy(alpha = 0.74f),
+                                                        )
+                                                        .border(
+                                                            width = 1.dp,
+                                                            color = Color.White.copy(alpha = 0.14f),
+                                                            shape = RoundedCornerShape(50),
+                                                        ),
+                                                ) {
+                                                    MobileNavTabScroller(
+                                                        tabs = navigationTabs,
+                                                        navOrderCsv = navOrderCsv,
+                                                        currentRoute = currentRoute,
+                                                        showLabel = showNavLabels,
+                                                        navAccentColor = navAccentColor,
+                                                        musicNavAccentColor = musicNavAccentColor,
+                                                        navPillVPad = navPillVPad,
+                                                        onTabSelected = { route ->
+                                                            navigateToTab(nav, route)
+                                                        },
+                                                    )
+                                                }
+                                            } else {
+                                                Surface(
+                                                    shape = RoundedCornerShape(50),
+                                                    color = animatedNavPillColor,
+                                                    shadowElevation = 10.dp,
+                                                    tonalElevation = 0.dp,
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .fillMaxHeight(),
+                                                ) {
+                                                    MobileNavTabScroller(
+                                                        tabs = navigationTabs,
+                                                        navOrderCsv = navOrderCsv,
+                                                        currentRoute = currentRoute,
+                                                        showLabel = showNavLabels,
+                                                        navAccentColor = navAccentColor,
+                                                        musicNavAccentColor = musicNavAccentColor,
+                                                        navPillVPad = navPillVPad,
+                                                        onTabSelected = { route ->
+                                                            navigateToTab(nav, route)
+                                                        },
+                                                    )
+                                                }
+                                            }
+                                            if (mobileSearchEnabled) {
+                                                MobileSearchNavButton(
+                                                    navPillColor = animatedNavPillColor,
+                                                    hazeState = hazeState,
+                                                    liquidGlass = navLiquidGlass,
+                                                    onClick = openContextualSearch,
+                                                )
+                                            }
+                                        }
                                         Box(
                                             modifier = Modifier
-                                                .weight(1f)
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(50))
-                                                .hazeEffect(state = hazeState) { blurRadius = 50.dp }
-                                                .background(animatedNavPillColor.copy(alpha = 0.74f))
-                                                .border(
-                                                    width = 1.dp,
-                                                    color = Color.White.copy(alpha = 0.14f),
-                                                    shape = RoundedCornerShape(50),
-                                                ),
+                                                .align(Alignment.CenterStart)
+                                                .size(48.dp)
+                                                .graphicsLayer {
+                                                    alpha = dockFoldProgress
+                                                }
+                                                .clip(CircleShape)
+                                                .then(
+                                                    if (navLiquidGlass) {
+                                                        Modifier.hazeEffect(state = hazeState) {
+                                                            blurRadius = 50.dp
+                                                        }
+                                                    } else {
+                                                        Modifier
+                                                    },
+                                                )
+                                                .background(
+                                                    animatedNavPillColor.copy(
+                                                        alpha = if (navLiquidGlass) 0.74f else 1f,
+                                                    ),
+                                                )
+                                                .then(
+                                                    if (navLiquidGlass) {
+                                                        Modifier.border(
+                                                            1.dp,
+                                                            Color.White.copy(alpha = 0.14f),
+                                                            CircleShape,
+                                                        )
+                                                    } else {
+                                                        Modifier
+                                                    },
+                                                )
+                                                .clickable(
+                                                    enabled = bottomDockCollapsed &&
+                                                        dockFoldProgress > 0.9f,
+                                                ) {
+                                                    navExpanded = true
+                                                },
+                                            contentAlignment = Alignment.Center,
                                         ) {
-                                            MobileNavTabScroller(
-                                                tabs = navigationTabs,
-                                                navOrderCsv = navOrderCsv,
-                                                currentRoute = currentRoute,
-                                                showLabel = showNavLabels && !bottomDockCollapsed,
-                                                collapsed = bottomDockCollapsed,
-                                                navAccentColor = navAccentColor,
-                                                musicNavAccentColor = musicNavAccentColor,
-                                                navPillVPad = navPillVPad,
-                                                onTabSelected = { route -> navigateToTab(nav, route) },
+                                            Icon(
+                                                imageVector = selectedTab?.icon ?: Tab.Movies.icon,
+                                                contentDescription = selectedTab?.label ?: "Navigation",
+                                                tint = selectedTabAccent,
+                                                modifier = Modifier.size(24.dp),
                                             )
                                         }
-                                    } else {
-                                        Surface(
-                                            shape = RoundedCornerShape(50),
-                                            color = animatedNavPillColor,
-                                            shadowElevation = 10.dp,
-                                            tonalElevation = 0.dp,
-                                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                                        ) {
-                                            MobileNavTabScroller(
-                                                tabs = navigationTabs,
-                                                navOrderCsv = navOrderCsv,
-                                                currentRoute = currentRoute,
-                                                showLabel = showNavLabels && !bottomDockCollapsed,
-                                                collapsed = bottomDockCollapsed,
-                                                navAccentColor = navAccentColor,
-                                                musicNavAccentColor = musicNavAccentColor,
-                                                navPillVPad = navPillVPad,
-                                                onTabSelected = { route -> navigateToTab(nav, route) },
-                                            )
-                                        }
-                                    }
-                                    if (mobileSearchEnabled) {
-                                        MobileSearchNavButton(
-                                            navPillColor = animatedNavPillColor,
-                                            hazeState = hazeState,
-                                            liquidGlass = navLiquidGlass,
-                                            onClick = openContextualSearch,
-                                        )
                                     }
                                 }
+                                if (showMiniPlayer) {
+                                    com.streamcloud.app.ui.player.GlobalMiniPlayer(
+                                        modifier = Modifier
+                                            .layoutId("mobileMiniPlayer")
+                                            .height(56.dp),
+                                        playerSurfaceState = playerSurfaceState,
+                                        forceSpotifyStyle = false,
+                                        compactDocked = bottomDockCollapsed && showBottomBar,
+                                        fillDockHeight = true,
+                                        onExpand = {
+                                            com.streamcloud.app.ui.player.PlayerExpandBus.requestExpand()
+                                        },
+                                        onDismiss = { dismissedMiniPlayerId = miniNowPlayingId },
+                                    )
+                                }
                             }
-                        }
-                        if (showMiniPlayer) {
-                            com.streamcloud.app.ui.player.GlobalMiniPlayer(
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .padding(horizontal = miniPlayerDockInset)
-                                    .fillMaxWidth(),
-                                playerSurfaceState = playerSurfaceState,
-                                forceSpotifyStyle = false,
-                                compactDocked = bottomDockCollapsed,
-                                onExpand = {
-                                    com.streamcloud.app.ui.player.PlayerExpandBus.requestExpand()
-                                },
-                                onDismiss = { dismissedMiniPlayerId = miniNowPlayingId },
-                            )
                         }
                     }
                 }
@@ -4455,7 +4527,7 @@ private fun MobileSearchNavButton(
     val buttonShape = CircleShape
     Box(
         modifier = Modifier
-            .size(52.dp)
+            .size(56.dp)
             .clip(buttonShape)
             .then(
                 if (liquidGlass) {
@@ -4478,8 +4550,8 @@ private fun MobileSearchNavButton(
         Icon(
             imageVector = MaterialIcons.Filled.Search,
             contentDescription = "Search",
-            tint = Color.White,
-            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(24.dp),
         )
     }
 }
@@ -4490,7 +4562,6 @@ private fun MobileNavTabScroller(
     navOrderCsv: String?,
     currentRoute: String?,
     showLabel: Boolean,
-    collapsed: Boolean,
     navAccentColor: Color,
     musicNavAccentColor: Color,
     navPillVPad: androidx.compose.ui.unit.Dp,
@@ -4536,7 +4607,7 @@ private fun MobileNavTabScroller(
             state = listState,
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 4.dp, vertical = navPillVPad),
-            userScrollEnabled = !collapsed && entries.size > 3,
+            userScrollEnabled = entries.size > 3,
         ) {
             itemsIndexed(
                 items = entries,
@@ -4546,18 +4617,6 @@ private fun MobileNavTabScroller(
                     is MobileNavEntry.Destination -> {
                         val tab = entry.tab
                         val selected = currentRoute == tab.route
-                        val itemWidth by animateDpAsState(
-                            targetValue = when {
-                                !collapsed -> expandedItemWidth
-                                selected -> 56.dp
-                                else -> 0.dp
-                            },
-                            animationSpec = spring(
-                                dampingRatio = 0.86f,
-                                stiffness = Spring.StiffnessMediumLow,
-                            ),
-                            label = "navItemDockWidth",
-                        )
                         val tabAccentColor =
                             if (tab.route == Tab.Music.route || tab.route == Tab.Library.route) {
                                 musicNavAccentColor
@@ -4569,7 +4628,7 @@ private fun MobileNavTabScroller(
                                 selected = selected,
                                 showLabel = showLabel,
                                 accentColor = tabAccentColor,
-                                modifier = Modifier.width(itemWidth),
+                                modifier = Modifier.width(expandedItemWidth),
                                 onClick = { onTabSelected(tab.route) },
                             )
                         } else {
@@ -4579,13 +4638,61 @@ private fun MobileNavTabScroller(
                                 selected = selected,
                                 showLabel = showLabel,
                                 accentColor = tabAccentColor,
-                                modifier = Modifier.width(itemWidth),
+                                modifier = Modifier.width(expandedItemWidth),
                                 onClick = { onTabSelected(tab.route) },
                             )
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+private fun mobileBottomDockConstraintSet(
+    collapsed: Boolean,
+    showBottomBar: Boolean,
+    showMiniPlayer: Boolean,
+): ConstraintSet = ConstraintSet {
+    if (showBottomBar) {
+        val toolbar = createRefFor("mobileToolbar")
+        constrain(toolbar) {
+            start.linkTo(parent.start, margin = 16.dp)
+            bottom.linkTo(parent.bottom)
+            if (collapsed) {
+                width = Dimension.value(48.dp)
+                height = Dimension.value(48.dp)
+            } else {
+                end.linkTo(parent.end, margin = 16.dp)
+                width = Dimension.fillToConstraints
+                height = Dimension.value(64.dp)
+            }
+        }
+        if (showMiniPlayer) {
+            val miniPlayer = createRefFor("mobileMiniPlayer")
+            constrain(miniPlayer) {
+                height = Dimension.value(56.dp)
+                width = Dimension.fillToConstraints
+                if (collapsed) {
+                    start.linkTo(toolbar.start, margin = 40.dp)
+                    end.linkTo(parent.end)
+                    top.linkTo(toolbar.top)
+                    bottom.linkTo(toolbar.bottom)
+                } else {
+                    start.linkTo(parent.start)
+                    end.linkTo(parent.end)
+                    bottom.linkTo(toolbar.top, margin = 8.dp)
+                }
+            }
+        }
+    } else if (showMiniPlayer) {
+        val miniPlayer = createRefFor("mobileMiniPlayer")
+        constrain(miniPlayer) {
+            start.linkTo(parent.start)
+            end.linkTo(parent.end)
+            bottom.linkTo(parent.bottom)
+            width = Dimension.fillToConstraints
+            height = Dimension.value(56.dp)
         }
     }
 }
@@ -4663,11 +4770,19 @@ private fun NuvioNavItem(
     onClick: () -> Unit,
 ) {
     val iconTint by animateColorAsState(
-        targetValue = if (selected) accentColor else Color(0xFFB1B1B7),
+        targetValue = if (selected) {
+            accentColor
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
         label = "navIconTint",
     )
     val selectedBg by animateColorAsState(
-        targetValue = if (selected) accentColor.copy(alpha = 0.12f) else Color.Transparent,
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        } else {
+            Color.Transparent
+        },
         label = "navItemBg",
     )
     Column(
