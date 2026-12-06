@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -30,13 +31,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.BookmarkBorder
@@ -158,6 +157,7 @@ internal fun YouTubeWatchPage(
     var commentsRetry by remember(videoId) { mutableStateOf(0) }
     var playbackError by remember(stream?.url) { mutableStateOf<String?>(null) }
     var isMinimizing by remember(watchUrl) { mutableStateOf(false) }
+    var showDescriptionSheet by remember(videoId) { mutableStateOf(false) }
     var videoRating by remember(videoId) { mutableStateOf<YouTubeVideoRating?>(null) }
     var videoActionPending by remember(videoId) { mutableStateOf(false) }
     var actionMessage by remember(videoId) { mutableStateOf<String?>(null) }
@@ -225,6 +225,32 @@ internal fun YouTubeWatchPage(
         } else {
             enqueueVideoDownload()
         }
+    }
+
+    fun openExternalLink(rawUrl: String) {
+        val uri = runCatching { Uri.parse(rawUrl.trim()) }.getOrNull()
+        if (
+            uri != null &&
+            uri.scheme?.lowercase(Locale.ROOT) in setOf("http", "https") &&
+            !uri.host.isNullOrBlank()
+        ) {
+            runCatching {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE),
+                )
+            }.onFailure {
+                actionMessage = "Couldn't open that link."
+            }
+        }
+    }
+
+    fun shareVideo() {
+        context.startActivity(
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, watchUrl)
+            }.let { Intent.createChooser(it, "Share video") },
+        )
     }
 
     LaunchedEffect(watchUrl, retry, reusableSession?.player) {
@@ -433,6 +459,7 @@ internal fun YouTubeWatchPage(
         }
     }
 
+    val pageContentInsets = if (isFullscreen) Modifier else Modifier.statusBarsPadding()
     Box(Modifier.fillMaxSize().background(WatchBackground)) {
         if (videoId != null) {
             AsyncImage(
@@ -440,6 +467,7 @@ internal fun YouTubeWatchPage(
                 contentDescription = null,
                 modifier = Modifier
                     .fillMaxSize()
+                    .then(pageContentInsets)
                     .graphicsLayer {
                         scaleX = 1.35f
                         scaleY = 1.35f
@@ -450,7 +478,7 @@ internal fun YouTubeWatchPage(
             )
         }
         Box(
-            Modifier.fillMaxSize().background(
+            Modifier.fillMaxSize().then(pageContentInsets).background(
                 Brush.verticalGradient(
                     listOf(
                         Color.Black.copy(alpha = 0.34f),
@@ -460,7 +488,7 @@ internal fun YouTubeWatchPage(
                 ),
             ),
         )
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().then(pageContentInsets)) {
         val minimizeSwipeThresholdPx = with(LocalDensity.current) { 88.dp.toPx() }
         Box(
             (if (isFullscreen) {
@@ -911,13 +939,35 @@ internal fun YouTubeWatchPage(
                         ?.takeUnless { YouTubeHomeRepository.isPlaceholderCreator(it) }
                         ?: uploader.takeUnless { YouTubeHomeRepository.isPlaceholderCreator(it) }
                         ?: "YouTube channel"
-                    if (stats.isNotBlank()) {
-                        Text(
-                            stats,
-                            modifier = Modifier.padding(top = 5.dp),
-                            color = WatchMuted,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                    if (stats.isNotBlank() || !meta?.description.isNullOrBlank()) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (stats.isNotBlank()) {
+                                Text(
+                                    stats,
+                                    modifier = Modifier.weight(1f),
+                                    color = WatchMuted,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            } else {
+                                Spacer(Modifier.weight(1f))
+                            }
+                            if (!meta?.description.isNullOrBlank()) {
+                                Text(
+                                    "…more",
+                                    modifier = Modifier
+                                        .clickable { showDescriptionSheet = true }
+                                        .padding(start = 6.dp),
+                                    color = WatchText,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
                     }
                     Row(
                         Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp),
@@ -962,61 +1012,76 @@ internal fun YouTubeWatchPage(
                         val channelUrl = meta?.uploaderUrl
                         val channelId = uploaderChannelId
                         if (!channelUrl.isNullOrBlank()) {
-                            TextButton(
-                                onClick = {
-                                    if (channelId == null) {
-                                        runCatching {
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(channelUrl)))
-                                        }
-                                    } else if (cookie.isBlank()) {
-                                        actionMessage = "Sign in to subscribe to this channel."
-                                    } else if (!videoActionPending) {
-                                        scope.launch {
-                                            videoActionPending = true
-                                            if (subscribed == null) {
-                                                subscribed = YouTubeActionsRepository.isSubscribed(cookie, channelId)
+                            val subscriptionLabel = when {
+                                channelId == null -> "View channel"
+                                subscriptionLoading -> "Checking…"
+                                subscribed == true -> "Subscribed"
+                                subscribed == false || cookie.isBlank() -> "Subscribe"
+                                else -> "Check status"
+                            }
+                            Surface(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable(
+                                        enabled = channelId == null ||
+                                            (!videoActionPending && !subscriptionLoading),
+                                    ) {
+                                        if (channelId == null) {
+                                            openExternalLink(channelUrl)
+                                        } else if (cookie.isBlank()) {
+                                            actionMessage = "Sign in to subscribe to this channel."
+                                        } else if (!videoActionPending) {
+                                            scope.launch {
+                                                videoActionPending = true
                                                 if (subscribed == null) {
-                                                    actionMessage = "YouTube couldn't verify this channel's subscription status. Try again."
+                                                    subscribed = YouTubeActionsRepository.isSubscribed(
+                                                        cookie,
+                                                        channelId,
+                                                    )
+                                                    if (subscribed == null) {
+                                                        actionMessage =
+                                                            "YouTube couldn't verify this channel's subscription status. Try again."
+                                                    }
+                                                } else {
+                                                    val targetSubscribed = subscribed != true
+                                                    val result = YouTubeActionsRepository.subscribe(
+                                                        cookie,
+                                                        channelId,
+                                                        subscribed = targetSubscribed,
+                                                    )
+                                                    if (result.success) subscribed = targetSubscribed
+                                                    actionMessage = result.message
                                                 }
-                                            } else {
-                                                val targetSubscribed = subscribed != true
-                                                val result = YouTubeActionsRepository.subscribe(
-                                                    cookie,
-                                                    channelId,
-                                                    subscribed = targetSubscribed,
-                                                )
-                                                if (result.success) subscribed = targetSubscribed
-                                                actionMessage = result.message
+                                                videoActionPending = false
                                             }
-                                            videoActionPending = false
                                         }
-                                    }
-                                },
-                                enabled = channelId == null || (!videoActionPending && !subscriptionLoading),
+                                    },
+                                shape = CircleShape,
+                                color = if (subscribed == true) Color(0xFF303030) else WatchRed,
                             ) {
                                 Text(
-                                    when {
-                                        channelId == null -> "View channel"
-                                        subscriptionLoading -> "Checking…"
-                                        subscribed == true -> "Subscribed"
-                                        subscribed == false -> "Subscribe"
-                                        cookie.isBlank() -> "Subscribe"
-                                        else -> "Check status"
-                                    },
+                                    subscriptionLabel,
+                                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp),
+                                    color = WatchText,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
                                 )
                             }
                         }
                     }
                     Row(
                         Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         WatchAction(
+                            modifier = Modifier.weight(1f),
                             icon = {
                                 Icon(
                                     Icons.Filled.ThumbUp,
                                     null,
+                                    modifier = Modifier.size(17.dp),
                                     tint = if (videoRating == YouTubeVideoRating.Like) Color(0xFF3EA6FF) else WatchText,
                                 )
                             },
@@ -1052,10 +1117,12 @@ internal fun YouTubeWatchPage(
                             },
                         )
                         WatchAction(
+                            modifier = Modifier.weight(1.05f),
                             icon = {
                                 Icon(
                                     Icons.Filled.ThumbDown,
                                     null,
+                                    modifier = Modifier.size(17.dp),
                                     tint = if (videoRating == YouTubeVideoRating.Dislike) Color(0xFF3EA6FF) else WatchText,
                                 )
                             },
@@ -1091,7 +1158,15 @@ internal fun YouTubeWatchPage(
                             },
                         )
                         WatchAction(
-                            icon = { Icon(Icons.Filled.BookmarkBorder, null, tint = WatchText) },
+                            modifier = Modifier.weight(0.95f),
+                            icon = {
+                                Icon(
+                                    Icons.Filled.BookmarkBorder,
+                                    null,
+                                    modifier = Modifier.size(17.dp),
+                                    tint = WatchText,
+                                )
+                            },
                             label = if (savedToWatchLater) "Saved" else "Save",
                             selected = savedToWatchLater,
                             enabled = !videoActionPending && videoId != null,
@@ -1120,27 +1195,20 @@ internal fun YouTubeWatchPage(
                             },
                         )
                         WatchAction(
-                            icon = { Icon(Icons.Filled.Download, null, tint = WatchText) },
-                            label = if (videoDownloadPending) "Downloading" else "Download",
+                            modifier = Modifier.weight(1.2f),
+                            icon = {
+                                Icon(
+                                    Icons.Filled.Download,
+                                    null,
+                                    modifier = Modifier.size(17.dp),
+                                    tint = WatchText,
+                                )
+                            },
+                            label = if (videoDownloadPending) "Saving…" else "Download",
                             selected = videoDownloadPending,
                             enabled = !videoDownloadPending && videoId != null,
                             onClick = ::requestVideoDownload,
                         )
-                        IconButton(
-                            onClick = {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, watchUrl)
-                                    }.let { Intent.createChooser(it, "Share video") },
-                                )
-                            },
-                        ) {
-                            Icon(Icons.Filled.Share, "Share video", tint = WatchText)
-                        }
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.Filled.ArrowBack, "Back", tint = WatchText)
-                        }
                     }
                     actionMessage?.let { message ->
                         Text(
@@ -1149,55 +1217,6 @@ internal fun YouTubeWatchPage(
                             color = WatchMuted,
                             style = MaterialTheme.typography.bodySmall,
                         )
-                    }
-                    if (meta?.description?.isNotBlank() == true) {
-                        var descriptionExpanded by remember(videoId) { mutableStateOf(false) }
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            color = WatchSurface.copy(alpha = 0.84f),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Column(Modifier.padding(12.dp)) {
-                                Text(
-                                    stats.ifBlank { "Video details" },
-                                    color = WatchText,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                YouTubeDescriptionText(
-                                    html = meta.description,
-                                    expanded = descriptionExpanded,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = WatchMuted,
-                                    modifier = Modifier.padding(top = 5.dp),
-                                    onOpenLink = { rawUrl ->
-                                        val uri = runCatching { Uri.parse(rawUrl.trim()) }.getOrNull()
-                                        if (
-                                            uri != null &&
-                                            uri.scheme?.lowercase(Locale.ROOT) in setOf("http", "https") &&
-                                            !uri.host.isNullOrBlank()
-                                        ) {
-                                            runCatching {
-                                                context.startActivity(
-                                                    Intent(Intent.ACTION_VIEW, uri)
-                                                        .addCategory(Intent.CATEGORY_BROWSABLE),
-                                                )
-                                            }.onFailure {
-                                                actionMessage = "Couldn't open that link."
-                                            }
-                                        }
-                                    },
-                                )
-                                Text(
-                                    if (descriptionExpanded) "Show less" else "more",
-                                    modifier = Modifier
-                                        .padding(top = 4.dp)
-                                        .clickable { descriptionExpanded = !descriptionExpanded },
-                                    color = WatchText,
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                            }
-                        }
                     }
                 }
             }
@@ -1310,6 +1329,16 @@ internal fun YouTubeWatchPage(
         }
         }
         }
+        if (showDescriptionSheet) {
+            YouTubeDescriptionSheet(
+                title = title,
+                metadata = metadata,
+                onDismiss = { showDescriptionSheet = false },
+                onShare = ::shareVideo,
+                onOpenLink = ::openExternalLink,
+                onOpenChannel = ::openExternalLink,
+            )
+        }
     }
 }
 
@@ -1380,6 +1409,7 @@ private fun PlayerControlPill(
 
 @Composable
 private fun WatchAction(
+    modifier: Modifier = Modifier,
     icon: @Composable () -> Unit,
     label: String,
     selected: Boolean,
@@ -1389,18 +1419,30 @@ private fun WatchAction(
     val shape = RoundedCornerShape(22.dp)
     Surface(
         modifier = Modifier
+            .then(modifier)
             .clip(shape)
             .clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(22.dp),
         color = if (selected) Color(0xFF303942) else WatchSurface.copy(alpha = 0.86f),
     ) {
         Row(
-            Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
+            Modifier
+                .fillMaxWidth()
+                .height(40.dp)
+                .padding(horizontal = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.Center,
         ) {
             icon()
-            Text(label, color = WatchText, style = MaterialTheme.typography.labelLarge)
+            Text(
+                label,
+                modifier = Modifier.padding(start = 4.dp),
+                color = WatchText,
+                style = MaterialTheme.typography.labelSmall,
+                fontSize = 11.sp,
+                maxLines = 1,
+                softWrap = false,
+            )
         }
     }
 }
@@ -1862,7 +1904,7 @@ private fun RelatedVideoCard(
     }
 }
 
-private fun formatWatchCount(count: Long): String = when {
+internal fun formatWatchCount(count: Long): String = when {
     count >= 1_000_000_000 -> "%.1fB".format(count / 1_000_000_000.0)
     count >= 1_000_000 -> "%.1fM".format(count / 1_000_000.0)
     count >= 1_000 -> "%.1fK".format(count / 1_000.0)

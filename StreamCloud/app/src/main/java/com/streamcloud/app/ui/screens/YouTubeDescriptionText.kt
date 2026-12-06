@@ -27,6 +27,7 @@ internal fun YouTubeDescriptionText(
     style: TextStyle,
     color: Color,
     modifier: Modifier = Modifier,
+    collapsedMaxLines: Int = 2,
     onOpenLink: (String) -> Unit,
 ) {
     val text = remember(html) { descriptionHtmlToAnnotatedString(html) }
@@ -34,7 +35,7 @@ internal fun YouTubeDescriptionText(
         text = text,
         modifier = modifier,
         style = style.copy(color = color, lineHeight = 19.sp),
-        maxLines = if (expanded) Int.MAX_VALUE else 2,
+        maxLines = if (expanded) Int.MAX_VALUE else collapsedMaxLines,
         overflow = TextOverflow.Ellipsis,
         onClick = { offset ->
             text.getStringAnnotations(
