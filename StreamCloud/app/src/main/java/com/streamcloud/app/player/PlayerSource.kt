@@ -79,22 +79,5 @@ fun NuvioStream.toAddonSubtitles(providerName: String): List<AddonSubtitle> =
 
 fun normaliseNuvioQuality(q: String?): String? {
     if (q.isNullOrBlank()) return null
-    val s = q.trim()
-    return when {
-        s.equals("4K", ignoreCase = true) ||
-            s.contains("2160", ignoreCase = true) ||
-            s.contains("uhd", ignoreCase = true) -> "4K"
-        s.contains("1440", ignoreCase = true) ||
-            s.equals("2K", ignoreCase = true) -> "1440p"
-        s.contains("1080", ignoreCase = true) ||
-            s.equals("fhd", ignoreCase = true) ||
-            s.equals("fullhd", ignoreCase = true) ||
-            s.equals("full hd", ignoreCase = true) -> "1080p"
-        s.contains("720", ignoreCase = true) ||
-            s.equals("hd", ignoreCase = true) -> "720p"
-        s.contains("480", ignoreCase = true) ||
-            s.equals("sd", ignoreCase = true) -> "480p"
-        s.contains("360", ignoreCase = true) -> "360p"
-        else -> s
-    }
+    return SourceQualityFilter.normalizeQualityTag(q) ?: q.trim()
 }

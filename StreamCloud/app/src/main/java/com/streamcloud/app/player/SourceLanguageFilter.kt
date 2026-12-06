@@ -6,7 +6,9 @@ object SourceLanguageFilter {
         "Japanese", "Korean", "Chinese", "Russian", "Arabic", "Hindi",
         "Turkish", "Polish", "Dutch", "Thai", "Multi", "Unknown",
     )
-    val defaultSelected = setOf("English", "Multi", "Unknown")
+    val defaultSelected = setOf("English")
+
+    private val previousDefaultSelected = setOf("English", "Multi", "Unknown")
 
     private val aliases = linkedMapOf(
         "English" to setOf("english", "eng", "en"),
@@ -28,7 +30,7 @@ object SourceLanguageFilter {
     )
 
     fun bucket(source: PlayerSource): String =
-        bucket(source.languageTag, source.label) ?: "Unknown"
+        detectFromMetadata(source.languageTag, source.label) ?: "Unknown"
 
     fun matches(source: PlayerSource, selectedLanguages: Set<String>): Boolean =
         bucket(source) in selectedLanguages
@@ -37,7 +39,7 @@ object SourceLanguageFilter {
         selectedLanguages: Set<String>,
         vararg languageOrLabel: String?,
     ): Boolean =
-        bucket(*languageOrLabel) in selectedLanguages
+        (detectFromMetadata(*languageOrLabel) ?: "Unknown") in selectedLanguages
 
     fun filter(
         sources: List<PlayerSource>,
@@ -46,27 +48,33 @@ object SourceLanguageFilter {
     ): List<PlayerSource> =
         if (!enabled) sources else sources.filter { matches(it, selectedLanguages) }
 
-    private fun bucket(vararg values: String?): String? {
-        for (value in values) {
-            val words = value
-                ?.lowercase()
-                ?.replace(Regex("[^a-z0-9]+"), " ")
-                ?.trim()
-                ?.split(Regex("\\s+"))
-                ?.toSet()
-                .orEmpty()
-            if (words.isEmpty()) continue
-            if (
-                "multi" in words ||
-                "dual" in words ||
-                "multilingual" in words ||
-                "multi-audio" in value.orEmpty().lowercase() ||
-                "dual audio" in value.orEmpty().lowercase()
-            ) return "Multi"
-            val matches = aliases.entries.filter { (_, names) -> names.any(words::contains) }
-            if (matches.size > 1) return "Multi"
-            if (matches.size == 1) return matches.single().key
+    internal fun normalizeSavedSelection(selectedLanguages: Set<String>?): Set<String> =
+        when (selectedLanguages) {
+            null, previousDefaultSelected -> defaultSelected
+            else -> selectedLanguages
         }
-        return null
+
+    internal fun detectFromMetadata(vararg values: String?): String? {
+        val detected = values.mapNotNull(::bucketValue).distinct()
+        return when {
+            detected.isEmpty() -> null
+            detected.size > 1 || detected.any { it == "Multi" } -> "Multi"
+            else -> detected.single()
+        }
+    }
+
+    private fun bucketValue(value: String?): String? {
+        val words = value
+            ?.lowercase()
+            ?.replace(Regex("[^a-z0-9]+"), " ")
+            ?.trim()
+            ?.split(Regex("\\s+"))
+            ?.toSet()
+            .orEmpty()
+        if (words.isEmpty()) return null
+        if ("multi" in words || "dual" in words || "multilingual" in words) return "Multi"
+        val matches = aliases.entries.filter { (_, names) -> names.any(words::contains) }
+        if (matches.size > 1) return "Multi"
+        return matches.singleOrNull()?.key
     }
 }

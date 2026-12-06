@@ -1,5 +1,6 @@
 package com.streamcloud.app.data.util
 
+import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
 import com.streamcloud.app.BuildConfig
@@ -17,7 +18,7 @@ import java.io.File
  * Features
  * ────────
  * • 200 MB persistent disk cache in <cache>/music_thumbnails
- * • Memory cache capped at 20 % of the app's available RAM quota
+ * • Memory cache capped at 8 % on TV/low-RAM devices and 20 % elsewhere
  * • GIF / animated-WebP decoding support
  * • URL normalisation helpers so different quality variants of the same
  *   YouTube thumbnail share a single on-disk entry
@@ -82,6 +83,14 @@ object ThumbnailCache {
         }
     }
 
+    /** Clear decoded images while retaining the on-disk cache. */
+    fun trimMemory() {
+        synchronized(this) { _loader?.memoryCache?.clear() }
+    }
+
+    internal fun memoryCachePercent(isTvBuild: Boolean, isLowRamDevice: Boolean): Double =
+        if (isTvBuild || isLowRamDevice) 0.08 else 0.20
+
     fun cacheDir(context: Context): File =
         File(context.cacheDir, CACHE_DIR_NAME)
 
@@ -134,7 +143,14 @@ object ThumbnailCache {
     private fun build(context: Context): ImageLoader = ImageLoader.Builder(context)
         .memoryCache {
             MemoryCache.Builder(context)
-                .maxSizePercent(0.20)   // 20 % of app RAM quota
+                .maxSizePercent(
+                    memoryCachePercent(
+                        isTvBuild = BuildConfig.TV_BUILD,
+                        isLowRamDevice =
+                            (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
+                                ?.isLowRamDevice == true,
+                    ),
+                )
                 .build()
         }
         .diskCache {

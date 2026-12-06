@@ -931,6 +931,7 @@ internal fun StremioStream.pickerToPlayerSource(addon: InstalledStremioAddon): P
         qualityTag = quality,
         isMagnet = isMagnet,
         headers = stremioProxyRequestHeaders(),
+        languageTag = SourceLanguageFilter.detectFromMetadata(name, title, description),
     )
 }
 
@@ -965,15 +966,7 @@ private fun StremioStream.pickerPlayableUrl(): String? = when {
 
 private fun StremioStream.pickerQualityTag(): String? {
     val h = listOfNotNull(name, title, description).joinToString(" ").lowercase()
-    return when {
-        "2160" in h || "4k" in h || "uhd" in h -> "4K"
-        "1440" in h -> "1440p"
-        "1080" in h -> "1080p"
-        "720" in h -> "720p"
-        "480" in h -> "480p"
-        "hd" in h -> "HD"
-        else -> null
-    }
+    return SourceQualityFilter.detectQualityTag(h)
 }
 
 internal fun NuvioStream.pickerToPlayerSource(provider: InstalledNuvioProvider): PlayerSource {
@@ -1032,16 +1025,7 @@ private fun pickerQualityRank(q: String?): Int = when (q) {
 
 private fun pickerNormaliseQuality(q: String?): String? {
     if (q.isNullOrBlank()) return null
-    val s = q.trim()
-    return when {
-        s.equals("4K", ignoreCase = true) || s.contains("2160") || s.contains("uhd", ignoreCase = true) -> "4K"
-        s.contains("1440") || s.equals("2K", ignoreCase = true) -> "1440p"
-        s.contains("1080") || s.equals("fhd", ignoreCase = true) || s.equals("fullhd", ignoreCase = true) -> "1080p"
-        s.contains("720") || s.equals("hd", ignoreCase = true) -> "720p"
-        s.contains("480") || s.equals("sd", ignoreCase = true) -> "480p"
-        s.contains("360") -> "360p"
-        else -> s
-    }
+    return SourceQualityFilter.normalizeQualityTag(q) ?: q.trim()
 }
 
 internal suspend fun resolveCsForPicker(

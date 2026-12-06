@@ -2,6 +2,7 @@ package com.streamcloud.app.player
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
@@ -76,6 +77,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
@@ -166,6 +168,38 @@ fun NativePlayerScreen(
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
+    val isLowRamDevice = remember(context) {
+        (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
+            ?.isLowRamDevice == true
+    }
+    val playbackMemoryPolicy = remember(isTv, isLowRamDevice) {
+        moviePlaybackMemoryPolicy(isTv, isLowRamDevice)
+    }
+    val playbackLoadControl = remember(playbackMemoryPolicy) {
+        DefaultLoadControl.Builder()
+            .apply {
+                playbackMemoryPolicy.targetBufferBytes?.let { setTargetBufferBytes(it) }
+                val minBufferMs = playbackMemoryPolicy.minBufferMs
+                val maxBufferMs = playbackMemoryPolicy.maxBufferMs
+                val bufferForPlaybackMs = playbackMemoryPolicy.bufferForPlaybackMs
+                val bufferForPlaybackAfterRebufferMs =
+                    playbackMemoryPolicy.bufferForPlaybackAfterRebufferMs
+                if (
+                    minBufferMs != null &&
+                    maxBufferMs != null &&
+                    bufferForPlaybackMs != null &&
+                    bufferForPlaybackAfterRebufferMs != null
+                ) {
+                    setBufferDurationsMs(
+                        minBufferMs,
+                        maxBufferMs,
+                        bufferForPlaybackMs,
+                        bufferForPlaybackAfterRebufferMs,
+                    )
+                }
+            }
+            .build()
+    }
     val scope = rememberCoroutineScope()
     val sl = remember(context) { ServiceLocator.get(context) }
 
@@ -341,6 +375,7 @@ fun NativePlayerScreen(
         playbackDataSourceFactory,
         playbackMediaSourceFactory,
         playbackMediaItem,
+        playbackLoadControl,
     ) {
         player.value?.release()
         player.value = null
@@ -389,6 +424,7 @@ fun NativePlayerScreen(
             .setRenderersFactory(renderersFactory)
             .setTrackSelector(trackSelector)
             .setMediaSourceFactory(mediaSourceFactory)
+            .setLoadControl(playbackLoadControl)
             .setAudioAttributes(videoAudioAttrs, true)
             .setHandleAudioBecomingNoisy(true)
             .build()

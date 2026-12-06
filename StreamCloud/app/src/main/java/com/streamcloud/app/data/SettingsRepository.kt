@@ -16,6 +16,7 @@ import com.streamcloud.app.data.plugins.PinnedCsSection
 import com.streamcloud.app.data.plugins.csHomeSectionsJson
 import com.streamcloud.app.data.music.MusicProvider
 import com.streamcloud.app.data.ytmusic.YtmSong
+import com.streamcloud.app.player.SourceLanguageFilter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -368,13 +369,13 @@ class SettingsRepository(private val context: Context) {
     }
     val sourceLanguageFilterEnabled: Flow<Boolean> =
         context.dataStore.data.map { it[SettingsKeys.SOURCE_LANGUAGE_FILTER_ENABLED] ?: false }
-    val sourceLanguageFilterLanguages: Flow<Set<String>> = context.dataStore.data.map {
-        it[SettingsKeys.SOURCE_LANGUAGE_FILTER_LANGUAGES]
+    val sourceLanguageFilterLanguages: Flow<Set<String>> = context.dataStore.data.map { preferences ->
+        val savedSelection = preferences[SettingsKeys.SOURCE_LANGUAGE_FILTER_LANGUAGES]
             ?.split(',')
             ?.map(String::trim)
             ?.filter(String::isNotEmpty)
             ?.toSet()
-            ?: "English,Multi,Unknown".split(',').toSet()
+        SourceLanguageFilter.normalizeSavedSelection(savedSelection)
     }
     val audioQuality: Flow<String> = context.dataStore.data.map { it[SettingsKeys.AUDIO_QUALITY] ?: "high" }
     val externalLinksInBrowser: Flow<Boolean> = context.dataStore.data.map { it[SettingsKeys.EXTERNAL_LINKS_IN_BROWSER] ?: true }

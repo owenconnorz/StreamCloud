@@ -1,6 +1,5 @@
 package com.streamcloud.app.data.updater
 
-import android.app.PendingIntent
 import android.content.Context
 import android.content.res.Configuration
 import android.content.Intent
@@ -185,40 +184,55 @@ class UpdateChecker(private val context: Context) {
 
     suspend fun downloadApk(info: UpdateInfo, onProgress: (Float) -> Unit): File =
         withContext(Dispatchers.IO) {
-            val target = File(context.cacheDir, "update-${info.tagName}.apk").also {
+            val safeTag = info.tagName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val target = File(context.cacheDir, "update-$safeTag.apk").also {
                 if (it.exists()) it.delete()
             }
-            val req = Request.Builder().url(info.apkUrl).build()
-            http.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) error("Download HTTP ${resp.code}")
-                val body = resp.body ?: error("Empty body")
-                val total = body.contentLength().takeIf { it > 0 } ?: info.sizeBytes
-                target.outputStream().use { out ->
-                    body.byteStream().use { input ->
-                        val buf = ByteArray(64 * 1024)
-                        var read = 0L
-                        while (true) {
-                            val n = input.read(buf); if (n <= 0) break
-                            out.write(buf, 0, n)
-                            read += n
-                            if (total > 0) onProgress((read.toFloat() / total).coerceIn(0f, 1f))
+            try {
+                val req = Request.Builder().url(info.apkUrl).build()
+                http.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) error("Download HTTP ${resp.code}")
+                    val body = resp.body ?: error("Empty body")
+                    val total = body.contentLength().takeIf { it > 0 } ?: info.sizeBytes
+                    target.outputStream().use { out ->
+                        body.byteStream().use { input ->
+                            val buf = ByteArray(64 * 1024)
+                            var read = 0L
+                            while (true) {
+                                val n = input.read(buf); if (n <= 0) break
+                                out.write(buf, 0, n)
+                                read += n
+                                if (total > 0) onProgress((read.toFloat() / total).coerceIn(0f, 1f))
+                            }
                         }
                     }
                 }
+                onProgress(1f)
+                target
+            } catch (failure: Throwable) {
+                target.delete()
+                throw failure
             }
-            onProgress(1f)
-            target
         }
 
 
     fun launchInstaller(apkFile: File) {
-        val authority = "${context.packageName}.fileprovider"
-        val uri: Uri = FileProvider.getUriForFile(context, authority, apkFile)
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "application/vnd.android.package-archive")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        var markedPending = false
+        try {
+            val authority = "${context.packageName}.fileprovider"
+            val uri: Uri = FileProvider.getUriForFile(context, authority, apkFile)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            UpdateApkCleanup.markPendingInstall(context, apkFile)
+            markedPending = true
+            context.startActivity(intent)
+        } catch (failure: Exception) {
+            if (markedPending) UpdateApkCleanup.clearPendingInstall(context)
+            apkFile.delete()
+            throw failure
         }
-        context.startActivity(intent)
     }
 }

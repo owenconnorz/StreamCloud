@@ -1,6 +1,9 @@
 package com.streamcloud.app
 
+import android.app.Activity
 import android.app.Application
+import android.content.ComponentCallbacks2
+import android.os.Bundle
 import android.os.Build
 import android.util.Log
 import androidx.annotation.OptIn
@@ -17,6 +20,7 @@ import coil.decode.ImageDecoderDecoder
 import com.streamcloud.app.data.util.ThumbnailCache
 import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.data.updates.PluginUpdateWorker
+import com.streamcloud.app.data.updater.UpdateApkCleanup
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,6 +45,19 @@ class StreamCloudApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         installCrashCapture()
         super.onCreate()
+        UpdateApkCleanup.cleanupAbandonedDownloadsOnStartup(this)
+        registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityResumed(activity: Activity) {
+                UpdateApkCleanup.cleanupAfterInstallerReturns(this@StreamCloudApplication)
+            }
+
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityStarted(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
 
         com.lagradost.cloudstream3.CloudStreamApp.installContext(applicationContext)
         com.streamcloud.app.data.network.Net.init(cacheDir)
@@ -151,6 +168,18 @@ class StreamCloudApplication : Application(), ImageLoaderFactory {
                 )
             }
         }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            ThumbnailCache.trimMemory()
+        }
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        ThumbnailCache.trimMemory()
     }
 
     private fun installCrashCapture() {

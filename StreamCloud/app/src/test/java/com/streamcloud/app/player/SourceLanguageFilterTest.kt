@@ -27,8 +27,45 @@ class SourceLanguageFilterTest {
     }
 
     @Test
+    fun defaultEnglishSelectionDoesNotIncludeUnknownOrMultilingualSources() {
+        val filtered = SourceLanguageFilter.filter(
+            sources,
+            enabled = true,
+            selectedLanguages = SourceLanguageFilter.defaultSelected,
+        )
+        assertEquals(listOf("english"), filtered.map { it.id })
+    }
+
+    @Test
+    fun previousDefaultSelectionMigratesToEnglishOnly() {
+        assertEquals(setOf("English"), SourceLanguageFilter.normalizeSavedSelection(null))
+        assertEquals(
+            setOf("English"),
+            SourceLanguageFilter.normalizeSavedSelection(setOf("English", "Multi", "Unknown")),
+        )
+        assertEquals(
+            setOf("Japanese"),
+            SourceLanguageFilter.normalizeSavedSelection(setOf("Japanese")),
+        )
+    }
+
+    @Test
     fun languageMetadataOverridesTheDisplayLabel() {
         assertEquals("French", SourceLanguageFilter.bucket(sources.last()))
+    }
+
+    @Test
+    fun conflictingLanguageMetadataIsNotAcceptedAsEnglish() {
+        val source = PlayerSource(
+            id = "conflict",
+            url = "https://example.com/conflict",
+            label = "Japanese audio",
+            addonName = "Provider",
+            languageTag = "eng",
+        )
+
+        assertEquals("Multi", SourceLanguageFilter.bucket(source))
+        assertFalse(SourceLanguageFilter.matchesTrack(setOf("English"), "eng", "Japanese audio"))
     }
 
     @Test
@@ -41,5 +78,17 @@ class SourceLanguageFilterTest {
         assertTrue(SourceLanguageFilter.matchesTrack(setOf("English"), "eng", "Track 1"))
         assertTrue(SourceLanguageFilter.matchesTrack(setOf("Multi"), null, "Dual Audio"))
         assertFalse(SourceLanguageFilter.matchesTrack(setOf("Japanese"), "eng", "English"))
+    }
+
+    @Test
+    fun metadataCombinesLanguageHintsAcrossProviderFields() {
+        assertEquals(
+            "Japanese",
+            SourceLanguageFilter.detectFromMetadata("Torrentio", "Japanese audio 1080p", "WEB-DL"),
+        )
+        assertEquals(
+            "Multi",
+            SourceLanguageFilter.detectFromMetadata("English", "Japanese audio"),
+        )
     }
 }
