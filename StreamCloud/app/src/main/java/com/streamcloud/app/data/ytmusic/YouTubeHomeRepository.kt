@@ -39,6 +39,7 @@ data class YouTubeFeedVideo(
     val uploaderAvatar: String?,
     val viewLabel: String,
     val publishedLabel: String,
+    val channelId: String? = null,
 )
 
 data class YouTubePlayable(
@@ -131,6 +132,30 @@ object YouTubeHomeRepository {
         if (apiPage.blocks.isNotEmpty()) return apiPage
         val webPage = subscriptionsFromWebPage(cookie)
         return preferAccountFeed(apiPage, webPage)
+    }
+
+    internal suspend fun signedInSubscriptionsContainChannel(
+        cookie: String,
+        channelId: String,
+    ): Boolean? {
+        if (cookie.isBlank() || !channelId.startsWith("UC")) return null
+        val page = browse(cookie, browseId = "FEsubscriptions")
+        return accountFeedContainsChannel(page, channelId)
+    }
+
+    internal fun accountFeedContainsChannel(
+        page: YouTubeFeedPage,
+        channelId: String,
+    ): Boolean? {
+        if (channelId.isBlank()) return null
+        val videos = page.blocks.flatMap { block ->
+            when (block) {
+                is YouTubeFeedBlock.Video -> listOf(block.item)
+                is YouTubeFeedBlock.Shelf -> block.items
+                else -> emptyList()
+            }
+        }
+        return true.takeIf { videos.any { it.channelId == channelId } }
     }
 
     private suspend fun subscriptionsFromWebPage(cookie: String): YouTubeFeedPage =
@@ -625,6 +650,7 @@ object YouTubeHomeRepository {
             uploaderAvatar = channelThumbnail,
             viewLabel = viewLabel,
             publishedLabel = renderer["publishedTimeText"].text().orEmpty(),
+            channelId = renderer.creatorChannelId(),
         )
     }
 
@@ -668,6 +694,7 @@ object YouTubeHomeRepository {
             uploaderAvatar = renderer.findFirst("channelThumbnail")?.bestThumbnailAnywhere(),
             viewLabel = viewLabel,
             publishedLabel = renderer.findFirst("publishedTimeText").text().orEmpty(),
+            channelId = renderer.creatorChannelId(),
         )
     }
 
@@ -698,6 +725,7 @@ object YouTubeHomeRepository {
             uploaderAvatar = null,
             viewLabel = "",
             publishedLabel = "",
+            channelId = renderer.creatorChannelId(),
         )
     }
 
@@ -721,6 +749,20 @@ object YouTubeHomeRepository {
         )
         return candidates.mapNotNull { it?.trim()?.takeIf(String::isNotBlank) }
             .firstOrNull { !isPlaceholderCreator(it) }
+    }
+
+    private fun JsonObject.creatorChannelId(): String? {
+        val directId = sequenceOf(
+            this["channelId"],
+            this.findFirst("channelId"),
+        ).mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+            .firstOrNull { it.startsWith("UC") }
+        if (directId != null) return directId
+
+        return sequenceOf("ownerText", "shortBylineText", "longBylineText", "bylineText")
+            .mapNotNull { this[it] }
+            .mapNotNull { (it.findFirst("browseId") as? JsonPrimitive)?.contentOrNull }
+            .firstOrNull { it.startsWith("UC") }
     }
 
     private fun parseDuration(label: String): Long {

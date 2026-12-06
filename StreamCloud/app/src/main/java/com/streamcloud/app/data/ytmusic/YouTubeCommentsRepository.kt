@@ -55,6 +55,7 @@ data class YouTubeCommentsPage(
 object YouTubeCommentsRepository {
     private const val TAG = "YouTubeComments"
     private const val ORIGIN = "https://www.youtube.com"
+    private const val VIDEO_COMMENTS_SECTION = "comment-item-section"
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private val http = OkHttpClient.Builder()
@@ -89,54 +90,57 @@ object YouTubeCommentsRepository {
     }
 
     private suspend fun loadInitialPage(videoId: String, cookie: String): YouTubeCommentsPage {
-        val htmlSeed = loadInitialFromHtml(videoId, cookie, visitorData = null)
-        if (htmlSeed.comments.isNotEmpty()) return htmlSeed
-
-        // Follow the watch page's comments-panel continuation first, as YouTube's web player
-        // does. YouTube can serve a stale or client-incompatible token in its HTML, so recover
-        // from the watch API's own initial response before declaring comments unavailable.
-        val htmlContinuation = htmlSeed.continuation
-        val htmlPage = htmlContinuation?.let {
-            loadNextPage(videoId, cookie, it, htmlSeed.visitorData)
-        }
-        if (htmlPage?.comments?.isNotEmpty() == true) {
-            return htmlPage.copy(
-                countLabel = htmlPage.countLabel.ifBlank { htmlSeed.countLabel },
-                createCommentParams = htmlPage.createCommentParams ?: htmlSeed.createCommentParams,
-            )
-        }
-
         val apiSeed = loadNextPage(
             videoId,
             cookie,
             continuation = null,
-            visitorData = htmlSeed.visitorData,
+            visitorData = null,
         )
         if (apiSeed.comments.isNotEmpty()) return apiSeed
 
-        val refreshedToken = sequenceOf(apiSeed.continuation, htmlPage?.continuation)
-            .filterNotNull()
-            .firstOrNull { it.isNotBlank() && it != htmlContinuation }
-        val refreshedPage = refreshedToken?.let {
-            loadNextPage(videoId, cookie, it, apiSeed.visitorData ?: htmlSeed.visitorData)
+        // Match YouTube's watch flow: fetch the watch response, take the comment-section token,
+        // then load that continuation. The HTML token is only a recovery path when that request
+        // does not yield comments.
+        val apiPage = apiSeed.continuation?.let {
+            loadNextPage(videoId, cookie, it, apiSeed.visitorData)
         }
-        val loaded = refreshedPage
-            ?: htmlPage
-            ?: apiSeed
+        if (apiPage?.comments?.isNotEmpty() == true) {
+            return apiPage.copy(
+                countLabel = apiPage.countLabel.ifBlank { apiSeed.countLabel },
+                createCommentParams = apiPage.createCommentParams ?: apiSeed.createCommentParams,
+            )
+        }
+
+        val htmlSeed = loadInitialFromHtml(videoId, cookie, apiSeed.visitorData)
+        if (htmlSeed.comments.isNotEmpty()) return htmlSeed
+        val htmlPage = htmlSeed.continuation
+            ?.takeIf { it != apiSeed.continuation }
+            ?.let { loadNextPage(videoId, cookie, it, htmlSeed.visitorData ?: apiSeed.visitorData) }
+        if (htmlPage?.comments?.isNotEmpty() == true) {
+            return htmlPage.copy(
+                countLabel = htmlPage.countLabel.ifBlank { htmlSeed.countLabel.ifBlank { apiSeed.countLabel } },
+                createCommentParams = htmlPage.createCommentParams
+                    ?: htmlSeed.createCommentParams
+                    ?: apiSeed.createCommentParams,
+            )
+        }
+
+        val loaded = htmlPage ?: apiPage ?: apiSeed
         return loaded.copy(
             countLabel = loaded.countLabel.ifBlank {
-                apiSeed.countLabel.ifBlank { htmlSeed.countLabel }
+                htmlSeed.countLabel.ifBlank { apiSeed.countLabel }
             },
             createCommentParams = loaded.createCommentParams
-                ?: apiSeed.createCommentParams
-                ?: htmlSeed.createCommentParams,
-            visitorData = loaded.visitorData ?: apiSeed.visitorData ?: htmlSeed.visitorData,
+                ?: htmlSeed.createCommentParams
+                ?: apiSeed.createCommentParams,
+            visitorData = loaded.visitorData ?: htmlSeed.visitorData ?: apiSeed.visitorData,
             failureReason = if (loaded.comments.isEmpty()) {
                 sequenceOf(
                     loaded.failureReason,
-                    apiSeed.failureReason,
                     htmlPage?.failureReason,
                     htmlSeed.failureReason,
+                    apiPage?.failureReason,
+                    apiSeed.failureReason,
                 ).filterNotNull().firstOrNull {
                     it != "YouTube didn't expose comments for this video. They may be disabled or unavailable."
                 } ?: "YouTube returned no readable comments. Retry, or check this video in YouTube."
@@ -256,7 +260,7 @@ object YouTubeCommentsRepository {
                 } else {
                     val page = parsePage(parsed)
                     val commentContinuation = if (continuation.isNullOrBlank()) {
-                        findCommentsContinuation(parsed)
+                        findVideoCommentsContinuation(parsed) ?: findCommentsContinuation(parsed)
                     } else {
                         findCommentsContinuation(parsed) ?: page.continuation
                     }
@@ -326,6 +330,21 @@ object YouTubeCommentsRepository {
             it["panelIdentifier"].text()?.contains("comment", ignoreCase = true) == true
         }
         return commentsPanel?.let { (it as JsonElement).findContinuationToken() }
+    }
+
+    internal fun findVideoCommentsContinuation(response: JsonObject): String? {
+        val twoColumn = ((response["contents"] as? JsonObject)
+            ?.get("twoColumnWatchNextResults") as? JsonObject)
+        val results = (twoColumn?.get("results") as? JsonObject)
+            ?.get("results") as? JsonObject
+        val items = results?.get("contents") as? JsonArray ?: return null
+        val commentsSection = items
+            .mapNotNull { (it as? JsonObject)?.get("itemSectionRenderer") as? JsonObject }
+            .firstOrNull {
+                it["sectionIdentifier"]?.jsonPrimitive?.contentOrNull == VIDEO_COMMENTS_SECTION
+            }
+        val sectionItems = commentsSection?.get("contents") as? JsonArray ?: return null
+        return sectionItems.firstNotNullOfOrNull { (it as? JsonObject)?.findContinuationToken() }
     }
 
     suspend fun createComment(
@@ -458,6 +477,7 @@ object YouTubeCommentsRepository {
             ?.get("countText")
             .text()
             .orEmpty()
+        val mutations = response.commentMutations()
 
         val comments = buildList {
             response.walkObjects { node ->
@@ -468,7 +488,7 @@ object YouTubeCommentsRepository {
                     renderer?.toComment()?.let(::add)
                 }
                 val modern = node["commentViewModel"] as? JsonObject
-                modern?.toModernComment()?.let(::add)
+                modern?.toModernComment(mutations)?.let(::add)
             }
         }.distinctBy(YouTubeComment::id)
 
@@ -507,19 +527,56 @@ object YouTubeCommentsRepository {
         )
     }
 
-    private fun JsonObject.toModernComment(): YouTubeComment? {
-        val id = this["commentId"].text()
-            ?: this["commentKey"].text()
+    private fun JsonObject.commentMutations(): Map<String, JsonElement?> =
+        ((this["frameworkUpdates"] as? JsonObject)
+            ?.get("entityBatchUpdate") as? JsonObject)
+            ?.get("mutations")
+            .let { it as? JsonArray }
+            .orEmpty()
+            .mapNotNull { element ->
+                val mutation = element as? JsonObject ?: return@mapNotNull null
+                val key = mutation["entityKey"]?.jsonPrimitive?.contentOrNull
+                    ?.takeIf(String::isNotBlank)
+                    ?: return@mapNotNull null
+                key to mutation["payload"]
+            }
+            .toMap()
+
+    private fun JsonObject.toModernComment(
+        mutations: Map<String, JsonElement?>,
+    ): YouTubeComment? {
+        val outerView = this["commentViewModel"] as? JsonObject ?: this
+        val view = outerView["commentViewModel"] as? JsonObject ?: outerView
+        val commentKey = view["commentKey"].text() ?: outerView["commentKey"].text()
+        val entity = commentKey
+            ?.let(mutations::get)
+            ?.let { (it as? JsonObject)?.get("commentEntityPayload") as? JsonObject }
+        val properties = entity?.get("properties") as? JsonObject
+        val authorInfo = entity?.get("author") as? JsonObject
+        val toolbar = entity?.get("toolbar") as? JsonObject
+        val id = properties?.get("commentId").text()
+            ?: view["commentId"].text()
+            ?: outerView["commentId"].text()
             ?: return null
-        val text = this["contentText"].text()?.takeIf(String::isNotBlank) ?: return null
+        val text = (properties?.get("content") ?: view["contentText"] ?: view["content"])
+            .text()
+            ?.takeIf(String::isNotBlank)
+            ?: return null
         return YouTubeComment(
             id = id,
-            author = this["authorText"].text().orEmpty().ifBlank { "YouTube user" },
-            avatar = this["authorThumbnail"].bestThumbnail()
-                ?: this["authorAvatar"].bestThumbnail(),
+            author = authorInfo?.get("displayName").text()
+                ?: view["authorText"].text()
+                ?: "YouTube user",
+            avatar = authorInfo?.get("avatarThumbnailUrl").text()
+                ?: authorInfo?.get("avatar").bestThumbnail()
+                ?: entity?.get("avatar").bestThumbnail()
+                ?: view["authorThumbnail"].bestThumbnail()
+                ?: view["authorAvatar"].bestThumbnail(),
             text = text,
-            publishedLabel = this["publishedTimeText"].text().orEmpty(),
-            likeLabel = this["voteCount"].text().orEmpty(),
+            publishedLabel = properties?.get("publishedTime").text()
+                ?: view["publishedTimeText"].text().orEmpty(),
+            likeLabel = toolbar?.get("likeCountNotliked").text()
+                ?: view["voteCount"].text().orEmpty(),
             likeActionParams = this.actionParamsForButton("likeButton", "defaultServiceEndpoint"),
             unlikeActionParams = this.actionParamsForButton("likeButton", "toggledServiceEndpoint"),
             replyParams = this.findFirst("createCommentReplyEndpoint")

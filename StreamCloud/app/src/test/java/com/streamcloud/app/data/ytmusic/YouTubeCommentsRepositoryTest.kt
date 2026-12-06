@@ -39,6 +39,41 @@ class YouTubeCommentsRepositoryTest {
     }
 
     @Test
+    fun extractsInitialCommentsContinuationFromWatchResponseSection() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "contents": {
+                "twoColumnWatchNextResults": {
+                  "results": {
+                    "results": {
+                      "contents": [{
+                        "itemSectionRenderer": {
+                          "sectionIdentifier": "comment-item-section",
+                          "contents": [{
+                            "continuationItemRenderer": {
+                              "continuationEndpoint": {
+                                "continuationCommand": { "token": "watch-comments-token" }
+                              }
+                            }
+                          }]
+                        }
+                      }]
+                    }
+                  }
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        assertEquals(
+            "watch-comments-token",
+            YouTubeCommentsRepository.findVideoCommentsContinuation(response),
+        )
+    }
+
+    @Test
     fun parsesCommentTextAuthorAvatarAndContinuation() {
         val response = Json.parseToJsonElement(
             """
@@ -193,6 +228,61 @@ class YouTubeCommentsRepositoryTest {
         assertEquals("A modern YouTube comment", comment.text)
         assertNotNull(comment.publishedLabel)
         assertEquals("2 hours ago", comment.publishedLabel)
+    }
+
+    @Test
+    fun resolvesModernCommentsFromFrameworkEntityMutations() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "frameworkUpdates": {
+                "entityBatchUpdate": {
+                  "mutations": [{
+                    "entityKey": "comment-key-1",
+                    "payload": {
+                      "commentEntityPayload": {
+                        "properties": {
+                          "commentId": "entity-comment-1",
+                          "content": { "content": "A comment stored in the entity batch" },
+                          "publishedTime": "3 hours ago"
+                        },
+                        "author": {
+                          "displayName": "Modern creator",
+                          "channelId": "UCmodern",
+                          "avatarThumbnailUrl": "https://example.com/creator.jpg"
+                        },
+                        "toolbar": { "likeCountNotliked": "42" }
+                      }
+                    }
+                  }]
+                }
+              },
+              "onResponseReceivedEndpoints": [{
+                "appendContinuationItemsAction": {
+                  "continuationItems": [{
+                    "commentThreadRenderer": {
+                      "commentViewModel": {
+                        "commentViewModel": {
+                          "commentKey": "comment-key-1",
+                          "commentId": "entity-comment-1"
+                        }
+                      }
+                    }
+                  }]
+                }
+              }]
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val comment = YouTubeCommentsRepository.parsePage(response).comments.single()
+
+        assertEquals("entity-comment-1", comment.id)
+        assertEquals("Modern creator", comment.author)
+        assertEquals("A comment stored in the entity batch", comment.text)
+        assertEquals("https://example.com/creator.jpg", comment.avatar)
+        assertEquals("3 hours ago", comment.publishedLabel)
+        assertEquals("42", comment.likeLabel)
     }
 
     @Test

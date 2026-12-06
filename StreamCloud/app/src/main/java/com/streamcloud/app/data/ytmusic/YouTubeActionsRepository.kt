@@ -100,6 +100,11 @@ object YouTubeActionsRepository {
         if (cookie.isBlank() || !channelId.startsWith("UC") || channelId.length <= 2) {
             return@withContext null
         }
+        // A match in the signed-in feed proves this account follows the channel. Absence is not
+        // treated as unsubscribed because this check only reads the first feed page.
+        if (YouTubeHomeRepository.signedInSubscriptionsContainChannel(cookie, channelId) == true) {
+            return@withContext true
+        }
         val apiStatus = try {
             val clientVersion = YouTubeWebClientVersions.youtube()
             val visitorData = YtPlayerUtils.visitorDataForWebRequests()

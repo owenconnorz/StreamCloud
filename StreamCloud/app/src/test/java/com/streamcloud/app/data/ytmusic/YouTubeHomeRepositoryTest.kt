@@ -63,7 +63,14 @@ class YouTubeHomeRepositoryTest {
                           "videoRenderer": {
                             "videoId": "abcdefghijk",
                             "title": { "runs": [{ "text": "A recommended video" }] },
-                            "ownerText": { "runs": [{ "text": "Creator" }] },
+                            "ownerText": {
+                              "runs": [{
+                                "text": "Creator",
+                                "navigationEndpoint": {
+                                  "browseEndpoint": { "browseId": "UC123creator" }
+                                }
+                              }]
+                            },
                             "lengthText": { "simpleText": "18:44" },
                             "viewCountText": { "simpleText": "1.2M views" },
                             "publishedTimeText": { "simpleText": "1 day ago" },
@@ -99,7 +106,36 @@ class YouTubeHomeRepositoryTest {
         assertEquals(1_200_000L, block.item.track.viewCount)
         assertEquals(1_124L, block.item.track.durationSec)
         assertEquals("1 day ago", block.item.publishedLabel)
+        assertEquals("UC123creator", block.item.channelId)
         assertEquals("next-page-token", page.continuation)
+    }
+
+    @Test
+    fun recognizesChannelsInTheSignedInSubscriptionsFeed() {
+        val page = pageWithVideo("A subscribed upload", "subscribed01").let { base ->
+            base.copy(
+                blocks = listOf(
+                    YouTubeFeedBlock.Video(
+                        YouTubeFeedVideo(
+                            track = (base.blocks.single() as YouTubeFeedBlock.Video).item.track,
+                            uploaderAvatar = null,
+                            viewLabel = "",
+                            publishedLabel = "",
+                            channelId = "UC123creator",
+                        ),
+                    ),
+                ),
+            )
+        }
+
+        assertEquals(
+            true,
+            YouTubeHomeRepository.accountFeedContainsChannel(page, "UC123creator"),
+        )
+        assertEquals(
+            null,
+            YouTubeHomeRepository.accountFeedContainsChannel(page, "UCanother"),
+        )
     }
 
     @Test
