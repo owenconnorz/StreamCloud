@@ -2,6 +2,7 @@ package com.streamcloud.app.ui.player
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.Animatable
@@ -569,23 +570,25 @@ fun GlobalMiniPlayer(
                             .fillMaxSize()
                             .clip(CircleShape),
                     )
-                    AnimatedVisibility(
-                        visible = showPlayHint,
-                        enter = fadeIn(tween(120)),
-                        exit = fadeOut(tween(400)),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.48f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = if (playHintIsPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(22.dp),
-                            )
+                    Crossfade(
+                        targetState = showPlayHint,
+                        animationSpec = tween(180),
+                        label = "miniPlayerPlayPauseHint",
+                    ) { visible ->
+                        if (visible) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black.copy(alpha = 0.48f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = if (playHintIsPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
                         }
                     }
                 }
