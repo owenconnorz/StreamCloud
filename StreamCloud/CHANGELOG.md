@@ -1,3 +1,25 @@
+## Release update — Changes since V2679
+
+### YouTube
+- **Browse signed-in YouTube feeds** — Home and Subscriptions use the signed-in Google account, with an account page and clearer feed-loading errors.
+- **Watch and manage videos** — added video detail pages, comments, creator and subscription actions, likes and dislikes, Watch Later, and video downloads.
+- **Find more to watch** — added Shorts, feed previews, a mini-player with recommendations, and modern YouTube feed cards.
+- **More reliable YouTube playback and account actions** — refreshed client versions and improved stream selection, comments, and subscription detection.
+- **YouTube is available in Music Extensions** — album-art colors continue through the music experience.
+
+### Android TV
+- **YouTube has a TV-style browsing layout** — a left navigation rail, horizontal thumbnail shelves, and visible D-pad focus make browsing easier with a remote.
+- **A dedicated TV player keeps controls on screen** — full-screen playback includes seeking, video actions, the description, and an Up Next row.
+
+### Movies and playback reliability
+- **Language and quality filters match source details more accurately** — filtering is more consistent when English is selected or 360p streams are excluded.
+- **Prioritized providers are checked sooner** — stream discovery follows the configured provider order.
+- **Reduced memory pressure during playback** — TVs and low-memory devices use bounded movie buffers and smaller thumbnail memory caches.
+
+### App updates
+- **Temporary update APKs are cleaned up** — completed installer downloads are removed, and abandoned files are cleared on a later app start.
+- Added regression coverage for source filters, updater cleanup, playback memory limits, and YouTube feeds and actions.
+
 ## TV update — Movie and TV detail screens
 
 ### Android TV
