@@ -12,11 +12,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -36,9 +36,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -109,6 +111,9 @@ fun GlobalMiniPlayer(
 
     val isPlaying by PlaybackBus.isPlaying.collectAsState()
     val nowMediaId by PlaybackBus.nowPlayingMediaId.collectAsState()
+    var showPlayHint by remember(nowMediaId) { mutableStateOf(false) }
+    var playHintIsPlaying by remember(nowMediaId) { mutableStateOf(false) }
+    var playHintSequence by remember(nowMediaId) { mutableIntStateOf(0) }
     val sonosCastState by SonosRepository.castState.collectAsState()
     val sonosIsPlaying by SonosRepository.isSonosPlaying.collectAsState()
     val isSonosCasting = sonosCastState is SonosRepository.CastState.Casting
@@ -129,17 +134,34 @@ fun GlobalMiniPlayer(
         } ?: ""
     }
 
+    LaunchedEffect(playHintSequence) {
+        if (playHintSequence > 0) {
+            showPlayHint = true
+            delay(950L)
+            showPlayHint = false
+        }
+    }
+
+    val hasAlbumArt by AlbumArtThemeBus.hasArtwork.collectAsState()
+    val albumArtAccent by AlbumArtThemeBus.accent.collectAsState()
+    val albumArtMiniPlayerBg by AlbumArtThemeBus.miniPlayerBg.collectAsState()
     val miniPlayerAccent by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.primary,
+        targetValue = if (dynamicMiniTheme && hasAlbumArt) {
+            albumArtAccent
+        } else if (dynamicMiniTheme) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            Color.White
+        },
         animationSpec = tween(450),
         label = "miniPlayerAccent",
     )
-    val solidDynamicMiniPlayerColor = MaterialTheme.colorScheme.surfaceContainer
 
     val bgColor by animateColorAsState(
         targetValue = when {
             forceSpotifyStyle -> Color(0xFF121212)
-            dynamicMiniTheme -> solidDynamicMiniPlayerColor
+            dynamicMiniTheme && hasAlbumArt -> albumArtMiniPlayerBg
+            dynamicMiniTheme -> MaterialTheme.colorScheme.surfaceContainer
             else -> Color(0xFF1C1C1E)
         },
         animationSpec = tween(450),
@@ -147,48 +169,35 @@ fun GlobalMiniPlayer(
     )
     val miniPlayerContentColor = when {
         forceSpotifyStyle -> Color.White
+        dynamicMiniTheme && bgColor.luminance() > 0.42f -> Color.Black
+        dynamicMiniTheme && hasAlbumArt -> Color.White
         dynamicMiniTheme -> MaterialTheme.colorScheme.onSurface
         else -> Color.White
     }
-    val artworkSize by animateDpAsState(
-        targetValue = if (compactDocked) 28.dp else 36.dp,
-        animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
-        label = "miniPlayerArtworkSize",
-    )
     val actionButtonSize by animateDpAsState(
-        targetValue = if (compactDocked) 30.dp else 36.dp,
+        targetValue = if (compactDocked) 36.dp else 40.dp,
         animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
         label = "miniPlayerActionSize",
     )
-    val playButtonSize by animateDpAsState(
-        targetValue = if (compactDocked) 34.dp else 40.dp,
-        animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
-        label = "miniPlayerPlaySize",
-    )
     val contentHorizontalPadding by animateDpAsState(
-        targetValue = if (compactDocked) 6.dp else 10.dp,
+        targetValue = if (compactDocked) 8.dp else 12.dp,
         animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
         label = "miniPlayerContentPadding",
     )
     val contentGap by animateDpAsState(
-        targetValue = if (compactDocked) 4.dp else 8.dp,
+        targetValue = if (compactDocked) 6.dp else 10.dp,
         animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
         label = "miniPlayerContentGap",
     )
     val controlGap by animateDpAsState(
-        targetValue = if (compactDocked) 2.dp else 4.dp,
+        targetValue = if (compactDocked) 4.dp else 8.dp,
         animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
         label = "miniPlayerControlGap",
     )
     val actionIconSize by animateDpAsState(
-        targetValue = if (compactDocked) 16.dp else 18.dp,
+        targetValue = if (compactDocked) 18.dp else 20.dp,
         animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
         label = "miniPlayerActionIconSize",
-    )
-    val playIconSize by animateDpAsState(
-        targetValue = if (compactDocked) 20.dp else 22.dp,
-        animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
-        label = "miniPlayerPlayIconSize",
     )
 
     val themedControlBackground = when {
@@ -198,7 +207,7 @@ fun GlobalMiniPlayer(
     }
     val themedControlActiveBackground = when {
         forceSpotifyStyle -> Color(0xFF1ED760)
-        dynamicMiniTheme -> MaterialTheme.colorScheme.primary
+        dynamicMiniTheme -> miniPlayerAccent
         else -> Color(0xFF2C2C2E)
     }
     val themedControlIcon = when {
@@ -208,7 +217,7 @@ fun GlobalMiniPlayer(
     }
     val onThemedControlActive = when {
         forceSpotifyStyle -> Color.Black
-        dynamicMiniTheme -> MaterialTheme.colorScheme.onPrimary
+        dynamicMiniTheme -> if (miniPlayerAccent.luminance() > 0.60f) Color.Black else Color.White
         else -> Color.White
     }
 
@@ -224,7 +233,7 @@ fun GlobalMiniPlayer(
                             .coerceIn(0f, 1f)
                 }
             }
-            delay(250L)
+            delay(100L)
         }
     }
     val remoteDuration = remotePlaybackState?.durationMs ?: 0L
@@ -326,7 +335,7 @@ fun GlobalMiniPlayer(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (fillDockHeight) Modifier.fillMaxHeight() else Modifier)
-                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .padding(horizontal = 16.dp, vertical = if (fillDockHeight) 2.dp else 4.dp)
                 .offset {
                     IntOffset(
                         swipeOffsetX.value.roundToInt(),
@@ -345,31 +354,6 @@ fun GlobalMiniPlayer(
                 )
                 .clip(RoundedCornerShape(30.dp))
                 .background(bgColor)
-                .drawBehind {
-                    val lineStart = 14.dp.toPx()
-                    val lineEnd = size.width - lineStart
-                    val lineY = 1.5.dp.toPx()
-                    val width = 2.dp.toPx()
-                    drawLine(
-                        color = miniPlayerContentColor.copy(alpha = 0.18f),
-                        start = Offset(lineStart, lineY),
-                        end = Offset(lineEnd, lineY),
-                        strokeWidth = width,
-                        cap = StrokeCap.Round,
-                    )
-                    if (playbackProgress > 0f && lineEnd > lineStart) {
-                        drawLine(
-                            color = miniPlayerAccent,
-                            start = Offset(lineStart, lineY),
-                            end = Offset(
-                                lineStart + (lineEnd - lineStart) * playbackProgress,
-                                lineY,
-                            ),
-                            strokeWidth = width,
-                            cap = StrokeCap.Round,
-                        )
-                    }
-                }
                 .border(1.dp, miniPlayerContentColor.copy(alpha = 0.08f), RoundedCornerShape(30.dp))
                 .pointerInput(controller, onExpand, onDismiss, playerSurfaceState, screenHeightPx) {
                     detectDragGestures(
@@ -523,17 +507,88 @@ fun GlobalMiniPlayer(
                 }
                 .padding(
                     horizontal = contentHorizontalPadding,
-                    vertical = if (compactDocked) 3.dp else 4.dp,
+                    vertical = if (fillDockHeight) 2.dp else 4.dp,
                 ),
         ) {
-            AsyncImage(
-                model = artworkUri,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(artworkSize)
-                    .clip(CircleShape),
-            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(56.dp),
+            ) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val strokePx = 2.5.dp.toPx()
+                    val inset = strokePx / 2f
+                    val ringSize = Size(size.width - strokePx, size.height - strokePx)
+                    val ringOffset = Offset(inset, inset)
+                    drawArc(
+                        color = miniPlayerContentColor.copy(alpha = 0.18f),
+                        startAngle = -90f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        topLeft = ringOffset,
+                        size = ringSize,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                    )
+                    if (playbackProgress > 0f) {
+                        drawArc(
+                            color = miniPlayerAccent,
+                            startAngle = -90f,
+                            sweepAngle = 360f * playbackProgress,
+                            useCenter = false,
+                            topLeft = ringOffset,
+                            size = ringSize,
+                            style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                        )
+                    }
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(
+                            onClickLabel = if (displayIsPlaying) "Pause track" else "Play track",
+                        ) {
+                            playHintIsPlaying = !displayIsPlaying
+                            if (isSonosCasting) {
+                                if (sonosIsPlaying) SonosRepository.pause()
+                                else SonosRepository.resume()
+                            } else if (isNetworkCasting) {
+                                MusicRemoteCast.togglePlayPause()
+                            } else {
+                                controller?.let { if (it.isPlaying) it.pause() else it.play() }
+                            }
+                            playHintSequence++
+                        },
+                ) {
+                    AsyncImage(
+                        model = artworkUri,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape),
+                    )
+                    AnimatedVisibility(
+                        visible = showPlayHint,
+                        enter = fadeIn(tween(120)),
+                        exit = fadeOut(tween(400)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.48f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = if (playHintIsPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                }
+            }
 
             Spacer(Modifier.width(contentGap))
 
@@ -680,40 +735,6 @@ fun GlobalMiniPlayer(
                 )
             }
 
-            Spacer(Modifier.width(controlGap))
-
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(playButtonSize)
-                    .clip(CircleShape)
-                    .background(
-                        if (forceSpotifyStyle) Color(0xFF1ED760)
-                        else if (dynamicMiniTheme) miniPlayerAccent
-                        else Color(0xFF9DE8F2),
-                    )
-                    .clickable {
-                        if (isSonosCasting) {
-                            if (sonosIsPlaying) SonosRepository.pause()
-                            else SonosRepository.resume()
-                        } else if (isNetworkCasting) {
-                            MusicRemoteCast.togglePlayPause()
-                        } else {
-                            controller?.let { if (it.isPlaying) it.pause() else it.play() }
-                        }
-                    },
-            ) {
-                Icon(
-                    imageVector = if (displayIsPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                    contentDescription = if (displayIsPlaying) "Pause" else "Play",
-                    tint = if (miniPlayerAccent.luminance() > 0.60f || forceSpotifyStyle) {
-                        Color.Black
-                    } else {
-                        Color.White
-                    },
-                    modifier = Modifier.size(playIconSize),
-                )
-            }
         }
     }
 

@@ -466,6 +466,9 @@ fun StreamCloudApp(
         }
         palettes[navPaletteId]!!.primary
     }
+    val albumArtAccent by AlbumArtThemeBus.accent.collectAsState()
+    val hasAlbumArt by AlbumArtThemeBus.hasArtwork.collectAsState()
+    val albumArtNavBackground by AlbumArtThemeBus.navPillBg.collectAsState()
     val isMusicRoute = remember(currentRoute, librarySectionMode) {
         val r = currentRoute ?: return@remember false
         (r == Tab.Library.route && librarySectionMode == "Music") ||
@@ -480,6 +483,7 @@ fun StreamCloudApp(
     }
     val navPillColor = when {
         isSpotifyScreen -> com.streamcloud.app.ui.screens.SpotifyBlack
+        isMusicRoute && hasAlbumArt -> albumArtNavBackground
         isMusicRoute -> MaterialTheme.colorScheme.surfaceContainer
         else -> MaterialTheme.colorScheme.surface
     }
@@ -499,6 +503,8 @@ fun StreamCloudApp(
     }
     val musicNavAccentColor = if (isSpotifyScreen) {
         com.streamcloud.app.ui.screens.SpotifyGreen
+    } else if (hasAlbumArt) {
+        albumArtAccent
     } else {
         MaterialTheme.colorScheme.primary
     }
@@ -2870,7 +2876,7 @@ fun StreamCloudApp(
                                     com.streamcloud.app.ui.player.GlobalMiniPlayer(
                                         modifier = Modifier
                                             .layoutId("mobileMiniPlayer")
-                                            .height(56.dp),
+                                            .height(64.dp),
                                         playerSurfaceState = playerSurfaceState,
                                         forceSpotifyStyle = false,
                                         compactDocked = bottomDockCollapsed && showBottomBar,
@@ -4671,7 +4677,7 @@ private fun mobileBottomDockConstraintSet(
         if (showMiniPlayer) {
             val miniPlayer = createRefFor("mobileMiniPlayer")
             constrain(miniPlayer) {
-                height = Dimension.value(56.dp)
+                height = Dimension.value(64.dp)
                 width = Dimension.fillToConstraints
                 if (collapsed) {
                     start.linkTo(toolbar.start, margin = 40.dp)
@@ -4692,7 +4698,7 @@ private fun mobileBottomDockConstraintSet(
             end.linkTo(parent.end)
             bottom.linkTo(parent.bottom)
             width = Dimension.fillToConstraints
-            height = Dimension.value(56.dp)
+            height = Dimension.value(64.dp)
         }
     }
 }
@@ -4778,11 +4784,7 @@ private fun NuvioNavItem(
         label = "navIconTint",
     )
     val selectedBg by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.surfaceContainerHighest
-        } else {
-            Color.Transparent
-        },
+        targetValue = if (selected) accentColor.copy(alpha = 0.12f) else Color.Transparent,
         label = "navItemBg",
     )
     Column(
