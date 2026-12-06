@@ -129,6 +129,7 @@ import kotlinx.coroutines.withContext
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -210,11 +211,9 @@ private sealed interface MobileNavEntry {
     data class Destination(val tab: Tab) : MobileNavEntry {
         override val key: String = tab.route
     }
-
-    data object Search : MobileNavEntry {
-        override val key: String = "search"
-    }
 }
+
+private const val MOBILE_SEARCH_ENTRY_KEY = "search"
 
 private data class AppStartupPreferences(
     val navOrderCsv: String?,
@@ -309,7 +308,7 @@ fun StreamCloudApp(
     val navHiddenCsv by sl.settings.navHiddenTabsCsv.collectAsState(initial = null)
     val mobileSearchEnabled = navHiddenCsv
         ?.split(",")
-        ?.none { it.trim() == MobileNavEntry.Search.key }
+        ?.none { it.trim() == MOBILE_SEARCH_ENTRY_KEY }
         ?: true
     val activeProfile by sl.profiles.activeProfile.collectAsState(initial = null)
     val nuvioUserId by sl.settings.nuvioUserId.collectAsState(initial = "")
@@ -434,6 +433,9 @@ fun StreamCloudApp(
 
         middle + Tab.Settings
     }
+    val navigationTabs = remember(tabs) {
+        tabs.filterNot { it.route == Tab.Adult.route }
+    }
 
     LaunchedEffect(resolvedStartRoute, libraryScopeReady) {
         if (resolvedStartRoute != null && libraryScopeReady) {
@@ -514,7 +516,9 @@ fun StreamCloudApp(
     }
 
     // Swipeable tabs (all tabs except Settings)
-    val swipeableTabs = remember(tabs) { tabs.filter { it.route != Tab.Settings.route } }
+    val swipeableTabs = remember(tabs) {
+        tabs.filter { it.route != Tab.Settings.route && it.route != Tab.Adult.route }
+    }
 
     // Animated pill size â shrinks when user scrolls down
     val navPillVPad by animateDpAsState(
@@ -688,7 +692,7 @@ fun StreamCloudApp(
                     modifier = Modifier.fillMaxHeight(),
                 ) {
                     Spacer(Modifier.height(16.dp))
-                    tabs.forEachIndexed { idx, tab ->
+                    navigationTabs.forEachIndexed { idx, tab ->
                         val selected = currentRoute == tab.route
                         NavigationRailItem(
                             selected = selected,
@@ -1459,6 +1463,8 @@ fun StreamCloudApp(
                     com.streamcloud.app.ui.theme.StaticAppTheme {
                         PluginPickerScreen(
                             onBack = { nav.popBackStack() },
+                            showAdultShortcut = tabs.any { it.route == Tab.Adult.route },
+                            onOpenAdult = { navigateToTab(nav, Tab.Adult.route) },
                             onOpenPlugin = { internalName ->
                                 val n = URLEncoder.encode(internalName, "UTF-8")
                                 nav.navigate("cloudstream/$n")
@@ -2590,6 +2596,7 @@ fun StreamCloudApp(
                     ) {
                         com.streamcloud.app.ui.player.GlobalMiniPlayer(
                             playerSurfaceState = playerSurfaceState,
+                            hazeState = hazeState,
                             forceSpotifyStyle = false,
                             onExpand = {
                                 com.streamcloud.app.ui.player.PlayerExpandBus.requestExpand()
@@ -2614,7 +2621,7 @@ fun StreamCloudApp(
                     if (
                         currentRoute != "movie-search"
                     ) TvPeacockTopNav(
-                        tabs = tabs,
+                        tabs = navigationTabs,
                         currentRoute = currentRoute,
                         firstTabFocus = firstTvNavFocus,
                         searchFocusRequester = tvNavSearchFocus,
@@ -2669,6 +2676,7 @@ fun StreamCloudApp(
                         if (showMiniPlayer) {
                             com.streamcloud.app.ui.player.GlobalMiniPlayer(
                                 playerSurfaceState = playerSurfaceState,
+                                hazeState = hazeState,
                                 forceSpotifyStyle = false,
                                 onExpand = {
                                     com.streamcloud.app.ui.player.PlayerExpandBus.requestExpand()
@@ -2694,24 +2702,23 @@ fun StreamCloudApp(
                                 )
                             }
                             val effectiveShowLabel = navExpanded && showNavLabels
-                            Box(
+                            Row(
                                 Modifier
                                     .fillMaxWidth()
                                     .navigationBarsPadding()
                                     .padding(start = 16.dp, end = 16.dp, bottom = navOuterBottomPad),
-                                contentAlignment = Alignment.Center,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 if (navLiquidGlass) {
-                                    // Nuvio-faithful glass pill: real hazeEffect blur behind,
-                                    // no border, no shine/shadow overlays, accent-pill selected
-                                    // indicator, dynamic width on label collapse.
                                     val pillHPad by animateDpAsState(
-                                        targetValue = if (effectiveShowLabel) 0.dp else 32.dp,
+                                        targetValue = if (effectiveShowLabel) 0.dp else 10.dp,
                                         animationSpec = tween(300),
                                         label = "pillHPad",
                                     )
                                     Box(
                                         modifier = Modifier
+                                            .weight(1f)
                                             .padding(horizontal = pillHPad)
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(50))
@@ -2724,20 +2731,13 @@ fun StreamCloudApp(
                                              ),
                                     ) {
                                         MobileNavTabScroller(
-                                            tabs = tabs,
+                                            tabs = navigationTabs,
                                             navOrderCsv = navOrderCsv,
-                                            searchEnabled = mobileSearchEnabled,
                                             currentRoute = currentRoute,
                                             showLabel = effectiveShowLabel,
                                             navAccentColor = navAccentColor,
                                             musicNavAccentColor = musicNavAccentColor,
-                                            searchAccentColor = if (isMusicRoute) {
-                                                musicNavAccentColor
-                                            } else {
-                                                navAccentColor
-                                            },
                                             navPillVPad = navPillVPad,
-                                            onSearchClick = openContextualSearch,
                                             onTabSelected = { route -> navigateToTab(nav, route) },
                                         )
                                     }
@@ -2747,26 +2747,27 @@ fun StreamCloudApp(
                                         color = navPillColor,
                                         shadowElevation = 10.dp,
                                         tonalElevation = 4.dp,
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier.weight(1f).fillMaxWidth(),
                                     ) {
                                         MobileNavTabScroller(
-                                            tabs = tabs,
+                                            tabs = navigationTabs,
                                             navOrderCsv = navOrderCsv,
-                                            searchEnabled = mobileSearchEnabled,
                                             currentRoute = currentRoute,
                                             showLabel = effectiveShowLabel,
                                             navAccentColor = navAccentColor,
                                             musicNavAccentColor = musicNavAccentColor,
-                                            searchAccentColor = if (isMusicRoute) {
-                                                musicNavAccentColor
-                                            } else {
-                                                navAccentColor
-                                            },
                                             navPillVPad = navPillVPad,
-                                            onSearchClick = openContextualSearch,
                                             onTabSelected = { route -> navigateToTab(nav, route) },
                                         )
                                     }
+                                }
+                                if (mobileSearchEnabled) {
+                                    MobileSearchNavButton(
+                                        navPillColor = navPillColor,
+                                        hazeState = hazeState,
+                                        liquidGlass = navLiquidGlass,
+                                        onClick = openContextualSearch,
+                                    )
                                 }
                             }
                         }
@@ -4401,25 +4402,55 @@ private fun navigateToTab(nav: NavHostController, route: String) {
 }
 
 /**
- * Mobile navigation shows five equal slots at a time. Additional tabs stay in the same pill
+ * Mobile navigation shows three equal slots at a time. Additional tabs stay in the same pill
  * and can be reached with a horizontal swipe, instead of shrinking every item to fit.
  */
+@Composable
+private fun MobileSearchNavButton(
+    navPillColor: Color,
+    hazeState: HazeState,
+    liquidGlass: Boolean,
+    onClick: () -> Unit,
+) {
+    val buttonShape = CircleShape
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(buttonShape)
+            .then(
+                if (liquidGlass) {
+                    Modifier.hazeEffect(state = hazeState) { blurRadius = 50.dp }
+                } else {
+                    Modifier
+                },
+            )
+            .background(navPillColor.copy(alpha = if (liquidGlass) 0.74f else 1f))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), buttonShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = MaterialIcons.Filled.Search,
+            contentDescription = "Search",
+            tint = Color.White,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
 @Composable
 private fun MobileNavTabScroller(
     tabs: List<Tab>,
     navOrderCsv: String?,
-    searchEnabled: Boolean,
     currentRoute: String?,
     showLabel: Boolean,
     navAccentColor: Color,
     musicNavAccentColor: Color,
-    searchAccentColor: Color,
     navPillVPad: androidx.compose.ui.unit.Dp,
-    onSearchClick: () -> Unit,
     onTabSelected: (String) -> Unit,
 ) {
     val listState = rememberLazyListState()
-    val entries = remember(tabs, navOrderCsv, searchEnabled) {
+    val entries = remember(tabs, navOrderCsv) {
         val tabsByRoute = tabs.associateBy { it.route }
         val savedOrder = navOrderCsv
             ?.split(",")
@@ -4430,19 +4461,8 @@ private fun MobileNavTabScroller(
         val orderedIds = (savedOrder.ifEmpty {
             tabs.filterNot { it.route == Tab.Settings.route }.map { it.route }
         }).toMutableList()
-        if (searchEnabled && MobileNavEntry.Search.key !in orderedIds) {
-            val moviesIndex = orderedIds.indexOf(Tab.Movies.route)
-            orderedIds.add(
-                if (moviesIndex >= 0) moviesIndex + 1 else orderedIds.size,
-                MobileNavEntry.Search.key,
-            )
-        }
         val orderedEntries = orderedIds.mapNotNull { id ->
-            when (id) {
-                MobileNavEntry.Search.key ->
-                    MobileNavEntry.Search.takeIf { searchEnabled }
-                else -> tabsByRoute[id]?.let { MobileNavEntry.Destination(it) }
-            }
+            tabsByRoute[id]?.let { MobileNavEntry.Destination(it) }
         }.distinctBy { it.key }.toMutableList()
         val representedKeys = orderedEntries.mapTo(mutableSetOf()) { it.key }
         tabs.filter { it.route != Tab.Settings.route && it.route !in representedKeys }
@@ -4458,41 +4478,24 @@ private fun MobileNavTabScroller(
         val selectedIndex = entries.indexOfFirst {
             (it as? MobileNavEntry.Destination)?.tab?.route == currentRoute
         }
-        val searchIndex = entries.indexOf(MobileNavEntry.Search)
-        val firstVisibleIndex = if (
-            currentRoute == Tab.Movies.route || currentRoute == Tab.Music.route
-        ) {
-            listOf(selectedIndex, searchIndex).filter { it >= 0 }.minOrNull() ?: -1
-        } else {
-            selectedIndex
-        }
-        if (firstVisibleIndex >= 0) {
-            listState.animateScrollToItem(firstVisibleIndex)
+        if (selectedIndex >= 0) {
+            listState.animateScrollToItem(selectedIndex)
         }
     }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val itemWidth = (maxWidth - 8.dp) / 5
+        val itemWidth = (maxWidth - 8.dp) / 3
         LazyRow(
             state = listState,
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 4.dp, vertical = navPillVPad),
-            userScrollEnabled = entries.size > 5,
+            userScrollEnabled = entries.size > 3,
         ) {
             itemsIndexed(
                 items = entries,
                 key = { _, entry -> entry.key },
             ) { _, entry ->
                 when (entry) {
-                    MobileNavEntry.Search -> NuvioNavItem(
-                        icon = MaterialIcons.Filled.Search,
-                        label = "Search",
-                        selected = false,
-                        showLabel = showLabel,
-                        accentColor = searchAccentColor,
-                        modifier = Modifier.width(itemWidth),
-                        onClick = onSearchClick,
-                    )
                     is MobileNavEntry.Destination -> {
                         val tab = entry.tab
                         val selected = currentRoute == tab.route
@@ -4612,6 +4615,9 @@ private fun NuvioNavItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .fillMaxWidth()
+            .animateContentSize(
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+            )
             .clip(RoundedCornerShape(50))
             .background(selectedBg)
             .tvFocusBorder(RoundedCornerShape(50))

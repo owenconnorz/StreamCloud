@@ -24,6 +24,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
@@ -78,6 +79,8 @@ private enum class SourceFilter(
 fun PluginPickerScreen(
     onBack: () -> Unit,
     onOpenPlugin: (internalName: String) -> Unit,
+    showAdultShortcut: Boolean = false,
+    onOpenAdult: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val vm: MoviesViewModel = viewModel(factory = MoviesViewModel.factory(context))
@@ -126,6 +129,20 @@ fun PluginPickerScreen(
                             contentDescription = "Back",
                             tint = Color(0xFFE7EDFA),
                         )
+                    }
+                },
+                actions = {
+                    if (showAdultShortcut) {
+                        TextButton(onClick = onOpenAdult) {
+                            Icon(
+                                Icons.Default.Whatshot,
+                                contentDescription = null,
+                                tint = Color(0xFFFF708A),
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text("Adult", color = Color.White)
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
