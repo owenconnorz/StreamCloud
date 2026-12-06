@@ -112,6 +112,7 @@ data class HeroBannerItem(
     val mediaType: String = "movie",
     val stremioMeta: StremioMetaPreview? = null,
     val isContinueWatching: Boolean = false,
+    val continueWatchingEntry: WatchProgressEntity? = null,
 )
 
 data class CsPluginRow(

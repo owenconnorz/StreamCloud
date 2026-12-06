@@ -2,6 +2,9 @@ package com.streamcloud.app.data.newpipe
 
 import com.streamcloud.app.data.AppLogger
 import com.streamcloud.app.data.util.hqYtThumb
+import com.streamcloud.app.data.ytmusic.YouTubeFeedBlock
+import com.streamcloud.app.data.ytmusic.YouTubeFeedPage
+import com.streamcloud.app.data.ytmusic.YouTubeHomeRepository
 import com.streamcloud.app.data.ytmusic.YtMusicSearchRepository
 import dev.maxrave.pipepipe.extractor.NewPipe as PipePipe
 import dev.maxrave.pipepipe.extractor.ServiceList as PipePipeServiceList
@@ -171,29 +174,23 @@ object NewPipeRepository {
         )
     }
 
-    /**
-     * Searches the regular YouTube video catalog rather than YouTube Music's video filter.
-     * The downloader attaches the saved YouTube session cookie when one is available.
-     */
-    suspend fun searchYouTubeVideos(query: String): List<YtTrack> = withContext(Dispatchers.IO) {
+    /** Searches regular YouTube videos through the app's Android-compatible InnerTube client. */
+    suspend fun searchYouTubeVideos(
+        query: String,
+        cookie: String = "",
+    ): List<YtTrack> = withContext(Dispatchers.IO) {
         if (query.isBlank()) return@withContext emptyList()
-        val service = BravePipeServiceList.YouTube
-        val info = SearchInfo.getInfo(
-            service,
-            service.searchQHFactory.fromQuery(query, emptyList(), emptyList()),
-        )
-        info.relatedItems
-            .filterIsInstance<StreamInfoItem>()
-            .mapNotNull { it.toTrack(isVideo = true) }
+        YouTubeHomeRepository.searchVideos(cookie, query)
+            .videoTracks()
             .distinctBy(YtTrack::url)
     }
 
     /** Public browse shelves used by the dedicated video tab. */
-    suspend fun browseYouTubeVideos(): List<YouTubeVideoSection> = coroutineScope {
+    suspend fun browseYouTubeVideos(cookie: String = ""): List<YouTubeVideoSection> = coroutineScope {
         VIDEO_BROWSE_QUERIES.map { query ->
             async {
                 val videos = try {
-                    searchYouTubeVideos(query).take(18)
+                    searchYouTubeVideos(query, cookie).take(18)
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
@@ -808,5 +805,13 @@ object NewPipeRepository {
             },
             relatedVideosLoaded = includeRelatedVideos || cached?.relatedVideosLoaded == true,
         ).also { streamMetaCache[videoId] = it }
+    }
+}
+
+private fun YouTubeFeedPage.videoTracks(): List<YtTrack> = blocks.flatMap { block ->
+    when (block) {
+        is YouTubeFeedBlock.Video -> listOf(block.item.track)
+        is YouTubeFeedBlock.Shelf -> block.items.map { it.track }
+        else -> emptyList()
     }
 }

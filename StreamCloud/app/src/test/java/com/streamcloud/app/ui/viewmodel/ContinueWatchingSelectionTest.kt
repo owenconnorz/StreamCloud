@@ -62,6 +62,36 @@ class ContinueWatchingSelectionTest {
         assertNull(target.episodeNumber)
     }
 
+    @Test
+    fun continueWatchingHeroResolvesItsSavedResumeEntry() {
+        val saved = entry(
+            title = "Shrek the Halls",
+            mediaType = "movie",
+        )
+        val hero = HeroBannerItem(
+            imageUrl = "",
+            title = saved.title,
+            tmdbId = saved.tmdbId,
+            mediaType = saved.mediaType,
+            isContinueWatching = true,
+        )
+
+        assertEquals(saved, continueWatchingEntryForHeroItem(hero, listOf(saved)))
+    }
+
+    @Test
+    fun nonContinueWatchingHeroDoesNotResolveResumeEntry() {
+        val saved = entry(title = "Meet the Parents", mediaType = "movie")
+        val hero = HeroBannerItem(
+            imageUrl = "",
+            title = saved.title,
+            tmdbId = saved.tmdbId,
+            mediaType = saved.mediaType,
+        )
+
+        assertNull(continueWatchingEntryForHeroItem(hero, listOf(saved)))
+    }
+
     private fun entry(
         title: String,
         mediaType: String,

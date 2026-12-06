@@ -193,7 +193,7 @@ private fun YouTubeTvVideosScreen(
         error = null
         scope.launch {
             try {
-                results = NewPipeRepository.searchYouTubeVideos(trimmed)
+                results = NewPipeRepository.searchYouTubeVideos(trimmed, cookie)
                 if (results.isEmpty()) error = "No videos found. Try another search."
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -214,7 +214,7 @@ private fun YouTubeTvVideosScreen(
         error = null
         try {
             browseSections = when (destination) {
-                "Home" -> NewPipeRepository.browseYouTubeVideos()
+                "Home" -> NewPipeRepository.browseYouTubeVideos(cookie)
                 "Subscriptions" -> {
                     if (cookie.isBlank()) {
                         error = "Sign in to see the channels you subscribe to."
@@ -236,7 +236,7 @@ private fun YouTubeTvVideosScreen(
                     } else {
                         "latest news videos"
                     }
-                    val videos = NewPipeRepository.searchYouTubeVideos(searchQuery)
+                    val videos = NewPipeRepository.searchYouTubeVideos(searchQuery, cookie)
                     if (videos.isEmpty()) error = "No $destination videos were found."
                     listOf(YouTubeVideoSection(destination, videos))
                 }
@@ -299,7 +299,11 @@ private fun YouTubeTvVideosScreen(
     )
 
     Row(
-        Modifier.fillMaxSize().background(Color(0xFF111111)),
+        Modifier
+            .fillMaxSize()
+            .background(Color(0xFF111111))
+            // Keep the YouTube rail and first content row clear of the shared TV top bar.
+            .padding(top = 56.dp),
     ) {
         Column(
             Modifier

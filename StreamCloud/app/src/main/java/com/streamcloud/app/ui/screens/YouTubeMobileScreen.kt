@@ -200,7 +200,7 @@ fun YouTubeMobileScreen(
             try {
                 val filter = searchFilter
                 searchResults = if (filter == "Videos") {
-                    NewPipeRepository.searchYouTubeVideos(query)
+                    NewPipeRepository.searchYouTubeVideos(query, cookie)
                 } else {
                     val params = when (filter) {
                         "Shorts" -> "EgIYAQ%3D%3D"
@@ -220,6 +220,7 @@ fun YouTubeMobileScreen(
                     } else {
                         NewPipeRepository.searchYouTubeVideos(
                             "$query ${if (filter == "Shorts") "shorts" else "live"}",
+                            cookie,
                         )
                     }
                 }
@@ -282,7 +283,7 @@ fun YouTubeMobileScreen(
                                 else -> "news videos"
                             }
                             YouTubeFeedPage(
-                                blocks = NewPipeRepository.searchYouTubeVideos(query)
+                                blocks = NewPipeRepository.searchYouTubeVideos(query, cookie)
                                     .map { YouTubeFeedBlock.Video(it.asFeedVideo()) },
                             )
                         }
@@ -303,7 +304,7 @@ fun YouTubeMobileScreen(
                 try {
                     Log.i("YouTubeHomeFeed", "Starting Trending fallback search")
                     withTimeoutOrNull(GENERAL_FEED_TIMEOUT_MS) {
-                        val tracks = NewPipeRepository.searchYouTubeVideos("trending videos").take(18)
+                        val tracks = NewPipeRepository.searchYouTubeVideos("trending videos", cookie).take(18)
                         Log.i("YouTubeHomeFeed", "Trending fallback returned ${tracks.size} videos")
                         val items = tracks.map(YtTrack::asFeedVideo)
                         items.takeIf { it.isNotEmpty() }?.let {

@@ -110,6 +110,7 @@ import com.streamcloud.app.ui.components.tvTmdbArtworkUrl
 import com.streamcloud.app.ui.components.TmdbTrailerPreview
 import com.streamcloud.app.ui.components.WatchedPosterBadge
 import com.streamcloud.app.ui.viewmodel.CsPluginRow
+import com.streamcloud.app.ui.viewmodel.continueWatchingEntryForHeroItem
 import com.streamcloud.app.ui.viewmodel.continueWatchingResumeTarget
 import com.streamcloud.app.ui.viewmodel.HeroBannerItem
 import com.streamcloud.app.ui.viewmodel.MoviesViewModel
@@ -360,26 +361,6 @@ fun MoviesScreen(
             else -> Unit
         }
     }
-    val playHeroNow: (HeroBannerItem) -> Unit = { item ->
-        val mediaType = if (
-            item.mediaType.equals("tv", ignoreCase = true) ||
-            item.mediaType.equals("series", ignoreCase = true) ||
-            item.stremioMeta?.type.equals("series", ignoreCase = true) ||
-            item.stremioMeta?.type.equals("tv", ignoreCase = true)
-        ) {
-            "tv"
-        } else {
-            "movie"
-        }
-        when {
-            item.tmdbId != null -> openHeroSources(item.tmdbId, mediaType)
-            item.stremioMeta != null -> vm.openStremioMeta(item.stremioMeta) { tmdbId, _ ->
-                if (tmdbId != null) openHeroSources(tmdbId, mediaType)
-                else openHeroDetails(item)
-            }
-            else -> openHeroDetails(item)
-        }
-    }
     var query by remember { mutableStateOf("") }
     var searchExpanded by remember { mutableStateOf(false) }
     val tvIdleRecommendations = remember(
@@ -510,6 +491,36 @@ fun MoviesScreen(
             openResumeSourcePage()
         } else {
             openResumeSourcePage()
+        }
+    }
+    val playHeroNow: (HeroBannerItem) -> Unit = { item ->
+        val mediaType = if (
+            item.mediaType.equals("tv", ignoreCase = true) ||
+            item.mediaType.equals("series", ignoreCase = true) ||
+            item.stremioMeta?.type.equals("series", ignoreCase = true) ||
+            item.stremioMeta?.type.equals("tv", ignoreCase = true)
+        ) {
+            "tv"
+        } else {
+            "movie"
+        }
+        val resumeEntry = continueWatchingEntryForHeroItem(item, state.continueWatching)
+        when {
+            resumeEntry != null -> openCwEntry(resumeEntry)
+            item.isContinueWatching && item.tmdbId != null -> {
+                val resumeSourcePage = onResumeSourcePage ?: onOpenSourcePage
+                if (resumeSourcePage != null) {
+                    resumeSourcePage(item.tmdbId, mediaType, null, null)
+                } else {
+                    openHeroSources(item.tmdbId, mediaType)
+                }
+            }
+            item.tmdbId != null -> openHeroSources(item.tmdbId, mediaType)
+            item.stremioMeta != null -> vm.openStremioMeta(item.stremioMeta) { tmdbId, _ ->
+                if (tmdbId != null) openHeroSources(tmdbId, mediaType)
+                else openHeroDetails(item)
+            }
+            else -> openHeroDetails(item)
         }
     }
     var posterSheet by remember { mutableStateOf<PosterSheetItem?>(null) }
@@ -3044,6 +3055,7 @@ private fun continueWatchingHeroItem(
     tmdbId = entry.tmdbId.takeIf { it > 0L },
     mediaType = entry.mediaType,
     isContinueWatching = true,
+    continueWatchingEntry = entry,
 )
 
 @Composable

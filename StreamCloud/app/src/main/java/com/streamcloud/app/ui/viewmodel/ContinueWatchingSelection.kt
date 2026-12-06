@@ -38,6 +38,17 @@ internal fun continueWatchingResumeTarget(
     )
 }
 
+internal fun continueWatchingEntryForHeroItem(
+    item: HeroBannerItem,
+    entries: List<WatchProgressEntity>,
+): WatchProgressEntity? {
+    if (!item.isContinueWatching) return null
+    return item.continueWatchingEntry ?: entries.firstOrNull { entry ->
+        entry.tmdbId == item.tmdbId &&
+            entry.mediaType.equals(item.mediaType, ignoreCase = true)
+    }
+}
+
 /**
  * Keep one Continue Watching card per title. The DAO orders newest progress first, and these
  * tie-breakers match latestInProgressEpisode so Home and the title page choose the same episode.

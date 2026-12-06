@@ -392,7 +392,7 @@ fun StreamCloudApp(
         }
     }
 
-    val tabs = remember(nsfwEnabled, navOrderCsv, navHiddenCsv) {
+    val tabs = remember(isTvFormFactor, nsfwEnabled, navOrderCsv, navHiddenCsv) {
         val hiddenRoutes = navHiddenCsv
             ?.split(",")
             ?.map { it.trim() }
@@ -405,6 +405,9 @@ fun StreamCloudApp(
         val pool: Map<String, Tab> = buildMap {
             put(Tab.Movies.route, Tab.Movies)
             put(Tab.Music.route, Tab.Music)
+            if (isTvFormFactor) {
+                put(Tab.YouTube.route, Tab.YouTube)
+            }
             put(Tab.Library.route, Tab.Library)
             if (Tab.LocalFiles.route !in hiddenRoutes) {
                 put(Tab.LocalFiles.route, Tab.LocalFiles)
@@ -2609,8 +2612,7 @@ fun StreamCloudApp(
                         )
                     }
                     if (
-                        currentRoute != "movie-search" &&
-                        currentRoute != Tab.YouTube.route
+                        currentRoute != "movie-search"
                     ) TvPeacockTopNav(
                         tabs = tabs,
                         currentRoute = currentRoute,
