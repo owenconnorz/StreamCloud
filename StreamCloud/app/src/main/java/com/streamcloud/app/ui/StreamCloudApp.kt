@@ -2712,7 +2712,8 @@ fun StreamCloudApp(
                         Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
-                            .navigationBarsPadding(),
+                            .navigationBarsPadding()
+                            .padding(bottom = 12.dp),
                     ) {
                         if (isLibraryModeSelectorVisible) {
                             LibraryModeBottomSelector(
