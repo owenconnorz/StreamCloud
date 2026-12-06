@@ -93,34 +93,53 @@ object YouTubeCommentsRepository {
         if (htmlSeed.comments.isNotEmpty()) return htmlSeed
 
         // Follow the watch page's comments-panel continuation first, as YouTube's web player
-        // does. If that panel is missing, ask /next for the initial watch response as recovery.
-        val seed = if (htmlSeed.continuation != null) {
-            htmlSeed
-        } else {
-            val apiSeed = loadNextPage(
-                videoId,
-                cookie,
-                continuation = null,
-                visitorData = htmlSeed.visitorData,
-            )
-            when {
-                apiSeed.comments.isNotEmpty() -> return apiSeed
-                apiSeed.continuation != null -> apiSeed
-                else -> apiSeed.copy(failureReason = apiSeed.failureReason ?: htmlSeed.failureReason)
-            }
+        // does. YouTube can serve a stale or client-incompatible token in its HTML, so recover
+        // from the watch API's own initial response before declaring comments unavailable.
+        val htmlContinuation = htmlSeed.continuation
+        val htmlPage = htmlContinuation?.let {
+            loadNextPage(videoId, cookie, it, htmlSeed.visitorData)
         }
-        val token = seed.continuation
-            ?: return seed.copy(
-                failureReason = seed.failureReason
-                    ?: "YouTube didn't expose comments for this video. They may be disabled or unavailable.",
+        if (htmlPage?.comments?.isNotEmpty() == true) {
+            return htmlPage.copy(
+                countLabel = htmlPage.countLabel.ifBlank { htmlSeed.countLabel },
+                createCommentParams = htmlPage.createCommentParams ?: htmlSeed.createCommentParams,
             )
-        val loaded = loadNextPage(videoId, cookie, token, seed.visitorData)
+        }
+
+        val apiSeed = loadNextPage(
+            videoId,
+            cookie,
+            continuation = null,
+            visitorData = htmlSeed.visitorData,
+        )
+        if (apiSeed.comments.isNotEmpty()) return apiSeed
+
+        val refreshedToken = sequenceOf(apiSeed.continuation, htmlPage?.continuation)
+            .filterNotNull()
+            .firstOrNull { it.isNotBlank() && it != htmlContinuation }
+        val refreshedPage = refreshedToken?.let {
+            loadNextPage(videoId, cookie, it, apiSeed.visitorData ?: htmlSeed.visitorData)
+        }
+        val loaded = refreshedPage
+            ?: htmlPage
+            ?: apiSeed
         return loaded.copy(
-            countLabel = loaded.countLabel.ifBlank { seed.countLabel },
-            createCommentParams = loaded.createCommentParams ?: seed.createCommentParams,
-            visitorData = loaded.visitorData ?: seed.visitorData,
-            failureReason = loaded.failureReason ?: if (loaded.comments.isEmpty()) {
-                "YouTube returned no readable comments. Retry, or check this video in YouTube."
+            countLabel = loaded.countLabel.ifBlank {
+                apiSeed.countLabel.ifBlank { htmlSeed.countLabel }
+            },
+            createCommentParams = loaded.createCommentParams
+                ?: apiSeed.createCommentParams
+                ?: htmlSeed.createCommentParams,
+            visitorData = loaded.visitorData ?: apiSeed.visitorData ?: htmlSeed.visitorData,
+            failureReason = if (loaded.comments.isEmpty()) {
+                sequenceOf(
+                    loaded.failureReason,
+                    apiSeed.failureReason,
+                    htmlPage?.failureReason,
+                    htmlSeed.failureReason,
+                ).filterNotNull().firstOrNull {
+                    it != "YouTube didn't expose comments for this video. They may be disabled or unavailable."
+                } ?: "YouTube returned no readable comments. Retry, or check this video in YouTube."
             } else {
                 null
             },

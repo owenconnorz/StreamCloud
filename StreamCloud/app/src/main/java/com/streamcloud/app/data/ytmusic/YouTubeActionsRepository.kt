@@ -1,9 +1,11 @@
 package com.streamcloud.app.data.ytmusic
 
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -37,6 +39,7 @@ data class YouTubeActionResult(
  * YouTube app. The session cookie is sent only to youtube.com and is never written to logs.
  */
 object YouTubeActionsRepository {
+    private const val TAG = "YouTubeActions"
     private const val ORIGIN = "https://www.youtube.com"
     private const val VIDEO_ID_PATTERN = "[A-Za-z0-9_-]{11}"
 
@@ -97,7 +100,7 @@ object YouTubeActionsRepository {
         if (cookie.isBlank() || !channelId.startsWith("UC") || channelId.length <= 2) {
             return@withContext null
         }
-        try {
+        val apiStatus = try {
             val clientVersion = YouTubeWebClientVersions.youtube()
             val visitorData = YtPlayerUtils.visitorDataForWebRequests()
             val payload = buildJsonObject {
@@ -137,18 +140,23 @@ object YouTubeActionsRepository {
                 .build()
 
             http.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@withContext null
-                val responseJson = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    Log.w(TAG, "YouTube subscription status returned HTTP ${response.code}")
+                    return@use null
+                }
+                val responseText = response.body?.string().orEmpty()
+                val responseJson = responseText
                     .takeIf(String::isNotBlank)
                     ?.let { runCatching { json.parseToJsonElement(it).jsonObject }.getOrNull() }
-                    ?: return@withContext null
-                parseSubscriptionState(responseJson, channelId)
+                responseJson?.let { parseSubscriptionState(it, channelId) }
             }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            Log.w(TAG, "YouTube subscription status request failed: ${error.message}")
             null
         }
+        apiStatus ?: subscriptionStateFromChannelPage(cookie, channelId)
     }
 
     internal fun parseSubscriptionState(response: JsonObject, channelId: String): Boolean? {
@@ -163,6 +171,110 @@ object YouTubeActionsRepository {
         return matchingStatus["subscribed"]?.jsonPrimitive?.booleanOrNull
             ?: matchingStatus["subscriptionState"]?.jsonPrimitive?.contentOrNull
                 ?.equals("SUBSCRIBED", ignoreCase = true)
+    }
+
+    private suspend fun subscriptionStateFromChannelPage(
+        cookie: String,
+        channelId: String,
+    ): Boolean? = withContext(Dispatchers.IO) {
+        try {
+            val request = Request.Builder()
+                .url("$ORIGIN/channel/$channelId")
+                .header("User-Agent", YouTubeWebClientVersions.WEB_USER_AGENT)
+                .header("Accept", "text/html,application/xhtml+xml")
+                .header("Accept-Language", "en-GB,en;q=0.9")
+                .header("Referer", "$ORIGIN/")
+                .header("Cookie", cookie)
+                .build()
+            http.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    Log.w(TAG, "YouTube channel page fallback returned HTTP ${response.code}")
+                    return@use null
+                }
+                val initialData = YouTubeHomeRepository.extractInitialData(
+                    response.body?.string().orEmpty(),
+                ) ?: return@use null
+                parseSubscriptionPageState(initialData, channelId)
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w(TAG, "YouTube channel page fallback failed: ${error.message}")
+            null
+        }
+    }
+
+    internal fun parseSubscriptionPageState(
+        response: JsonObject,
+        channelId: String,
+    ): Boolean? {
+        val buttons = buildList {
+            response.walkObjects { node ->
+                node["subscribeButtonRenderer"]?.let { add(it as? JsonObject ?: return@walkObjects) }
+                node["subscribeButtonViewModel"]?.let { add(it as? JsonObject ?: return@walkObjects) }
+            }
+        }
+        if (buttons.isEmpty()) return null
+
+        fun JsonObject.referencesChannel(): Boolean {
+            var matches = false
+            walkObjects { node ->
+                if (node["channelId"]?.jsonPrimitive?.contentOrNull == channelId) {
+                    matches = true
+                }
+                val ids = node["channelIds"] as? JsonArray
+                if (ids?.any { it.jsonPrimitive.contentOrNull == channelId } == true) {
+                    matches = true
+                }
+            }
+            return matches
+        }
+
+        val matching = buttons.filter { it.referencesChannel() }
+        val button = matching.singleOrNull()
+            ?: buttons.singleOrNull()?.takeIf { matching.isEmpty() }
+            ?: return null
+        val explicitState = button["subscribed"]?.jsonPrimitive?.booleanOrNull
+            ?: button["isSubscribed"]?.jsonPrimitive?.booleanOrNull
+            ?: button["subscriptionState"]?.jsonPrimitive?.contentOrNull
+                ?.let { it.equals("SUBSCRIBED", ignoreCase = true) }
+            ?: button["state"]?.jsonPrimitive?.contentOrNull?.let {
+                when {
+                    it.equals("SUBSCRIBED", ignoreCase = true) -> true
+                    it.equals("UNSUBSCRIBED", ignoreCase = true) -> false
+                    else -> null
+                }
+            }
+        if (explicitState != null) return explicitState
+
+        val currentButtonLabel = button["buttonText"]?.let(::textValue)
+            ?: button["subscribeButtonText"]?.let(::textValue)
+        return when (currentButtonLabel?.trim()?.lowercase()) {
+            "subscribe", "subscribe to channel" -> false
+            "subscribed", "subscribed to channel" -> true
+            else -> null
+        }
+    }
+
+    private fun JsonObject.walkObjects(visitor: (JsonObject) -> Unit) {
+        visitor(this)
+        values.forEach { child ->
+            when (child) {
+                is JsonObject -> child.walkObjects(visitor)
+                is JsonArray -> child.forEach { (it as? JsonObject)?.walkObjects(visitor) }
+                else -> Unit
+            }
+        }
+    }
+
+    private fun textValue(element: JsonElement): String? {
+        if (element is JsonPrimitive) return element.contentOrNull
+        val objectValue = element as? JsonObject ?: return null
+        objectValue["simpleText"]?.jsonPrimitive?.contentOrNull?.let { return it }
+        val runs = objectValue["runs"] as? JsonArray ?: return null
+        return runs.mapNotNull { (it as? JsonObject)?.get("text")?.jsonPrimitive?.contentOrNull }
+            .joinToString("")
+            .takeIf(String::isNotBlank)
     }
 
     suspend fun saveToWatchLater(cookie: String, videoId: String): YouTubeActionResult =
