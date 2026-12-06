@@ -202,6 +202,7 @@ object SettingsKeys {
 
     val MUSIC_SEARCH_HISTORY  = stringPreferencesKey("music_search_history")
     val MOVIE_SEARCH_HISTORY  = stringPreferencesKey("movie_search_history")
+    val YOUTUBE_SEARCH_HISTORY = stringPreferencesKey("youtube_search_history")
     val DJ_VOICE_PRESET       = stringPreferencesKey("dj_voice_preset")
     val MUSIC_SPEED_DIAL      = stringPreferencesKey("music_speed_dial")
 
@@ -882,6 +883,29 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun clearMovieSearchHistory() =
         context.dataStore.edit { it.remove(SettingsKeys.MOVIE_SEARCH_HISTORY) }
+
+    val youtubeSearchHistory: Flow<List<String>> = context.dataStore.data.map { prefs ->
+        prefs[SettingsKeys.YOUTUBE_SEARCH_HISTORY]
+            ?.takeIf { it.isNotBlank() }
+            ?.split("|||")
+            ?.filter { it.isNotBlank() }
+            ?: emptyList()
+    }
+
+    suspend fun addYouTubeSearchHistory(query: String) {
+        val trimmed = query.trim()
+        if (trimmed.isBlank()) return
+        context.dataStore.edit { prefs ->
+            val current = prefs[SettingsKeys.YOUTUBE_SEARCH_HISTORY]
+                ?.split("|||")?.filter { it.isNotBlank() }?.toMutableList() ?: mutableListOf()
+            current.removeIf { it.equals(trimmed, ignoreCase = true) }
+            current.add(0, trimmed)
+            prefs[SettingsKeys.YOUTUBE_SEARCH_HISTORY] = current.take(20).joinToString("|||")
+        }
+    }
+
+    suspend fun clearYouTubeSearchHistory() =
+        context.dataStore.edit { it.remove(SettingsKeys.YOUTUBE_SEARCH_HISTORY) }
 
 
     val skipSilence: Flow<Boolean> = context.dataStore.data.map { it[SettingsKeys.SKIP_SILENCE] ?: false }

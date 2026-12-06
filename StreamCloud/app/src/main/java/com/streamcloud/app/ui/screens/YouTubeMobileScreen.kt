@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.speech.RecognizerIntent
 import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -39,11 +40,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.NotificationsNone
@@ -57,7 +63,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -77,10 +82,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -131,8 +140,10 @@ fun YouTubeMobileScreen(
     onOpenPlaylist: (String, String, String?) -> Unit,
 ) {
     val context = LocalContext.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val services = remember(context) { ServiceLocator.get(context) }
     val cookie by services.settings.ytMusicCookie.collectAsState(initial = "")
+    val searchHistory by services.settings.youtubeSearchHistory.collectAsState(initial = emptyList())
     val avatar by services.settings.ytMusicUserAvatar.collectAsState(initial = "")
     val accountName by services.settings.ytMusicUserName.collectAsState(initial = "")
     val accounts by services.settings.ytMusicAccounts.collectAsState(initial = emptyList())
@@ -179,6 +190,8 @@ fun YouTubeMobileScreen(
     var searchQuery by remember { mutableStateOf("") }
     var searchFilter by remember { mutableStateOf("Videos") }
     var searchResults by remember { mutableStateOf<List<YtTrack>>(emptyList()) }
+    var searchSuggestions by remember { mutableStateOf<List<String>>(emptyList()) }
+    var searchedQuery by remember { mutableStateOf<String?>(null) }
     var searchLoading by remember { mutableStateOf(false) }
     var searchError by remember { mutableStateOf<String?>(null) }
     var feedBlocks by remember { mutableStateOf<List<YouTubeFeedBlock>>(emptyList()) }
@@ -194,9 +207,13 @@ fun YouTubeMobileScreen(
     fun submitSearch() {
         val query = searchQuery.trim()
         if (query.isEmpty()) return
+        keyboardController?.hide()
+        searchedQuery = query
+        searchSuggestions = emptyList()
         searchLoading = true
         searchError = null
         scope.launch {
+            runCatching { services.settings.addYouTubeSearchHistory(query) }
             try {
                 val filter = searchFilter
                 searchResults = if (filter == "Videos") {
@@ -231,6 +248,36 @@ fun YouTubeMobileScreen(
                 searchError = error.message ?: "YouTube search could not be loaded."
             } finally {
                 searchLoading = false
+            }
+        }
+    }
+
+    val voiceSearchLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val recognizedQuery = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+                .orEmpty()
+            if (recognizedQuery.isNotBlank()) {
+                searchQuery = recognizedQuery
+                submitSearch()
+            }
+        }
+    }
+
+    LaunchedEffect(searchMode, searchQuery) {
+        if (!searchMode || searchQuery.isBlank()) {
+            searchSuggestions = emptyList()
+        } else {
+            val query = searchQuery.trim()
+            delay(250)
+            if (query == searchQuery.trim() && searchedQuery != query) {
+                searchSuggestions = runCatching {
+                    NewPipeRepository.searchSuggestions(query)
+                }.getOrDefault(emptyList())
             }
         }
     }
@@ -507,6 +554,21 @@ fun YouTubeMobileScreen(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
                     onSearch = ::submitSearch,
+                    onVoiceSearch = {
+                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(
+                                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
+                            )
+                            putExtra(RecognizerIntent.EXTRA_PROMPT, "Search YouTube")
+                        }
+                        runCatching { voiceSearchLauncher.launch(intent) }
+                            .onFailure {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("Voice search isn't available on this device.")
+                                }
+                            }
+                    },
                     onOpenSearch = {
                         searchMode = true
                         searchError = null
@@ -515,6 +577,8 @@ fun YouTubeMobileScreen(
                         searchMode = false
                         searchQuery = ""
                         searchResults = emptyList()
+                        searchSuggestions = emptyList()
+                        searchedQuery = null
                         searchError = null
                     },
                 )
@@ -561,19 +625,33 @@ fun YouTubeMobileScreen(
             }
 
             when {
-                searchMode -> YouTubeSearchResults(
+                searchMode && searchedQuery == searchQuery.trim() && searchedQuery != null ->
+                    YouTubeSearchResults(
+                        modifier = Modifier.weight(1f),
+                        query = searchQuery,
+                        results = searchResults,
+                        loading = searchLoading,
+                        error = searchError,
+                        onSearch = ::submitSearch,
+                        selectedFilter = searchFilter,
+                        onFilterChange = { filter ->
+                            searchFilter = filter
+                            if (searchQuery.isNotBlank()) submitSearch()
+                        },
+                        onPlayVideo = onPlayVideo,
+                    )
+                searchMode -> YouTubeSearchSuggestions(
                     modifier = Modifier.weight(1f),
                     query = searchQuery,
-                    results = searchResults,
-                    loading = searchLoading,
-                    error = searchError,
-                    onSearch = ::submitSearch,
-                    selectedFilter = searchFilter,
-                    onFilterChange = { filter ->
-                        searchFilter = filter
-                        if (searchQuery.isNotBlank()) submitSearch()
+                    history = searchHistory,
+                    suggestions = searchSuggestions,
+                    onSelect = { term ->
+                        searchQuery = term
+                        submitSearch()
                     },
-                    onPlayVideo = onPlayVideo,
+                    onClearHistory = {
+                        scope.launch { services.settings.clearYouTubeSearchHistory() }
+                    },
                 )
                 destination == "You" -> YouTubeYouScreen(
                     modifier = Modifier.weight(1f),
@@ -804,9 +882,19 @@ private fun YouTubeTopBar(
     query: String,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
+    onVoiceSearch: () -> Unit,
     onOpenSearch: () -> Unit,
     onCloseSearch: () -> Unit,
 ) {
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val searchFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(searchMode) {
+        if (searchMode) {
+            delay(120)
+            runCatching { searchFocusRequester.requestFocus() }
+            keyboardController?.show()
+        }
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -817,19 +905,43 @@ private fun YouTubeTopBar(
     ) {
         if (searchMode) {
             IconButton(onClick = onCloseSearch) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "Close search", tint = YouTubeText)
+                Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = YouTubeText)
             }
-            OutlinedTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                placeholder = { Text("Search YouTube", color = YouTubeMuted) },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-            )
-            IconButton(onClick = onSearch) {
-                Icon(Icons.Filled.Search, contentDescription = "Search", tint = YouTubeText)
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(38.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(YouTubeCard)
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    modifier = Modifier.fillMaxWidth().focusRequester(searchFocusRequester),
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = YouTubeText),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                    decorationBox = { innerTextField ->
+                        if (query.isEmpty()) {
+                            Text("Search YouTube", color = YouTubeMuted)
+                        }
+                        innerTextField()
+                    },
+                )
+            }
+            IconButton(
+                onClick = {
+                    if (query.isBlank()) onVoiceSearch() else onQueryChange("")
+                },
+            ) {
+                Icon(
+                    if (query.isBlank()) Icons.Filled.Mic else Icons.Filled.Close,
+                    contentDescription = if (query.isBlank()) "Voice search" else "Clear search",
+                    tint = YouTubeText,
+                )
             }
         } else {
             YouTubeBrand(
@@ -842,6 +954,130 @@ private fun YouTubeTopBar(
             IconButton(onClick = onOpenSearch) {
                 Icon(Icons.Filled.Search, contentDescription = "Search", tint = YouTubeText)
             }
+        }
+    }
+}
+
+@Composable
+private fun YouTubeSearchSuggestions(
+    modifier: Modifier,
+    query: String,
+    history: List<String>,
+    suggestions: List<String>,
+    onSelect: (String) -> Unit,
+    onClearHistory: () -> Unit,
+) {
+    val matchingHistory = remember(history, query) {
+        if (query.isBlank()) history
+        else history.filter { it.startsWith(query.trim(), ignoreCase = true) }
+    }
+    val visibleSuggestions = remember(suggestions, matchingHistory) {
+        suggestions
+            .filter(String::isNotBlank)
+            .filterNot { candidate ->
+                matchingHistory.any { it.equals(candidate, ignoreCase = true) }
+            }
+            .distinctBy(String::lowercase)
+            .take(12)
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
+    ) {
+        if (matchingHistory.isNotEmpty()) {
+            itemsIndexed(
+                matchingHistory,
+                key = { index, item -> "youtube-history-$index-$item" },
+            ) { _, term ->
+                YouTubeSearchSuggestionRow(
+                    text = term,
+                    history = true,
+                    onClick = { onSelect(term) },
+                    onUseQuery = { onSelect(term) },
+                )
+            }
+        }
+        itemsIndexed(
+            visibleSuggestions,
+            key = { index, item -> "youtube-suggestion-$index-$item" },
+        ) { _, term ->
+            YouTubeSearchSuggestionRow(
+                text = term,
+                history = false,
+                onClick = { onSelect(term) },
+                onUseQuery = { onSelect(term) },
+            )
+        }
+        if (matchingHistory.isEmpty() && visibleSuggestions.isEmpty() && query.isBlank()) {
+            item {
+                Text(
+                    "Your recent YouTube searches will appear here",
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
+                    color = YouTubeMuted,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+        if (query.isNotBlank() && visibleSuggestions.isEmpty() && matchingHistory.isEmpty()) {
+            item(key = "youtube-search-query") {
+                YouTubeSearchSuggestionRow(
+                    text = query.trim(),
+                    history = false,
+                    onClick = { onSelect(query.trim()) },
+                    onUseQuery = { onSelect(query.trim()) },
+                )
+            }
+        }
+        if (history.isNotEmpty() && query.isBlank()) {
+            item(key = "clear-youtube-search-history") {
+                TextButton(
+                    onClick = onClearHistory,
+                    modifier = Modifier.padding(start = 14.dp, top = 6.dp),
+                ) {
+                    Text("Clear search history", color = YouTubeMuted)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun YouTubeSearchSuggestionRow(
+    text: String,
+    history: Boolean,
+    onClick: () -> Unit,
+    onUseQuery: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(54.dp)
+            .clickable(onClick = onClick)
+            .padding(start = 16.dp, end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            if (history) Icons.Filled.History else Icons.Filled.Search,
+            contentDescription = null,
+            tint = YouTubeText,
+            modifier = Modifier.size(25.dp),
+        )
+        Text(
+            text,
+            modifier = Modifier.weight(1f).padding(start = 24.dp),
+            color = YouTubeText,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        IconButton(onClick = onUseQuery, modifier = Modifier.size(42.dp)) {
+            Icon(
+                Icons.Filled.KeyboardArrowUp,
+                contentDescription = "Search for $text",
+                tint = YouTubeText,
+                modifier = Modifier.size(28.dp).rotate(-45f),
+            )
         }
     }
 }
