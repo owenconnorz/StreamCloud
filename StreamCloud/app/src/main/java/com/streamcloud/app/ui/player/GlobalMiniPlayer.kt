@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -34,7 +35,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -57,10 +61,9 @@ import com.streamcloud.app.data.spotify.SpotifyPlaylistRepository
 import com.streamcloud.app.data.sonos.SonosRepository
 import com.streamcloud.app.data.ytmusic.YtMusicLibraryRepository
 import com.streamcloud.app.ui.theme.AlbumArtThemeBus
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -70,7 +73,6 @@ import kotlin.math.roundToInt
 fun GlobalMiniPlayer(
     modifier: Modifier = Modifier,
     playerSurfaceState: PlayerSurfaceState,
-    hazeState: HazeState? = null,
     onExpand: () -> Unit = { PlayerExpandBus.requestExpand() },
     onDismiss: () -> Unit = {},
     forceSpotifyStyle: Boolean = false,
@@ -127,11 +129,17 @@ fun GlobalMiniPlayer(
     }
 
     val miniPlayerBgColor by AlbumArtThemeBus.miniPlayerBg.collectAsState()
+    val miniPlayerAccent by AlbumArtThemeBus.accent.collectAsState()
+    val solidDynamicMiniPlayerColor = lerp(
+        Color(0xFF17191D),
+        miniPlayerBgColor,
+        0.32f,
+    )
 
     val bgColor by animateColorAsState(
         targetValue = when {
             forceSpotifyStyle -> Color(0xFF121212)
-            dynamicMiniTheme -> miniPlayerBgColor
+            dynamicMiniTheme -> solidDynamicMiniPlayerColor
             else -> Color(0xFF1C1C1E)
         },
         animationSpec = tween(600),
@@ -163,6 +171,32 @@ fun GlobalMiniPlayer(
         dynamicMiniTheme && miniPlayerContentColor == Color.Black -> Color.White
         dynamicMiniTheme -> Color.Black
         else -> Color.White
+    }
+
+    var localPlaybackProgress by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(controller) {
+        while (true) {
+            val activeController = controller
+            if (activeController != null) {
+                val duration = activeController.duration
+                if (duration > 0L) {
+                    localPlaybackProgress =
+                        (activeController.currentPosition.toFloat() / duration.toFloat())
+                            .coerceIn(0f, 1f)
+                }
+            }
+            delay(250L)
+        }
+    }
+    val remoteDuration = remotePlaybackState?.durationMs ?: 0L
+    val playbackProgress = if (
+        isNetworkCasting &&
+        remotePlaybackState?.positionMs != null &&
+        remoteDuration > 0L
+    ) {
+        (remotePlaybackState!!.positionMs!!.toFloat() / remoteDuration.toFloat()).coerceIn(0f, 1f)
+    } else {
+        localPlaybackProgress
     }
 
     LaunchedEffect(Unit) {
@@ -239,12 +273,12 @@ fun GlobalMiniPlayer(
     AnimatedVisibility(
         visible = title != null,
         enter = slideInVertically(
-            initialOffsetY = { it / 2 },
-            animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
-        ) + fadeIn(tween(180)),
+            initialOffsetY = { it },
+            animationSpec = spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow),
+        ) + fadeIn(tween(150)),
         exit = slideOutVertically(
-            targetOffsetY = { it / 2 },
-            animationSpec = tween(180),
+            targetOffsetY = { it },
+            animationSpec = tween(160),
         ) + fadeOut(tween(120)),
         modifier = modifier,
     ) {
@@ -252,7 +286,7 @@ fun GlobalMiniPlayer(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .padding(horizontal = 16.dp, vertical = 4.dp)
                 .offset {
                     IntOffset(
                         swipeOffsetX.value.roundToInt(),
@@ -270,12 +304,32 @@ fun GlobalMiniPlayer(
                     },
                 )
                 .clip(RoundedCornerShape(30.dp))
-                .then(
-                    hazeState?.let { state ->
-                        Modifier.hazeEffect(state = state) { blurRadius = 24.dp }
-                    } ?: Modifier,
-                )
-                .background(bgColor.copy(alpha = 0.76f))
+                .background(bgColor)
+                .drawBehind {
+                    val lineStart = 14.dp.toPx()
+                    val lineEnd = size.width - lineStart
+                    val lineY = 1.5.dp.toPx()
+                    val width = 2.dp.toPx()
+                    drawLine(
+                        color = miniPlayerContentColor.copy(alpha = 0.18f),
+                        start = Offset(lineStart, lineY),
+                        end = Offset(lineEnd, lineY),
+                        strokeWidth = width,
+                        cap = StrokeCap.Round,
+                    )
+                    if (playbackProgress > 0f && lineEnd > lineStart) {
+                        drawLine(
+                            color = miniPlayerAccent,
+                            start = Offset(lineStart, lineY),
+                            end = Offset(
+                                lineStart + (lineEnd - lineStart) * playbackProgress,
+                                lineY,
+                            ),
+                            strokeWidth = width,
+                            cap = StrokeCap.Round,
+                        )
+                    }
+                }
                 .border(1.dp, miniPlayerContentColor.copy(alpha = 0.08f), RoundedCornerShape(30.dp))
                 .pointerInput(controller, onExpand, onDismiss, playerSurfaceState, screenHeightPx) {
                     detectDragGestures(
@@ -427,18 +481,18 @@ fun GlobalMiniPlayer(
                 .clickable {
                     onExpand()
                 }
-                .padding(horizontal = 10.dp, vertical = 5.dp),
+                .padding(horizontal = 10.dp, vertical = 4.dp),
         ) {
             AsyncImage(
                 model = artworkUri,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(36.dp)
                     .clip(CircleShape),
             )
 
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -468,7 +522,7 @@ fun GlobalMiniPlayer(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(36.dp)
                     .clip(CircleShape)
                     .background(
                         when {
@@ -548,16 +602,16 @@ fun GlobalMiniPlayer(
                         dynamicMiniTheme -> themedControlIcon
                         else -> Color.White
                     },
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(18.dp),
                 )
             }
 
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(4.dp))
 
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(36.dp)
                     .clip(CircleShape)
                     .background(
                         if ((dynamicMiniTheme || forceSpotifyStyle) && (isNetworkCasting || isSonosCasting)) {
@@ -579,20 +633,20 @@ fun GlobalMiniPlayer(
                         isNetworkCasting || isSonosCasting -> Color(0xFF66D9A6)
                         else -> Color.White
                     },
-                    modifier = Modifier.size(19.dp),
+                    modifier = Modifier.size(18.dp),
                 )
             }
 
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(4.dp))
 
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
                     .background(
                         if (forceSpotifyStyle) Color(0xFF1ED760)
-                        else if (dynamicMiniTheme) miniPlayerContentColor
+                        else if (dynamicMiniTheme) miniPlayerAccent
                         else Color(0xFF9DE8F2),
                     )
                     .clickable {
@@ -609,9 +663,11 @@ fun GlobalMiniPlayer(
                 Icon(
                     imageVector = if (displayIsPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                     contentDescription = if (displayIsPlaying) "Pause" else "Play",
-                    tint = if (dynamicMiniTheme && miniPlayerContentColor == Color.Black && !forceSpotifyStyle) {
+                    tint = if (miniPlayerAccent.luminance() > 0.60f || forceSpotifyStyle) {
+                        Color.Black
+                    } else {
                         Color.White
-                    } else Color.Black,
+                    },
                     modifier = Modifier.size(22.dp),
                 )
             }

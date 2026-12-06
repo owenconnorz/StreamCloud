@@ -246,7 +246,7 @@ fun SettingsHubScreen(
     var colorPalette        by remember { mutableStateOf("modern_blue") }
     var dynamicMiniTheme    by remember { mutableStateOf(true) }
     var navLabels           by remember { mutableStateOf(true) }
-    var navLiquidGlass      by remember { mutableStateOf(true) }
+    var navLiquidGlass      by remember { mutableStateOf(false) }
     var newPlayerDesign     by remember { mutableStateOf(true) }
     var skipSilence         by remember { mutableStateOf(false) }
     var keepScreenOn        by remember { mutableStateOf(false) }

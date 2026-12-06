@@ -444,7 +444,7 @@ fun StreamCloudApp(
         }
     }
 
-    val navLiquidGlass by sl.settings.navLiquidGlass.collectAsState(initial = true)
+    val navLiquidGlass by sl.settings.navLiquidGlass.collectAsState(initial = false)
     val hazeState = remember { HazeState() }
 
     val showNavLabels by sl.settings.navLabels.collectAsState(initial = true)
@@ -498,12 +498,14 @@ fun StreamCloudApp(
 
     // Scroll-driven nav expand/collapse â expands when scrolling up, collapses on scroll down
     var navExpanded by remember { mutableStateOf(true) }
-    val navScrollConnection = remember {
+    val navScrollConnection = remember(isTvFormFactor) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                when {
-                    available.y < -8f -> navExpanded = false
-                    available.y >  8f -> navExpanded = true
+                if (isTvFormFactor) {
+                    when {
+                        available.y < -8f -> navExpanded = false
+                        available.y > 8f -> navExpanded = true
+                    }
                 }
                 return Offset.Zero
             }
@@ -521,16 +523,8 @@ fun StreamCloudApp(
     }
 
     // Animated pill size â shrinks when user scrolls down
-    val navPillVPad by animateDpAsState(
-        targetValue = if (navExpanded) 6.dp else 2.dp,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "navPillVPad",
-    )
-    val navOuterBottomPad by animateDpAsState(
-        targetValue = if (navExpanded) 12.dp else 6.dp,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "navOuterBottomPad",
-    )
+    val navPillVPad = 6.dp
+    val navOuterBottomPad = 12.dp
 
     // Mini player is hidden on Settings, Plugins, and Adult routes
     val isSettingsOrAdult = currentRoute == Tab.Settings.route ||
@@ -2596,7 +2590,6 @@ fun StreamCloudApp(
                     ) {
                         com.streamcloud.app.ui.player.GlobalMiniPlayer(
                             playerSurfaceState = playerSurfaceState,
-                            hazeState = hazeState,
                             forceSpotifyStyle = false,
                             onExpand = {
                                 com.streamcloud.app.ui.player.PlayerExpandBus.requestExpand()
@@ -2676,7 +2669,6 @@ fun StreamCloudApp(
                         if (showMiniPlayer) {
                             com.streamcloud.app.ui.player.GlobalMiniPlayer(
                                 playerSurfaceState = playerSurfaceState,
-                                hazeState = hazeState,
                                 forceSpotifyStyle = false,
                                 onExpand = {
                                     com.streamcloud.app.ui.player.PlayerExpandBus.requestExpand()
@@ -2701,25 +2693,19 @@ fun StreamCloudApp(
                                     onSelect = { librarySectionMode = it },
                                 )
                             }
-                            val effectiveShowLabel = navExpanded && showNavLabels
+                            val effectiveShowLabel = showNavLabels
                             Row(
                                 Modifier
                                     .fillMaxWidth()
                                     .navigationBarsPadding()
-                                    .padding(start = 16.dp, end = 16.dp, bottom = navOuterBottomPad),
+                                    .padding(start = 20.dp, end = 20.dp, bottom = navOuterBottomPad),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 if (navLiquidGlass) {
-                                    val pillHPad by animateDpAsState(
-                                        targetValue = if (effectiveShowLabel) 0.dp else 10.dp,
-                                        animationSpec = tween(300),
-                                        label = "pillHPad",
-                                    )
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .padding(horizontal = pillHPad)
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(50))
                                              .hazeEffect(state = hazeState) { blurRadius = 50.dp }
@@ -4415,7 +4401,7 @@ private fun MobileSearchNavButton(
     val buttonShape = CircleShape
     Box(
         modifier = Modifier
-            .size(48.dp)
+            .size(52.dp)
             .clip(buttonShape)
             .then(
                 if (liquidGlass) {
@@ -4425,7 +4411,13 @@ private fun MobileSearchNavButton(
                 },
             )
             .background(navPillColor.copy(alpha = if (liquidGlass) 0.74f else 1f))
-            .border(1.dp, Color.White.copy(alpha = 0.14f), buttonShape)
+            .then(
+                if (liquidGlass) {
+                    Modifier.border(1.dp, Color.White.copy(alpha = 0.14f), buttonShape)
+                } else {
+                    Modifier
+                },
+            )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -4433,7 +4425,7 @@ private fun MobileSearchNavButton(
             imageVector = MaterialIcons.Filled.Search,
             contentDescription = "Search",
             tint = Color.White,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(20.dp),
         )
     }
 }
@@ -4608,7 +4600,7 @@ private fun NuvioNavItem(
         label = "navIconTint",
     )
     val selectedBg by animateColorAsState(
-        targetValue = if (selected) accentColor.copy(alpha = 0.24f) else Color.Transparent,
+        targetValue = if (selected) Color.White.copy(alpha = 0.10f) else Color.Transparent,
         label = "navItemBg",
     )
     Column(
@@ -4628,7 +4620,7 @@ private fun NuvioNavItem(
             icon,
             contentDescription = label,
             tint = iconTint,
-            modifier = Modifier.size(28.dp),
+            modifier = Modifier.size(24.dp),
         )
         if (showLabel) {
             Spacer(Modifier.height(3.dp))
