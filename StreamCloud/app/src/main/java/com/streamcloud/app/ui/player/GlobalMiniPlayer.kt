@@ -3,6 +3,7 @@ package com.streamcloud.app.ui.player
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -76,6 +77,7 @@ fun GlobalMiniPlayer(
     onExpand: () -> Unit = { PlayerExpandBus.requestExpand() },
     onDismiss: () -> Unit = {},
     forceSpotifyStyle: Boolean = false,
+    compactDocked: Boolean = false,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -129,11 +131,16 @@ fun GlobalMiniPlayer(
     }
 
     val miniPlayerBgColor by AlbumArtThemeBus.miniPlayerBg.collectAsState()
-    val miniPlayerAccent by AlbumArtThemeBus.accent.collectAsState()
+    val artworkAccent by AlbumArtThemeBus.accent.collectAsState()
+    val miniPlayerAccent by animateColorAsState(
+        targetValue = artworkAccent,
+        animationSpec = tween(450),
+        label = "miniPlayerAccent",
+    )
     val solidDynamicMiniPlayerColor = lerp(
-        Color(0xFF17191D),
+        Color(0xFF15181D),
         miniPlayerBgColor,
-        0.32f,
+        0.10f,
     )
 
     val bgColor by animateColorAsState(
@@ -142,14 +149,50 @@ fun GlobalMiniPlayer(
             dynamicMiniTheme -> solidDynamicMiniPlayerColor
             else -> Color(0xFF1C1C1E)
         },
-        animationSpec = tween(600),
+        animationSpec = tween(450),
         label = "miniPlayerBg",
     )
-    val miniPlayerContentColor = if (dynamicMiniTheme && bgColor.luminance() > 0.18f) {
-        Color.Black
-    } else {
-        Color.White
-    }
+    val miniPlayerContentColor = Color.White
+    val artworkSize by animateDpAsState(
+        targetValue = if (compactDocked) 28.dp else 36.dp,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
+        label = "miniPlayerArtworkSize",
+    )
+    val actionButtonSize by animateDpAsState(
+        targetValue = if (compactDocked) 30.dp else 36.dp,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
+        label = "miniPlayerActionSize",
+    )
+    val playButtonSize by animateDpAsState(
+        targetValue = if (compactDocked) 34.dp else 40.dp,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
+        label = "miniPlayerPlaySize",
+    )
+    val contentHorizontalPadding by animateDpAsState(
+        targetValue = if (compactDocked) 6.dp else 10.dp,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
+        label = "miniPlayerContentPadding",
+    )
+    val contentGap by animateDpAsState(
+        targetValue = if (compactDocked) 4.dp else 8.dp,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
+        label = "miniPlayerContentGap",
+    )
+    val controlGap by animateDpAsState(
+        targetValue = if (compactDocked) 2.dp else 4.dp,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
+        label = "miniPlayerControlGap",
+    )
+    val actionIconSize by animateDpAsState(
+        targetValue = if (compactDocked) 16.dp else 18.dp,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
+        label = "miniPlayerActionIconSize",
+    )
+    val playIconSize by animateDpAsState(
+        targetValue = if (compactDocked) 20.dp else 22.dp,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
+        label = "miniPlayerPlayIconSize",
+    )
 
     val themedControlBackground = when {
         forceSpotifyStyle -> Color(0xFF242424)
@@ -481,18 +524,21 @@ fun GlobalMiniPlayer(
                 .clickable {
                     onExpand()
                 }
-                .padding(horizontal = 10.dp, vertical = 4.dp),
+                .padding(
+                    horizontal = contentHorizontalPadding,
+                    vertical = if (compactDocked) 3.dp else 4.dp,
+                ),
         ) {
             AsyncImage(
                 model = artworkUri,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(artworkSize)
                     .clip(CircleShape),
             )
 
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(contentGap))
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -517,12 +563,12 @@ fun GlobalMiniPlayer(
                 )
             }
 
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(contentGap))
 
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(actionButtonSize)
                     .clip(CircleShape)
                     .background(
                         when {
@@ -602,16 +648,16 @@ fun GlobalMiniPlayer(
                         dynamicMiniTheme -> themedControlIcon
                         else -> Color.White
                     },
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(actionIconSize),
                 )
             }
 
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(controlGap))
 
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(actionButtonSize)
                     .clip(CircleShape)
                     .background(
                         if ((dynamicMiniTheme || forceSpotifyStyle) && (isNetworkCasting || isSonosCasting)) {
@@ -633,16 +679,16 @@ fun GlobalMiniPlayer(
                         isNetworkCasting || isSonosCasting -> Color(0xFF66D9A6)
                         else -> Color.White
                     },
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(actionIconSize),
                 )
             }
 
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(controlGap))
 
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(playButtonSize)
                     .clip(CircleShape)
                     .background(
                         if (forceSpotifyStyle) Color(0xFF1ED760)
@@ -668,7 +714,7 @@ fun GlobalMiniPlayer(
                     } else {
                         Color.White
                     },
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(playIconSize),
                 )
             }
         }
