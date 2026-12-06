@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,6 +69,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -110,6 +113,9 @@ import com.streamcloud.app.data.ytmusic.YouTubeHomeRepository
 import com.streamcloud.app.data.ytmusic.YouTubeVideoRating
 import com.streamcloud.app.data.ytmusic.YtPlayerUtils
 import com.streamcloud.app.ui.icons.AppIcons
+import com.streamcloud.app.ui.theme.LocalUiFormFactor
+import com.streamcloud.app.ui.theme.UiFormFactor
+import com.streamcloud.app.ui.theme.tvFocusBorder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -136,6 +142,7 @@ internal fun YouTubeWatchPage(
     onMinimize: (YouTubeMiniPlayerSession) -> Unit,
 ) {
     val context = LocalContext.current
+    val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
     val services = remember(context) { ServiceLocator.get(context) }
     val cookie by services.settings.ytMusicCookie.collectAsState(initial = "")
     val videoId = remember(watchUrl) {
@@ -188,6 +195,7 @@ internal fun YouTubeWatchPage(
     var playbackSpeed by remember(videoId) { mutableStateOf(1f) }
     var pendingVideoDownload by remember(watchUrl) { mutableStateOf(false) }
     var videoDownloadPending by remember(watchUrl) { mutableStateOf(false) }
+    val tvPlayFocusRequester = remember(watchUrl) { FocusRequester() }
 
     fun enqueueVideoDownload() {
         scope.launch {
@@ -370,6 +378,54 @@ internal fun YouTubeWatchPage(
         revealControls()
     }
 
+    fun rateVideo(target: YouTubeVideoRating) {
+        val id = videoId ?: return
+        if (cookie.isBlank()) {
+            actionMessage = "Sign in to your YouTube account to rate this video."
+            return
+        }
+        if (videoActionPending) return
+        val current = videoRating
+        val requested = if (current == target) YouTubeVideoRating.None else target
+        scope.launch {
+            videoActionPending = true
+            val result = if (requested == YouTubeVideoRating.None) {
+                YouTubeActionsRepository.removeVideoRating(cookie, id, target)
+            } else {
+                YouTubeActionsRepository.rateVideo(cookie, id, requested)
+            }
+            if (result.success) videoRating = requested
+            actionMessage = result.message
+            videoActionPending = false
+        }
+    }
+
+    fun toggleWatchLater() {
+        val id = videoId ?: return
+        if (cookie.isBlank()) {
+            actionMessage = "Sign in to save this video to Watch Later."
+            return
+        }
+        if (videoActionPending) return
+        scope.launch {
+            videoActionPending = true
+            val shouldSave = !savedToWatchLater
+            val result = if (shouldSave) {
+                YouTubeActionsRepository.saveToWatchLater(cookie, id)
+            } else {
+                YouTubeActionsRepository.removeFromWatchLater(cookie, id)
+            }
+            if (result.success) savedToWatchLater = shouldSave
+            actionMessage = result.message
+                ?: if (result.success) {
+                    if (shouldSave) "Saved to Watch Later." else "Removed from Watch Later."
+                } else {
+                    null
+                }
+            videoActionPending = false
+        }
+    }
+
     LaunchedEffect(player) {
         val activePlayer = player ?: return@LaunchedEffect
         while (true) {
@@ -395,12 +451,21 @@ internal fun YouTubeWatchPage(
         captionsMenuExpanded,
         settingsMenuExpanded,
     ) {
-        if (controlsVisible && playerIsPlaying && !isScrubbing &&
+        if (!isTv && controlsVisible && playerIsPlaying && !isScrubbing &&
             !speedMenuExpanded && !qualityMenuExpanded && !audioMenuExpanded &&
             !captionsMenuExpanded && !settingsMenuExpanded
         ) {
             delay(4_000)
             controlsVisible = false
+        }
+    }
+    LaunchedEffect(isTv, player, streamError) {
+        if (!isTv || (player == null && streamError == null)) return@LaunchedEffect
+        repeat(10) {
+            delay(180L)
+            if (runCatching { tvPlayFocusRequester.requestFocus() }.getOrDefault(false)) {
+                return@LaunchedEffect
+            }
         }
     }
     LaunchedEffect(player, playbackSpeed) {
@@ -461,6 +526,58 @@ internal fun YouTubeWatchPage(
 
     val pageContentInsets = if (isFullscreen) Modifier else Modifier.statusBarsPadding()
     Box(Modifier.fillMaxSize().background(WatchBackground)) {
+        if (isTv) {
+            YouTubeTvWatchLayout(
+                title = title,
+                uploader = metadata?.uploaderName?.takeIf(String::isNotBlank) ?: uploader,
+                viewCount = metadata?.viewCount ?: 0L,
+                thumbnailUrl = videoId?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" },
+                player = player,
+                streamError = streamError,
+                playbackError = playbackError,
+                playerIsPlaying = playerIsPlaying,
+                controlPositionMs = controlPositionMs,
+                controlDurationMs = controlDurationMs,
+                sliderProgress = sliderProgress,
+                videoActionPending = videoActionPending,
+                videoDownloadPending = videoDownloadPending,
+                savedToWatchLater = savedToWatchLater,
+                videoRating = videoRating,
+                relatedVideos = metadata?.relatedVideos.orEmpty()
+                    .filterNot { it.url == watchUrl }
+                    .take(10),
+                playFocusRequester = tvPlayFocusRequester,
+                onPlayToggle = {
+                    if (playerIsPlaying) player?.pause() else player?.play()
+                    revealControls()
+                },
+                onSeekBack = { seekBy(-10_000L) },
+                onSeekForward = { seekBy(10_000L) },
+                onProgressChange = { progress ->
+                    isScrubbing = true
+                    sliderProgress = progress
+                    if (controlDurationMs > 0L) {
+                        controlPositionMs = (progress * controlDurationMs).toLong()
+                    }
+                    revealControls()
+                },
+                onProgressFinished = {
+                    if (controlDurationMs > 0L) {
+                        player?.seekTo((sliderProgress * controlDurationMs).toLong())
+                    }
+                    isScrubbing = false
+                },
+                onDescription = { showDescriptionSheet = true },
+                onLike = { rateVideo(YouTubeVideoRating.Like) },
+                onDislike = { rateVideo(YouTubeVideoRating.Dislike) },
+                onSave = ::toggleWatchLater,
+                onDownload = ::requestVideoDownload,
+                onMinimize = ::minimizeVideo,
+                onRetry = { retry++ },
+                onPlayRelated = onPlayRelated,
+                actionMessage = actionMessage,
+            )
+        } else {
         if (videoId != null) {
             AsyncImage(
                 model = "https://i.ytimg.com/vi/$videoId/hqdefault.jpg",
@@ -1329,6 +1446,7 @@ internal fun YouTubeWatchPage(
         }
         }
         }
+        }
         if (showDescriptionSheet) {
             YouTubeDescriptionSheet(
                 title = title,
@@ -1339,6 +1457,389 @@ internal fun YouTubeWatchPage(
                 onOpenChannel = ::openExternalLink,
             )
         }
+    }
+}
+
+@Composable
+private fun YouTubeTvWatchLayout(
+    title: String,
+    uploader: String,
+    viewCount: Long,
+    thumbnailUrl: String?,
+    player: ExoPlayer?,
+    streamError: String?,
+    playbackError: String?,
+    playerIsPlaying: Boolean,
+    controlPositionMs: Long,
+    controlDurationMs: Long,
+    sliderProgress: Float,
+    videoActionPending: Boolean,
+    videoDownloadPending: Boolean,
+    savedToWatchLater: Boolean,
+    videoRating: YouTubeVideoRating?,
+    relatedVideos: List<YtTrack>,
+    playFocusRequester: FocusRequester,
+    onPlayToggle: () -> Unit,
+    onSeekBack: () -> Unit,
+    onSeekForward: () -> Unit,
+    onProgressChange: (Float) -> Unit,
+    onProgressFinished: () -> Unit,
+    onDescription: () -> Unit,
+    onLike: () -> Unit,
+    onDislike: () -> Unit,
+    onSave: () -> Unit,
+    onDownload: () -> Unit,
+    onMinimize: () -> Unit,
+    onRetry: () -> Unit,
+    onPlayRelated: (YtTrack) -> Unit,
+    actionMessage: String?,
+) {
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        if (player != null) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { viewContext ->
+                    PlayerView(viewContext).apply {
+                        useController = false
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        setShutterBackgroundColor(android.graphics.Color.BLACK)
+                        setBackgroundColor(android.graphics.Color.BLACK)
+                    }
+                },
+                update = { it.player = player },
+                onRelease = { it.player = null },
+            )
+        } else {
+            AsyncImage(
+                model = thumbnailUrl,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0f to Color.Black.copy(alpha = 0.58f),
+                            0.28f to Color.Transparent,
+                            0.56f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.92f),
+                        ),
+                    ),
+                ),
+        )
+
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 48.dp, vertical = 26.dp),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text(
+                    title,
+                    color = Color.White,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(
+                    Modifier.padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        uploader.ifBlank { "YouTube" },
+                        color = Color.White.copy(alpha = 0.92f),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (viewCount > 0L) {
+                        Text(
+                            "${formatWatchCount(viewCount)} views",
+                            color = Color.White.copy(alpha = 0.8f),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 2.dp),
+            ) {
+                if (!playbackError.isNullOrBlank() || !streamError.isNullOrBlank()) {
+                    Text(
+                        playbackError ?: streamError.orEmpty(),
+                        modifier = Modifier.padding(bottom = 8.dp),
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "${formatWatchDuration(controlPositionMs / 1_000L)} / " +
+                            formatWatchDuration(controlDurationMs / 1_000L),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        if (playerIsPlaying) "Playing" else "Paused",
+                        color = Color.White.copy(alpha = 0.72f),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                Slider(
+                    value = sliderProgress.coerceIn(0f, 1f),
+                    onValueChange = onProgressChange,
+                    onValueChangeFinished = onProgressFinished,
+                    enabled = controlDurationMs > 0L,
+                    modifier = Modifier.fillMaxWidth().height(32.dp),
+                    colors = SliderDefaults.colors(
+                        thumbColor = WatchRed,
+                        activeTrackColor = WatchRed,
+                        inactiveTrackColor = Color.White.copy(alpha = 0.44f),
+                    ),
+                )
+                LazyRow(
+                    modifier = Modifier.padding(top = 3.dp),
+                    contentPadding = PaddingValues(vertical = 5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (player != null) {
+                        item(key = "back") {
+                            YouTubeTvWatchAction(
+                                icon = Icons.Filled.ChevronRight,
+                                label = "Back",
+                                iconRotation = 180f,
+                                onClick = onMinimize,
+                            )
+                        }
+                        item(key = "play") {
+                            YouTubeTvWatchAction(
+                                icon = if (playerIsPlaying) AppIcons.Filled.Pause else AppIcons.Filled.PlayArrow,
+                                label = if (playerIsPlaying) "Pause" else "Play",
+                                focusRequester = playFocusRequester,
+                                onClick = onPlayToggle,
+                            )
+                        }
+                        item(key = "rewind") {
+                            YouTubeTvWatchAction(
+                                icon = AppIcons.Filled.Replay10,
+                                label = "10 seconds",
+                                onClick = onSeekBack,
+                            )
+                        }
+                        item(key = "forward") {
+                            YouTubeTvWatchAction(
+                                icon = AppIcons.Filled.Forward10,
+                                label = "10 seconds",
+                                onClick = onSeekForward,
+                            )
+                        }
+                        item(key = "description") {
+                            YouTubeTvWatchAction(
+                                icon = Icons.Filled.MoreHoriz,
+                                label = "Description",
+                                onClick = onDescription,
+                            )
+                        }
+                        item(key = "like") {
+                            YouTubeTvWatchAction(
+                                icon = Icons.Filled.ThumbUp,
+                                label = "Like",
+                                selected = videoRating == YouTubeVideoRating.Like,
+                                enabled = !videoActionPending,
+                                onClick = onLike,
+                            )
+                        }
+                        item(key = "dislike") {
+                            YouTubeTvWatchAction(
+                                icon = Icons.Filled.ThumbDown,
+                                label = "Dislike",
+                                selected = videoRating == YouTubeVideoRating.Dislike,
+                                enabled = !videoActionPending,
+                                onClick = onDislike,
+                            )
+                        }
+                        item(key = "save") {
+                            YouTubeTvWatchAction(
+                                icon = Icons.Filled.BookmarkBorder,
+                                label = if (savedToWatchLater) "Saved" else "Save",
+                                selected = savedToWatchLater,
+                                enabled = !videoActionPending,
+                                onClick = onSave,
+                            )
+                        }
+                        item(key = "download") {
+                            YouTubeTvWatchAction(
+                                icon = Icons.Filled.Download,
+                                label = if (videoDownloadPending) "Saving…" else "Download",
+                                selected = videoDownloadPending,
+                                enabled = !videoDownloadPending,
+                                onClick = onDownload,
+                            )
+                        }
+                    } else if (!streamError.isNullOrBlank()) {
+                        item(key = "retry") {
+                            YouTubeTvWatchAction(
+                                icon = AppIcons.Filled.PlayArrow,
+                                label = "Try again",
+                                focusRequester = playFocusRequester,
+                                onClick = onRetry,
+                            )
+                        }
+                    }
+                }
+                if (!actionMessage.isNullOrBlank()) {
+                    Text(
+                        actionMessage,
+                        modifier = Modifier.padding(top = 3.dp),
+                        color = Color.White.copy(alpha = 0.84f),
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (relatedVideos.isNotEmpty()) {
+                    Text(
+                        "Up next",
+                        modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    LazyRow(
+                        contentPadding = PaddingValues(vertical = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(relatedVideos, key = YtTrack::url) { track ->
+                            YouTubeTvSuggestionCard(track = track) {
+                                onPlayRelated(track)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (player == null && streamError.isNullOrBlank()) {
+            CircularProgressIndicator(
+                modifier = Modifier.align(Alignment.Center),
+                color = WatchRed,
+            )
+        }
+    }
+}
+
+@Composable
+private fun YouTubeTvWatchAction(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+    focusRequester: FocusRequester? = null,
+    iconRotation: Float = 0f,
+    selected: Boolean = false,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(10.dp)
+    val focusModifier = if (focusRequester != null) {
+        Modifier.focusRequester(focusRequester)
+    } else {
+        Modifier
+    }
+    Surface(
+        modifier = modifier
+            .then(focusModifier)
+            .height(48.dp)
+            .clip(shape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .focusable(enabled = enabled)
+            .tvFocusBorder(shape),
+        shape = shape,
+        color = if (selected) Color(0xFF393939) else Color(0xC92A2A2A),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(19.dp).rotate(iconRotation),
+            )
+            Text(
+                label,
+                color = Color.White,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun YouTubeTvSuggestionCard(
+    track: YtTrack,
+    onClick: () -> Unit,
+) {
+    Column(
+        Modifier
+            .width(228.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .clickable(onClick = onClick)
+            .focusable()
+            .tvFocusBorder(RoundedCornerShape(9.dp))
+            .padding(4.dp),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(100.dp)
+                .clip(RoundedCornerShape(7.dp))
+                .background(WatchSurface),
+        ) {
+            AsyncImage(
+                model = track.thumbnail,
+                contentDescription = track.title,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+            if (track.durationSec > 0) {
+                Text(
+                    formatWatchDuration(track.durationSec),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .background(Color(0xCC000000), RoundedCornerShape(topStart = 5.dp))
+                        .padding(horizontal = 5.dp, vertical = 2.dp),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+        }
+        Text(
+            track.title,
+            modifier = Modifier.padding(top = 5.dp, start = 3.dp, end = 3.dp),
+            color = Color.White,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

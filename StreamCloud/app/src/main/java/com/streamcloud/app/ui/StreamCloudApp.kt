@@ -1397,6 +1397,7 @@ fun StreamCloudApp(
                         onAccountClick = { navigateToTab(nav, Tab.Settings.route) },
                         onOpenMusic = { navigateToTab(nav, Tab.Music.route) },
                         onOpenDownloads = { navigateToTab(nav, Tab.Library.route) },
+                        onOpenMovies = { navigateToTab(nav, Tab.Movies.route) },
                         onOpenPlaylist = { id, title, thumbnail ->
                             com.streamcloud.app.data.ytmusic.YtPlaylistArtworkHandoff
                                 .remember(id, thumbnail)
@@ -2607,7 +2608,10 @@ fun StreamCloudApp(
                             },
                         )
                     }
-                    if (currentRoute != "movie-search") TvPeacockTopNav(
+                    if (
+                        currentRoute != "movie-search" &&
+                        currentRoute != Tab.YouTube.route
+                    ) TvPeacockTopNav(
                         tabs = tabs,
                         currentRoute = currentRoute,
                         firstTabFocus = firstTvNavFocus,
