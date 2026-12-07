@@ -2,6 +2,8 @@ package com.streamcloud.app.data.ytmusic
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Xml
 import androidx.core.app.NotificationCompat
@@ -41,6 +43,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.xmlpull.v1.XmlPullParser
 import java.io.StringReader
+import java.net.URI
 import java.util.concurrent.TimeUnit
 
 enum class YouTubeUploadAlertMode {
@@ -53,6 +56,7 @@ data class YouTubeUploadAlertVideo(
     val videoId: String,
     val title: String,
     val url: String,
+    val thumbnailUrl: String? = null,
 )
 
 data class YouTubeUploadAlertChannel(
@@ -196,11 +200,28 @@ internal fun mergeSeenYouTubeUploadIds(
 ): List<String> =
     (latestFirst.map { it.videoId } + previouslySeenIds).distinct().take(40)
 
+internal fun defaultYouTubeUploadThumbnailUrl(videoId: String): String? =
+    videoId.takeIf { it.matches(Regex("[A-Za-z0-9_-]{11}")) }
+        ?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
+
+internal fun isYouTubeUploadThumbnailUrl(url: String): Boolean {
+    val uri = runCatching { URI(url) }.getOrNull() ?: return false
+    val host = uri.host?.lowercase().orEmpty()
+    return uri.scheme.equals("https", ignoreCase = true) &&
+        (host == "ytimg.com" || host.endsWith(".ytimg.com"))
+}
+
 internal object YouTubeUploadAlertNotifier {
     private const val CHANNEL_ID = "youtube_uploads"
     private const val CHANNEL_NAME = "YouTube uploads"
+    private const val MAX_THUMBNAIL_BYTES = 5L * 1024 * 1024
+    private val thumbnailClient = OkHttpClient.Builder()
+        .connectTimeout(4, TimeUnit.SECONDS)
+        .readTimeout(5, TimeUnit.SECONDS)
+        .callTimeout(7, TimeUnit.SECONDS)
+        .build()
 
-    fun notify(context: Context, channelName: String, video: YouTubeUploadAlertVideo) {
+    suspend fun notify(context: Context, channelName: String, video: YouTubeUploadAlertVideo) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -217,16 +238,57 @@ internal object YouTubeUploadAlertNotifier {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val thumbnail = withContext(Dispatchers.IO) {
+            downloadThumbnail(video)
+        }
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(channelName.ifBlank { "New YouTube video" })
             .setContentText(video.title)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(video.title))
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .build()
+
+        if (thumbnail != null) {
+            builder
+                .setLargeIcon(thumbnail)
+                .setStyle(
+                    NotificationCompat.BigPictureStyle()
+                        .bigPicture(thumbnail)
+                        .bigLargeIcon(null as Bitmap?)
+                        .setSummaryText(video.title),
+                )
+        } else {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(video.title))
+        }
+        val notification = builder.build()
         manager.notify(video.videoId.hashCode(), notification)
+    }
+
+    private fun downloadThumbnail(video: YouTubeUploadAlertVideo): Bitmap? {
+        val urls = listOfNotNull(
+            video.thumbnailUrl,
+            defaultYouTubeUploadThumbnailUrl(video.videoId),
+        ).distinct().filter(::isYouTubeUploadThumbnailUrl)
+
+        for (url in urls) {
+            val bitmap = runCatching {
+                val request = Request.Builder()
+                    .url(url)
+                    .header("User-Agent", "StreamCloud Android")
+                    .build()
+                thumbnailClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@use null
+                    val body = response.body ?: return@use null
+                    if (body.contentLength() > MAX_THUMBNAIL_BYTES) return@use null
+                    val bytes = body.bytes()
+                    if (bytes.size > MAX_THUMBNAIL_BYTES) return@use null
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                }
+            }.getOrNull()
+            if (bitmap != null) return bitmap
+        }
+        return null
     }
 
     private fun ensureChannel(context: Context) {
@@ -292,6 +354,8 @@ class YouTubeUploadAlertWorker(
                         videoId = videoId,
                         title = item.track.title,
                         url = item.track.url,
+                        thumbnailUrl = item.track.thumbnail
+                            ?: defaultYouTubeUploadThumbnailUrl(videoId),
                     )
                 }.groupBy({ it.first }, { it.second })
             }
@@ -409,6 +473,7 @@ private object YouTubeUploadAlertFeeds {
         var entryDepth = -1
         var title = ""
         var videoId = ""
+        var thumbnailUrl: String? = null
         while (event != XmlPullParser.END_DOCUMENT) {
             when (event) {
                 XmlPullParser.START_TAG -> {
@@ -416,10 +481,18 @@ private object YouTubeUploadAlertFeeds {
                         entryDepth = parser.depth
                         title = ""
                         videoId = ""
+                        thumbnailUrl = null
                     } else if (entryDepth >= 0) {
                         when (parser.name) {
                             "title" -> title = parser.nextText().trim()
                             "videoId" -> videoId = parser.nextText().trim()
+                            "thumbnail" -> {
+                                thumbnailUrl = parser.getAttributeValue(null, "url")
+                                    ?: parser.getAttributeValue(
+                                        "http://search.yahoo.com/mrss/",
+                                        "url",
+                                    )
+                            }
                         }
                     }
                 }
@@ -430,6 +503,8 @@ private object YouTubeUploadAlertFeeds {
                                 videoId = videoId,
                                 title = title.ifBlank { "New video" },
                                 url = "https://www.youtube.com/watch?v=$videoId",
+                                thumbnailUrl = thumbnailUrl
+                                    ?: defaultYouTubeUploadThumbnailUrl(videoId),
                             )
                         }
                         entryDepth = -1

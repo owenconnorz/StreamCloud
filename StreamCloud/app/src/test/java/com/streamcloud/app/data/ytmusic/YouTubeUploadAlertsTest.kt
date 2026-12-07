@@ -1,6 +1,9 @@
 package com.streamcloud.app.data.ytmusic
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class YouTubeUploadAlertsTest {
@@ -53,6 +56,23 @@ class YouTubeUploadAlertsTest {
             mergeSeenYouTubeUploadIds(previous, latest).take(4),
         )
         assertEquals(40, mergeSeenYouTubeUploadIds(previous, latest).size)
+    }
+
+    @Test
+    fun missingThumbnailFallsBackToYouTubeVideoArtwork() {
+        assertEquals(
+            "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg",
+            defaultYouTubeUploadThumbnailUrl("abcdefghijk"),
+        )
+        assertNull(defaultYouTubeUploadThumbnailUrl("not-a-video-id"))
+    }
+
+    @Test
+    fun notificationThumbnailOnlyLoadsFromSecureYouTubeImageHosts() {
+        assertTrue(isYouTubeUploadThumbnailUrl("https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg"))
+        assertFalse(isYouTubeUploadThumbnailUrl("http://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg"))
+        assertFalse(isYouTubeUploadThumbnailUrl("https://ytimg.com.attacker.test/image.jpg"))
+        assertFalse(isYouTubeUploadThumbnailUrl("https://example.com/image.jpg"))
     }
 
     private fun video(id: String) = YouTubeUploadAlertVideo(
