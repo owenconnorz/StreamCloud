@@ -50,6 +50,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -137,7 +138,7 @@ private val WatchText = Color(0xFFF1F1F1)
 private val WatchMuted = Color(0xFFAAAAAA)
 private val WatchRed = Color(0xFFFF0033)
 
-@OptIn(UnstableApi::class)
+@OptIn(UnstableApi::class, ExperimentalMaterial3Api::class)
 @Composable
 internal fun YouTubeWatchPage(
     watchUrl: String,
@@ -546,6 +547,11 @@ internal fun YouTubeWatchPage(
         }
     }
 
+    val displayUploader = metadata?.uploaderName
+        ?.takeIf(String::isNotBlank)
+        ?.takeUnless { YouTubeHomeRepository.isPlaceholderCreator(it) }
+        ?: uploader.takeUnless { YouTubeHomeRepository.isPlaceholderCreator(it) }
+        ?: "YouTube channel"
     val pageContentInsets = if (isFullscreen) Modifier else Modifier.statusBarsPadding()
     Box(Modifier.fillMaxSize().background(WatchBackground)) {
         if (isTv) {
@@ -1073,11 +1079,6 @@ internal fun YouTubeWatchPage(
                         meta?.viewCount?.takeIf { it > 0 }?.let { "${formatWatchCount(it)} views" },
                         meta?.uploadDate?.takeIf(String::isNotBlank),
                     ).joinToString(" · ")
-                    val displayUploader = meta?.uploaderName
-                        ?.takeIf(String::isNotBlank)
-                        ?.takeUnless { YouTubeHomeRepository.isPlaceholderCreator(it) }
-                        ?: uploader.takeUnless { YouTubeHomeRepository.isPlaceholderCreator(it) }
-                        ?: "YouTube channel"
                     if (stats.isNotBlank() || !meta?.description.isNullOrBlank()) {
                         Row(
                             Modifier.fillMaxWidth().padding(top = 5.dp),

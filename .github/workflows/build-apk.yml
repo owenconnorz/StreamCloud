@@ -203,6 +203,7 @@ jobs:
           --tests 'com.streamcloud.app.player.WatchProgressRestorePolicyTest'
           --tests 'com.streamcloud.app.player.BingeEpisodeQueueTest'
           --tests 'com.streamcloud.app.data.updater.UpdateCheckerAssetSelectionTest'
+          --tests 'com.streamcloud.app.data.ytmusic.YouTubeUploadAlertsTest'
           --no-daemon --stacktrace --no-build-cache
 
       - name: Build TV release APK
