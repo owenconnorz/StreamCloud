@@ -350,8 +350,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.4")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.4")
 
-    // Compose 1.8.x is compatible with the Kotlin 2.0 Compose compiler and Wear Compose 1.5.
-    implementation(platform("androidx.compose:compose-bom:2025.05.00"))
+    // Compose 1.9.x includes Material 3's extended color-scheme ABI used by newer
+    // CloudStream plugins (for example, CsSettingsTheme's darkColorScheme call).
+    implementation(platform("androidx.compose:compose-bom:2025.11.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
