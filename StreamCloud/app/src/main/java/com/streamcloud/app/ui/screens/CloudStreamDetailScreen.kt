@@ -52,17 +52,8 @@ import com.lagradost.cloudstream3.LoadResponse
 import com.lagradost.cloudstream3.MovieLoadResponse
 import com.lagradost.cloudstream3.TvSeriesLoadResponse
 import com.streamcloud.app.ui.theme.BannerPalette
-import com.streamcloud.app.ui.theme.rememberBannerPalette
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-
-private val BgColor = Color(0xFF000000)
-private val AccentColor = Color(0xFFE8735A)
-private val StarColor = Color(0xFFE8B25A)
-private val TextPrimary = Color(0xFFFFFFFF)
-private val TextSecondary = Color(0xFFAAAAAA)
-private val SurfaceColor = Color(0xFF141414)
-private val DarkOverlay = Color(0xFF000000).copy(alpha = 0.7f)
 
 /**
  * Converts a raw plugin error string into a concise, user-friendly message.
@@ -340,16 +331,17 @@ fun CloudStreamDetailScreen(
         }
     }
 
-    val readyResponse = (state as? CsDetailState.Ready)?.response
-    val bannerPalette = rememberBannerPalette(
-        imageUrl = readyResponse?.backgroundPosterUrl?.takeIf { it.isNotBlank() }
-            ?: readyResponse?.posterUrl?.takeIf { it.isNotBlank() }
-            ?: initialPoster?.takeIf { it.isNotBlank() },
-        fallbackAccent = AccentColor,
-        fallbackOnAccent = Color.White,
-        fallbackBackground = BgColor,
-        fallbackSurface = SurfaceColor,
-    )
+    val themeColors = MaterialTheme.colorScheme
+    val bannerPalette = remember(themeColors) {
+        BannerPalette(
+            accent = themeColors.primary,
+            onAccent = themeColors.onPrimary,
+            backgroundTint = themeColors.background,
+            surfaceTint = themeColors.surfaceContainerHigh,
+            accentContainer = themeColors.primaryContainer,
+            artworkColor = themeColors.secondary,
+        )
+    }
 
     Box(
         Modifier
@@ -426,7 +418,7 @@ fun CloudStreamDetailScreen(
                 .clickable(onClick = onBack),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White,
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(22.dp))
         }
 
@@ -447,12 +439,13 @@ fun CloudStreamDetailScreen(
 
 @Composable
 private fun CsLoadingScreen(title: String, accentColor: Color) {
+    val supportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator(color = accentColor, strokeWidth = 2.5.dp,
                 modifier = Modifier.size(36.dp))
             Spacer(Modifier.height(16.dp))
-            Text("Loading $title…", color = TextSecondary,
+            Text("Loading $title…", color = supportingTextColor,
                 style = MaterialTheme.typography.bodyLarge)
         }
     }
@@ -465,6 +458,8 @@ private fun CsErrorScreen(
     accentColor: Color,
     onAccentColor: Color,
 ) {
+    val titleColor = MaterialTheme.colorScheme.onBackground
+    val supportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         Modifier
             .fillMaxSize()
@@ -474,9 +469,9 @@ private fun CsErrorScreen(
     ) {
         Text("Couldn't open item",
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            color = TextPrimary)
+            color = titleColor)
         Spacer(Modifier.height(12.dp))
-        Text(message, color = TextSecondary,
+        Text(message, color = supportingTextColor,
             style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(28.dp))
         Button(
@@ -508,6 +503,9 @@ private fun CsReadyContent(
     onToggleWatchlist: () -> Unit,
     onToggleWatched: () -> Unit,
 ) {
+    val titleColor = MaterialTheme.colorScheme.onBackground
+    val supportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val ratingColor = MaterialTheme.colorScheme.secondary
     val resolving = resolvingData != null
     val isSeries = lr is TvSeriesLoadResponse
     val episodes = (lr as? TvSeriesLoadResponse)?.episodes.orEmpty()
@@ -561,32 +559,32 @@ private fun CsReadyContent(
                         fontWeight = FontWeight.ExtraBold,
                         lineHeight = 38.sp,
                     ),
-                    color = TextPrimary,
+                    color = titleColor,
                 )
                 Spacer(Modifier.height(8.dp))
 
                 // Star · rating · year · tags
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (ratingDisplay != null) {
-                        Icon(Icons.Filled.Star, null, tint = StarColor,
+                        Icon(Icons.Filled.Star, null, tint = ratingColor,
                             modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(ratingDisplay, color = TextSecondary,
+                        Text(ratingDisplay, color = supportingTextColor,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
                         Spacer(Modifier.width(12.dp))
                     }
                     lr.year?.let { y ->
-                        Text(y.toString(), color = TextSecondary,
+                        Text(y.toString(), color = supportingTextColor,
                             style = MaterialTheme.typography.bodyMedium)
                         Spacer(Modifier.width(12.dp))
                     }
                     lr.duration?.let { d ->
-                        Text("${d}m", color = TextSecondary,
+                        Text("${d}m", color = supportingTextColor,
                             style = MaterialTheme.typography.bodyMedium)
                         Spacer(Modifier.width(12.dp))
                     }
                     if (pluginName.isNotBlank()) {
-                        Text(pluginName, color = TextSecondary.copy(alpha = 0.6f),
+                        Text(pluginName, color = supportingTextColor.copy(alpha = 0.6f),
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -686,7 +684,7 @@ private fun CsReadyContent(
                                         .background(bannerPalette.surfaceTint)
                                         .padding(horizontal = 10.dp, vertical = 5.dp)
                                 ) {
-                                    Text(tag, color = TextSecondary,
+                                    Text(tag, color = supportingTextColor,
                                         style = MaterialTheme.typography.labelMedium)
                                 }
                             }
@@ -698,9 +696,9 @@ private fun CsReadyContent(
                         Spacer(Modifier.height(24.dp))
                         Text("Overview",
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = TextPrimary)
+                            color = titleColor)
                         Spacer(Modifier.height(8.dp))
-                        Text(plot, color = TextSecondary,
+                        Text(plot, color = supportingTextColor,
                             style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp))
                     }
                 }
@@ -710,7 +708,7 @@ private fun CsReadyContent(
                     Spacer(Modifier.height(24.dp))
                     Text("Episodes",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = TextPrimary)
+                        color = titleColor)
                     Spacer(Modifier.height(8.dp))
                 }
 
@@ -757,7 +755,7 @@ private fun CsReadyContent(
                                         .background(bannerPalette.surfaceTint)
                                         .padding(horizontal = 10.dp, vertical = 5.dp)
                                 ) {
-                                    Text(tag, color = TextSecondary,
+                                    Text(tag, color = supportingTextColor,
                                         style = MaterialTheme.typography.labelMedium)
                                 }
                             }
@@ -769,9 +767,9 @@ private fun CsReadyContent(
                         Spacer(Modifier.height(24.dp))
                         Text("Overview",
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = TextPrimary)
+                            color = titleColor)
                         Spacer(Modifier.height(8.dp))
-                        Text(plot, color = TextSecondary,
+                        Text(plot, color = supportingTextColor,
                             style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp))
                     }
                     Spacer(Modifier.height(24.dp))
@@ -790,6 +788,8 @@ private fun EpisodeRow(
     surfaceColor: Color,
     onClick: () -> Unit,
 ) {
+    val titleColor = MaterialTheme.colorScheme.onSurface
+    val supportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -826,7 +826,7 @@ private fun EpisodeRow(
                         color = accentColor,
                     )
                 } else {
-                    Icon(Icons.Default.PlayArrow, null, tint = TextSecondary,
+                    Icon(Icons.Default.PlayArrow, null, tint = supportingTextColor,
                         modifier = Modifier.size(22.dp))
                 }
             }
@@ -836,7 +836,7 @@ private fun EpisodeRow(
             Text(
                 ep.displayLabel(),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = if (isResolving) TextPrimary.copy(alpha = 0.6f) else TextPrimary,
+                color = if (isResolving) titleColor.copy(alpha = 0.6f) else titleColor,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             if (isResolving) {
@@ -847,7 +847,7 @@ private fun EpisodeRow(
                 ep.description?.takeIf { it.isNotBlank() }?.let {
                     Spacer(Modifier.height(3.dp))
                     Text(it, style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        color = supportingTextColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -904,7 +904,7 @@ private fun CsActionCircle(
     icon: ImageVector,
     active: Boolean,
     activeColor: Color,
-    surfaceColor: Color = SurfaceColor,
+    surfaceColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     onClick: () -> Unit,
 ) {
     Box(
@@ -918,7 +918,7 @@ private fun CsActionCircle(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (active) activeColor else TextSecondary,
+            tint = if (active) activeColor else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(24.dp),
         )
     }

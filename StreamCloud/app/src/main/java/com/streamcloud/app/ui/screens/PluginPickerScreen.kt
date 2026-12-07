@@ -57,11 +57,6 @@ import com.streamcloud.app.ui.icons.AppIcons as Icons
 import com.streamcloud.app.ui.viewmodel.MoviesViewModel
 import kotlinx.coroutines.launch
 
-private val SourcePickerBackground = Color(0xFF0D192B)
-private val SourcePickerCard = Color(0xFF1B2B45)
-private val SourcePickerInput = Color(0xFF1A2B47)
-private val SourcePickerAccent = Color(0xFF4D70E8)
-
 private enum class SourceFilter(
     val label: String,
     val icon: ImageVector?,
@@ -118,7 +113,7 @@ fun PluginPickerScreen(
                         Text(
                             "Browse and manage providers",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFFAFBBD0),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 },
@@ -127,7 +122,7 @@ fun PluginPickerScreen(
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color(0xFFE7EDFA),
+                            tint = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 },
@@ -137,21 +132,21 @@ fun PluginPickerScreen(
                             Icon(
                                 Icons.Default.Whatshot,
                                 contentDescription = null,
-                                tint = Color(0xFFFF708A),
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.width(4.dp))
-                            Text("Adult", color = Color.White)
+                            Text("Adult", color = MaterialTheme.colorScheme.onSurface)
                         }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = SourcePickerBackground,
-                    titleContentColor = Color.White,
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground,
                 ),
             )
         },
-        containerColor = SourcePickerBackground,
+        containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
         Column(
             modifier = Modifier
@@ -165,23 +160,29 @@ fun PluginPickerScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 18.dp, vertical = 8.dp)
                     .clip(RoundedCornerShape(20.dp)),
-                placeholder = { Text("Search sources", color = Color(0xFFAFBBD0)) },
+                placeholder = {
+                    Text("Search sources", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                },
                 leadingIcon = {
-                    Icon(Icons.Default.Search, contentDescription = null, tint = Color(0xFFCFD8E9))
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 shape = RoundedCornerShape(20.dp),
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = SourcePickerInput,
-                    unfocusedContainerColor = SourcePickerInput,
-                    disabledContainerColor = SourcePickerInput,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     disabledIndicatorColor = Color.Transparent,
-                    cursorColor = Color.White,
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
+                    cursorColor = MaterialTheme.colorScheme.primary,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                 ),
             )
 
@@ -210,20 +211,20 @@ fun PluginPickerScreen(
                             Icons.Default.Extension,
                             contentDescription = null,
                             modifier = Modifier.size(48.dp),
-                            tint = Color(0xFF8DA1C0),
+                            tint = MaterialTheme.colorScheme.primary,
                         )
                         Spacer(Modifier.height(14.dp))
                         Text(
                             "No sources installed",
                             style = MaterialTheme.typography.titleMedium,
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onBackground,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Spacer(Modifier.height(5.dp))
                         Text(
                             "Install CloudStream plugins in Settings → Plugins.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFFAFBBD0),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -239,7 +240,7 @@ fun PluginPickerScreen(
                             else -> "No ${selectedFilter.label.lowercase()} sources installed"
                         },
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Color(0xFFAFBBD0),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             } else {
@@ -283,7 +284,10 @@ private fun SourceFilterButton(
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(if (selected) SourcePickerAccent else SourcePickerCard)
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surfaceContainer,
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 15.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -294,19 +298,22 @@ private fun SourceFilterButton(
                 "18+",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = if (selected) MaterialTheme.colorScheme.onPrimary
+                else MaterialTheme.colorScheme.onSurface,
             )
         } else {
             Icon(
                 imageVector = filter.icon ?: Icons.Default.Category,
                 contentDescription = null,
                 modifier = Modifier.size(17.dp),
-                tint = Color.White,
+                tint = if (selected) MaterialTheme.colorScheme.onPrimary
+                else MaterialTheme.colorScheme.onSurface,
             )
         }
         Text(
             filter.label,
-            color = Color.White,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
@@ -325,7 +332,7 @@ private fun SourcePluginRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(17.dp))
-            .background(SourcePickerCard)
+            .background(MaterialTheme.colorScheme.surface)
             .clickable(onClick = onClick)
             .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -334,7 +341,7 @@ private fun SourcePluginRow(
             modifier = Modifier
                 .size(54.dp)
                 .clip(RoundedCornerShape(13.dp))
-                .background(Color(0xFF101D31)),
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
         ) {
             if (!plugin.iconUrl.isNullOrBlank()) {
@@ -351,7 +358,7 @@ private fun SourcePluginRow(
                 Icon(
                     Icons.Default.Extension,
                     contentDescription = null,
-                    tint = Color(0xFF8DA1C0),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(27.dp),
                 )
             }
@@ -365,7 +372,7 @@ private fun SourcePluginRow(
         ) {
             Text(
                 plugin.name,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -376,11 +383,11 @@ private fun SourcePluginRow(
                 plugin.pickerCategoryLabels().take(2).forEach { label ->
                     Text(
                         label,
-                        color = Color(0xFFDDE6F6),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(Color(0xFF30425F))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                             .padding(horizontal = 9.dp, vertical = 3.dp),
                         maxLines = 1,
                     )
@@ -392,14 +399,15 @@ private fun SourcePluginRow(
             Icon(
                 imageVector = if (isFavourite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                 contentDescription = if (isFavourite) "Remove from favourites" else "Add to favourites",
-                tint = if (isFavourite) Color(0xFFFF7292) else Color(0xFFAFBBD0),
+                tint = if (isFavourite) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(21.dp),
             )
         }
         Icon(
             Icons.Default.ChevronRight,
             contentDescription = "Open ${plugin.name}",
-            tint = Color(0xFFD3DDF0),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .size(23.dp)
                 .padding(end = 2.dp),

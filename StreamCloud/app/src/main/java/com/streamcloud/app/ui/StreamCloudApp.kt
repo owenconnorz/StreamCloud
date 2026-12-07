@@ -271,6 +271,10 @@ fun StreamCloudApp(
         currentRoute?.startsWith("ai-search") == true ||
         (currentRoute == Tab.Library.route && libraryMoviePaletteActive) ||
         currentRoute == Tab.Settings.route ||
+        currentRoute?.startsWith("cloudstream") == true ||
+        currentRoute?.startsWith("cs-detail/") == true ||
+        currentRoute?.startsWith("cs-section/") == true ||
+        currentRoute == "plugin-picker" ||
         isMovieDetailRoute ||
         isMovieCollectionRoute ||
         isMoviePlayerRoute ||
@@ -549,7 +553,7 @@ fun StreamCloudApp(
         currentRoute == Tab.Library.route && !isTvFormFactor
     val bottomDockCollapsed =
         !navExpanded && !isLibraryModeSelectorVisible && currentRoute != Tab.Adult.route
-    val navPillVPad = if (bottomDockCollapsed) 2.dp else 6.dp
+    val navPillVPad = if (bottomDockCollapsed) 2.dp else 3.dp
 
     // Mini player is hidden on Settings, Plugins, and Adult routes
     val isSettingsOrAdult = currentRoute == Tab.Settings.route ||
@@ -4799,7 +4803,7 @@ private fun NuvioNavItem(
             .background(selectedBg)
             .tvFocusBorder(RoundedCornerShape(50))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
         Icon(
             icon,
@@ -4816,7 +4820,7 @@ private fun NuvioNavItem(
                 ),
                 color = iconTint,
                 maxLines = 1,
-                overflow = TextOverflow.Clip,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -4887,7 +4891,7 @@ private fun ProfileNavItem(
             .background(selectedBg)
             .tvFocusBorder(RoundedCornerShape(50))
             .clickable { showAccountMenu = true }
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
         ProfileAvatarCircle(avatar = avatar, size = 28.dp, tint = iconTint, selected = selected)
         if (showLabel) {
@@ -4899,7 +4903,7 @@ private fun ProfileNavItem(
                 ),
                 color = iconTint,
                 maxLines = 1,
-                overflow = TextOverflow.Clip,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
