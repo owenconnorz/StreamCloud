@@ -66,6 +66,14 @@ data class StreamMeta(
     val uploaderName: String = "",
 )
 
+internal fun hasAudioAndVideoDashTracks(manifest: String): Boolean {
+    if (!manifest.contains("<MPD", ignoreCase = true)) return false
+    fun hasTrack(type: String): Boolean =
+        Regex("""(?i)(?:mimeType\s*=\s*["']$type/|contentType\s*=\s*["']$type["'])""")
+            .containsMatchIn(manifest)
+    return hasTrack("video") && hasTrack("audio")
+}
+
 data class MusicSearchSections(
     val topResult: YtTrack? = null,
     val songs: List<YtTrack> = emptyList(),
@@ -124,6 +132,7 @@ object NewPipeRepository {
         val resolverLabel: String,
         val userAgent: String = PipePipeDownloader.PLAYBACK_USER_AGENT,
         val container: String? = null,
+        val isDashManifest: Boolean = false,
     )
 
     private data class AudioCandidate(
@@ -459,6 +468,15 @@ object NewPipeRepository {
         }
 
     /**
+     * Resolves a DASH manifest so Media3 can switch among the video's adaptive resolutions
+     * while keeping the separate audio representation attached.
+     */
+    suspend fun resolveVerifiedDashManifest(url: String): ExtractedVideoStream? =
+        withContext(Dispatchers.IO) {
+            resolveDashWithPipePipe(url) ?: resolveDashWithBravePipe(url)
+        }
+
+    /**
      * Resolves only muxed video streams that include audio. Trailer previews cannot use
      * video-only adaptive streams because they have no audio track.
      */
@@ -575,6 +593,66 @@ object NewPipeRepository {
     }.onFailure { error ->
         AppLogger.w(TAG, "PipePipe video extraction failed: ${error.message}")
     }.getOrNull()
+
+    private fun resolveDashWithPipePipe(watchUrl: String): ExtractedVideoStream? = runCatching {
+        synchronized(pipePipeInitLock) {
+            PipePipeDownloader.instance.ytMusicCookie = NewPipeDownloader.instance.ytMusicCookie
+            PipePipe.init(PipePipeDownloader.instance)
+        }
+        val info = PipePipeStreamInfo.getInfo(
+            PipePipeServiceList.YouTube,
+            browserWatchUrl(watchUrl),
+        )
+        info.dashMpdUrl
+            ?.takeIf(::validateDashManifestUrl)
+            ?.let { manifestUrl ->
+                ExtractedVideoStream(
+                    url = manifestUrl,
+                    resolverLabel = "PIPEPIPE",
+                    isDashManifest = true,
+                )
+            }
+    }.onFailure { error ->
+        AppLogger.w(TAG, "PipePipe DASH manifest extraction failed: ${error.message}")
+    }.getOrNull()
+
+    private fun resolveDashWithBravePipe(watchUrl: String): ExtractedVideoStream? {
+        fun extract(): ExtractedVideoStream? {
+            val info = BravePipeStreamInfo.getInfo(
+                BravePipe.getService(0),
+                browserWatchUrl(watchUrl),
+            )
+            return info.dashMpdUrl
+                ?.takeIf(::validateDashManifestUrl)
+                ?.let { manifestUrl ->
+                    ExtractedVideoStream(
+                        url = manifestUrl,
+                        resolverLabel = "BRAVEPIPE",
+                        isDashManifest = true,
+                    )
+                }
+        }
+
+        return try {
+            extract()
+        } catch (first: Exception) {
+            if (!isRecoverableExtractorFailure(first)) {
+                AppLogger.w(TAG, "BravePipe DASH manifest extraction failed: ${first.message}")
+                return null
+            }
+            AppLogger.w(TAG, "BravePipe DASH parser was stale; reinitializing once")
+            runCatching {
+                BravePipe.init(
+                    NewPipeDownloader.instance,
+                    org.schabi.newpipe.extractor.localization.Localization.DEFAULT,
+                    org.schabi.newpipe.extractor.localization.ContentCountry.DEFAULT,
+                )
+            }
+            runCatching { extract() }
+                .onFailure { AppLogger.w(TAG, "BravePipe DASH retry failed: ${it.message}") }
+                .getOrNull()
+        }
+    }
 
     private fun resolveVideoWithBravePipe(
         watchUrl: String,
@@ -709,6 +787,21 @@ object NewPipeRepository {
             .build()
         streamHealthClient.newCall(request).execute().use { response ->
             response.code in 200..299
+        }
+    }.getOrDefault(false)
+
+    private fun validateDashManifestUrl(url: String): Boolean = runCatching {
+        val request = Request.Builder()
+            .url(url)
+            .get()
+            .header("User-Agent", PipePipeDownloader.PLAYBACK_USER_AGENT)
+            .header("Accept-Encoding", "identity")
+            .build()
+        streamHealthClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return@use false
+            val body = response.body ?: return@use false
+            if (body.contentLength() > 2L * 1024 * 1024) return@use false
+            hasAudioAndVideoDashTracks(body.string())
         }
     }.getOrDefault(false)
 

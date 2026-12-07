@@ -94,6 +94,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.C
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
@@ -284,21 +285,24 @@ internal fun YouTubeWatchPage(
         stream = null
         streamError = null
         streamError = try {
-            val playerResult = videoId?.let {
-                YtPlayerUtils.resolveVideoStream(it, requireAudioTrack = true)
-            }
-            val playerStream = playerResult
-                ?.takeIf { it.hasAudioTrack }
-                ?.let { result ->
-                    result.url?.let { url ->
-                        NewPipeRepository.ExtractedVideoStream(
-                            url = url,
-                            resolverLabel = "INNERTUBE",
-                            userAgent = result.userAgent ?: PipePipeDownloader.PLAYBACK_USER_AGENT,
-                        )
+            stream = NewPipeRepository.resolveVerifiedDashManifest(watchUrl)
+                ?: run {
+                    val playerResult = videoId?.let {
+                        YtPlayerUtils.resolveVideoStream(it, requireAudioTrack = true)
                     }
+                    val playerStream = playerResult
+                        ?.takeIf { it.hasAudioTrack }
+                        ?.let { result ->
+                            result.url?.let { url ->
+                                NewPipeRepository.ExtractedVideoStream(
+                                    url = url,
+                                    resolverLabel = "INNERTUBE",
+                                    userAgent = result.userAgent ?: PipePipeDownloader.PLAYBACK_USER_AGENT,
+                                )
+                            }
+                        }
+                    playerStream ?: NewPipeRepository.resolveVerifiedMuxedVideoStream(watchUrl)
                 }
-            stream = playerStream ?: NewPipeRepository.resolveVerifiedMuxedVideoStream(watchUrl)
                 ?: throw IllegalStateException("YouTube couldn't prepare a playable video stream.")
             null
         } catch (cancelled: CancellationException) {
@@ -360,7 +364,15 @@ internal fun YouTubeWatchPage(
                 .setMediaSourceFactory(DefaultMediaSourceFactory(httpFactory))
                 .build()
                 .apply {
-                    setMediaItem(MediaItem.fromUri(resolved.url))
+                    val mediaItem = if (resolved.isDashManifest) {
+                        MediaItem.Builder()
+                            .setUri(resolved.url)
+                            .setMimeType(MimeTypes.APPLICATION_MPD)
+                            .build()
+                    } else {
+                        MediaItem.fromUri(resolved.url)
+                    }
+                    setMediaItem(mediaItem)
                     playWhenReady = true
                     prepare()
                 }
