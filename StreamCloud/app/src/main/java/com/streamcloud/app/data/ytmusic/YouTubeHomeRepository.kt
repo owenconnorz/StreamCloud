@@ -147,6 +147,11 @@ object YouTubeHomeRepository {
         return accountFeedContainsChannel(page, channelId)
     }
 
+    internal suspend fun signedInSubscriptionChannelIds(cookie: String): Set<String>? {
+        if (cookie.isBlank()) return null
+        return subscriptionChannelIdsFromWebPage(cookie)
+    }
+
     internal fun parseSubscriptionChannelIds(response: JsonObject): Set<String>? {
         val channelRenderers = sequenceOf(
             "channelRenderer",

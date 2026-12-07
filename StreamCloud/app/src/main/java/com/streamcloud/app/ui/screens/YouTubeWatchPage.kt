@@ -34,9 +34,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsNone
+import androidx.compose.material.icons.filled.PersonRemove
 import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.BookmarkBorder
@@ -48,12 +53,14 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -110,6 +117,9 @@ import com.streamcloud.app.data.ytmusic.YouTubeCommentsPage
 import com.streamcloud.app.data.ytmusic.YouTubeCommentsRepository
 import com.streamcloud.app.data.ytmusic.YouTubeActionsRepository
 import com.streamcloud.app.data.ytmusic.YouTubeHomeRepository
+import com.streamcloud.app.data.ytmusic.YouTubeUploadAlertMode
+import com.streamcloud.app.data.ytmusic.YouTubeUploadAlertWorker
+import com.streamcloud.app.data.ytmusic.YouTubeUploadAlerts
 import com.streamcloud.app.data.ytmusic.YouTubeVideoRating
 import com.streamcloud.app.data.ytmusic.YtPlayerUtils
 import com.streamcloud.app.ui.icons.AppIcons
@@ -145,6 +155,7 @@ internal fun YouTubeWatchPage(
     val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
     val services = remember(context) { ServiceLocator.get(context) }
     val cookie by services.settings.ytMusicCookie.collectAsState(initial = "")
+    val accountId by services.settings.activeYtMusicAccountId.collectAsState(initial = null)
     val videoId = remember(watchUrl) {
         watchUrl.substringAfter("v=", "").substringBefore('&')
             .takeIf { it.matches(Regex("[A-Za-z0-9_-]{11}")) }
@@ -171,6 +182,8 @@ internal fun YouTubeWatchPage(
     var savedToWatchLater by remember(videoId) { mutableStateOf(false) }
     var subscribed by remember(metadata?.uploaderUrl, videoId) { mutableStateOf<Boolean?>(null) }
     var subscriptionLoading by remember(metadata?.uploaderUrl, videoId) { mutableStateOf(false) }
+    var notificationMode by remember { mutableStateOf(YouTubeUploadAlertMode.Personalised) }
+    var showNotificationOptions by remember { mutableStateOf(false) }
     val uploaderChannelId = remember(metadata?.uploaderUrl) {
         metadata?.uploaderUrl
             ?.substringAfter("/channel/", "")
@@ -310,6 +323,15 @@ internal fun YouTubeWatchPage(
         } finally {
             subscriptionLoading = false
         }
+    }
+
+    LaunchedEffect(accountId, uploaderChannelId) {
+        val channelId = uploaderChannelId ?: return@LaunchedEffect
+        notificationMode = YouTubeUploadAlerts.mode(
+            context,
+            accountId.orEmpty().ifBlank { "legacy" },
+            channelId,
+        )
     }
 
     LaunchedEffect(videoId, cookie, commentsRetry) {
@@ -1136,54 +1158,142 @@ internal fun YouTubeWatchPage(
                                 subscribed == false || cookie.isBlank() -> "Subscribe"
                                 else -> "Check status"
                             }
-                            Surface(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable(
-                                        enabled = channelId == null ||
-                                            (!videoActionPending && !subscriptionLoading),
-                                    ) {
-                                        if (channelId == null) {
-                                            openExternalLink(channelUrl)
-                                        } else if (cookie.isBlank()) {
-                                            actionMessage = "Sign in to subscribe to this channel."
-                                        } else if (!videoActionPending) {
-                                            scope.launch {
-                                                videoActionPending = true
-                                                if (subscribed == null) {
-                                                    subscribed = YouTubeActionsRepository.isSubscribed(
-                                                        cookie,
-                                                        channelId,
-                                                    )
-                                                    if (subscribed == null) {
-                                                        actionMessage =
-                                                            "YouTube couldn't verify this channel's subscription status. Try again."
-                                                    }
-                                                } else {
-                                                    val targetSubscribed = subscribed != true
-                                                    val result = YouTubeActionsRepository.subscribe(
-                                                        cookie,
-                                                        channelId,
-                                                        subscribed = targetSubscribed,
-                                                    )
-                                                    if (result.success) subscribed = targetSubscribed
-                                                    actionMessage = result.message
-                                                }
-                                                videoActionPending = false
-                                            }
-                                        }
-                                    },
-                                shape = CircleShape,
-                                color = if (subscribed == true) Color(0xFF303030) else WatchRed,
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(
-                                    subscriptionLabel,
-                                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp),
-                                    color = WatchText,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                )
+                                Surface(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .clickable(
+                                            enabled = channelId == null ||
+                                                (!videoActionPending && !subscriptionLoading),
+                                        ) {
+                                            if (channelId == null) {
+                                                openExternalLink(channelUrl)
+                                            } else if (cookie.isBlank()) {
+                                                actionMessage = "Sign in to subscribe to this channel."
+                                            } else if (!videoActionPending) {
+                                                scope.launch {
+                                                    videoActionPending = true
+                                                    if (subscribed == null) {
+                                                        subscribed = YouTubeActionsRepository.isSubscribed(
+                                                            cookie,
+                                                            channelId,
+                                                        )
+                                                        if (subscribed == null) {
+                                                            actionMessage =
+                                                                "YouTube couldn't verify this channel's subscription status. Try again."
+                                                        }
+                                                    } else {
+                                                        val targetSubscribed = subscribed != true
+                                                        val result = YouTubeActionsRepository.subscribe(
+                                                            cookie,
+                                                            channelId,
+                                                            subscribed = targetSubscribed,
+                                                        )
+                                                        if (result.success) {
+                                                            subscribed = targetSubscribed
+                                                            if (targetSubscribed) {
+                                                                val selectedAccount =
+                                                                    accountId.orEmpty().ifBlank { "legacy" }
+                                                                if (!YouTubeUploadAlerts.hasMode(
+                                                                        context,
+                                                                        selectedAccount,
+                                                                        channelId,
+                                                                    )
+                                                                ) {
+                                                                    notificationMode =
+                                                                        YouTubeUploadAlertMode.Personalised
+                                                                    YouTubeUploadAlerts.setMode(
+                                                                        context,
+                                                                        selectedAccount,
+                                                                        channelId,
+                                                                        displayUploader,
+                                                                        YouTubeUploadAlertMode.Personalised,
+                                                                    )
+                                                                    YouTubeUploadAlertWorker.checkSoon(context)
+                                                                }
+                                                            }
+                                                        }
+                                                        actionMessage = result.message
+                                                    }
+                                                    videoActionPending = false
+                                                }
+                                            }
+                                        },
+                                    shape = CircleShape,
+                                    color = if (subscribed == true) Color(0xFF303030) else WatchRed,
+                                ) {
+                                    Text(
+                                        subscriptionLabel,
+                                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp),
+                                        color = WatchText,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                    )
+                                }
+                                if (subscribed == true && channelId != null) {
+                                    Surface(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .clickable(enabled = cookie.isNotBlank()) {
+                                                if (cookie.isBlank()) {
+                                                    actionMessage =
+                                                        "Sign in to manage upload notifications."
+                                                } else {
+                                                    val selectedAccount =
+                                                        accountId.orEmpty().ifBlank { "legacy" }
+                                                    if (!YouTubeUploadAlerts.hasMode(
+                                                            context,
+                                                            selectedAccount,
+                                                            channelId,
+                                                        )
+                                                    ) {
+                                                        notificationMode =
+                                                            YouTubeUploadAlertMode.Personalised
+                                                        YouTubeUploadAlerts.setMode(
+                                                            context,
+                                                            selectedAccount,
+                                                            channelId,
+                                                            displayUploader,
+                                                            YouTubeUploadAlertMode.Personalised,
+                                                        )
+                                                        YouTubeUploadAlertWorker.checkSoon(context)
+                                                    }
+                                                    showNotificationOptions = true
+                                                }
+                                            },
+                                        shape = CircleShape,
+                                        color = Color(0xFF303030),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(
+                                                start = 11.dp,
+                                                end = 7.dp,
+                                                top = 8.dp,
+                                                bottom = 8.dp,
+                                            ),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Icon(
+                                                imageVector = if (
+                                                    notificationMode == YouTubeUploadAlertMode.None
+                                                ) Icons.Filled.NotificationsNone else Icons.Filled.Notifications,
+                                                contentDescription = "Upload notification settings",
+                                                tint = WatchText,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                            Icon(
+                                                Icons.Filled.KeyboardArrowDown,
+                                                contentDescription = null,
+                                                tint = WatchMuted,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -1456,6 +1566,124 @@ internal fun YouTubeWatchPage(
                 onOpenLink = ::openExternalLink,
                 onOpenChannel = ::openExternalLink,
             )
+        }
+        if (showNotificationOptions && uploaderChannelId != null) {
+            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            ModalBottomSheet(
+                onDismissRequest = { showNotificationOptions = false },
+                sheetState = sheetState,
+                containerColor = WatchSurface,
+                contentColor = WatchText,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 22.dp)
+                        .padding(bottom = 26.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        "Notifications",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        "Choose how StreamCloud alerts you about ${displayUploader}'s new videos.",
+                        color = WatchMuted,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        "Checks run in the background when Android allows; this does not change YouTube's own bell settings.",
+                        color = WatchMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    YouTubeNotificationChoice(
+                        title = "All",
+                        subtitle = "Every upload found in this channel's public feed.",
+                        selected = notificationMode == YouTubeUploadAlertMode.All,
+                        icon = Icons.Filled.Notifications,
+                        onClick = {
+                            notificationMode = YouTubeUploadAlertMode.All
+                            YouTubeUploadAlerts.setMode(
+                                context,
+                                accountId.orEmpty().ifBlank { "legacy" },
+                                uploaderChannelId,
+                                displayUploader,
+                                YouTubeUploadAlertMode.All,
+                            )
+                            showNotificationOptions = false
+                            YouTubeUploadAlertWorker.checkSoon(context)
+                        },
+                    )
+                    YouTubeNotificationChoice(
+                        title = "Personalised",
+                        subtitle = "Videos shown in your signed-in Subscriptions feed.",
+                        selected = notificationMode == YouTubeUploadAlertMode.Personalised,
+                        icon = Icons.Filled.NotificationsNone,
+                        onClick = {
+                            notificationMode = YouTubeUploadAlertMode.Personalised
+                            YouTubeUploadAlerts.setMode(
+                                context,
+                                accountId.orEmpty().ifBlank { "legacy" },
+                                uploaderChannelId,
+                                displayUploader,
+                                YouTubeUploadAlertMode.Personalised,
+                            )
+                            showNotificationOptions = false
+                            YouTubeUploadAlertWorker.checkSoon(context)
+                        },
+                    )
+                    YouTubeNotificationChoice(
+                        title = "None",
+                        subtitle = "Don't send upload alerts for this channel.",
+                        selected = notificationMode == YouTubeUploadAlertMode.None,
+                        icon = Icons.Filled.NotificationsNone,
+                        onClick = {
+                            notificationMode = YouTubeUploadAlertMode.None
+                            YouTubeUploadAlerts.setMode(
+                                context,
+                                accountId.orEmpty().ifBlank { "legacy" },
+                                uploaderChannelId,
+                                displayUploader,
+                                YouTubeUploadAlertMode.None,
+                            )
+                            showNotificationOptions = false
+                        },
+                    )
+                    YouTubeNotificationChoice(
+                        title = "Unsubscribe",
+                        subtitle = "Remove this channel from your YouTube subscriptions.",
+                        selected = false,
+                        icon = Icons.Filled.PersonRemove,
+                        onClick = {
+                            if (!videoActionPending) {
+                                scope.launch {
+                                    videoActionPending = true
+                                    val result = YouTubeActionsRepository.subscribe(
+                                        cookie,
+                                        uploaderChannelId,
+                                        subscribed = false,
+                                    )
+                                    if (result.success) {
+                                        subscribed = false
+                                        YouTubeUploadAlerts.setMode(
+                                            context,
+                                            accountId.orEmpty().ifBlank { "legacy" },
+                                            uploaderChannelId,
+                                            displayUploader,
+                                            YouTubeUploadAlertMode.None,
+                                        )
+                                    }
+                                    actionMessage = result.message
+                                    videoActionPending = false
+                                    showNotificationOptions = false
+                                }
+                            }
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -1905,6 +2133,59 @@ private fun PlayerControlPill(
             color = Color.White,
             style = MaterialTheme.typography.labelMedium,
         )
+    }
+}
+
+@Composable
+private fun YouTubeNotificationChoice(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    icon: ImageVector,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) Color(0xFF343434) else Color.Transparent,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = WatchText,
+                modifier = Modifier.size(22.dp),
+            )
+            Column(
+                modifier = Modifier.weight(1f).padding(start = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    title,
+                    color = WatchText,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    subtitle,
+                    color = WatchMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (selected) {
+                Icon(
+                    Icons.Filled.Check,
+                    contentDescription = "Selected",
+                    tint = WatchText,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
     }
 }
 

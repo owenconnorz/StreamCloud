@@ -20,6 +20,7 @@ import coil.decode.ImageDecoderDecoder
 import com.streamcloud.app.data.util.ThumbnailCache
 import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.data.updates.PluginUpdateWorker
+import com.streamcloud.app.data.ytmusic.YouTubeUploadAlertWorker
 import com.streamcloud.app.data.updater.UpdateApkCleanup
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -81,6 +82,7 @@ class StreamCloudApplication : Application(), ImageLoaderFactory {
                 com.streamcloud.app.data.nuvio.NuvioAutoSync.installPeriodic(
                     this@StreamCloudApplication,
                 )
+                YouTubeUploadAlertWorker.schedule(this@StreamCloudApplication)
             }.onFailure { failure ->
                 android.util.Log.w("StreamCloud", "Unable to schedule periodic startup work", failure)
             }

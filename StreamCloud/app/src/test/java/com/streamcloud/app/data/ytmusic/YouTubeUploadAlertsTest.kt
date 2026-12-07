@@ -1,0 +1,63 @@
+package com.streamcloud.app.data.ytmusic
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class YouTubeUploadAlertsTest {
+    @Test
+    fun firstScanSeedsExistingUploadsWithoutAlerting() {
+        val latest = listOf(
+            video("newest"),
+            video("older"),
+        )
+
+        assertEquals(emptyList<YouTubeUploadAlertVideo>(), findNewYouTubeUploads(emptyList(), latest))
+        assertEquals(listOf("newest", "older"), mergeSeenYouTubeUploadIds(emptyList(), latest))
+    }
+
+    @Test
+    fun uploadAfterAnEmptyBaselineIsStillDetected() {
+        val latest = listOf(video("abcdefghijk"))
+
+        assertEquals(
+            latest,
+            findNewYouTubeUploads(
+                previouslySeenIds = emptyList(),
+                latestFirst = latest,
+                hasSeededBaseline = true,
+            ),
+        )
+    }
+
+    @Test
+    fun laterScansOnlyReturnVideosNotPreviouslySeen() {
+        val latest = listOf(
+            video("new"),
+            video("known"),
+            video("also-known"),
+        )
+
+        assertEquals(
+            listOf(video("new")),
+            findNewYouTubeUploads(listOf("known", "also-known"), latest),
+        )
+    }
+
+    @Test
+    fun seenHistoryKeepsNewestIdsAndRemovesDuplicates() {
+        val previous = (1..40).map { "old$it" }
+        val latest = listOf(video("fresh"), video("old1"))
+
+        assertEquals(
+            listOf("fresh", "old1", "old2", "old3"),
+            mergeSeenYouTubeUploadIds(previous, latest).take(4),
+        )
+        assertEquals(40, mergeSeenYouTubeUploadIds(previous, latest).size)
+    }
+
+    private fun video(id: String) = YouTubeUploadAlertVideo(
+        videoId = id,
+        title = "Video $id",
+        url = "https://www.youtube.com/watch?v=$id",
+    )
+}

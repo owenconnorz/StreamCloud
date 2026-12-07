@@ -138,7 +138,9 @@ internal fun YouTubeYouScreen(
             IconButton(onClick = { onMessage("YouTube messages are not available in StreamCloud.") }) {
                 Icon(Icons.Filled.ChatBubbleOutline, "Messages", tint = YouPageText)
             }
-            IconButton(onClick = { onMessage("YouTube notifications are not available in StreamCloud.") }) {
+            IconButton(onClick = {
+                onMessage("Set upload alerts from the bell beside a channel's Subscribed button.")
+            }) {
                 Icon(Icons.Filled.NotificationsNone, "Notifications", tint = YouPageText)
             }
             IconButton(onClick = onOpenSearch) {
