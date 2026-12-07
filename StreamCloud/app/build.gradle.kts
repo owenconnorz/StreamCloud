@@ -350,9 +350,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.4")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.4")
 
-    // Compose 1.9.x includes Material 3's extended color-scheme ABI used by newer
-    // CloudStream plugins (for example, CsSettingsTheme's darkColorScheme call).
-    implementation(platform("androidx.compose:compose-bom:2025.11.00"))
+    // Compose 1.10.0 includes the UI node API and Material 3 color-scheme ABI
+    // used by newer CloudStream plugin settings dialogs.
+    implementation(platform("androidx.compose:compose-bom:2025.12.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
