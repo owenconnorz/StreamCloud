@@ -1,0 +1,343 @@
+name: Build StreamCloud Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - 'StreamCloud/**'
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish the Release APK to GitHub Releases
+        required: true
+        type: boolean
+        default: false
+      wear_only_release:
+        description: Publish only the Wear OS APK
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: read
+
+defaults:
+  run:
+    working-directory: StreamCloud
+
+jobs:
+  find-build:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
+    runs-on: ubuntu-latest
+    outputs:
+      run_id: ${{ steps.find.outputs.run_id }}
+      release_number: ${{ steps.find.outputs.release_number }}
+    steps:
+      - name: Find successful APKs for this commit
+        id: find
+        uses: actions/github-script@v7
+        env:
+          WEAR_ONLY_RELEASE: ${{ inputs.wear_only_release }}
+        with:
+          script: |
+            const { data } = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: "build-apk.yml",
+              head_sha: context.sha,
+              event: "push",
+              status: "success",
+              per_page: 10,
+            });
+
+            const requiredArtifacts =
+              process.env.WEAR_ONLY_RELEASE === "true"
+                ? ["StreamCloud-wear-apk"]
+                : [
+                    "StreamCloud-mobile-apk",
+                    "StreamCloud-tv-apk",
+                    "StreamCloud-wear-apk",
+                  ];
+
+            for (const run of data.workflow_runs) {
+              const { data: artifacts } =
+                await github.rest.actions.listWorkflowRunArtifacts({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  run_id: run.id,
+                  per_page: 100,
+                });
+              const available = new Set(
+                artifacts.artifacts
+                  .filter((artifact) => !artifact.expired)
+                  .map((artifact) => artifact.name),
+              );
+
+              if (requiredArtifacts.every((name) => available.has(name))) {
+                core.setOutput("run_id", String(run.id));
+                core.setOutput("release_number", String(run.run_number));
+                core.info(
+                  `Reusing APK artifacts from successful run ${run.run_number}.`,
+                );
+                return;
+              }
+            }
+
+            core.setOutput("run_id", "");
+            core.setOutput("release_number", "");
+            core.info("No complete matching APK artifacts found; build fresh.");
+
+  build:
+    needs: find-build
+    if: >-
+      ${{
+        always() &&
+        (
+          github.event_name != 'workflow_dispatch' ||
+          inputs.publish_release != true ||
+          needs.find-build.outputs.run_id == ''
+        )
+      }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: >-
+          ${{ fromJSON(
+            github.event_name == 'workflow_dispatch' &&
+            inputs.publish_release == true &&
+            inputs.wear_only_release == true &&
+            '[{"flavor":"wear","assemble_task":":wear:assembleRelease","test_task":""}]'
+            ||
+            '[{"flavor":"mobile","assemble_task":"assembleMobileRelease","test_task":"testMobileDebugUnitTest"},{"flavor":"tv","assemble_task":"assembleTvRelease","test_task":""},{"flavor":"wear","assemble_task":":wear:assembleRelease","test_task":""}]'
+          ) }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (LFS disabled — libtorrserver.so extracted from release APK below)
+        uses: actions/checkout@v5
+        with:
+          lfs: false
+
+      # The libtorrserver.so binaries (~75 MB each × 4 arches) were previously tracked
+      # via Git LFS, which burned through the LFS bandwidth quota every build.
+      # Instead we extract them from the last known-good release APK (which lives on
+      # GitHub Releases, not LFS).  The extracted files are cached so the 138 MB APK
+      # download only happens on a cache miss.
+      - name: Restore libtorrserver.so cache
+        id: so-cache
+        uses: actions/cache@v4
+        with:
+          path: StreamCloud/app/src/main/jniLibs
+          key: libtorrserver-V1741
+
+      - name: Extract libtorrserver.so from V1741 release APK
+        if: steps.so-cache.outputs.cache-hit != 'true'
+        run: |
+          echo "Downloading reference APK (V1741) to extract libtorrserver.so…"
+          curl -fL             "https://github.com/owenconnorz/StreamCloud/releases/download/V1741/StreamCloud-release.apk"             -o /tmp/reference.apk
+          echo "APK downloaded: $(stat -c%s /tmp/reference.apk) bytes"
+          for arch in arm64-v8a armeabi-v7a x86 x86_64; do
+            mkdir -p app/src/main/jniLibs/$arch
+            unzip -p /tmp/reference.apk "lib/$arch/libtorrserver.so"               > app/src/main/jniLibs/$arch/libtorrserver.so
+            SIZE=$(stat -c%s app/src/main/jniLibs/$arch/libtorrserver.so)
+            if [ "$SIZE" -lt 1000000 ]; then
+              echo "::error::libtorrserver.so for $arch is suspiciously small ($SIZE bytes) — extraction may have failed"
+              exit 1
+            fi
+            echo "  ✓ $arch: $SIZE bytes"
+          done
+          rm /tmp/reference.apk
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle (with caching + retry on transient CDN failures)
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: wrapper
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      # Required secrets (Settings → Secrets and variables → Actions):
+      #   KEYSTORE_BASE64    – `base64 -w0 release.keystore`
+      #   KEYSTORE_PASSWORD  – store password
+      #   KEY_ALIAS          – key alias
+      #   KEY_PASSWORD       – key password
+      - name: Decode release keystore (best-effort, skip signing if it fails)
+        if: ${{ env.KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        continue-on-error: true
+        run: |
+          set +e
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -di > "$RUNNER_TEMP/release.keystore" 2>/dev/null
+          SIZE=$(stat -c%s "$RUNNER_TEMP/release.keystore" 2>/dev/null || echo 0)
+          if [ "$SIZE" -gt 1000 ]; then
+            echo "✅ Keystore decoded OK ($SIZE bytes)"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> $GITHUB_ENV
+          else
+            echo "::warning::KEYSTORE_BASE64 secret is invalid or truncated ($SIZE bytes after decode). Release APK will be UNSIGNED."
+            rm -f "$RUNNER_TEMP/release.keystore"
+          fi
+          exit 0
+
+      - name: Build mobile release APK + unit tests
+        if: matrix.flavor == 'mobile'
+        run: >-
+          ./gradlew ${{ matrix.assemble_task }} ${{ matrix.test_task }}
+          --tests 'com.streamcloud.app.data.api.PornhubRepositoryTest'
+          --tests 'com.streamcloud.app.ui.viewmodel.TmdbSearchPaginationTest'
+          --tests 'com.streamcloud.app.ui.components.MovieArtworkTest'
+          --tests 'com.streamcloud.app.ui.screens.MovieDetailDownloadGuardTest'
+          --tests 'com.streamcloud.app.ads.AdPolicyTest'
+          --tests 'com.streamcloud.app.data.nuvio.NuvioAddonSyncTest'
+          --tests 'com.streamcloud.app.data.nuvio.NuvioSyncContractTest'
+          --tests 'com.streamcloud.app.data.StreamProviderPriorityTest'
+          --tests 'com.streamcloud.app.player.MoviePlayerSessionMergeOrderTest'
+          --tests 'com.streamcloud.app.player.WatchProgressRestorePolicyTest'
+          --tests 'com.streamcloud.app.player.BingeEpisodeQueueTest'
+          --tests 'com.streamcloud.app.data.updater.UpdateCheckerAssetSelectionTest'
+          --no-daemon --stacktrace --no-build-cache
+
+      - name: Build TV release APK
+        if: matrix.flavor == 'tv'
+        run: >-
+          ./gradlew ${{ matrix.assemble_task }}
+          --no-daemon --stacktrace --no-build-cache
+
+      - name: Build Wear OS release APK
+        if: matrix.flavor == 'wear'
+        run: >-
+          ./gradlew ${{ matrix.assemble_task }}
+          --no-daemon --stacktrace --no-build-cache
+
+      - name: Collect APK artifacts
+        run: |
+          mkdir -p artifacts
+          if [[ "${{ matrix.flavor }}" == "mobile" ]]; then
+            apk_dir="app/build/outputs/apk/mobile/release"
+            universal="$(find "$apk_dir" -type f \( -name '*universal*release.apk' -o -name 'app-mobile-release.apk' \) -print -quit)"
+            test -n "$universal" || { echo "::error::Mobile universal APK was not produced"; find "$apk_dir" -type f -print; exit 1; }
+            cp "$universal" artifacts/StreamCloud-mobile-release.apk
+          elif [[ "${{ matrix.flavor }}" == "tv" ]]; then
+            apk_dir="app/build/outputs/apk/tv/release"
+            universal="$(find "$apk_dir" -type f \( -name '*universal*release.apk' -o -name 'app-tv-release.apk' \) -print -quit)"
+            arm64="$(find "$apk_dir" -type f -name '*arm64-v8a*release.apk' -print -quit)"
+            armv7="$(find "$apk_dir" -type f -name '*armeabi-v7a*release.apk' -print -quit)"
+            for apk in "$universal" "$arm64" "$armv7"; do
+              test -n "$apk" || { echo "::error::A TV universal or ABI APK was not produced"; find "$apk_dir" -type f -print; exit 1; }
+            done
+            cp "$universal" artifacts/StreamCloud-tv-release.apk
+            cp "$arm64" artifacts/StreamCloud-tv-arm64-v8a-release.apk
+            cp "$armv7" artifacts/StreamCloud-tv-armeabi-v7a-release.apk
+          else
+            apk_dir="wear/build/outputs/apk/release"
+            watch_apk="$(find "$apk_dir" -type f -name 'wear-release.apk' -print -quit)"
+            test -n "$watch_apk" || { echo "::error::Wear OS release APK was not produced"; find "$apk_dir" -type f -print; exit 1; }
+            cp "$watch_apk" artifacts/StreamCloud-wear-release.apk
+          fi
+          ls -la artifacts/
+
+      - name: Upload APK Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: StreamCloud-${{ matrix.flavor }}-apk
+          path: StreamCloud/artifacts/*.apk
+          retention-days: 30
+
+  publish:
+    needs: [ find-build, build ]
+    if: >-
+      ${{
+        always() &&
+        github.event_name == 'workflow_dispatch' &&
+        inputs.publish_release == true &&
+        (
+          needs.build.result == 'success' ||
+          needs.find-build.outputs.run_id != ''
+        )
+      }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout changelog
+        uses: actions/checkout@v5
+        with:
+          lfs: false
+
+      - name: Download APKs from matching successful build
+        if: ${{ needs.find-build.outputs.run_id != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ needs.find-build.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pattern: ${{ inputs.wear_only_release == true && 'StreamCloud-wear-apk' || 'StreamCloud-*-apk' }}
+          path: StreamCloud/artifacts
+          merge-multiple: true
+
+      - name: Download APKs from this workflow's fallback build
+        if: ${{ needs.find-build.outputs.run_id == '' }}
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ${{ inputs.wear_only_release == true && 'StreamCloud-wear-apk' || 'StreamCloud-*-apk' }}
+          path: StreamCloud/artifacts
+          merge-multiple: true
+
+      - name: Normalize release APK paths
+        shell: bash
+        env:
+          WEAR_ONLY_RELEASE: ${{ inputs.wear_only_release }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          variants=(mobile tv tv-arm64-v8a tv-armeabi-v7a wear)
+          if [[ "$WEAR_ONLY_RELEASE" == "true" ]]; then
+            variants=(wear)
+          fi
+          for variant in "${variants[@]}"; do
+            target="artifacts/StreamCloud-${variant}-release.apk"
+            source="$(find artifacts -type f -name "StreamCloud-${variant}-release.apk" -print -quit)"
+            if [[ -z "$source" ]]; then
+              echo "::error::Missing APK for ${variant}"
+              find artifacts -maxdepth 4 -type f -print
+              exit 1
+            fi
+            if [[ "$source" != "$target" ]]; then
+              cp "$source" "$target"
+            fi
+            test -s "$target"
+            echo "Ready: $target ($(stat -c%s "$target") bytes)"
+          done
+
+      - name: Publish StreamCloud Wear-only GitHub Release
+        if: ${{ inputs.wear_only_release == true }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: V${{ needs.find-build.outputs.release_number || github.run_number }}
+          name: StreamCloud V${{ needs.find-build.outputs.release_number || github.run_number }}
+          body: |
+            Wear OS update for StreamCloud.
+
+            Includes the round Now Playing screen and phone/watch audio handoff improvements.
+          files: StreamCloud/artifacts/StreamCloud-wear-release.apk
+          fail_on_unmatched_files: true
+
+      - name: Publish StreamCloud GitHub Release
+        if: ${{ inputs.wear_only_release != true }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: V${{ needs.find-build.outputs.release_number || github.run_number }}
+          name: StreamCloud V${{ needs.find-build.outputs.release_number || github.run_number }}
+          body_path: StreamCloud/CHANGELOG.md
+          files: |
+            StreamCloud/artifacts/StreamCloud-mobile-release.apk
+            StreamCloud/artifacts/StreamCloud-tv-release.apk
+            StreamCloud/artifacts/StreamCloud-tv-arm64-v8a-release.apk
+            StreamCloud/artifacts/StreamCloud-tv-armeabi-v7a-release.apk
+            StreamCloud/artifacts/StreamCloud-wear-release.apk
+          fail_on_unmatched_files: true

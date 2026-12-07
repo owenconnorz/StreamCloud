@@ -1,0 +1,45 @@
+- [Extractor toolchain compatibility](youtube-extractor-compatibility.md) — Keep maintained extractors within the Android SDK and Kotlin metadata baseline used by the app.
+- [Android KAPT source isolation](android-kapt-source-isolation.md) — Isolate new provider resolver models when KAPT duplicates existing model classes during CI.
+- [GitHub Android source path](github-android-source-path.md) — The Actions build and path filter use the repository’s nested `StreamCloud/` tree.
+- [GitHub push path](github-push-path.md) — Publish commits via GitHub API when needed; use Git trees to inspect workflow files if Contents API blocks them.
+- [Android Auto voice playback](android-auto-voice-playback.md) — Resolve Media3 voice search metadata to a real playable item before returning it to the car.
+- [DJ narration behavior](dj-narration-behavior.md) — DJ narration is mandatory for intros and automatic transitions; voice style remains configurable.
+- [YouTube stream URL persistence](yt-stream-url-persistence.md) — Persist signed URLs only until expiry and evict them on every CDN rejection.
+- [Signed stream request identities](youtube-stream-request-identities.md) — Use the resolver’s user agent for every direct or proxied CDN request.
+- [Sonos proxy preflight](sonos-proxy-preflight.md) — Verify audio bytes and exact HTTP metadata before assigning a signed stream to Sonos.
+- [Sonos instant discovery](sonos-discovery-cache.md) — Show last-seen speakers immediately, then refresh SSDP discovery without blocking selection.
+- [Remote cast transition ownership](remote-cast-transition-ownership.md) — Serialize Cast/DLNA handoffs and clean up the exact callback-owned Cast session, never a generic current session.
+- [YouTube Music video surfaces](yt-music-video-surfaces.md) — Preserve explicit video intent and accept adaptive visual streams for Now Playing.
+- [YouTube InnerTube preference](youtube-innertube-preference.md) — Use the independently implemented InnerTube approach the user selected; never mention Nuvio in GitHub commit messages.
+- [Google YouTube subscriptions](google-youtube-subscriptions.md) — Use the signed-in Google account as the subscription source, not Flow-style local subscriptions or device sync.
+- [Nuvio trailer resolution](nuvio-trailer-resolution.md) — Trailer IDs come from TMDB; pair adaptive YouTube audio/video only in players that merge both tracks.
+- [Personalized DJ privacy](personalized-dj-privacy.md) — Keep listener preference signals on-device; external music searches are discovery-only and disclosed.
+- [Music prefetch priority](music-prefetch-priority.md) — Foreground playback and the active queue must outrank speculative visible-list stream warm-up.
+- [TV focus handoff](tv-focus-handoff.md) — Keep left-rail-to-screen D-pad handoffs explicit and preserve the selected card column between Movies shelves.
+- [Android build validation](android-build-validation.md) — This Repl lacks a local Android SDK; use the nested StreamCloud GitHub Actions build for compile validation.
+- [StreamCloud release scope](streamcloud-release-scope.md) — Publish and mirror APK updates only within StreamCloud; AioWeb is not part of this project.
+- [Android Auto queue resumption](android-auto-queue-resumption.md) — Resume from durable logical media identities and position, never in-memory timelines or signed CDN URLs.
+- [Nuvio sync contract](nuvio-sync-contract.md) — Preserve separate datasets, remote identities, and serialized deletion tombstones across account/profile-scoped sync.
+- [Nuvio avatar ID compatibility](nuvio-avatar-id-compatibility.md) — Keep selected profile avatar IDs in sync with Nuvio's public catalog so cloud profiles can resolve the artwork.
+- [Playback sync priority](nuvio-playback-sync-priority.md) — Coalesce replaceable playback-position updates, but always queue watched-state completion and refresh cloud state on foreground return.
+- [GitHub APK release publishing](github-apk-release-publishing.md) — Verify release assets through authenticated GitHub CLI after Actions publishing; rebuild the release if indexing is inconsistent.
+- [GitHub Actions log access](github-actions-log-access.md) — If the connector blocks job-log downloads, use readable run/job/annotation data and report the limit.
+- [Pornhub WebView login](pornhub-webview-login.md) — Restrict top-level login destinations, but allow secure third-party CAPTCHA and identity frames.
+- [Nuvio up-next UI](nuvio-up-next-ui.md) — Use a compact final-minute chip; start the autoplay countdown only after playback ends.
+- [Expanded movie-home cards](expanded-movie-home-cards.md) — Focused cards use static artwork and title logos; keep trailer previews on detail screens.
+- [Adult tab navigation visibility](adult-tab-navigation-visibility.md) — Show app navigation only on Pornhub and Eporner home screens, not Pornhub Shorts, Reddit, or RedGifs.
+- [Adult library routing](adult-library-routing.md) — Route saved adult videos by provider; their synthetic IDs are not TMDB IDs.
+- [Fire TV idle recommendations](fire-tv-idle-recommendations.md) — Use an in-app idle screen; StreamCloud cannot overlay Amazon Gallery after Fire OS takes control.
+- [App palette scope](app-palette-scope.md) — Use the Appearance palette for Movies; keep Music artwork-driven per the MetroList color reference and Adult separate.
+- [Plugin management UI references](plugin-management-ui.md) — Keep CloudStream, Nuvio, and Stremio management screens aligned with the supplied mobile/TV reference pages.
+- [Spotify private library actions](spotify-private-library-actions.md) — Spotube-style regular playlist creation; collaborative creation stays on Spotify REST, with separate cooldowns and verified mutations.
+- [XNXX login sessions](xnxx-login-session.md) — Keep provider verification intact and scope persistent sign-in cookies to on-device XNXX page requests.
+- [TV display mode safety](tv-display-mode-safety.md) — Avoid app-start mode switches; use Android-reported same-resolution modes capped at 60Hz.
+- [TV cold-start performance](tv-cold-start-performance.md) — User reports 13 seconds on TV and a 45-second Movies-home load; validate first-screen and full-load timings on device.
+- [Stremio adult home genre](stremio-adult-home-genre.md) — The 18+ home genre should browse adult Stremio catalogs, not open the Adult sources hub, and must honor the existing age gate.
+- [TV ABI APK updates](tv-apk-abi-splits.md) — Keep the universal TV APK for older updater compatibility while offering architecture-specific downloads.
+- [SC Engine branding](sc-engine-branding.md) — Call the torrent integration SC Engine in StreamCloud, while retaining Nuvio Engine upstream attribution in legal notices.
+- [Wear OS music companion](wear-os-music-companion.md) — Keep watch browsing phone-backed and install watch updates from signed GitHub releases.
+- [Beeg native playback](beeg-native-playback.md) — Use Beeg's official player stream response for native playback and preserve provider verification failures.
+- [Adult-site native playback](adult-website-native-playback.md) — Use only provider-declared streams; keep preview clips and external host players on the official page.
+- [TV UI reference](tv-ui-reference.md) — Use a persistent icon-only top bar, centered rectangular profile cards, and debounced type-ahead TV search.
