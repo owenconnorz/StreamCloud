@@ -1,7 +1,9 @@
 package com.streamcloud.app.torrent
 
+import android.app.ActivityManager
 import android.content.Context
 import android.util.Log
+import com.streamcloud.app.BuildConfig
 import com.nuvio.engine.NuvioEngine
 import com.nuvio.engine.NuvioEngineConfig
 import com.nuvio.engine.NuvioEventType
@@ -29,7 +31,6 @@ class TorrentService(context: Context) {
 
     companion object {
         private const val TAG = "TorrentService"
-        private const val MEMORY_CACHE_BYTES = 64L * 1024L * 1024L
         private const val DISK_CACHE_BYTES = 2L * 1024L * 1024L * 1024L
         private const val STREAM_IDLE_TIMEOUT_MS = 30_000
         private const val WARM_TORRENT_TIMEOUT_MS = 60_000
@@ -180,11 +181,24 @@ class TorrentService(context: Context) {
             "Could not create SC Engine cache directory"
         }
 
+        val isLowRamDevice =
+            (appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
+                ?.isLowRamDevice == true
+        val memoryCacheBytes = torrentMemoryCacheBytes(
+            isTvBuild = BuildConfig.TV_BUILD,
+            isLowRamDevice = isLowRamDevice,
+        )
+        Log.i(
+            TAG,
+            "Creating SC Engine with ${memoryCacheBytes / (1024L * 1024L)} MiB memory cache " +
+                "(tv=${BuildConfig.TV_BUILD}, lowRam=$isLowRamDevice)",
+        )
+
         NuvioEngine.create(
             NuvioEngineConfig(
                 dataDirectory = dataDirectory,
                 cacheDirectory = cacheDirectory,
-                memoryCacheCapacityBytes = MEMORY_CACHE_BYTES,
+                memoryCacheCapacityBytes = memoryCacheBytes,
                 diskCacheCapacityBytes = DISK_CACHE_BYTES,
                 torrentProfile = NuvioTorrentProfile.Balanced,
                 streamInactivityTimeoutMilliseconds = STREAM_IDLE_TIMEOUT_MS,
