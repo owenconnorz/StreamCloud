@@ -1,5 +1,7 @@
 package com.streamcloud.app.wear
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -46,9 +48,27 @@ import org.json.JSONObject
 import java.io.File
 
 class MainActivity : ComponentActivity() {
+    private var autoOpenNowPlayingRequest by mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { WearMusicApp() }
+        recordAutoOpenRequest(intent)
+        setContent { WearMusicApp(autoOpenNowPlayingRequest) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        recordAutoOpenRequest(intent)
+    }
+
+    private fun recordAutoOpenRequest(intent: Intent?) {
+        if (
+            intent?.action == Intent.ACTION_VIEW &&
+            intent.data == Uri.parse(WearMusicProtocol.AUTO_OPEN_NOW_PLAYING_URI)
+        ) {
+            autoOpenNowPlayingRequest++
+        }
     }
 }
 
@@ -77,7 +97,7 @@ internal enum class PlaybackTarget(val label: String) {
 }
 
 @Composable
-private fun WearMusicApp() {
+private fun WearMusicApp(autoOpenNowPlayingRequest: Int) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val updateChecker = remember { WearUpdateChecker(context.applicationContext) }
@@ -959,6 +979,22 @@ private fun WearMusicApp() {
         if (item.browsable) openFolder(item)
         else if (item.playable) {
             if (target == PlaybackTarget.PHONE) playOnPhone(item) else playOnWatch(item)
+        }
+    }
+
+    LaunchedEffect(autoOpenNowPlayingRequest) {
+        if (autoOpenNowPlayingRequest == 0) return@LaunchedEffect
+        val state = runCatching {
+            WearMusicBridge.request(context, "state", timeoutMs = 8_000L)
+        }.getOrNull()
+        if (state?.optBoolean("ok") == true) {
+            val parsedState = parsePhoneSnapshot(state)
+            phoneConnected = true
+            phoneSnapshot = parsedState
+            if (parsedState.playing && !watchSnapshot.playing && !showVideoPlayer) {
+                destination = WearDestination.HOME
+                showNowPlaying = true
+            }
         }
     }
 

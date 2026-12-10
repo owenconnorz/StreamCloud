@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.Player
 import androidx.media3.session.CommandButton
@@ -11,6 +12,7 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
@@ -69,11 +71,14 @@ import com.streamcloud.app.data.ytmusic.YtmPlaylist
 import com.streamcloud.app.data.ytmusic.YtmSong
 import com.streamcloud.app.data.ytmusic.YtPlayback
 import com.streamcloud.app.wear.WearMusicProtocol
+import androidx.wear.remote.interactions.RemoteActivityHelper
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import com.google.common.util.concurrent.SettableFuture
+import com.google.android.gms.tasks.Tasks
+import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -135,6 +140,7 @@ class MusicPlaybackService : MediaLibraryService() {
     private val widgetUpdateGeneration = AtomicLong(0)
     private var widgetUpdateJob: Job? = null
     @Volatile private var widgetRecentArtworkUrls: List<String> = emptyList()
+    private var lastWatchAutoOpenAtMs = 0L
 
     // ── Crossfade engine ──────────────────────────────────────────────────────
     // True crossfade uses TWO ExoPlayer instances.
@@ -365,6 +371,18 @@ class MusicPlaybackService : MediaLibraryService() {
                             // briefly re-arm the phone player while Sonos owns the queue.
                             exoPlayer.playWhenReady = false
                             exoPlayer.pause()
+                        }
+                        val nowMs = SystemClock.elapsedRealtime()
+                        if (
+                            shouldAutoOpenWearNowPlaying(
+                                isPlaying = playing,
+                                sonosOwnsPlayback = sonosOwnsPlayback,
+                                nowMs = nowMs,
+                                lastOpenedAtMs = lastWatchAutoOpenAtMs,
+                            )
+                        ) {
+                            lastWatchAutoOpenAtMs = nowMs
+                            autoOpenWatchNowPlaying()
                         }
                         // The cast flow pauses the primary session player before replacing a
                         // Sonos URI. A secondary crossfade player is not session-owned, so it
@@ -1249,6 +1267,28 @@ class MusicPlaybackService : MediaLibraryService() {
                     artworkUrl,
                     recentArtworkUrls,
                 )
+            }
+        }
+    }
+
+    private fun autoOpenWatchNowPlaying() {
+        val appContext = applicationContext
+        ioScope.launch {
+            runCatching {
+                val nodes = Tasks.await(Wearable.getNodeClient(appContext).connectedNodes)
+                val watch = nodes.firstOrNull { it.isNearby } ?: nodes.firstOrNull()
+                    ?: return@launch
+                val intent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse(WearMusicProtocol.AUTO_OPEN_NOW_PLAYING_URI),
+                ).addCategory(Intent.CATEGORY_BROWSABLE)
+                val helper = RemoteActivityHelper(
+                    appContext,
+                    ContextCompat.getMainExecutor(appContext),
+                )
+                Tasks.await(helper.startRemoteActivity(intent, watch.id))
+            }.onFailure { error ->
+                AppLogger.w(TAG, "Could not open StreamCloud on the connected watch", error)
             }
         }
     }
