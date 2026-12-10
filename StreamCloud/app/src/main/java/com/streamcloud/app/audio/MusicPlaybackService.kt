@@ -1286,7 +1286,7 @@ class MusicPlaybackService : MediaLibraryService() {
                     appContext,
                     ContextCompat.getMainExecutor(appContext),
                 )
-                Tasks.await(helper.startRemoteActivity(intent, watch.id))
+                Futures.getUnchecked(helper.startRemoteActivity(intent, watch.id))
             }.onFailure { error ->
                 AppLogger.w(TAG, "Could not open StreamCloud on the connected watch", error)
             }
