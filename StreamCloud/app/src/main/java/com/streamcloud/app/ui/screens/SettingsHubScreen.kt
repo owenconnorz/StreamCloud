@@ -3053,6 +3053,21 @@ private fun AndroidAutoSettingsPage(
             }
         }
         Spacer(Modifier.height(20.dp))
+        Text(
+            "Gemini voice search",
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(Modifier.height(8.dp))
+        SettingsGroup {
+            Text(
+                "StreamCloud can handle Android media-search requests when Gemini sends them here. Gemini still chooses the music app, so this does not make StreamCloud the default. For reliable routing, say “play [song] on StreamCloud.”",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+        Spacer(Modifier.height(20.dp))
         Text("Quick-add destination", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(8.dp))
         SettingsGroup {

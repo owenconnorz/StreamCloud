@@ -204,6 +204,7 @@ jobs:
           --tests 'com.streamcloud.app.player.BingeEpisodeQueueTest'
           --tests 'com.streamcloud.app.data.updater.UpdateCheckerAssetSelectionTest'
           --tests 'com.streamcloud.app.data.ytmusic.YouTubeUploadAlertsTest'
+          --tests 'com.streamcloud.app.audio.AndroidAutoVoiceSearchIntentTest'
           --tests 'com.streamcloud.app.data.newpipe.YouTubeDashManifestTest'
           --tests 'com.streamcloud.app.torrent.TorrentMemoryPolicyTest'
           --no-daemon --stacktrace --no-build-cache

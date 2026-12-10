@@ -74,6 +74,18 @@
         </activity>
 
         <activity
+            android:name=".audio.AndroidAutoVoiceSearchActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name=".ui.screens.PluginSettingsActivity"
             android:exported="false"
             android:label="Plugin Settings"
