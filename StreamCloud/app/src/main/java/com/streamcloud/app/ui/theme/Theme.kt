@@ -14,8 +14,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
@@ -144,8 +142,8 @@ fun StreamCloudTheme(content: @Composable () -> Unit) {
     val dynamicEnabled  by sl.settings.dynamicColor.collectAsState(initial = false)
     val dynamicMiniTheme by sl.settings.dynamicMiniPlayerTheme.collectAsState(initial = true)
     val albumArtAccent  by AlbumArtThemeBus.accent.collectAsState()
-    val albumArtSecond  by AlbumArtThemeBus.accentSecondary.collectAsState()
     val hasArtwork      by AlbumArtThemeBus.hasArtwork.collectAsState()
+    val dynamicPaletteStyleId by sl.settings.dynamicThemePaletteStyle.collectAsState(initial = "dynamic")
     val themeMode       by sl.settings.theme.collectAsState(initial = "dark")
     val colorPaletteId  by sl.settings.colorPalette.collectAsState(initial = "modern_blue")
     val appPaletteId = normalizeAppColorPaletteId(colorPaletteId)
@@ -168,6 +166,16 @@ fun StreamCloudTheme(content: @Composable () -> Unit) {
     }
 
     val supportsDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val dynamicPaletteStyle = DynamicThemePaletteStyle.fromId(dynamicPaletteStyleId)
+    val wallpaperSeed = remember(context, inheritedPaletteId, supportsDynamic) {
+        if (supportsDynamic) {
+            runCatching {
+                Color(context.getColor(android.R.color.system_accent1_500))
+            }.getOrDefault(legacyAppColorScheme(inheritedPaletteId, light = false).primary)
+        } else {
+            legacyAppColorScheme(inheritedPaletteId, light = false).primary
+        }
+    }
 
 
 
@@ -188,44 +196,36 @@ fun StreamCloudTheme(content: @Composable () -> Unit) {
 
         // Album-art extracted palette — highest priority when dynamic theme is ON and artwork exists
         useAlbumArtDynamicTheme -> {
-            val accent    = albumArtAccent   // selected and toned from the album-art palette
-            val secondary = albumArtSecond   // same hue, darker/more muted
-
-            // Strong tint on backgrounds so the whole UI reflects the album palette
-            val tintedBg      = lerp(Color(0xFF0A0A0A), accent, 0.18f)
-            val tintedSurface = lerp(Color(0xFF141414), accent, 0.22f)
-            val tintedVariant = lerp(Color(0xFF1E1E1E), accent, 0.28f)
-
-            // onPrimary: use black for light accent, white for dark accent
-            val onPrimary = if (accent.luminance() > 0.4f) Color.Black else Color.White
-
-            AioColors.copy(
-                primary              = accent,
-                onPrimary            = onPrimary,
-                primaryContainer     = lerp(Color.Black, accent, 0.35f),
-                onPrimaryContainer   = accent,
-                secondary            = secondary,
-                onSecondary          = onPrimary,
-                secondaryContainer   = lerp(Color.Black, secondary, 0.40f),
-                onSecondaryContainer = secondary,
-                tertiary             = lerp(accent, secondary, 0.45f),
-                onTertiary           = onPrimary,
-                background           = tintedBg,
-                onBackground         = TextPrimary,
-                surface              = tintedSurface,
-                onSurface            = TextPrimary,
-                surfaceContainerHigh = lerp(Color(0xFF1E1E1E), accent, 0.22f),
-                surfaceVariant       = tintedVariant,
-                onSurfaceVariant     = TextSecondary,
-                outline              = lerp(Outline, accent, 0.25f),
-                outlineVariant       = lerp(Outline, accent, 0.15f),
+            val generated = dynamicThemeColorScheme(
+                seedColor = albumArtAccent,
+                isDark = useDark,
+                paletteStyle = dynamicPaletteStyle,
+                seedFromArtwork = true,
             )
+            if (themeMode == "black") {
+                generated.pureBlackDynamicTheme()
+            } else {
+                generated
+            }
         }
 
         // Android 12+ Material You wallpaper-based dynamic colours (fallback when no artwork)
         useSystemDynamicTheme -> {
-            if (useDark) dynamicDarkColorScheme(context)
-            else         dynamicLightColorScheme(context)
+            if (shouldUsePlatformDynamicPalette(dynamicPaletteStyle, wallpaperSeed)) {
+                if (useDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            } else {
+                val generated = dynamicThemeColorScheme(
+                    seedColor = wallpaperSeed,
+                    isDark = useDark,
+                    paletteStyle = dynamicPaletteStyle,
+                    seedFromArtwork = false,
+                )
+                if (themeMode == "black") {
+                    generated.pureBlackDynamicTheme()
+                } else {
+                    generated
+                }
+            }
         }
 
         !useDark -> legacyAppColorScheme(inheritedPaletteId, light = true)

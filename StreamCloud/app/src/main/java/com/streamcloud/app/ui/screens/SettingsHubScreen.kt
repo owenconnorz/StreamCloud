@@ -96,6 +96,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.streamcloud.app.ui.theme.MoviesThemePicker
+import com.streamcloud.app.ui.theme.DynamicThemePaletteStyle
 import com.streamcloud.app.ui.theme.normalizeAppColorPaletteId
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -244,6 +245,7 @@ fun SettingsHubScreen(
     var enabledCollections  by remember { mutableStateOf<Set<String>>(emptySet()) }
     var themeMode           by remember { mutableStateOf("dark") }
     var colorPalette        by remember { mutableStateOf("modern_blue") }
+    var dynamicPaletteStyle by remember { mutableStateOf("dynamic") }
     var dynamicMiniTheme    by remember { mutableStateOf(true) }
     var navLabels           by remember { mutableStateOf(true) }
     var navLiquidGlass      by remember { mutableStateOf(false) }
@@ -381,6 +383,9 @@ fun SettingsHubScreen(
         bassBoost           = sl.settings.bassBoost.first()
         themeMode           = sl.settings.theme.first()
         colorPalette        = normalizeAppColorPaletteId(sl.settings.colorPalette.first())
+        dynamicPaletteStyle = DynamicThemePaletteStyle.fromId(
+            sl.settings.dynamicThemePaletteStyle.first(),
+        ).id
         dynamicMiniTheme    = sl.settings.dynamicMiniPlayerTheme.first()
         navLabels           = sl.settings.navLabels.first()
         navLiquidGlass      = sl.settings.navLiquidGlass.first()
@@ -1111,15 +1116,35 @@ fun SettingsHubScreen(
                             onSelect = { id ->
                                 val paletteId = normalizeAppColorPaletteId(id)
                                 colorPalette = paletteId
-                                if (paletteId != "monochrome" && dynamicColor) {
-                                    dynamicColor = false
-                                    scope.launch { sl.settings.setDynamicColor(false) }
-                                }
                                 scope.launch {
                                     sl.settings.setColorPalette(paletteId)
                                 }
                             },
                         )
+                        SettingDivider()
+                        SettingToggle(
+                            icon = Icons.Default.Palette,
+                            tint = MaterialTheme.colorScheme.primary,
+                            title = "Material You",
+                            subtitle = "Use wallpaper and music artwork colors for the app theme",
+                            checked = dynamicColor,
+                            onChange = {
+                                dynamicColor = it
+                                scope.launch { sl.settings.setDynamicColor(it) }
+                            },
+                        )
+                        if (dynamicColor || dynamicMiniTheme) {
+                            SettingDivider()
+                            DynamicPaletteStyleSetting(
+                                selected = dynamicPaletteStyle,
+                                onSelect = { style ->
+                                    dynamicPaletteStyle = style.id
+                                    scope.launch {
+                                        sl.settings.setDynamicThemePaletteStyle(style.id)
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -4016,6 +4041,45 @@ private fun SettingNav(
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
             modifier = Modifier.size(20.dp),
         )
+    }
+}
+
+@Composable
+private fun DynamicPaletteStyleSetting(
+    selected: String,
+    onSelect: (DynamicThemePaletteStyle) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedStyle = DynamicThemePaletteStyle.fromId(selected)
+    Box(Modifier.fillMaxWidth()) {
+        SettingNav(
+            icon = Icons.Default.Palette,
+            tint = MaterialTheme.colorScheme.primary,
+            title = "Palette style",
+            subtitle = "Choose how wallpaper and artwork colors shape the theme",
+            value = selectedStyle.label,
+            onClick = { expanded = true },
+        )
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.background(MaterialTheme.colorScheme.surface),
+        ) {
+            DynamicThemePaletteStyle.entries.forEach { style ->
+                DropdownMenuItem(
+                    text = { Text(style.label) },
+                    trailingIcon = if (style == selectedStyle) {
+                        { Icon(Icons.Default.Check, contentDescription = "Selected") }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelect(style)
+                    },
+                )
+            }
+        }
     }
 }
 
