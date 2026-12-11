@@ -37,6 +37,7 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import com.streamcloud.app.MainActivity
+import com.streamcloud.app.BuildConfig
 import com.streamcloud.app.data.AppLogger
 import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.data.downloads.DownloadCaches
