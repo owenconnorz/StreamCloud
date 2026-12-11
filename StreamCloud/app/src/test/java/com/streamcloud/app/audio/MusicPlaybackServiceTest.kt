@@ -47,4 +47,12 @@ class MusicPlaybackServiceTest {
             ),
         )
     }
+
+    @Test
+    fun savedQueueRestoresOnMobileOnlyWhenEnabledAndPlayerIsEmpty() {
+        assertEquals(true, shouldRestoreSavedMusicQueue(true, true, 0))
+        assertEquals(false, shouldRestoreSavedMusicQueue(false, true, 0))
+        assertEquals(false, shouldRestoreSavedMusicQueue(true, false, 0))
+        assertEquals(false, shouldRestoreSavedMusicQueue(true, true, 1))
+    }
 }

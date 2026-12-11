@@ -117,6 +117,12 @@ internal fun resolvedStreamDataLength(
         ?: requestedLength
 }
 
+internal fun shouldRestoreSavedMusicQueue(
+    isMobileBuild: Boolean,
+    persistentQueueEnabled: Boolean,
+    currentItemCount: Int,
+): Boolean = isMobileBuild && persistentQueueEnabled && currentItemCount == 0
+
 private fun equalPowerFadeIn(fraction: Float): Float =
     kotlin.math.sin((fraction.coerceIn(0f, 1f) * Math.PI / 2.0)).toFloat()
 
@@ -500,6 +506,7 @@ class MusicPlaybackService : MediaLibraryService() {
 
         audioFx = AudioFx(applicationContext, player.audioSessionId).also { it.start() }
         exoPlayer = player
+        restoreSavedQueueOnMobile(player)
         refreshMusicWidget()
         localAudioObserver = object : android.database.ContentObserver(
             android.os.Handler(android.os.Looper.getMainLooper()),
@@ -1180,6 +1187,49 @@ class MusicPlaybackService : MediaLibraryService() {
         xfHandoffXfPlayer?.stop(); xfHandoffXfPlayer?.release(); xfHandoffXfPlayer = null
         session?.run { player.release(); release(); session = null }
         super.onDestroy()
+    }
+
+    /**
+     * Playback resumption is requested by external MediaSession clients, but the mobile app's own
+     * controller does not request it just by connecting. Restore the saved queue into the idle
+     * session so the last track and position are visible immediately after a cold app start.
+     */
+    private fun restoreSavedQueueOnMobile(player: ExoPlayer) {
+        if (BuildConfig.TV_BUILD) return
+        ioScope.launch {
+            val enabled = runCatching { sl.settings.persistentQueue.first() }
+                .getOrDefault(false)
+            queuePersistenceEnabled = enabled
+            if (!enabled) return@launch
+            val restored = restoredQueueSnapshot() ?: return@launch
+            withContext(Dispatchers.Main) {
+                if (
+                    !shouldRestoreSavedMusicQueue(
+                        isMobileBuild = !BuildConfig.TV_BUILD,
+                        persistentQueueEnabled = queuePersistenceEnabled,
+                        currentItemCount = player.mediaItemCount,
+                    )
+                ) {
+                    return@withContext
+                }
+                player.playWhenReady = false
+                player.repeatMode = restored.repeatMode
+                player.shuffleModeEnabled = restored.shuffleModeEnabled
+                player.setMediaItems(
+                    restored.items,
+                    restored.currentIndex,
+                    restored.positionMs,
+                )
+                // Prepare silently so pressing Play resumes at the saved position without
+                // requiring a second queue restoration round-trip.
+                player.prepare()
+                AppLogger.i(
+                    TAG,
+                    "Restored saved mobile music queue at index=${restored.currentIndex} " +
+                        "positionMs=${restored.positionMs}",
+                )
+            }
+        }
     }
 
 
