@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -26,6 +27,7 @@ import com.streamcloud.app.data.sonos.SonosGroup
 import com.streamcloud.app.data.sonos.SonosRepository
 import com.streamcloud.app.ui.theme.tvFocusBorder
 import com.streamcloud.app.ui.theme.tvFocusGroup
+import com.streamcloud.app.ui.haptics.performSystemClickHaptic
 
 private val PickerBackground = Color(0xFF101318)
 private val PickerRowBackground = Color(0xFF030405)
@@ -45,6 +47,7 @@ fun SonosDevicePickerSheet(
     onDismiss: () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val hapticView = LocalView.current
     val sonosState by SonosRepository.castState.collectAsState()
     val sonosDevices by SonosRepository.devices.collectAsState()
     val sonosVolume by SonosRepository.sonosVolume.collectAsState()
@@ -259,14 +262,24 @@ fun SonosDevicePickerSheet(
                     ),
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = { refreshAllDevices() }) {
+                IconButton(
+                    onClick = {
+                        hapticView.performSystemClickHaptic()
+                        refreshAllDevices()
+                    },
+                ) {
                     Icon(
                         Icons.Default.Refresh,
                         contentDescription = "Refresh devices",
                         tint = PickerMuted,
                     )
                 }
-                IconButton(onClick = onDismiss) {
+                IconButton(
+                    onClick = {
+                        hapticView.performSystemClickHaptic()
+                        onDismiss()
+                    },
+                ) {
                     Icon(
                         Icons.Default.Close,
                         contentDescription = "Close",
@@ -303,6 +316,7 @@ fun SonosDevicePickerSheet(
                             value = volumeSliderValue,
                             onValueChange = { volumeSliderValue = it },
                             onValueChangeFinished = {
+                                hapticView.performSystemClickHaptic()
                                 SonosRepository.setVolume((volumeSliderValue * 100).toInt())
                             },
                         )
@@ -311,7 +325,10 @@ fun SonosDevicePickerSheet(
                 if (connectedName != null || connecting) {
                     item(key = "disconnect") {
                         TextButton(
-                            onClick = { disconnectCurrent() },
+                            onClick = {
+                                hapticView.performSystemClickHaptic()
+                                disconnectCurrent()
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(if (connecting) "Cancel connection" else "Disconnect")
@@ -527,6 +544,8 @@ private fun PickerDeviceRow(
     isLoading: Boolean = false,
     onClick: (() -> Unit)?,
 ) {
+    val hapticView = LocalView.current
+    val rowClick = onClick
     val shape = RoundedCornerShape(18.dp)
     Surface(
         color = PickerRowBackground,
@@ -534,7 +553,16 @@ private fun PickerDeviceRow(
         modifier = Modifier
             .fillMaxWidth()
             .tvFocusBorder(shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(
+                if (rowClick != null) {
+                    Modifier.clickable {
+                        hapticView.performSystemClickHaptic()
+                        rowClick()
+                    }
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),

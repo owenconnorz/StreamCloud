@@ -76,6 +76,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -112,6 +113,7 @@ import com.streamcloud.app.ui.screens.StremioUnifiedDetailScreen
 import com.streamcloud.app.ui.screens.YtMusicAccountSheet
 import com.streamcloud.app.ui.theme.LocalUiFormFactor
 import com.streamcloud.app.ui.theme.UiFormFactor
+import com.streamcloud.app.ui.haptics.performSystemClickHaptic
 import com.streamcloud.app.ui.viewmodel.AdultViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.LaunchedEffect
@@ -234,6 +236,7 @@ fun StreamCloudApp(
     onStartupContentReady: () -> Unit = {},
 ) {
     val nav = rememberNavController()
+    val hapticView = LocalView.current
     val playerSurfaceState = com.streamcloud.app.ui.player.rememberPlayerSurfaceState()
     var youtubeMiniPlayerSession by remember {
         mutableStateOf<com.streamcloud.app.ui.screens.YouTubeMiniPlayerSession?>(null)
@@ -704,7 +707,10 @@ fun StreamCloudApp(
                         val selected = currentRoute == tab.route
                         NavigationRailItem(
                             selected = selected,
-                            onClick = { navigateToTab(nav, tab.route) },
+                            onClick = {
+                                hapticView.performSystemClickHaptic()
+                                navigateToTab(nav, tab.route)
+                            },
                             modifier = if (idx == 0) Modifier.focusRequester(firstRailFocus) else Modifier,
                             icon = { Icon(if (currentRoute == tab.route) tab.icon else tab.outlinedIcon, contentDescription = tab.label) },
                             label = { Text(tab.label, style = MaterialTheme.typography.labelLarge) },
@@ -2714,7 +2720,10 @@ fun StreamCloudApp(
                                 navPillColor = animatedNavPillColor,
                                 movieAccentColor = navAccentColor,
                                 musicAccentColor = musicNavAccentColor,
-                                onSelect = { librarySectionMode = it },
+                                onSelect = {
+                                    hapticView.performSystemClickHaptic()
+                                    librarySectionMode = it
+                                },
                             )
                         }
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -2852,6 +2861,7 @@ fun StreamCloudApp(
                                                     enabled = bottomDockCollapsed &&
                                                         dockFoldProgress > 0.9f,
                                                 ) {
+                                                    hapticView.performSystemClickHaptic()
                                                     navExpanded = true
                                                 },
                                             contentAlignment = Alignment.Center,
@@ -4534,6 +4544,7 @@ private fun MobileSearchNavButton(
     liquidGlass: Boolean,
     onClick: () -> Unit,
 ) {
+    val hapticView = LocalView.current
     val buttonShape = CircleShape
     Box(
         modifier = Modifier
@@ -4554,7 +4565,10 @@ private fun MobileSearchNavButton(
                     Modifier
                 },
             )
-            .clickable(onClick = onClick),
+            .clickable {
+                hapticView.performSystemClickHaptic()
+                onClick()
+            },
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -4577,6 +4591,7 @@ private fun MobileNavTabScroller(
     navPillVPad: androidx.compose.ui.unit.Dp,
     onTabSelected: (String) -> Unit,
 ) {
+    val hapticView = LocalView.current
     val listState = rememberLazyListState()
     val entries = remember(tabs, navOrderCsv) {
         val tabsByRoute = tabs.associateBy { it.route }
@@ -4639,7 +4654,10 @@ private fun MobileNavTabScroller(
                                 showLabel = showLabel,
                                 accentColor = tabAccentColor,
                                 modifier = Modifier.width(expandedItemWidth),
-                                onClick = { onTabSelected(tab.route) },
+                                onClick = {
+                                    hapticView.performSystemClickHaptic()
+                                    onTabSelected(tab.route)
+                                },
                             )
                         } else {
                             NuvioNavItem(
@@ -4649,7 +4667,10 @@ private fun MobileNavTabScroller(
                                 showLabel = showLabel,
                                 accentColor = tabAccentColor,
                                 modifier = Modifier.width(expandedItemWidth),
-                                onClick = { onTabSelected(tab.route) },
+                                onClick = {
+                                    hapticView.performSystemClickHaptic()
+                                    onTabSelected(tab.route)
+                                },
                             )
                         }
                     }

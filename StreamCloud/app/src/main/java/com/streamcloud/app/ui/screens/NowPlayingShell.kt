@@ -64,6 +64,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import androidx.compose.ui.text.font.FontWeight
@@ -100,6 +101,7 @@ import com.streamcloud.app.data.ytmusic.YtMusicLibraryRepository
 import com.streamcloud.app.cast.MusicRemoteCast
 import com.streamcloud.app.ui.player.MusicActionsSheet
 import com.streamcloud.app.ui.player.SonosDevicePickerSheet
+import com.streamcloud.app.ui.haptics.performSystemClickHaptic
 import com.streamcloud.app.ui.theme.LocalUiFormFactor
 import com.streamcloud.app.ui.theme.UiFormFactor
 import com.streamcloud.app.ui.theme.tvFocusBorder
@@ -119,6 +121,7 @@ fun NowPlayingShell(
     npScrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
 ) {
     val context = LocalContext.current
+    val hapticView = LocalView.current
     val scope = rememberCoroutineScope()
     val sl = remember(context) { com.streamcloud.app.data.ServiceLocator.get(context) }
     val ytCookie by sl.settings.ytMusicCookie.collectAsState(initial = "")
@@ -608,12 +611,14 @@ fun NowPlayingShell(
                                         when {
                                             totalX < -threshold -> {
                                                 artworkSwipeX.animateTo(-widthPx, tween(220))
+                                                hapticView.performSystemClickHaptic()
                                                 skipToNext()
                                                 artworkSwipeX.snapTo(widthPx)
                                                 artworkSwipeX.animateTo(0f, tween(300))
                                             }
                                             totalX > threshold -> {
                                                 artworkSwipeX.animateTo(widthPx, tween(220))
+                                                hapticView.performSystemClickHaptic()
                                                 skipToPrevious()
                                                 artworkSwipeX.snapTo(-widthPx)
                                                 artworkSwipeX.animateTo(0f, tween(300))
@@ -696,15 +701,7 @@ fun NowPlayingShell(
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    NpIconButton(
-                        onClick = { showSonos = true },
-                        tint = onBg,
-                    ) {
-                        Icon(
-                            if (isCasting) Icons.Default.CastConnected else Icons.Default.Cast,
-                            contentDescription = if (isCasting) "Casting" else "Cast to devices",
-                        )
-                    }
+                    Spacer(Modifier.size(40.dp))
                 }
 
                 // ── Bottom controls (scrollable — scroll down to reveal Lyrics / Artist / Stats) ──
@@ -771,7 +768,10 @@ fun NowPlayingShell(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(50))
                                         .background(Color.Black.copy(alpha = 0.28f))
-                                        .clickable { showSonos = true }
+                                        .clickable {
+                                            hapticView.performSystemClickHaptic()
+                                            showSonos = true
+                                        }
                                         .padding(horizontal = 10.dp, vertical = 6.dp),
                                 ) {
                                     Icon(
@@ -870,6 +870,7 @@ fun NowPlayingShell(
                                 controller.seekTo((v * durationMs).toLong())
                             }
                         },
+                        onValueChangeFinished = { hapticView.performSystemClickHaptic() },
                         modifier = Modifier.fillMaxWidth(),
                         colors = SliderDefaults.colors(
                             thumbColor = onBg,
@@ -909,6 +910,7 @@ fun NowPlayingShell(
                             value = sonosVolumeSliderValue,
                             onValueChange = { sonosVolumeSliderValue = it },
                             onValueChangeFinished = {
+                                hapticView.performSystemClickHaptic()
                                 SonosRepository.setVolume((sonosVolumeSliderValue * 100).toInt())
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -978,6 +980,7 @@ fun NowPlayingShell(
                         positionMs = displayPositionMs,
                         offsetMs = lyricsOffsetMs,
                         onOffsetChange = { offset ->
+                            hapticView.performSystemClickHaptic()
                             lyricsOffsetMs = offset
                             lyricsPrefs.edit().putInt("offset_ms", offset).apply()
                         },
@@ -1008,28 +1011,39 @@ fun NowPlayingShell(
             }
         }
 
-        // ── Permanent top-right controls for canvas playback ──
-        if (activeCanvas != null) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(end = 4.dp, top = 4.dp),
-                contentAlignment = Alignment.TopEnd,
-            ) {
+        // Keep Cast available while canvas controls fade, and avoid covering it with the pin.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(end = 4.dp, top = 4.dp),
+            contentAlignment = Alignment.TopEnd,
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 NpIconButton(
-                    onClick = {
-                        controlsPinned = !controlsPinned
-                        playerPrefs.edit().putBoolean("controls_pinned", controlsPinned).apply()
-                        controlsVisible = true
-                        hideKey++
-                    },
+                    onClick = { showSonos = true },
                     tint = onBg,
                 ) {
                     Icon(
-                        if (controlsPinned) Icons.Default.Lock else Icons.Default.LockOpen,
-                        contentDescription = if (controlsPinned) "Unpin controls" else "Pin controls",
+                        if (isCasting) Icons.Default.CastConnected else Icons.Default.Cast,
+                        contentDescription = if (isCasting) "Casting" else "Cast to devices",
                     )
+                }
+                if (activeCanvas != null) {
+                    NpIconButton(
+                        onClick = {
+                            controlsPinned = !controlsPinned
+                            playerPrefs.edit().putBoolean("controls_pinned", controlsPinned).apply()
+                            controlsVisible = true
+                            hideKey++
+                        },
+                        tint = onBg,
+                    ) {
+                        Icon(
+                            if (controlsPinned) Icons.Default.Lock else Icons.Default.LockOpen,
+                            contentDescription = if (controlsPinned) "Unpin controls" else "Pin controls",
+                        )
+                    }
                 }
             }
         }
@@ -1100,6 +1114,7 @@ private fun BouncyClick(
 ) {
     val scale = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
+    val hapticView = LocalView.current
     Box(
         modifier = modifier
             .graphicsLayer {
@@ -1107,6 +1122,7 @@ private fun BouncyClick(
                 scaleY = scale.value
             }
             .clickable(enabled = enabled) {
+                hapticView.performSystemClickHaptic()
                 scope.launch {
                     scale.snapTo(0.88f)
                     scale.animateTo(
@@ -1611,6 +1627,7 @@ private fun YoutubeStatsCard(
 
 @Composable
 private fun SleepTimerDialog(onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    val hapticView = LocalView.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Sleep timer") },
@@ -1618,13 +1635,23 @@ private fun SleepTimerDialog(onDismiss: () -> Unit, onPick: (Int) -> Unit) {
             Column {
                 listOf(5, 10, 15, 30, 45, 60, 90).forEach { mins ->
                     TextButton(
-                        onClick = { onPick(mins) },
+                        onClick = {
+                            hapticView.performSystemClickHaptic()
+                            onPick(mins)
+                        },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("$mins minutes", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start) }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    hapticView.performSystemClickHaptic()
+                    onDismiss()
+                },
+            ) { Text("Cancel") }
+        },
     )
 }
 
@@ -1655,6 +1682,7 @@ private fun NowPlayingTvLayout(
     onOpenArtistSearch: (String) -> Unit,
     npScrollState: androidx.compose.foundation.ScrollState,
 ) {
+    val hapticView = LocalView.current
     val progress = if (durationMs > 0L) {
         (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
     } else {
@@ -1790,6 +1818,7 @@ private fun NowPlayingTvLayout(
                     onValueChange = { value ->
                         if (durationMs > 0L) onSeek((value * durationMs).toLong())
                     },
+                    onValueChangeFinished = { hapticView.performSystemClickHaptic() },
                     colors = SliderDefaults.colors(
                         thumbColor = Color.White,
                         activeTrackColor = Color.White,
@@ -1817,7 +1846,10 @@ private fun NowPlayingTvLayout(
                         .clip(CircleShape)
                         .background(Color.White)
                         .tvFocusBorder(CircleShape)
-                        .clickable(onClick = onPlayPause),
+                        .clickable {
+                            hapticView.performSystemClickHaptic()
+                            onPlayPause()
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -1931,8 +1963,12 @@ private fun TvPlayerIconButton(
     onClick: () -> Unit,
     active: Boolean = false,
 ) {
+    val hapticView = LocalView.current
     IconButton(
-        onClick = onClick,
+        onClick = {
+            hapticView.performSystemClickHaptic()
+            onClick()
+        },
         modifier = Modifier
             .size(56.dp)
             .clip(CircleShape)
@@ -1954,8 +1990,12 @@ private fun TvPlayerActionChip(
     onClick: () -> Unit,
     destructive: Boolean = false,
 ) {
+    val hapticView = LocalView.current
     TextButton(
-        onClick = onClick,
+        onClick = {
+            hapticView.performSystemClickHaptic()
+            onClick()
+        },
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(Color.White.copy(alpha = 0.13f))

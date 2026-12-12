@@ -47,6 +47,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +65,7 @@ import com.streamcloud.app.data.spotify.SpotifyPlaylistRepository
 import com.streamcloud.app.data.sonos.SonosRepository
 import com.streamcloud.app.data.ytmusic.YtMusicLibraryRepository
 import com.streamcloud.app.ui.theme.AlbumArtThemeBus
+import com.streamcloud.app.ui.haptics.performSystemClickHaptic
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -83,6 +85,7 @@ fun GlobalMiniPlayer(
     fillDockHeight: Boolean = false,
 ) {
     val context = LocalContext.current
+    val hapticView = LocalView.current
     val density = LocalDensity.current
     val screenHeightPx = with(density) { LocalConfiguration.current.screenHeightDp.dp.roundToPx() }
     val scope = rememberCoroutineScope()
@@ -505,6 +508,7 @@ fun GlobalMiniPlayer(
                     )
                 }
                 .clickable {
+                    hapticView.performSystemClickHaptic()
                     onExpand()
                 }
                 .padding(
@@ -550,6 +554,7 @@ fun GlobalMiniPlayer(
                         .clickable(
                             onClickLabel = if (displayIsPlaying) "Pause track" else "Play track",
                         ) {
+                            hapticView.performSystemClickHaptic()
                             playHintIsPlaying = !displayIsPlaying
                             if (isSonosCasting) {
                                 if (sonosIsPlaying) SonosRepository.pause()
@@ -637,6 +642,7 @@ fun GlobalMiniPlayer(
                         },
                     )
                     .clickable(enabled = !likeActionBusy) {
+                        hapticView.performSystemClickHaptic()
                         val mediaId = nowMediaId ?: return@clickable
                         val nowLiked = isLiked
                         scope.launch {
@@ -722,7 +728,10 @@ fun GlobalMiniPlayer(
                             themedControlBackground
                         },
                     )
-                    .clickable { showSonosPicker = true },
+                    .clickable {
+                        hapticView.performSystemClickHaptic()
+                        showSonosPicker = true
+                    },
             ) {
                 Icon(
                     imageVector = Icons.Default.Cast,

@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,6 +67,7 @@ import com.streamcloud.app.data.downloads.MusicDownloader
 import com.streamcloud.app.data.library.LibraryDb
 import com.streamcloud.app.data.listentogether.ListenTogetherRepository
 import com.streamcloud.app.data.listentogether.LtConnectionState
+import com.streamcloud.app.ui.haptics.performSystemClickHaptic
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -336,6 +338,7 @@ fun MusicActionsSheet(
 
 @Composable
 private fun VolumeRow(context: Context, accentColor: Color = Color(0xFFB8E0DA)) {
+    val hapticView = LocalView.current
     val am = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val maxVol = remember { am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
     var current by remember { mutableStateOf(am.getStreamVolume(AudioManager.STREAM_MUSIC)) }
@@ -372,6 +375,7 @@ private fun VolumeRow(context: Context, accentColor: Color = Color(0xFFB8E0DA)) 
                     current = i
                 }
             },
+            onValueChangeFinished = { hapticView.performSystemClickHaptic() },
             modifier = Modifier.weight(1f),
             colors = SliderDefaults.colors(
                 thumbColor = accentColor,
@@ -389,6 +393,7 @@ private fun ChipPill(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val hapticView = LocalView.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
@@ -396,7 +401,10 @@ private fun ChipPill(
             .height(56.dp)
             .clip(RoundedCornerShape(28.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.74f))
-            .clickable(onClick = onClick),
+            .clickable {
+                hapticView.performSystemClickHaptic()
+                onClick()
+            },
     ) {
         Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(8.dp))
@@ -416,13 +424,17 @@ private fun ActionRow(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
+    val hapticView = LocalView.current
     Row(
         Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (enabled) 0.72f else 0.42f))
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = enabled) {
+                hapticView.performSystemClickHaptic()
+                onClick()
+            }
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -468,6 +480,7 @@ private fun DetailsDialog(
     durationMs: Long,
     onDismiss: () -> Unit,
 ) {
+    val hapticView = LocalView.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Details") },
@@ -479,7 +492,14 @@ private fun DetailsDialog(
                 mediaId?.let { DetailLine("Source", it) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    hapticView.performSystemClickHaptic()
+                    onDismiss()
+                },
+            ) { Text("Close") }
+        },
     )
 }
 
@@ -497,6 +517,7 @@ private fun AdvancedDialog(
     onDismiss: () -> Unit,
     onApply: (speed: Float, pitch: Float) -> Unit,
 ) {
+    val hapticView = LocalView.current
     var speed by remember { mutableStateOf(initial.speed) }
     var pitch by remember { mutableStateOf(initial.pitch) }
     AlertDialog(
@@ -509,6 +530,7 @@ private fun AdvancedDialog(
                     value = speed,
                     valueRange = 0.5f..2.0f,
                     onValueChange = { speed = (it * 20).toInt() / 20f },
+                    onValueChangeFinished = { hapticView.performSystemClickHaptic() },
                 )
                 Spacer(Modifier.height(8.dp))
                 Text("Pitch: ${"%.2f".format(pitch)}×", style = MaterialTheme.typography.titleSmall)
@@ -516,17 +538,36 @@ private fun AdvancedDialog(
                     value = pitch,
                     valueRange = 0.5f..2.0f,
                     onValueChange = { pitch = (it * 20).toInt() / 20f },
+                    onValueChangeFinished = { hapticView.performSystemClickHaptic() },
                 )
                 Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                    TextButton(onClick = { speed = 1f; pitch = 1f }) { Text("Reset") }
+                    TextButton(
+                        onClick = {
+                            hapticView.performSystemClickHaptic()
+                            speed = 1f
+                            pitch = 1f
+                        },
+                    ) { Text("Reset") }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onApply(speed, pitch) }) { Text("Apply") }
+            TextButton(
+                onClick = {
+                    hapticView.performSystemClickHaptic()
+                    onApply(speed, pitch)
+                },
+            ) { Text("Apply") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    hapticView.performSystemClickHaptic()
+                    onDismiss()
+                },
+            ) { Text("Cancel") }
+        },
     )
 }
 

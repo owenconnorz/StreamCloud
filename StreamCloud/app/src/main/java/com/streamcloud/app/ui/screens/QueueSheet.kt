@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -23,6 +24,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import coil.compose.AsyncImage
 import com.streamcloud.app.ui.components.PlayingBars
+import com.streamcloud.app.ui.haptics.performSystemClickHaptic
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,6 +32,7 @@ fun QueueSheet(
     controller: Player,
     onDismiss: () -> Unit,
 ) {
+    val hapticView = LocalView.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var queueItems by remember { mutableStateOf(snapshotQueue(controller)) }
@@ -84,7 +87,12 @@ fun QueueSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.width(12.dp))
-                IconButton(onClick = onDismiss) {
+                IconButton(
+                    onClick = {
+                        hapticView.performSystemClickHaptic()
+                        onDismiss()
+                    },
+                ) {
                     Icon(
                         Icons.Default.Close, "Close",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -139,6 +147,7 @@ private fun QueueItemRow(
     onTap: () -> Unit,
     onRemove: () -> Unit,
 ) {
+    val hapticView = LocalView.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -146,7 +155,10 @@ private fun QueueItemRow(
                 if (isCurrent) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                 else Color.Transparent,
             )
-            .clickable(onClick = onTap)
+            .clickable {
+                hapticView.performSystemClickHaptic()
+                onTap()
+            }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -208,7 +220,12 @@ private fun QueueItemRow(
             }
         }
 
-        IconButton(onClick = onRemove) {
+        IconButton(
+            onClick = {
+                hapticView.performSystemClickHaptic()
+                onRemove()
+            },
+        ) {
             Icon(
                 Icons.Default.Close, "Remove from queue",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,

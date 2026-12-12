@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,6 +53,7 @@ import coil.compose.AsyncImage
 import com.streamcloud.app.data.ytmusic.YouTubeComment
 import com.streamcloud.app.data.ytmusic.YouTubeCommentsPage
 import com.streamcloud.app.data.ytmusic.YouTubeCommentsRepository
+import com.streamcloud.app.ui.haptics.performSystemClickHaptic
 import com.streamcloud.app.ui.icons.AppIcons as Icons
 import kotlinx.coroutines.launch
 
@@ -69,6 +71,7 @@ internal fun NowPlayingCommentsSheet(
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val hapticView = LocalView.current
     var page by remember(videoId) { mutableStateOf(YouTubeCommentsPage()) }
     var isLoading by remember(videoId) { mutableStateOf(true) }
     var isLoadingMore by remember { mutableStateOf(false) }
@@ -133,7 +136,12 @@ internal fun NowPlayingCommentsSheet(
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = onDismiss) {
+                IconButton(
+                    onClick = {
+                        hapticView.performSystemClickHaptic()
+                        onDismiss()
+                    },
+                ) {
                     Icon(Icons.Default.Close, contentDescription = "Close comments", tint = CommentsSheetText)
                 }
             }
@@ -156,6 +164,7 @@ internal fun NowPlayingCommentsSheet(
                             canInteract = cookie.isNotBlank(),
                             actionInFlight = actionInFlight,
                             onLike = {
+                                hapticView.performSystemClickHaptic()
                                 val params = if (comment.isLiked) {
                                     comment.unlikeActionParams
                                 } else {
@@ -183,6 +192,7 @@ internal fun NowPlayingCommentsSheet(
                                 }
                             },
                             onReply = {
+                                hapticView.performSystemClickHaptic()
                                 if (cookie.isBlank()) {
                                     message = "Sign in to reply to comments."
                                 } else {
@@ -203,7 +213,10 @@ internal fun NowPlayingCommentsSheet(
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             TextButton(
-                                onClick = { reloadKey++ },
+                                onClick = {
+                                    hapticView.performSystemClickHaptic()
+                                    reloadKey++
+                                },
                                 enabled = !isLoading,
                             ) {
                                 Text("Retry", color = CommentsSheetAccent)
@@ -224,6 +237,7 @@ internal fun NowPlayingCommentsSheet(
                     item {
                         TextButton(
                             onClick = {
+                                hapticView.performSystemClickHaptic()
                                 if (!isLoadingMore) {
                                     scope.launch {
                                         isLoadingMore = true
@@ -315,6 +329,7 @@ internal fun NowPlayingCommentsSheet(
                 )
                 IconButton(
                     onClick = {
+                        hapticView.performSystemClickHaptic()
                         if (draft.isNotBlank() && cookie.isNotBlank() && !actionInFlight) {
                             scope.launch {
                                 actionInFlight = true
@@ -354,7 +369,12 @@ internal fun NowPlayingCommentsSheet(
     val target = replyTarget
     if (target != null) {
         AlertDialog(
-            onDismissRequest = { if (!actionInFlight) replyTarget = null },
+            onDismissRequest = {
+                if (!actionInFlight) {
+                    hapticView.performSystemClickHaptic()
+                    replyTarget = null
+                }
+            },
             title = { Text("Reply to ${target.author}") },
             text = {
                 androidx.compose.material3.OutlinedTextField(
@@ -368,6 +388,7 @@ internal fun NowPlayingCommentsSheet(
             confirmButton = {
                 TextButton(
                     onClick = {
+                        hapticView.performSystemClickHaptic()
                         if (replyDraft.isNotBlank() && !actionInFlight) {
                             scope.launch {
                                 actionInFlight = true
@@ -396,7 +417,13 @@ internal fun NowPlayingCommentsSheet(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { replyTarget = null }, enabled = !actionInFlight) {
+                TextButton(
+                    onClick = {
+                        hapticView.performSystemClickHaptic()
+                        replyTarget = null
+                    },
+                    enabled = !actionInFlight,
+                ) {
                     Text("Cancel")
                 }
             },
