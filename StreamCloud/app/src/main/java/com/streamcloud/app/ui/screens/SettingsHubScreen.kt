@@ -127,7 +127,7 @@ import com.streamcloud.app.data.updater.UpdateInfo
 import com.streamcloud.app.data.ytmusic.YtmPlaylist
 import com.streamcloud.app.data.ytmusic.LibraryCache
 import com.streamcloud.app.data.ytmusic.YtMusicLibraryRepository
-import com.streamcloud.app.audio.car.AndroidAutoCarAppService
+import com.streamcloud.app.audio.car.StreamCloudCarAppService
 import com.streamcloud.app.player.SourceLanguageFilter
 import com.streamcloud.app.player.SourceQualityFilter
 import com.streamcloud.app.ui.theme.tvFocusBorder
@@ -3050,7 +3050,7 @@ private fun AndroidAutoSettingsPage(
     val initialLimitIndex = limitOptions.indexOf(songsSearchLimit).coerceAtLeast(0)
     var limitIndex by remember(songsSearchLimit) { mutableFloatStateOf(initialLimitIndex.toFloat()) }
     var templatesEnabled by remember(context) {
-        mutableStateOf(AndroidAutoCarAppService.isEnabled(context))
+        mutableStateOf(StreamCloudCarAppService.isEnabled(context))
     }
     var youtubePlaylists by remember { mutableStateOf<List<YtmPlaylist>>(emptyList()) }
     var showPinnedPlaylistDialog by remember { mutableStateOf(false) }
@@ -3083,7 +3083,7 @@ private fun AndroidAutoSettingsPage(
             subtitle = "Show home sections and a full playback screen in Android Auto. Turn off to use the standard media browser. Reconnect your phone to apply.",
             onClick = {
                 val enabled = !templatesEnabled
-                runCatching { AndroidAutoCarAppService.setEnabled(context, enabled) }
+                runCatching { StreamCloudCarAppService.setEnabled(context, enabled) }
                     .onSuccess { templatesEnabled = enabled }
                     .onFailure {
                         android.widget.Toast.makeText(
@@ -3097,7 +3097,7 @@ private fun AndroidAutoSettingsPage(
                 Switch(
                     checked = templatesEnabled,
                     onCheckedChange = { enabled ->
-                        runCatching { AndroidAutoCarAppService.setEnabled(context, enabled) }
+                        runCatching { StreamCloudCarAppService.setEnabled(context, enabled) }
                             .onSuccess { templatesEnabled = enabled }
                             .onFailure {
                                 android.widget.Toast.makeText(
