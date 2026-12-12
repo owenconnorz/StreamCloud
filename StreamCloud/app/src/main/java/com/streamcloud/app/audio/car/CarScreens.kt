@@ -111,7 +111,8 @@ internal class CarBrowseScreen(
         val template = SectionedItemTemplate.Builder()
             .setHeader(header)
             .addAction(
-                Action.Builder(Action.MEDIA_PLAYBACK)
+                Action.Builder()
+                    .setTitle("Now playing")
                     .setOnClickListener {
                         screenManager.pushWithinLimit(CarNowPlayingScreen(carContext, media))
                     }
