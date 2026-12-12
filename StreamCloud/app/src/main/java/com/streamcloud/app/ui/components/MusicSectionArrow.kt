@@ -2,6 +2,7 @@ package com.streamcloud.app.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,7 +31,7 @@ internal fun MusicSectionArrowButton(
             .background(MaterialTheme.colorScheme.primaryContainer),
     ) {
         Icon(
-            imageVector = ArrowForward,
+            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
             contentDescription = contentDescription,
             tint = MaterialTheme.colorScheme.onPrimaryContainer,
         )
