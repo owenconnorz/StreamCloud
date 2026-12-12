@@ -1,7 +1,10 @@
 package com.streamcloud.app.ui.screens
 
+import android.app.Activity
 import android.Manifest
+import android.content.ContextWrapper
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -155,6 +158,11 @@ internal fun YouTubeWatchPage(
 ) {
     val context = LocalContext.current
     val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
+    val activity = remember(context) {
+        generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+            .filterIsInstance<Activity>()
+            .firstOrNull()
+    }
     val services = remember(context) { ServiceLocator.get(context) }
     val cookie by services.settings.ytMusicCookie.collectAsState(initial = "")
     val accountId by services.settings.activeYtMusicAccountId.collectAsState(initial = null)
@@ -203,6 +211,20 @@ internal fun YouTubeWatchPage(
     var controlsVisible by remember(watchUrl) { mutableStateOf(true) }
     var controlsRevision by remember(watchUrl) { mutableStateOf(0) }
     var isFullscreen by remember(watchUrl) { mutableStateOf(false) }
+    val originalOrientation = remember(activity) { activity?.requestedOrientation }
+    LaunchedEffect(activity, isFullscreen) {
+        activity?.requestedOrientation = if (isFullscreen) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else {
+            originalOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
+    DisposableEffect(activity) {
+        onDispose {
+            activity?.requestedOrientation =
+                originalOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
     var isScrubbing by remember(watchUrl) { mutableStateOf(false) }
     var sliderProgress by remember(watchUrl) { mutableStateOf(0f) }
     var controlPositionMs by remember(watchUrl) { mutableStateOf(0L) }
