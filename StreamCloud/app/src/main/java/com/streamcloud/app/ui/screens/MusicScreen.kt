@@ -1859,9 +1859,14 @@ private fun SearchResultRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .tvFocusBorder(RoundedCornerShape(12.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .clip(CircleShape)
+            .background(
+                if (isNowPlaying) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+            )
+            .tvFocusBorder(CircleShape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val imgShape = if (isCircle) CircleShape else RoundedCornerShape(8.dp)
@@ -1882,14 +1887,22 @@ private fun SearchResultRow(
         Column(Modifier.weight(1f)) {
             Text(
                 title,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = if (isNowPlaying) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onBackground
+                },
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 subtitle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (isNowPlaying) {
+                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

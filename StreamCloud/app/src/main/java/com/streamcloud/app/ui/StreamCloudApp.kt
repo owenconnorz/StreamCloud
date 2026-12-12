@@ -554,6 +554,7 @@ fun StreamCloudApp(
     val showMiniPlayer = currentRoute != null &&
         !isMediaRoute &&
         !isSettingsOrAdult &&
+        !isMusicSearchRoute &&
         miniNowPlayingId != null &&
         miniNowPlayingId != dismissedMiniPlayerId
 

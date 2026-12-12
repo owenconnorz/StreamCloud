@@ -925,9 +925,14 @@ private fun SongResultRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .tvFocusBorder(RoundedCornerShape(12.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .clip(CircleShape)
+            .background(
+                if (isNowPlaying) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+            )
+            .tvFocusBorder(CircleShape)
             .clickable(onClick = onClick)
-            .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -953,14 +958,22 @@ private fun SongResultRow(
         Column(Modifier.weight(1f)) {
             Text(
                 track.title,
-                color      = MaterialTheme.colorScheme.onBackground,
+                color      = if (isNowPlaying) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onBackground
+                },
                 fontWeight = FontWeight.Bold,
                 maxLines   = 1,
                 overflow   = TextOverflow.Ellipsis,
             )
             Text(
                 track.uploader,
-                color  = MaterialTheme.colorScheme.onSurfaceVariant,
+                color  = if (isNowPlaying) {
+                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 style  = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

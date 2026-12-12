@@ -80,6 +80,7 @@ import com.streamcloud.app.data.library.WatchedMovieEntity
 import com.streamcloud.app.data.library.WatchlistEntity
 import com.streamcloud.app.data.library.moveMovieWatchlistItems
 import com.streamcloud.app.data.library.toWatchlistEntity
+import com.streamcloud.app.audio.PlaybackBus
 import com.streamcloud.app.data.music.MusicProvider
 import com.streamcloud.app.data.ytmusic.YtMusicLibrary
 import com.streamcloud.app.data.ytmusic.YtmLibraryArtist
@@ -127,6 +128,7 @@ fun LibraryScreen(
     onSectionModeChange: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
+    val nowPlayingMediaId by PlaybackBus.nowPlayingMediaId.collectAsState(initial = null)
     val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
     val gridColumns = if (isTv) 4 else 3
     val sl = remember(context) { com.streamcloud.app.data.ServiceLocator.get(context) }
@@ -815,6 +817,7 @@ fun LibraryScreen(
                     LibTrackRow(
                         e,
                         accentColor = animVibrant,
+                        isNowPlaying = musicMediaIdsMatch(e.url, nowPlayingMediaId),
                         onClick = { playTrackQueue(list, index) },
                     )
                 }
@@ -913,7 +916,10 @@ fun LibraryScreen(
                             ytLibrary.likedSongs,
                             span = { _, _ -> GridItemSpan(gridColumns) },
                         ) { index, s ->
-                            YtSongRow(s) {
+                            YtSongRow(
+                                s = s,
+                                isNowPlaying = musicMediaIdsMatch(s.videoId, nowPlayingMediaId),
+                            ) {
                                 scope.launch {
                                     runCatching {
                                         com.streamcloud.app.data.ytmusic.YtPlayback.playPlaylist(
@@ -929,7 +935,11 @@ fun LibraryScreen(
                             liked,
                             span = { _, _ -> GridItemSpan(gridColumns) },
                         ) { index, e ->
-                            LibTrackRow(e, onClick = { playTrackQueue(liked, index) })
+                            LibTrackRow(
+                                e,
+                                isNowPlaying = musicMediaIdsMatch(e.url, nowPlayingMediaId),
+                                onClick = { playTrackQueue(liked, index) },
+                            )
                         }
                     }
                 }
@@ -1938,6 +1948,7 @@ private fun BackButton(label: String, onClick: () -> Unit) {
 private fun LibTrackRow(
     entity: TrackEntity,
     accentColor: Color = MaterialTheme.colorScheme.primary,
+    isNowPlaying: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     Row(
@@ -1945,9 +1956,11 @@ private fun LibTrackRow(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .clip(CircleShape)
+            .background(
+                if (isNowPlaying) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+            )
             .padding(horizontal = 8.dp, vertical = 8.dp),
     ) {
         Box(
@@ -1966,12 +1979,22 @@ private fun LibTrackRow(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                entity.title, color = MaterialTheme.colorScheme.onSurface,
+                entity.title,
+                color = if (isNowPlaying) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(
-                entity.artist, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                entity.artist,
+                color = if (isNowPlaying) {
+                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
@@ -2301,7 +2324,11 @@ private fun YtArtistTile(a: YtmLibraryArtist, onClick: () -> Unit) {
 }
 
 @Composable
-private fun YtSongRow(s: YtmSong, onClick: () -> Unit) {
+private fun YtSongRow(
+    s: YtmSong,
+    isNowPlaying: Boolean,
+    onClick: () -> Unit,
+) {
     val context = LocalContext.current
     var downloaded by remember(s.videoId) {
         mutableStateOf(com.streamcloud.app.data.ytmusic.YtPlayback.isDownloaded(context, s))
@@ -2331,7 +2358,12 @@ private fun YtSongRow(s: YtmSong, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .clip(CircleShape)
+            .background(
+                if (isNowPlaying) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+            )
+            .padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
@@ -2348,7 +2380,11 @@ private fun YtSongRow(s: YtmSong, onClick: () -> Unit) {
         Column(Modifier.weight(1f).clickable(onClick = onClick)) {
             Text(
                 s.title,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = if (isNowPlaying) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onBackground
+                },
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -2365,7 +2401,11 @@ private fun YtSongRow(s: YtmSong, onClick: () -> Unit) {
                 }
                 Text(
                     s.artist,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (isNowPlaying) {
+                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
