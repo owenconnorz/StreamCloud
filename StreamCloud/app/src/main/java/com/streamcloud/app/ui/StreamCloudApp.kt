@@ -499,9 +499,10 @@ fun StreamCloudApp(
     }
     val musicNavAccentColor = MaterialTheme.colorScheme.primary
 
-    // Fold after scrolling away from the top; reopen only after content reaches the top.
+    // Fold after a deliberate downward scroll; reveal immediately when scrolling back up.
     var navExpanded by remember { mutableStateOf(true) }
     var nestedContentScrollOffset by remember { mutableStateOf(0f) }
+    var navHideScrollAccumulator by remember { mutableStateOf(0f) }
     val navCollapseThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
     val navScrollConnection = remember(navCollapseThresholdPx) {
         object : NestedScrollConnection {
@@ -512,14 +513,21 @@ fun StreamCloudApp(
             ): Offset {
                 val scrollOffset =
                     (nestedContentScrollOffset - consumed.y).coerceAtLeast(0f)
+                nestedContentScrollOffset = scrollOffset
                 when {
                     scrollOffset <= 1f -> {
                         nestedContentScrollOffset = 0f
+                        navHideScrollAccumulator = 0f
                         navExpanded = true
                     }
-                    else -> {
-                        nestedContentScrollOffset = scrollOffset
-                        if (scrollOffset >= navCollapseThresholdPx) {
+                    consumed.y > 0f -> {
+                        navHideScrollAccumulator = 0f
+                        navExpanded = true
+                    }
+                    consumed.y < 0f && navExpanded -> {
+                        navHideScrollAccumulator += -consumed.y
+                        if (navHideScrollAccumulator >= navCollapseThresholdPx) {
+                            navHideScrollAccumulator = 0f
                             navExpanded = false
                         }
                     }
@@ -532,6 +540,7 @@ fun StreamCloudApp(
     LaunchedEffect(currentRoute) {
         navExpanded = true
         nestedContentScrollOffset = 0f
+        navHideScrollAccumulator = 0f
         if (currentRoute == Tab.Settings.route) settingsFocusRequest++
     }
 
@@ -2733,7 +2742,9 @@ fun StreamCloudApp(
                     )
                 val dockFoldProgress by animateFloatAsState(
                     targetValue = if (bottomDockCollapsed && showBottomBar) 1f else 0f,
-                    animationSpec = tween(280),
+                    animationSpec = tween(
+                        durationMillis = if (bottomDockCollapsed && showBottomBar) 220 else 130,
+                    ),
                     label = "mobileDockFoldProgress",
                 )
                 val dockConstraintSet = remember(
@@ -2777,7 +2788,9 @@ fun StreamCloudApp(
                             ConstraintLayout(
                                 constraintSet = dockConstraintSet,
                                 modifier = Modifier.fillMaxWidth(),
-                                animateChangesSpec = tween(280),
+                                animateChangesSpec = tween(
+                                    durationMillis = if (bottomDockCollapsed && showBottomBar) 220 else 140,
+                                ),
                             ) {
                                 if (showBottomBar) {
                                     val selectedTab = navigationTabs.firstOrNull {
