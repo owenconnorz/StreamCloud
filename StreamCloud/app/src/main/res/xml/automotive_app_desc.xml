@@ -5,4 +5,5 @@
 -->
 <automotiveApp>
     <uses name="media" />
+    <uses name="template" />
 </automotiveApp>

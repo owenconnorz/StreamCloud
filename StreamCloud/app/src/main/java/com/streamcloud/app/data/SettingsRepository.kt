@@ -276,6 +276,10 @@ object SettingsKeys {
     val ANDROID_AUTO_QUICK_ADD_DESTINATION = stringPreferencesKey("android_auto_quick_add_destination")
     val ANDROID_AUTO_SHOW_YT_SUGGESTIONS = booleanPreferencesKey("android_auto_show_yt_suggestions")
     val ANDROID_AUTO_SONGS_SEARCH_LIMIT = stringPreferencesKey("android_auto_songs_search_limit")
+    val ANDROID_AUTO_PINNED_PLAYLISTS = stringPreferencesKey("android_auto_pinned_playlists")
+    val ANDROID_AUTO_PLAYLIST_PLAYBACK_MODE = stringPreferencesKey("android_auto_playlist_playback_mode")
+    val ANDROID_AUTO_SONG_PLAYBACK_MODE = stringPreferencesKey("android_auto_song_playback_mode")
+    val ANDROID_AUTO_VOICE_SEARCH_CONFLICT = stringPreferencesKey("android_auto_voice_search_conflict")
 }
 
 class SettingsRepository(private val context: Context) {
@@ -1045,6 +1049,28 @@ class SettingsRepository(private val context: Context) {
             ?.takeIf { value -> value in setOf("25", "50", "75", "100", "250", "500", "unlimited") }
             ?: "75"
     }
+    val androidAutoPinnedPlaylists: Flow<List<AndroidAutoPinnedPlaylist>> = context.dataStore.data.map {
+        decodeAndroidAutoPinnedPlaylists(it[SettingsKeys.ANDROID_AUTO_PINNED_PLAYLISTS])
+    }
+    val androidAutoPlaylistPlaybackMode: Flow<AndroidAutoPlaylistPlaybackMode> =
+        context.dataStore.data.map {
+            parseAndroidAutoMode(
+                it[SettingsKeys.ANDROID_AUTO_PLAYLIST_PLAYBACK_MODE],
+                AndroidAutoPlaylistPlaybackMode.IN_ORDER,
+            )
+        }
+    val androidAutoSongPlaybackMode: Flow<AndroidAutoSongPlaybackMode> = context.dataStore.data.map {
+        parseAndroidAutoMode(
+            it[SettingsKeys.ANDROID_AUTO_SONG_PLAYBACK_MODE],
+            AndroidAutoSongPlaybackMode.QUEUE,
+        )
+    }
+    val androidAutoVoiceSearchConflict: Flow<AndroidAutoVoiceSearchConflict> = context.dataStore.data.map {
+        parseAndroidAutoMode(
+            it[SettingsKeys.ANDROID_AUTO_VOICE_SEARCH_CONFLICT],
+            AndroidAutoVoiceSearchConflict.PREFER_SONG,
+        )
+    }
 
     suspend fun setAndroidAutoVisibleSections(ids: List<String>) =
         context.dataStore.edit { it[SettingsKeys.ANDROID_AUTO_VISIBLE_SECTIONS] = ids.distinct().joinToString(",") }
@@ -1059,6 +1085,27 @@ class SettingsRepository(private val context: Context) {
             "Unsupported Android Auto songs search limit: $limit"
         }
         context.dataStore.edit { it[SettingsKeys.ANDROID_AUTO_SONGS_SEARCH_LIMIT] = limit }
+    }
+    suspend fun setAndroidAutoPinnedPlaylists(playlists: List<AndroidAutoPinnedPlaylist>) {
+        context.dataStore.edit {
+            it[SettingsKeys.ANDROID_AUTO_PINNED_PLAYLISTS] =
+                encodeAndroidAutoPinnedPlaylists(playlists)
+        }
+    }
+    suspend fun setAndroidAutoPlaylistPlaybackMode(mode: AndroidAutoPlaylistPlaybackMode) {
+        context.dataStore.edit {
+            it[SettingsKeys.ANDROID_AUTO_PLAYLIST_PLAYBACK_MODE] = mode.name
+        }
+    }
+    suspend fun setAndroidAutoSongPlaybackMode(mode: AndroidAutoSongPlaybackMode) {
+        context.dataStore.edit {
+            it[SettingsKeys.ANDROID_AUTO_SONG_PLAYBACK_MODE] = mode.name
+        }
+    }
+    suspend fun setAndroidAutoVoiceSearchConflict(mode: AndroidAutoVoiceSearchConflict) {
+        context.dataStore.edit {
+            it[SettingsKeys.ANDROID_AUTO_VOICE_SEARCH_CONFLICT] = mode.name
+        }
     }
 
 

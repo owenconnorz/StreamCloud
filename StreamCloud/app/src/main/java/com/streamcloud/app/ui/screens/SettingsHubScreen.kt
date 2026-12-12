@@ -108,6 +108,12 @@ import com.streamcloud.app.BuildConfig
 import com.streamcloud.app.data.AppLogger
 import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.data.MovieAudioPreferences
+import com.streamcloud.app.data.AndroidAutoPinnedPlaylist
+import com.streamcloud.app.data.AndroidAutoPlaylistSource
+import com.streamcloud.app.data.AndroidAutoPlaylistPlaybackMode
+import com.streamcloud.app.data.AndroidAutoSongPlaybackMode
+import com.streamcloud.app.data.AndroidAutoVoiceSearchConflict
+import com.streamcloud.app.data.MAX_ANDROID_AUTO_PINNED_PLAYLISTS
 import com.streamcloud.app.data.downloads.DownloadCaches
 import com.streamcloud.app.data.util.ThumbnailCache
 import com.streamcloud.app.data.collections.HomeCollections
@@ -118,6 +124,10 @@ import com.streamcloud.app.data.plugins.PluginRepository
 import com.streamcloud.app.data.plugins.PluginRuntime
 import com.streamcloud.app.data.updater.UpdateChecker
 import com.streamcloud.app.data.updater.UpdateInfo
+import com.streamcloud.app.data.ytmusic.YtmPlaylist
+import com.streamcloud.app.data.ytmusic.LibraryCache
+import com.streamcloud.app.data.ytmusic.YtMusicLibraryRepository
+import com.streamcloud.app.audio.car.AndroidAutoCarAppService
 import com.streamcloud.app.player.SourceLanguageFilter
 import com.streamcloud.app.player.SourceQualityFilter
 import com.streamcloud.app.ui.theme.tvFocusBorder
@@ -358,6 +368,16 @@ fun SettingsHubScreen(
     var androidAutoQuickAddDestination by remember { mutableStateOf("") }
     var androidAutoShowYoutubeSuggestions by remember { mutableStateOf(true) }
     var androidAutoSongsSearchLimit by remember { mutableStateOf("75") }
+    var androidAutoPinnedPlaylists by remember { mutableStateOf<List<AndroidAutoPinnedPlaylist>>(emptyList()) }
+    var androidAutoPlaylistPlaybackMode by remember {
+        mutableStateOf(AndroidAutoPlaylistPlaybackMode.IN_ORDER)
+    }
+    var androidAutoSongPlaybackMode by remember {
+        mutableStateOf(AndroidAutoSongPlaybackMode.QUEUE)
+    }
+    var androidAutoVoiceSearchConflict by remember {
+        mutableStateOf(AndroidAutoVoiceSearchConflict.PREFER_SONG)
+    }
     var showSeekDialog         by remember { mutableStateOf(false) }
     var showDefaultSpeedDialog by remember { mutableStateOf(false) }
     var showAudioLangDialog    by remember { mutableStateOf(false) }
@@ -459,6 +479,10 @@ fun SettingsHubScreen(
         androidAutoQuickAddDestination = sl.settings.androidAutoQuickAddDestination.first()
         androidAutoShowYoutubeSuggestions = sl.settings.androidAutoShowYoutubeSuggestions.first()
         androidAutoSongsSearchLimit = sl.settings.androidAutoSongsSearchLimit.first()
+        androidAutoPinnedPlaylists = sl.settings.androidAutoPinnedPlaylists.first()
+        androidAutoPlaylistPlaybackMode = sl.settings.androidAutoPlaylistPlaybackMode.first()
+        androidAutoSongPlaybackMode = sl.settings.androidAutoSongPlaybackMode.first()
+        androidAutoVoiceSearchConflict = sl.settings.androidAutoVoiceSearchConflict.first()
     }
 
 
@@ -985,6 +1009,10 @@ fun SettingsHubScreen(
                 sectionOrder = androidAutoSectionOrder,
                 quickAddDestination = androidAutoQuickAddDestination,
                 localPlaylists = localPlaylists,
+                pinnedPlaylists = androidAutoPinnedPlaylists,
+                playlistPlaybackMode = androidAutoPlaylistPlaybackMode,
+                songPlaybackMode = androidAutoSongPlaybackMode,
+                voiceSearchConflict = androidAutoVoiceSearchConflict,
                 showYoutubeSuggestions = androidAutoShowYoutubeSuggestions,
                 songsSearchLimit = androidAutoSongsSearchLimit,
                 onBack = { currentPage = null },
@@ -997,6 +1025,22 @@ fun SettingsHubScreen(
                     scope.launch { sl.settings.setAndroidAutoSectionOrder(ids) }
                 },
                 onQuickAddClick = { showAutoDestinationDialog = true },
+                onPinnedPlaylistsChange = { playlists ->
+                    androidAutoPinnedPlaylists = playlists
+                    scope.launch { sl.settings.setAndroidAutoPinnedPlaylists(playlists) }
+                },
+                onPlaylistPlaybackModeChange = { mode ->
+                    androidAutoPlaylistPlaybackMode = mode
+                    scope.launch { sl.settings.setAndroidAutoPlaylistPlaybackMode(mode) }
+                },
+                onSongPlaybackModeChange = { mode ->
+                    androidAutoSongPlaybackMode = mode
+                    scope.launch { sl.settings.setAndroidAutoSongPlaybackMode(mode) }
+                },
+                onVoiceSearchConflictChange = { mode ->
+                    androidAutoVoiceSearchConflict = mode
+                    scope.launch { sl.settings.setAndroidAutoVoiceSearchConflict(mode) }
+                },
                 onYoutubeSuggestionsChange = {
                     androidAutoShowYoutubeSuggestions = it
                     scope.launch { sl.settings.setAndroidAutoShowYoutubeSuggestions(it) }
@@ -2924,11 +2968,11 @@ fun SettingsHubScreen(
     if (showAutoDestinationDialog) {
         AlertDialog(
             onDismissRequest = { showAutoDestinationDialog = false },
-            title = { Text("Quick-add destination") },
+            title = { Text("Quick-add playlist") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(
-                        "Choose the local playlist used by Android Auto quick-add.",
+                        "Choose the local playlist used by the Add to playlist button in Android Auto.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(8.dp))
@@ -2966,15 +3010,25 @@ private fun AndroidAutoSettingsPage(
     sectionOrder: List<String>,
     quickAddDestination: String,
     localPlaylists: List<com.streamcloud.app.data.library.LocalPlaylistEntity>,
+    pinnedPlaylists: List<AndroidAutoPinnedPlaylist>,
+    playlistPlaybackMode: AndroidAutoPlaylistPlaybackMode,
+    songPlaybackMode: AndroidAutoSongPlaybackMode,
+    voiceSearchConflict: AndroidAutoVoiceSearchConflict,
     showYoutubeSuggestions: Boolean,
     songsSearchLimit: String,
     onBack: () -> Unit,
     onVisibleSectionsChange: (List<String>) -> Unit,
     onOrderChange: (List<String>) -> Unit,
     onQuickAddClick: () -> Unit,
+    onPinnedPlaylistsChange: (List<AndroidAutoPinnedPlaylist>) -> Unit,
+    onPlaylistPlaybackModeChange: (AndroidAutoPlaylistPlaybackMode) -> Unit,
+    onSongPlaybackModeChange: (AndroidAutoSongPlaybackMode) -> Unit,
+    onVoiceSearchConflictChange: (AndroidAutoVoiceSearchConflict) -> Unit,
     onYoutubeSuggestionsChange: (Boolean) -> Unit,
     onSongsSearchLimitChange: (String) -> Unit,
 ) {
+    val context = LocalContext.current
+    val serviceLocator = remember(context) { ServiceLocator.get(context.applicationContext) }
     data class AutoSection(val id: String, val title: String, val icon: ImageVector)
     val sections = listOf(
         AutoSection("playlists", "Playlists", Icons.Default.QueueMusic),
@@ -2995,8 +3049,128 @@ private fun AndroidAutoSettingsPage(
     val limitOptions = listOf("25", "50", "75", "100", "250", "500", "unlimited")
     val initialLimitIndex = limitOptions.indexOf(songsSearchLimit).coerceAtLeast(0)
     var limitIndex by remember(songsSearchLimit) { mutableFloatStateOf(initialLimitIndex.toFloat()) }
+    var templatesEnabled by remember(context) {
+        mutableStateOf(AndroidAutoCarAppService.isEnabled(context))
+    }
+    var youtubePlaylists by remember { mutableStateOf<List<YtmPlaylist>>(emptyList()) }
+    var showPinnedPlaylistDialog by remember { mutableStateOf(false) }
+    var showPlaylistPlaybackDialog by remember { mutableStateOf(false) }
+    var showSongPlaybackDialog by remember { mutableStateOf(false) }
+    var showVoiceConflictDialog by remember { mutableStateOf(false) }
+    var showAdvancedOptions by remember { mutableStateOf(false) }
+    var draftPinnedPlaylists by remember(pinnedPlaylists) { mutableStateOf(pinnedPlaylists) }
+
+    LaunchedEffect(serviceLocator) {
+        val cached = LibraryCache.read(context)
+        val cachedPlaylists = cached?.playlists
+            ?.filterNot { it.isAlbum || it.isTrack }
+            .orEmpty()
+        youtubePlaylists = cachedPlaylists
+        val cookie = runCatching { serviceLocator.settings.ytMusicCookie.first() }
+            .getOrDefault("")
+        if (cachedPlaylists.isEmpty() && cookie.isNotBlank()) {
+            val synced = runCatching { YtMusicLibraryRepository.sync(cookie) }.getOrNull()
+            if (synced != null) {
+                if (synced.failureReason == null) LibraryCache.write(context, synced)
+                youtubePlaylists = synced.playlists.filterNot { it.isAlbum || it.isTrack }
+            }
+        }
+    }
 
     SubPageScaffold(title = "Android Auto", onBack = onBack) {
+        AndroidAutoPreferenceCard(
+            title = "Car-focused screens [BETA]",
+            subtitle = "Show home sections and a full playback screen in Android Auto. Turn off to use the standard media browser. Reconnect your phone to apply.",
+            onClick = {
+                val enabled = !templatesEnabled
+                runCatching { AndroidAutoCarAppService.setEnabled(context, enabled) }
+                    .onSuccess { templatesEnabled = enabled }
+                    .onFailure {
+                        android.widget.Toast.makeText(
+                            context,
+                            "Couldn't update Android Auto screen mode.",
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+            },
+            trailing = {
+                Switch(
+                    checked = templatesEnabled,
+                    onCheckedChange = { enabled ->
+                        runCatching { AndroidAutoCarAppService.setEnabled(context, enabled) }
+                            .onSuccess { templatesEnabled = enabled }
+                            .onFailure {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "Couldn't update Android Auto screen mode.",
+                                    android.widget.Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                    },
+                )
+            },
+        )
+        Spacer(Modifier.height(8.dp))
+        val quickAddName = localPlaylists
+            .firstOrNull { quickAddDestination == "local:${it.id}" }
+            ?.name
+            ?: "Not configured"
+        AndroidAutoPreferenceCard(
+            title = "Quick-add playlist",
+            subtitle = "Playlist for the Add to playlist button in Android Auto",
+            value = quickAddName,
+            onClick = onQuickAddClick,
+        )
+        Spacer(Modifier.height(8.dp))
+        AndroidAutoPreferenceCard(
+            title = "Pinned driving playlists",
+            subtitle = "Choose up to six playlists to show first on the car home screen for one-tap playback. Their selection order is preserved. Pinned: ${pinnedPlaylists.size} of 6",
+            onClick = { showPinnedPlaylistDialog = true },
+        )
+        Spacer(Modifier.height(8.dp))
+        AndroidAutoPreferenceCard(
+            title = "Playlist playback",
+            subtitle = "Choose how pinned playlists start",
+            value = when (playlistPlaybackMode) {
+                AndroidAutoPlaylistPlaybackMode.IN_ORDER -> "In order"
+                AndroidAutoPlaylistPlaybackMode.SHUFFLE -> "Shuffle"
+            },
+            onClick = { showPlaylistPlaybackDialog = true },
+        )
+        Spacer(Modifier.height(8.dp))
+        AndroidAutoPreferenceCard(
+            title = "Search song playback",
+            subtitle = "Select what plays when choosing a song from search results",
+            value = when (songPlaybackMode) {
+                AndroidAutoSongPlaybackMode.QUEUE -> "Queue"
+                AndroidAutoSongPlaybackMode.SINGLE_SONG -> "Single song"
+                AndroidAutoSongPlaybackMode.RADIO -> "Radio"
+            },
+            onClick = { showSongPlaybackDialog = true },
+        )
+        Spacer(Modifier.height(8.dp))
+        AndroidAutoPreferenceCard(
+            title = "Voice search name conflicts",
+            subtitle = "Choose whether a name matching both a song and an artist starts the song or the artist's songs",
+            value = when (voiceSearchConflict) {
+                AndroidAutoVoiceSearchConflict.PREFER_SONG -> "Prefer song"
+                AndroidAutoVoiceSearchConflict.PREFER_ARTIST -> "Prefer artist"
+            },
+            onClick = { showVoiceConflictDialog = true },
+        )
+        Spacer(Modifier.height(16.dp))
+        SettingsGroup {
+            SettingNav(
+                icon = Icons.Default.Settings,
+                tint = ColourPlayer,
+                title = "More browsing options",
+                subtitle = "Visible sections, YouTube suggestions, and search limits",
+                value = if (showAdvancedOptions) "Hide" else "Show",
+                onClick = { showAdvancedOptions = !showAdvancedOptions },
+            )
+        }
+        if (showAdvancedOptions) {
+        Spacer(Modifier.height(16.dp))
         Text(
             "Visible sections",
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
@@ -3171,7 +3345,258 @@ private fun AndroidAutoSettingsPage(
                 }
             }
         }
+        }
     }
+
+    if (showPinnedPlaylistDialog) {
+        val localChoices = localPlaylists.map { playlist ->
+            AndroidAutoPinnedPlaylist(
+                source = AndroidAutoPlaylistSource.LOCAL,
+                id = playlist.id.toString(),
+                title = playlist.name,
+            )
+        }
+        val youtubeChoices = youtubePlaylists.map { playlist ->
+            AndroidAutoPinnedPlaylist(
+                source = AndroidAutoPlaylistSource.YOUTUBE,
+                id = playlist.id,
+                title = playlist.title,
+                artworkUrl = playlist.thumbnail,
+            )
+        }
+        val smartChoices = listOf(
+            AndroidAutoPinnedPlaylist(AndroidAutoPlaylistSource.SMART, "liked", "Liked songs"),
+            AndroidAutoPinnedPlaylist(AndroidAutoPlaylistSource.SMART, "downloads", "Downloads"),
+            AndroidAutoPinnedPlaylist(AndroidAutoPlaylistSource.SMART, "recent", "Recently played"),
+            AndroidAutoPinnedPlaylist(AndroidAutoPlaylistSource.SMART, "top", "Most played"),
+        )
+        val allChoices = localChoices + youtubeChoices + smartChoices
+        val choices = draftPinnedPlaylists + allChoices.filterNot { choice ->
+            draftPinnedPlaylists.any {
+                it.source == choice.source && it.id == choice.id
+            }
+        }
+
+        AlertDialog(
+            onDismissRequest = { showPinnedPlaylistDialog = false },
+            title = { Text("Pinned driving playlists") },
+            text = {
+                Column(
+                    Modifier
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Text(
+                        "Choose up to six. Their order here is the order shown in your car.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                    if (youtubeChoices.isEmpty()) {
+                        Text(
+                            "Sign in to YouTube Music to pin its playlists.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 8.dp),
+                        )
+                    }
+                    choices.forEach { choice ->
+                        val checked = draftPinnedPlaylists.any {
+                            it.source == choice.source && it.id == choice.id
+                        }
+                        val enabled = checked ||
+                            draftPinnedPlaylists.size < MAX_ANDROID_AUTO_PINNED_PLAYLISTS
+                        val toggle = {
+                            draftPinnedPlaylists = if (checked) {
+                                draftPinnedPlaylists.filterNot {
+                                    it.source == choice.source && it.id == choice.id
+                                }
+                            } else if (enabled) {
+                                draftPinnedPlaylists + choice
+                            } else {
+                                draftPinnedPlaylists
+                            }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = enabled, onClick = toggle)
+                                .padding(vertical = 4.dp),
+                        ) {
+                            Checkbox(
+                                checked = checked,
+                                enabled = enabled,
+                                onCheckedChange = { toggle() },
+                            )
+                            Column(Modifier.padding(start = 8.dp)) {
+                                Text(choice.title)
+                                Text(
+                                    when (choice.source) {
+                                        AndroidAutoPlaylistSource.LOCAL -> "Local playlist"
+                                        AndroidAutoPlaylistSource.YOUTUBE -> "YouTube Music"
+                                        AndroidAutoPlaylistSource.SMART -> "StreamCloud"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                    if (choices.isEmpty()) {
+                        Text(
+                            "Create a playlist first, then return here to pin it.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onPinnedPlaylistsChange(draftPinnedPlaylists.take(MAX_ANDROID_AUTO_PINNED_PLAYLISTS))
+                        showPinnedPlaylistDialog = false
+                    },
+                ) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPinnedPlaylistDialog = false }) { Text("Cancel") }
+            },
+        )
+    }
+    if (showPlaylistPlaybackDialog) {
+        AndroidAutoChoiceDialog(
+            title = "Playlist playback",
+            selected = playlistPlaybackMode.name,
+            choices = listOf(
+                AndroidAutoPlaylistPlaybackMode.IN_ORDER.name to "In order",
+                AndroidAutoPlaylistPlaybackMode.SHUFFLE.name to "Shuffle",
+            ),
+            onSelect = {
+                onPlaylistPlaybackModeChange(AndroidAutoPlaylistPlaybackMode.valueOf(it))
+                showPlaylistPlaybackDialog = false
+            },
+            onDismiss = { showPlaylistPlaybackDialog = false },
+        )
+    }
+    if (showSongPlaybackDialog) {
+        AndroidAutoChoiceDialog(
+            title = "Search song playback",
+            selected = songPlaybackMode.name,
+            choices = listOf(
+                AndroidAutoSongPlaybackMode.QUEUE.name to "Queue",
+                AndroidAutoSongPlaybackMode.SINGLE_SONG.name to "Single song",
+                AndroidAutoSongPlaybackMode.RADIO.name to "Radio",
+            ),
+            onSelect = {
+                onSongPlaybackModeChange(AndroidAutoSongPlaybackMode.valueOf(it))
+                showSongPlaybackDialog = false
+            },
+            onDismiss = { showSongPlaybackDialog = false },
+        )
+    }
+    if (showVoiceConflictDialog) {
+        AndroidAutoChoiceDialog(
+            title = "Voice search name conflicts",
+            selected = voiceSearchConflict.name,
+            choices = listOf(
+                AndroidAutoVoiceSearchConflict.PREFER_SONG.name to "Prefer song",
+                AndroidAutoVoiceSearchConflict.PREFER_ARTIST.name to "Prefer artist",
+            ),
+            onSelect = {
+                onVoiceSearchConflictChange(AndroidAutoVoiceSearchConflict.valueOf(it))
+                showVoiceConflictDialog = false
+            },
+            onDismiss = { showVoiceConflictDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun AndroidAutoPreferenceCard(
+    title: String,
+    subtitle: String,
+    value: String? = null,
+    onClick: () -> Unit,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    SettingsGroup {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .tvFocusBorder(RoundedCornerShape(18.dp), showOutline = false)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (trailing != null) {
+                Spacer(Modifier.width(12.dp))
+                trailing()
+            } else {
+                value?.takeIf(String::isNotBlank)?.let {
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Icon(
+                    Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AndroidAutoChoiceDialog(
+    title: String,
+    selected: String,
+    choices: List<Pair<String, String>>,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                choices.forEach { (value, label) ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(value) }
+                            .padding(vertical = 4.dp),
+                    ) {
+                        RadioButton(
+                            selected = selected == value,
+                            onClick = { onSelect(value) },
+                        )
+                        Text(label, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        },
+    )
 }
 
 @Composable

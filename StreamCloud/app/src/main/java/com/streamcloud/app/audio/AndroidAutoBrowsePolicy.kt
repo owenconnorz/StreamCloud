@@ -14,6 +14,7 @@ internal object AndroidAutoBrowsePolicy {
     val localPlaylistParents = setOf(MusicPlaybackService.PLAYLISTS_ID)
 
     val remoteLibraryParents = setOf(
+        MusicPlaybackService.PINNED_PLAYLISTS_ID,
         MusicPlaybackService.HOME_ID,
         MusicPlaybackService.HOME_FEED_ID,
         MusicPlaybackService.LIBRARY_ID,

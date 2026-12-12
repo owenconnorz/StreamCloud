@@ -398,6 +398,8 @@ dependencies {
     implementation("androidx.media3:media3-ui:1.10.1")
     implementation("androidx.media3:media3-session:1.10.1")
     implementation("androidx.media3:media3-common:1.10.1")
+    implementation("androidx.car.app:app:1.9.0-alpha03")
+    implementation("androidx.media:media:1.8.0")
     implementation("com.google.android.gms:play-services-wearable:18.2.0")
     implementation("androidx.wear:wear-remote-interactions:1.2.0")
     // OkHttp-backed data source for Media3 — replaces DefaultHttpDataSource in the

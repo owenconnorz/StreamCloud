@@ -14,6 +14,7 @@ class AndroidAutoReliabilityPolicyTest {
     fun localTrackChangesInvalidateEveryHomeAndTrackShelf() {
         assertEquals(
             setOf(
+                MusicPlaybackService.PINNED_PLAYLISTS_ID,
                 MusicPlaybackService.HOME_ID,
                 AndroidAutoHomeContent.SPEED_DIAL_ID,
                 AndroidAutoHomeContent.QUICK_PICKS_ID,

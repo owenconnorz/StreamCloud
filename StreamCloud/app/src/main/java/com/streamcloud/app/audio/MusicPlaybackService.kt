@@ -36,10 +36,17 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import android.support.v4.media.session.MediaSessionCompat
 import com.streamcloud.app.MainActivity
 import com.streamcloud.app.BuildConfig
 import com.streamcloud.app.data.AppLogger
 import com.streamcloud.app.data.ServiceLocator
+import com.streamcloud.app.data.AndroidAutoPinnedPlaylist
+import com.streamcloud.app.data.AndroidAutoPlaylistSource
+import com.streamcloud.app.data.AndroidAutoPlaylistPlaybackMode
+import com.streamcloud.app.data.AndroidAutoSongPlaybackMode
+import com.streamcloud.app.data.AndroidAutoVoiceSearchConflict
+import com.streamcloud.app.data.androidAutoSongPlaybackQueue
 import com.streamcloud.app.data.downloads.DownloadCaches
 import com.streamcloud.app.data.library.LibraryDb
 import com.streamcloud.app.data.library.TrackDao
@@ -65,6 +72,7 @@ import com.streamcloud.app.data.ytmusic.YtMusicHomeRepository
 import com.streamcloud.app.data.ytmusic.YtMusicLibrary
 import com.streamcloud.app.data.ytmusic.YtMusicLibraryRepository
 import com.streamcloud.app.data.ytmusic.YtMusicSearchRepository
+import com.streamcloud.app.data.ytmusic.EndlessPlayback
 import com.streamcloud.app.data.ytmusic.YtMusicStreamResolver
 import com.streamcloud.app.data.ytmusic.YtStreamIdentity
 import com.streamcloud.app.data.ytmusic.PlaybackLatencyTrace
@@ -90,6 +98,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -221,6 +230,7 @@ class MusicPlaybackService : MediaLibraryService() {
     private val localMedia by lazy { LocalMediaRepository(applicationContext) }
     private var localAudioObserver: android.database.ContentObserver? = null
     @Volatile private var androidAutoQuickAddDestination: String = ""
+    @Volatile private var androidAutoPinnedPlaylists: List<AndroidAutoPinnedPlaylist> = emptyList()
     @Volatile private var queuePersistenceEnabled: Boolean = true
     private var lastQueueSnapshotAtMs: Long = 0L
     private val queuePrefs by lazy {
@@ -487,6 +497,15 @@ class MusicPlaybackService : MediaLibraryService() {
         session = MediaLibrarySession.Builder(this, player, LibraryCallback())
             .setSessionActivity(sessionActivityIntent)
             .build()
+        session?.let { mediaSession ->
+            runCatching {
+                @Suppress("DEPRECATION")
+                val token = MediaSessionCompat.Token.fromToken(mediaSession.platformToken)
+                androidAutoCompatSessionToken.value = token
+            }.onFailure {
+                AppLogger.w(TAG, "Couldn't create the Android Auto playback token: ${it.message}")
+            }
+        }
         session?.setCustomLayout(buildCustomLayout())
         sonosVolumePlayer = SonosVolumePlayer(player)
         ioScope.launch(Dispatchers.Main) {
@@ -778,6 +797,12 @@ class MusicPlaybackService : MediaLibraryService() {
                 kotlinx.coroutines.withContext(Dispatchers.Main) {
                     session?.setCustomLayout(buildCustomLayout())
                 }
+            }
+        }
+        ioScope.launch {
+            sl.settings.androidAutoPinnedPlaylists.collect { playlists ->
+                androidAutoPinnedPlaylists = playlists
+                notifyAndroidAutoBrowseChanged(setOf(ROOT_ID, PINNED_PLAYLISTS_ID))
             }
         }
         ioScope.launch {
@@ -1176,6 +1201,7 @@ class MusicPlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         session?.player?.let { persistQueueSnapshot(it, force = true) }
+        androidAutoCompatSessionToken.value = null
         localAudioObserver?.let(contentResolver::unregisterContentObserver)
         localAudioObserver = null
         bufferedPrefetchWriters.values.forEach { it.cancel() }
@@ -1749,7 +1775,7 @@ class MusicPlaybackService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             mediaId: String,
         ): ListenableFuture<LibraryResult<MediaItem>> {
-            val item = staticBrowsable(mediaId)
+            val item = staticBrowsable(mediaId) ?: pinnedPlaylistItem(mediaId)
                 ?: return Futures.immediateFuture(
                     LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE),
                 )
@@ -1802,6 +1828,7 @@ class MusicPlaybackService : MediaLibraryService() {
                     parentId == ALBUMS_ID     -> albumsFolderChildren()
                     parentId == ARTISTS_ID    -> artistsFolderChildren()
                     parentId == SONGS_ID      -> localSongChildren(page, pageSize)
+                    parentId == PINNED_PLAYLISTS_ID -> pinnedPlaylistChildren()
                     parentId.startsWith(LOCAL_PLAYLIST_PREFIX) -> localPlaylistTracks(
                         parentId.removePrefix(LOCAL_PLAYLIST_PREFIX),
                     )
@@ -1855,6 +1882,21 @@ class MusicPlaybackService : MediaLibraryService() {
             val requestedItem = mediaItems.singleOrNull()
             val voiceQuery = requestedItem?.let(::requestedSearchQuery)
             if (voiceQuery == null) {
+                val pinnedPlaylist = requestedItem?.let {
+                    pinnedPlaylistConfig(it.mediaId)
+                }
+                if (pinnedPlaylist != null) {
+                    val future = SettableFuture.create<MutableList<MediaItem>>()
+                    ioScope.launch {
+                        runCatching {
+                            loadPinnedPlaylist(pinnedPlaylist)
+                                .also(::prefetchMediaItems)
+                                .toMutableList()
+                        }.onSuccess(future::set)
+                            .onFailure(future::setException)
+                    }
+                    return future
+                }
                 val queueRequest = requestedItem?.let(::browseQueueRequest)
                 if (queueRequest != null) {
                     val future = SettableFuture.create<MutableList<MediaItem>>()
@@ -1868,8 +1910,15 @@ class MusicPlaybackService : MediaLibraryService() {
                             val selectedIndex = requireNotNull(
                                 browseQueueStartIndex(queue, queueRequest),
                             ) { "The selected track is no longer in this playlist." }
-                            resolveSpotifyQueue(queue).map(::attachUri).also(::prefetchMediaItems)
-                                .let { androidAutoQueueStartingAt(it, selectedIndex).toMutableList() }
+                            val resolved = resolveSpotifyQueue(queue).map(::attachUri)
+                            val startingQueue = if (
+                                queueRequest.parentId.startsWith(SEARCH_QUEUE_PREFIX)
+                            ) {
+                                androidAutoSearchPlaybackQueue(resolved, selectedIndex)
+                            } else {
+                                androidAutoQueueStartingAt(resolved, selectedIndex)
+                            }
+                            startingQueue.also(::prefetchMediaItems).toMutableList()
                         }.onSuccess { future.set(it) }
                             .onFailure { future.setException(it) }
                     }
@@ -1900,19 +1949,11 @@ class MusicPlaybackService : MediaLibraryService() {
             val future = SettableFuture.create<MutableList<MediaItem>>()
             ioScope.launch {
                 val outcome = searchCarMusicSafely(voiceQuery)
-                when (outcome.state) {
-                    AndroidAutoSearchState.NO_MATCHES -> {
-                        AppLogger.i(TAG, "Android Auto voice search found no songs for \"$voiceQuery\"")
-                        future.set(mutableListOf())
-                    }
-                    AndroidAutoSearchState.PROVIDERS_UNAVAILABLE -> {
-                        val message = androidAutoSearchMessage(outcome.state, voiceQuery)
-                        AppLogger.w(TAG, "Android Auto voice search unavailable for \"$voiceQuery\"")
-                        future.setException(IllegalStateException(message))
-                    }
-                    AndroidAutoSearchState.RESULTS -> {
-                        val queue = resolveSpotifyQueue(androidAutoVoicePlaybackQueue(outcome))
-                            .map(::attachUri)
+                val voiceItems = androidAutoVoiceSearchItems(voiceQuery, outcome)
+                when {
+                    voiceItems.isNotEmpty() -> {
+                        val resolved = resolveSpotifyQueue(voiceItems).map(::attachUri)
+                        val queue = androidAutoSearchPlaybackQueue(resolved, 0)
                         AppLogger.i(
                             TAG,
                             "Android Auto voice search matched \"$voiceQuery\" to " +
@@ -1920,6 +1961,15 @@ class MusicPlaybackService : MediaLibraryService() {
                         )
                         prefetchMediaItems(queue)
                         future.set(queue.toMutableList())
+                    }
+                    outcome.state == AndroidAutoSearchState.NO_MATCHES -> {
+                        AppLogger.i(TAG, "Android Auto voice search found no songs for \"$voiceQuery\"")
+                        future.set(mutableListOf())
+                    }
+                    else -> {
+                        val message = androidAutoSearchMessage(outcome.state, voiceQuery)
+                        AppLogger.w(TAG, "Android Auto voice search unavailable for \"$voiceQuery\"")
+                        future.setException(IllegalStateException(message))
                     }
                 }
             }
@@ -1964,7 +2014,18 @@ class MusicPlaybackService : MediaLibraryService() {
                     AndroidAutoSearchState.RESULTS -> outcome.items
                 }
                 if (outcome.state == AndroidAutoSearchState.RESULTS) prefetchMediaItems(allItems)
-                val items = ImmutableList.copyOf(pageItems(allItems, page, pageSize))
+                val pageOffset = if (pageSize > 0) {
+                    (page.coerceAtLeast(0).toLong() * pageSize.toLong())
+                        .coerceAtMost(Int.MAX_VALUE.toLong())
+                        .toInt()
+                } else {
+                    0
+                }
+                val items = ImmutableList.copyOf(
+                    pageItems(allItems, page, pageSize).mapIndexed { index, item ->
+                        withBrowseQueueContext(item, searchQueueParentId(query), pageOffset + index)
+                    },
+                )
                 fut.set(LibraryResult.ofItemList(items, params))
             }
             return fut
@@ -2006,10 +2067,16 @@ class MusicPlaybackService : MediaLibraryService() {
                     val selectedIndex = requireNotNull(
                         browseQueueStartIndex(queue, queueRequest),
                     ) { "The selected track is no longer in this playlist." }
-                    prefetchMediaItems(resolvedQueue)
+                    val searchPlayback = queueRequest.parentId.startsWith(SEARCH_QUEUE_PREFIX)
+                    val startItems = if (searchPlayback) {
+                        androidAutoSearchPlaybackQueue(resolvedQueue, selectedIndex)
+                    } else {
+                        resolvedQueue
+                    }
+                    prefetchMediaItems(startItems)
                     MediaSession.MediaItemsWithStartPosition(
-                        resolvedQueue,
-                        selectedIndex,
+                        startItems,
+                        if (searchPlayback) 0 else selectedIndex,
                         startPositionMs,
                     )
                 }.onSuccess { future.set(it) }
@@ -2211,6 +2278,8 @@ class MusicPlaybackService : MediaLibraryService() {
     private suspend fun rootChildren(): List<MediaItem> {
         val visible = sl.settings.androidAutoVisibleSections.first().toSet()
         val sectionOrder = sl.settings.androidAutoSectionOrder.first()
+        val pinned = sl.settings.androidAutoPinnedPlaylists.first()
+        androidAutoPinnedPlaylists = pinned
         val provider = sl.settings.musicHomeProvider.first()
         val providerName = when (provider) {
             MusicProvider.Spotify -> "Spotify"
@@ -2219,21 +2288,91 @@ class MusicPlaybackService : MediaLibraryService() {
         }
         // SettingsRepository preserves the legacy order IDs; retain any additional enabled
         // service sections after that ordered list so they remain reachable during upgrades.
-        return (sectionOrder + AUTO_SECTION_IDS.filterNot { it in sectionOrder })
-            .filter { it in visible }.mapNotNull { section ->
-            when (section) {
-                "playlists" -> folder(PLAYLISTS_ID, "$providerName Playlists")
-                "artists" -> folder(ARTISTS_ID, "$providerName Artists")
-                "albums" -> folder(ALBUMS_ID, "$providerName Albums")
-                "liked_songs" -> playlist(LIKED_ID, "$providerName Liked Songs")
-                "songs" -> folder(SONGS_ID, "Device Songs")
-                "home" -> folder(HOME_ID, "$providerName Home")
-                "recently_played" -> playlist(RECENT_ID, "Recently Played")
-                "on_repeat" -> playlist(ON_REPEAT_ID, "On Repeat")
-                "downloads" -> playlist(DOWNLOADED_ID, "Downloads")
-                else -> null
+        return buildList {
+            if (pinned.isNotEmpty()) {
+                add(folder(PINNED_PLAYLISTS_ID, "Pinned driving playlists"))
             }
+            addAll(
+                (sectionOrder + AUTO_SECTION_IDS.filterNot { it in sectionOrder })
+                    .filter { it in visible }
+                    .mapNotNull { section ->
+                        when (section) {
+                            "playlists" -> folder(PLAYLISTS_ID, "$providerName Playlists")
+                            "artists" -> folder(ARTISTS_ID, "$providerName Artists")
+                            "albums" -> folder(ALBUMS_ID, "$providerName Albums")
+                            "liked_songs" -> playlist(LIKED_ID, "$providerName Liked Songs")
+                            "songs" -> folder(SONGS_ID, "Device Songs")
+                            "home" -> folder(HOME_ID, "$providerName Home")
+                            "recently_played" -> playlist(RECENT_ID, "Recently Played")
+                            "on_repeat" -> playlist(ON_REPEAT_ID, "On Repeat")
+                            "downloads" -> playlist(DOWNLOADED_ID, "Downloads")
+                            else -> null
+                        }
+                    },
+            )
+        }
+    }
+
+    private suspend fun pinnedPlaylistChildren(): List<MediaItem> {
+        val pinned = sl.settings.androidAutoPinnedPlaylists.first()
+        androidAutoPinnedPlaylists = pinned
+        return pinned.map(::pinnedPlaylistMediaItem)
+    }
+
+    private fun pinnedPlaylistConfig(mediaId: String): AndroidAutoPinnedPlaylist? =
+        androidAutoPinnedPlaylists.firstOrNull { pinnedPlaylistMediaId(it) == mediaId }
+
+    private fun pinnedPlaylistItem(mediaId: String): MediaItem? =
+        pinnedPlaylistConfig(mediaId)?.let(::pinnedPlaylistMediaItem)
+
+    private fun pinnedPlaylistMediaItem(pin: AndroidAutoPinnedPlaylist): MediaItem {
+        val mediaId = pinnedPlaylistMediaId(pin)
+        return MediaItem.Builder()
+            .setMediaId(mediaId)
+            .setUri(mediaId)
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(pin.title)
+                    .setArtist(
+                        when (pin.source) {
+                            AndroidAutoPlaylistSource.LOCAL -> "Local playlist"
+                            AndroidAutoPlaylistSource.YOUTUBE -> "YouTube Music"
+                            AndroidAutoPlaylistSource.SMART -> "StreamCloud"
+                        },
+                    )
+                    .setArtworkUri(pin.artworkUrl?.let(Uri::parse))
+                    .setIsPlayable(true)
+                    .setIsBrowsable(false)
+                    .setMediaType(MediaMetadata.MEDIA_TYPE_PLAYLIST)
+                    .build(),
+            )
+            .build()
+    }
+
+    private fun pinnedPlaylistMediaId(pin: AndroidAutoPinnedPlaylist): String =
+        "$PINNED_PLAYLIST_PREFIX${pin.source.name.lowercase()}:${Uri.encode(pin.id)}"
+
+    private suspend fun loadPinnedPlaylist(pin: AndroidAutoPinnedPlaylist): List<MediaItem> {
+        val tracks = when (pin.source) {
+            AndroidAutoPlaylistSource.LOCAL -> localPlaylistTracks(pin.id)
+            AndroidAutoPlaylistSource.YOUTUBE -> ytPlaylistTracks(pin.id)
+            AndroidAutoPlaylistSource.SMART -> when (pin.id) {
+                "liked" -> likedChildren()
+                "downloads" -> roomTracks { it.downloaded().first() }
+                "recent" -> roomTracks { it.recent().first() }
+                "top" -> roomTracks { it.mostPlayed().first() }
+                else -> emptyList()
             }
+        }.filterNot { it.mediaId.startsWith(ERROR_PREFIX) }
+        require(tracks.isNotEmpty()) { "This pinned playlist has no playable tracks." }
+        val resolved = resolveSpotifyQueue(tracks).map(::attachUri)
+        return if (sl.settings.androidAutoPlaylistPlaybackMode.first() ==
+            AndroidAutoPlaylistPlaybackMode.SHUFFLE
+        ) {
+            resolved.shuffled()
+        } else {
+            resolved
+        }
     }
 
     private suspend fun homeChildren(): List<MediaItem> {
@@ -2287,6 +2426,7 @@ class MusicPlaybackService : MediaLibraryService() {
         )?.let { return it.totalCount }
         return when (parentId) {
             ROOT_ID -> rootChildren().size
+            PINNED_PLAYLISTS_ID -> pinnedPlaylistChildren().size
             HOME_ID -> homeChildren().size
             HOME_FEED_ID -> homeFeedChildren().size
             LIBRARY_ID -> libraryChildren().size
@@ -2963,6 +3103,7 @@ class MusicPlaybackService : MediaLibraryService() {
 
     private fun staticBrowsable(id: String): MediaItem? = when {
         id == ROOT_ID       -> buildRoot()
+        id == PINNED_PLAYLISTS_ID -> folder(id, "Pinned driving playlists")
         id == HOME_ID       -> folder(HOME_ID,       "Home")
         id == AndroidAutoHomeContent.SPEED_DIAL_ID ->
             folder(id, "Speed dial")
@@ -3299,6 +3440,82 @@ class MusicPlaybackService : MediaLibraryService() {
             androidAutoSearchOutcome(emptyList(), anyProviderSucceeded = false)
         }
 
+    private fun searchQueueParentId(query: String): String =
+        SEARCH_QUEUE_PREFIX + Uri.encode(query.trim())
+
+    private fun searchQueryFromQueueParent(parentId: String): String =
+        Uri.decode(parentId.removePrefix(SEARCH_QUEUE_PREFIX))
+
+    private suspend fun androidAutoSearchPlaybackQueue(
+        items: List<MediaItem>,
+        selectedIndex: Int,
+    ): List<MediaItem> {
+        val selected = items.getOrNull(selectedIndex)
+            ?: return emptyList()
+        val mode = sl.settings.androidAutoSongPlaybackMode.first()
+        val queueStartingAtSelected = androidAutoQueueStartingAt(items, selectedIndex)
+        val videoId = selected.mediaMetadata.extras
+            ?.getString(YtPlayback.EXTRA_VIDEO_ID)
+            ?.takeIf(String::isNotBlank)
+            ?: youtubeVideoId(selected.mediaId)
+        val related = if (mode == AndroidAutoSongPlaybackMode.RADIO && videoId != null) {
+            runCatching { EndlessPlayback.relatedSongs(this, videoId) }
+                .onFailure { error ->
+                    AppLogger.w(TAG, "Couldn't load Android Auto radio: ${error.message}")
+                }
+                .getOrDefault(emptyList())
+                .map(::ytmSongItem)
+                .map(::attachUri)
+        } else {
+            emptyList()
+        }
+        return androidAutoSongPlaybackQueue(mode, queueStartingAtSelected, related)
+            .distinctBy(MediaItem::mediaId)
+    }
+
+    private suspend fun androidAutoVoiceSearchItems(
+        query: String,
+        outcome: AndroidAutoSearchOutcome<MediaItem>,
+    ): List<MediaItem> {
+        if (
+            sl.settings.androidAutoVoiceSearchConflict.first() !=
+                AndroidAutoVoiceSearchConflict.PREFER_ARTIST ||
+            sl.settings.musicHomeProvider.first() != MusicProvider.YouTubeMusic
+        ) {
+            return outcome.items
+        }
+        val artist = runCatching {
+            YtMusicSearchRepository.artists(query)
+                .firstOrNull { it.name.removeSuffix("- Topic").trim().equals(query.trim(), true) }
+        }.onFailure {
+            AppLogger.w(TAG, "Android Auto artist voice search failed: ${it.message}")
+        }.getOrNull() ?: return outcome.items
+        val channelId = artist.url.substringAfter("/channel/", "")
+            .substringBefore('/')
+            .takeIf(String::isNotBlank)
+            ?: return outcome.items
+        val tracks = runCatching { YtMusicArtistRepository.load(channelId)?.topTracks.orEmpty() }
+            .onFailure {
+                AppLogger.w(TAG, "Couldn't load voice-searched artist tracks: ${it.message}")
+            }
+            .getOrDefault(emptyList())
+        val artistItems = tracks.mapNotNull { track ->
+            val videoId = track.url.substringAfter("v=", "").substringBefore("&")
+                .takeIf(String::isNotBlank)
+                ?: return@mapNotNull null
+            ytmSong(
+                videoId = videoId,
+                title = track.title,
+                artist = track.uploader,
+                album = null,
+                thumbnail = track.thumbnail,
+                watchUrl = track.url,
+                isMusicVideo = track.isVideo,
+            )
+        }
+        return artistItems.ifEmpty { outcome.items }
+    }
+
     /** Treat a spoken “title artist” match as stronger than either field alone. */
     private fun carSearchScore(item: MediaItem, query: String): Int {
         val normalized = query.lowercase().trim()
@@ -3321,6 +3538,7 @@ class MusicPlaybackService : MediaLibraryService() {
 
     private fun isBrowseQueueParent(mediaId: String): Boolean =
         mediaId in setOf(RECENT_ID, ON_REPEAT_ID, LIKED_ID, DOWNLOADED_ID) ||
+            mediaId.startsWith(SEARCH_QUEUE_PREFIX) ||
             mediaId.startsWith(LOCAL_PLAYLIST_PREFIX) ||
             mediaId.startsWith(YT_PLAYLIST_PREFIX) ||
             mediaId.startsWith(YT_ALBUM_PREFIX) ||
@@ -3381,6 +3599,8 @@ class MusicPlaybackService : MediaLibraryService() {
     }
 
     private suspend fun loadBrowseQueue(parentId: String): List<MediaItem> = when {
+        parentId.startsWith(SEARCH_QUEUE_PREFIX) ->
+            searchCarMusicSafely(searchQueryFromQueueParent(parentId)).items
         parentId == RECENT_ID -> roomTracks { it.recent().first() }
         parentId == ON_REPEAT_ID ->
             roomTracks { it.mostPlayed().first().filter { track -> track.playCount > 0 } }
@@ -3407,6 +3627,8 @@ class MusicPlaybackService : MediaLibraryService() {
     }
 
     companion object {
+        internal val androidAutoCompatSessionToken =
+            MutableStateFlow<MediaSessionCompat.Token?>(null)
         private const val TAG    = "MusicPlaybackService"
         private const val CROSSFADE_HANDOFF_DURATION_MS = 350L
         // Keep a small byte runway for the immediate next songs. A 50 MiB speculative warm-up
@@ -3421,6 +3643,8 @@ class MusicPlaybackService : MediaLibraryService() {
         private const val MAX_YOUTUBE_STREAM_RECOVERIES = 2
         const val ROOT_ID        = "streamcloud_root"
         const val HOME_ID        = "streamcloud_home"
+        const val PINNED_PLAYLISTS_ID = "streamcloud_android_auto_pinned"
+        private const val PINNED_PLAYLIST_PREFIX = "streamcloud_android_auto_pinned:"
         const val LIBRARY_ID     = "streamcloud_library"
         const val RECENT_ID      = "streamcloud_recent"
         const val ON_REPEAT_ID   = "streamcloud_on_repeat"
@@ -3436,6 +3660,7 @@ class MusicPlaybackService : MediaLibraryService() {
         const val YT_ARTIST_PREFIX       = "ytartist_"
         const val YT_HOME_SECTION_PREFIX = "yths_"
         const val YT_HOME_BROWSE_PREFIX  = "ythbr_"
+        private const val SEARCH_QUEUE_PREFIX = "streamcloud_car_search:"
         const val SPOTIFY_PLAYLIST_PREFIX = "sppl_"
         const val SPOTIFY_ALBUM_PREFIX = "spal_"
         const val SPOTIFY_ARTIST_PREFIX = "spar_"
