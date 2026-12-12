@@ -328,6 +328,9 @@ fun NativePlayerScreen(
     val gestureVolumeOn     by sl.settings.gestureVolumeEnabled.collectAsState(initial = true)
     val gestureBrightnessOn by sl.settings.gestureBrightnessEnabled.collectAsState(initial = true)
     val resumePlaybackOn    by sl.settings.resumePlayback.collectAsState(initial = true)
+    var restartPromptPositionMs by remember(progressKey) { mutableStateOf<Long?>(null) }
+    var restartPromptVisible by remember(progressKey) { mutableStateOf(false) }
+    var restartPromptShown by remember(progressKey) { mutableStateOf(false) }
     val pipEnabledOn        by sl.settings.pipEnabled.collectAsState(initial = true)
     val movieAudioFormats   by sl.settings.movieAudioFormats.collectAsState(
         initial = MovieAudioPreferences.defaultIdsCsv,
@@ -420,6 +423,7 @@ fun NativePlayerScreen(
                 }.getOrNull()
             }
         } else null
+        restartPromptPositionMs = restartPromptPosition(progressKey, savedPosition)
         val ex = ExoPlayer.Builder(context)
             .setRenderersFactory(renderersFactory)
             .setTrackSelector(trackSelector)
@@ -839,7 +843,64 @@ fun NativePlayerScreen(
         }
     }
 
+    LaunchedEffect(ex, restartPromptPositionMs) {
+        val currentPlayer = ex ?: return@LaunchedEffect
+        val restoredPosition = restartPromptPositionMs ?: return@LaunchedEffect
+        if (restartPromptShown) return@LaunchedEffect
+        val positionGate = (restoredPosition - 1_500L).coerceAtLeast(0L)
+        while (true) {
+            if (currentPlayer.isPlaying && currentPlayer.currentPosition >= positionGate) {
+                restartPromptShown = true
+                restartPromptVisible = true
+                return@LaunchedEffect
+            }
+            delay(100L)
+        }
+    }
+
+    LaunchedEffect(restartPromptVisible) {
+        if (!restartPromptVisible) return@LaunchedEffect
+        delay(5_000L)
+        restartPromptVisible = false
+    }
+
     fun bumpInteraction() { controlsVisible = true; lastInteractionTs = System.currentTimeMillis() }
+
+    fun restartFromBeginning() {
+        val currentPlayer = ex ?: return
+        currentPlayer.seekTo(0L)
+        restartPromptVisible = false
+        restartPromptPositionMs = null
+        restartPromptShown = true
+        bumpInteraction()
+
+        val key = progressKey ?: return
+        val season = key.seasonNumber ?: seasonNumber ?: 0
+        val episode = key.episodeNumber ?: episodeNumber ?: 0
+        val durationAtRestartMs = currentPlayer.duration.coerceAtLeast(0L)
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                val dao = LibraryDb.get(playerAppContext).watchProgress()
+                val saved = dao.byKey(key.tmdbId, key.mediaType, season, episode)
+                if (saved != null) {
+                    dao.upsert(
+                        saved.copy(
+                            positionMs = 0L,
+                            durationMs = durationAtRestartMs.takeIf { it > 0L } ?: saved.durationMs,
+                            updatedAt = System.currentTimeMillis(),
+                        ),
+                    )
+                    com.streamcloud.app.data.nuvio.NuvioAutoSync.request(playerAppContext)
+                }
+            }.onFailure { error ->
+                AppLogger.e(
+                    "VideoPlayback",
+                    "Could not reset saved watch progress after restarting",
+                    error,
+                )
+            }
+        }
+    }
 
     LaunchedEffect(heldSeekDirection, ex, seekIncrementSec) {
         val direction = heldSeekDirection
@@ -954,6 +1015,7 @@ fun NativePlayerScreen(
     val playerFocusRequester = remember { FocusRequester() }
     val primaryPlaybackFocusRequester = remember { FocusRequester() }
     val seekBarFocusRequester = remember { FocusRequester() }
+    val restartPromptFocusRequester = remember { FocusRequester() }
     val seekPreviewTabsFocusRequester = remember { FocusRequester() }
     var seekPreviewStripFocused by remember { mutableStateOf(false) }
     var seekPreviewDragging by remember { mutableStateOf(false) }
@@ -1215,10 +1277,20 @@ fun NativePlayerScreen(
     // Keep TV focus on a visible control while controls are shown. When they
     // auto-hide, return focus to the full-screen key target so a remote press
     // can reveal the overlay again.
-    LaunchedEffect(isTv, controlsVisible, playerOverlayOpen, seekPreviewExpandedTv) {
+    LaunchedEffect(
+        isTv,
+        controlsVisible,
+        playerOverlayOpen,
+        seekPreviewExpandedTv,
+        restartPromptVisible,
+    ) {
         if (!isTv || playerOverlayOpen || seekPreviewExpandedTv) return@LaunchedEffect
+        val requester = when {
+            restartPromptVisible -> restartPromptFocusRequester
+            controlsVisible -> primaryPlaybackFocusRequester
+            else -> playerFocusRequester
+        }
         repeat(10) {
-            val requester = if (controlsVisible) primaryPlaybackFocusRequester else playerFocusRequester
             if (runCatching { requester.requestFocus() }.isSuccess) return@LaunchedEffect
             delay(120)
         }
@@ -1967,6 +2039,59 @@ fun NativePlayerScreen(
                     },
                     onDismiss = { dismissedIntervalEnd = interval.endMs },
                 )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = restartPromptVisible && !showNextEpisodeDialog &&
+                !anyDeviceCasting && !needsWebView,
+            enter = fadeIn(tween(140)),
+            exit = fadeOut(tween(120)),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = if (isTv || !isLandscape) 82.dp else 56.dp),
+        ) {
+            Surface(
+                modifier = Modifier
+                    .widthIn(max = 520.dp)
+                    .fillMaxWidth(0.92f),
+                shape = RoundedCornerShape(20.dp),
+                color = Color.Black.copy(alpha = 0.84f),
+                tonalElevation = 8.dp,
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 18.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f, fill = false)) {
+                        Text(
+                            text = "Started partway through",
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = if (progressKey?.mediaType.equals("tv", ignoreCase = true)) {
+                                "Restart this episode from the beginning?"
+                            } else {
+                                "Restart this movie from the beginning?"
+                            },
+                            color = Color.White.copy(alpha = 0.76f),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    Button(
+                        modifier = if (isTv) {
+                            Modifier.focusRequester(restartPromptFocusRequester)
+                        } else {
+                            Modifier
+                        },
+                        onClick = { restartFromBeginning() },
+                    ) {
+                        Text("Restart")
+                    }
+                }
             }
         }
 

@@ -77,6 +77,19 @@ class WatchProgressRestorePolicyTest {
     }
 
     @Test
+    fun restartPromptRequiresAMovieOrEpisodeResumedAtLeastOneMinuteIn() {
+        assertEquals(60_000L, restartPromptPosition(episodeKey, 60_000L))
+        assertEquals(120_000L, restartPromptPosition(episodeKey.copy(mediaType = "TV"), 120_000L))
+        assertNull(restartPromptPosition(episodeKey, 59_999L))
+        assertNull(restartPromptPosition(null, 120_000L))
+        assertNull(restartPromptPosition(episodeKey.copy(mediaType = "cloudstream"), 120_000L))
+        assertEquals(
+            120_000L,
+            restartPromptPosition(episodeKey.copy(mediaType = "movie"), 120_000L),
+        )
+    }
+
+    @Test
     fun fallbackBingeKeysIncludeSeasonAndEpisode() {
         val seasonTwoEpisodeThree = BingeEpisode(
             tmdbId = 42L,

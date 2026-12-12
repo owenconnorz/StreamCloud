@@ -3,6 +3,16 @@ package com.streamcloud.app.player
 import com.streamcloud.app.data.library.WatchProgressEntity
 
 internal const val WATCH_COMPLETION_THRESHOLD = 0.95
+internal const val RESTART_PROMPT_MIN_POSITION_MS = 60_000L
+
+internal fun restartPromptPosition(
+    key: WatchProgressKey?,
+    restoredPositionMs: Long?,
+): Long? {
+    val mediaType = key?.mediaType?.lowercase() ?: return null
+    if (mediaType != "movie" && mediaType != "tv") return null
+    return restoredPositionMs?.takeIf { it >= RESTART_PROMPT_MIN_POSITION_MS }
+}
 
 internal fun restorableWatchPosition(
     key: WatchProgressKey,
