@@ -341,7 +341,7 @@ jobs:
         with:
           tag_name: V${{ needs.find-build.outputs.release_number || github.run_number }}
           name: StreamCloud V${{ needs.find-build.outputs.release_number || github.run_number }}
-          body_path: StreamCloud/CHANGELOG.md
+          body_path: StreamCloud/RELEASE_NOTES.md
           files: |
             StreamCloud/artifacts/StreamCloud-mobile-release.apk
             StreamCloud/artifacts/StreamCloud-tv-release.apk
