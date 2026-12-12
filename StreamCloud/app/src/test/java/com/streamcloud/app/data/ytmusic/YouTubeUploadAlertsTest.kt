@@ -75,6 +75,29 @@ class YouTubeUploadAlertsTest {
         assertFalse(isYouTubeUploadThumbnailUrl("https://example.com/image.jpg"))
     }
 
+    @Test
+    fun notificationVideosRouteIntoTheInAppPlayerWithEncodedMetadata() {
+        assertEquals(
+            "player/youtube/https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3Dabcdefghijk/A+song+%26+story?uploader=Channel%2FName",
+            YouTubeVideoOpenRequest(
+                videoId = "abcdefghijk",
+                title = "A song & story",
+                uploader = "Channel/Name",
+            ).playerRoute(),
+        )
+    }
+
+    @Test
+    fun notificationRouteRejectsInvalidVideoIds() {
+        assertNull(
+            YouTubeVideoOpenRequest(
+                videoId = "not-a-video-id",
+                title = "Video",
+                uploader = "Channel",
+            ).playerRoute(),
+        )
+    }
+
     private fun video(id: String) = YouTubeUploadAlertVideo(
         videoId = id,
         title = "Video $id",

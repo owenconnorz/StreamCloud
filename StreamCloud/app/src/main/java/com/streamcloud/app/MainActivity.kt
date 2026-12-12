@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.streamcloud.app.data.sonos.SonosRepository
+import com.streamcloud.app.data.ytmusic.YouTubeVideoOpenRequest
 import com.streamcloud.app.ui.StreamCloudApp
 import com.streamcloud.app.ui.StartupSplashScreen
 import com.streamcloud.app.ui.theme.StreamCloudTheme
@@ -36,6 +37,8 @@ import java.io.File
 import kotlinx.coroutines.delay
 
 class MainActivity : AppCompatActivity() {
+
+    private var pendingYouTubeVideoOpen by mutableStateOf<YouTubeVideoOpenRequest?>(null)
 
     private val requestNotificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {  }
@@ -60,6 +63,7 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
 
         showPreviousCrashIfAny()
+        pendingYouTubeVideoOpen = youtubeVideoOpenRequest(intent)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -86,6 +90,12 @@ class MainActivity : AppCompatActivity() {
                 Box(Modifier.fillMaxSize()) {
                     StreamCloudApp(
                         onStartupContentReady = { appReady = true },
+                        youtubeVideoOpenRequest = pendingYouTubeVideoOpen,
+                        onYouTubeVideoOpenConsumed = { request ->
+                            if (pendingYouTubeVideoOpen == request) {
+                                pendingYouTubeVideoOpen = null
+                            }
+                        },
                     )
                     AnimatedVisibility(
                         visible = splashVisible,
@@ -98,6 +108,30 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        youtubeVideoOpenRequest(intent)?.let {
+            pendingYouTubeVideoOpen = it
+        }
+    }
+
+    private fun youtubeVideoOpenRequest(incoming: Intent?): YouTubeVideoOpenRequest? {
+        if (incoming?.action != YouTubeVideoOpenRequest.ACTION_OPEN_FROM_UPLOAD_NOTIFICATION) {
+            return null
+        }
+        val videoId = incoming.getStringExtra(YouTubeVideoOpenRequest.EXTRA_VIDEO_ID)
+            ?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{11}")) }
+            ?: return null
+        return YouTubeVideoOpenRequest(
+            videoId = videoId,
+            title = incoming.getStringExtra(YouTubeVideoOpenRequest.EXTRA_TITLE)
+                ?.takeIf(String::isNotBlank)
+                ?: "YouTube video",
+            uploader = incoming.getStringExtra(YouTubeVideoOpenRequest.EXTRA_UPLOADER).orEmpty(),
+        )
     }
 
     private fun showPreviousCrashIfAny() {

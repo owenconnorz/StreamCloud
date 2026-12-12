@@ -25,6 +25,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.streamcloud.app.MainActivity
 import com.streamcloud.app.R
 import com.streamcloud.app.data.ServiceLocator
 import kotlinx.coroutines.Dispatchers
@@ -231,7 +232,13 @@ internal object YouTubeUploadAlertNotifier {
         if (!manager.areNotificationsEnabled()) return
         ensureChannel(context)
 
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(video.url))
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = YouTubeVideoOpenRequest.ACTION_OPEN_FROM_UPLOAD_NOTIFICATION
+            data = Uri.parse("streamcloud://youtube-upload/${video.videoId}")
+            putExtra(YouTubeVideoOpenRequest.EXTRA_VIDEO_ID, video.videoId)
+            putExtra(YouTubeVideoOpenRequest.EXTRA_TITLE, video.title)
+            putExtra(YouTubeVideoOpenRequest.EXTRA_UPLOADER, channelName)
+        }
         val pendingIntent = PendingIntent.getActivity(
             context,
             video.videoId.hashCode(),

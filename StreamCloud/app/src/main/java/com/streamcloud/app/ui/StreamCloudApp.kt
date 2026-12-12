@@ -189,6 +189,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.streamcloud.app.ui.theme.tvFocusBorder
 import com.streamcloud.app.ui.theme.tvFocusGroup
 import com.streamcloud.app.ui.theme.tvDpadRepeatThrottle
+import com.streamcloud.app.data.ytmusic.YouTubeVideoOpenRequest
 import androidx.compose.ui.focus.onFocusChanged
 import java.net.URLDecoder
 import java.net.URLEncoder
@@ -235,6 +236,8 @@ private data class AppStartupPreferences(
 @Composable
 fun StreamCloudApp(
     onStartupContentReady: () -> Unit = {},
+    youtubeVideoOpenRequest: YouTubeVideoOpenRequest? = null,
+    onYouTubeVideoOpenConsumed: (YouTubeVideoOpenRequest) -> Unit = {},
 ) {
     val nav = rememberNavController()
     val hapticView = LocalView.current
@@ -355,6 +358,20 @@ fun StreamCloudApp(
             ?.firstOrNull { it in validRoutes }
             ?: Tab.Movies.route
         libraryScopeReady = true
+    }
+    LaunchedEffect(youtubeVideoOpenRequest, libraryScopeReady, resolvedStartRoute) {
+        val request = youtubeVideoOpenRequest ?: return@LaunchedEffect
+        if (!libraryScopeReady || resolvedStartRoute == null) return@LaunchedEffect
+        val route = request.playerRoute()
+        if (route == null) {
+            onYouTubeVideoOpenConsumed(request)
+            return@LaunchedEffect
+        }
+        nav.currentBackStackEntryFlow.first()
+        nav.navigate(route) {
+            launchSingleTop = true
+        }
+        onYouTubeVideoOpenConsumed(request)
     }
     val miniNowPlayingId by com.streamcloud.app.audio.PlaybackBus.nowPlayingMediaId.collectAsState(initial = null)
     var dismissedMiniPlayerId by remember { mutableStateOf<String?>(null) }
