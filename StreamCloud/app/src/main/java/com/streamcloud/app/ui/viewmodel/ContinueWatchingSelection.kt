@@ -8,6 +8,31 @@ internal data class ContinueWatchingResumeTarget(
     val episodeNumber: Int?,
 )
 
+internal data class ContinueWatchingCloudStreamTarget(
+    val pluginInternalName: String,
+    val url: String,
+    val name: String,
+    val poster: String?,
+)
+
+internal fun continueWatchingCloudStreamTarget(
+    entry: WatchProgressEntity,
+): ContinueWatchingCloudStreamTarget? {
+    val route = entry.sourceRoute
+        ?.takeIf { it.startsWith("cs:", ignoreCase = true) }
+        ?: return null
+    val parts = route.substringAfter(':').split("|||", limit = 4)
+    val plugin = parts.getOrNull(0)?.takeIf { it.isNotBlank() } ?: return null
+    val url = parts.getOrNull(1)?.takeIf { it.isNotBlank() } ?: return null
+
+    return ContinueWatchingCloudStreamTarget(
+        pluginInternalName = plugin,
+        url = url,
+        name = parts.getOrNull(2)?.takeIf { it.isNotBlank() } ?: entry.title,
+        poster = parts.getOrNull(3)?.takeIf { it.isNotBlank() },
+    )
+}
+
 internal fun continueWatchingResumeTarget(
     entry: WatchProgressEntity,
 ): ContinueWatchingResumeTarget {

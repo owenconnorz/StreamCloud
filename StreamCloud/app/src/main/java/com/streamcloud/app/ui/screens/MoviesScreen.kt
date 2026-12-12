@@ -111,6 +111,7 @@ import com.streamcloud.app.ui.components.TmdbTrailerPreview
 import com.streamcloud.app.ui.components.WatchedPosterBadge
 import com.streamcloud.app.ui.viewmodel.CsPluginRow
 import com.streamcloud.app.ui.viewmodel.continueWatchingEntryForHeroItem
+import com.streamcloud.app.ui.viewmodel.continueWatchingCloudStreamTarget
 import com.streamcloud.app.ui.viewmodel.continueWatchingResumeTarget
 import com.streamcloud.app.ui.viewmodel.HeroBannerItem
 import com.streamcloud.app.ui.viewmodel.MoviesViewModel
@@ -2594,8 +2595,28 @@ fun MoviesScreen(
         if (cwEntry != null) {
             val goToDetails = {
                 cwSheetEntry = null
-                if (cwEntry.mediaType == "tv") onTvClick(cwEntry.tmdbId)
-                else onMovieClick(cwEntry.tmdbId)
+                val cloudStreamTarget = continueWatchingCloudStreamTarget(cwEntry)
+                if (cloudStreamTarget != null) {
+                    onOpenCsItem(
+                        cloudStreamTarget.pluginInternalName,
+                        cloudStreamTarget.url,
+                        cloudStreamTarget.name,
+                        cloudStreamTarget.poster,
+                    )
+                } else if (
+                    cwEntry.tmdbId <= 0L ||
+                    cwEntry.sourceRoute?.startsWith("cs:", ignoreCase = true) == true
+                ) {
+                    android.widget.Toast.makeText(
+                        context,
+                        "This CloudStream item can’t be reopened because its saved route is invalid.",
+                        android.widget.Toast.LENGTH_SHORT,
+                    ).show()
+                } else if (cwEntry.mediaType == "tv") {
+                    onTvClick(cwEntry.tmdbId)
+                } else {
+                    onMovieClick(cwEntry.tmdbId)
+                }
             }
             val playManually = {
                 cwSheetEntry = null

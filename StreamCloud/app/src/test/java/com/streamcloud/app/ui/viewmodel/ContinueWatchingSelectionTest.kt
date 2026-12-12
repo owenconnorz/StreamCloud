@@ -7,6 +7,36 @@ import org.junit.Test
 
 class ContinueWatchingSelectionTest {
     @Test
+    fun cloudStreamDetailsTargetUsesSavedPluginRouteInsteadOfSyntheticTmdbId() {
+        val target = continueWatchingCloudStreamTarget(
+            entry(
+                title = "The saved video",
+                mediaType = "movie",
+                tmdbId = -123L,
+                sourceRoute = "cs:sample.plugin|||https://provider.example/video/123|||Plugin title|||https://images.example/poster.jpg",
+            ),
+        )
+
+        assertEquals("sample.plugin", target?.pluginInternalName)
+        assertEquals("https://provider.example/video/123", target?.url)
+        assertEquals("Plugin title", target?.name)
+        assertEquals("https://images.example/poster.jpg", target?.poster)
+    }
+
+    @Test
+    fun malformedCloudStreamRouteDoesNotProduceDetailsTarget() {
+        val target = continueWatchingCloudStreamTarget(
+            entry(
+                title = "The saved video",
+                mediaType = "movie",
+                sourceRoute = "cs:sample.plugin",
+            ),
+        )
+
+        assertNull(target)
+    }
+
+    @Test
     fun legacyEpisodeProgressGetsSeasonAndEpisodeFromTitle() {
         val target = continueWatchingResumeTarget(
             entry(
@@ -95,11 +125,12 @@ class ContinueWatchingSelectionTest {
     private fun entry(
         title: String,
         mediaType: String,
+        tmdbId: Long = 42L,
         sourceRoute: String? = null,
         seasonNumber: Int = 0,
         episodeNumber: Int = 0,
     ) = WatchProgressEntity(
-        tmdbId = 42L,
+        tmdbId = tmdbId,
         title = title,
         posterUrl = null,
         mediaType = mediaType,
