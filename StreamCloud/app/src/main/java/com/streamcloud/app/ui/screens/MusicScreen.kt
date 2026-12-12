@@ -1960,7 +1960,6 @@ private fun SectionTitle(text: String, onArrowClick: (() -> Unit)? = null) {
             MusicSectionArrowButton(
                 contentDescription = "View all $text",
                 onClick = onClick,
-                modifier = Modifier.size(width = 52.dp, height = 40.dp),
             )
         }
     }
@@ -2753,7 +2752,6 @@ private fun StationSectionTitle(text: String, onArrowClick: (() -> Unit)? = null
                 MusicSectionArrowButton(
                     contentDescription = "View all $text",
                     onClick = onClick,
-                    modifier = Modifier.size(width = 52.dp, height = 40.dp),
                 )
             }
         }

@@ -700,7 +700,6 @@ private fun SpotifySearchSectionTitle(title: String, onViewAll: () -> Unit) {
         MusicSectionArrowButton(
             contentDescription = "View all $title",
             onClick = onViewAll,
-            modifier = Modifier.size(width = 52.dp, height = 40.dp),
         )
     }
 }

@@ -775,7 +775,6 @@ private fun SpotifyShelfTitle(
                 MusicSectionArrowButton(
                     contentDescription = "Show more ${title.spotifyDisplayText().orEmpty()}",
                     onClick = onViewAll,
-                    modifier = Modifier.size(width = 52.dp, height = 40.dp),
                 )
             }
         }
