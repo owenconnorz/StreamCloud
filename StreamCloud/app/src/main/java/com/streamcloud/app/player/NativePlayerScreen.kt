@@ -983,7 +983,17 @@ fun NativePlayerScreen(
         canPlayNext = onPlayBingeEpisode != null,
         dismissed = nextEpisodeDismissed,
         playbackEnded = playbackEnded,
+        skipIntervals = allSkipIntervals,
+        positionMs = positionMs,
+        durationMs = durationMs,
     )
+    val nextEpisodePromptCountdown = when {
+        !autoplayNextEnabled -> null
+        durationMs > 0L -> nextEpisodeCountdownSeconds(positionMs, durationMs)
+        playbackEnded -> nextEpisodeCountdown
+        else -> null
+    }
+    val nextEpisodePromptCountdownTotal = nextEpisodeCountdownTotalSeconds(durationMs, allSkipIntervals)
     fun playNextBingeEpisode() {
         val episode = nextBingeEpisode ?: return
         val play = onPlayBingeEpisode ?: return
@@ -997,8 +1007,13 @@ fun NativePlayerScreen(
         nextBingeEpisode,
         playbackEnded,
         nextEpisodeDismissed,
+        durationMs,
     ) {
         if (!showNextEpisodeDialog || !autoplayNextEnabled || !playbackEnded || nextEpisodeDismissed) {
+            return@LaunchedEffect
+        }
+        if (durationMs > 0L) {
+            playNextBingeEpisode()
             return@LaunchedEffect
         }
         nextEpisodeCountdown = NEXT_EPISODE_AUTOPLAY_COUNTDOWN_SECONDS
@@ -1493,7 +1508,7 @@ fun NativePlayerScreen(
             EmbedWebView(resolvedUrl!!)
         } else if (ex != null) {
             AndroidView(
-                modifier = if (showNextEpisodeDialog && playbackEnded) {
+                modifier = if (showNextEpisodeDialog) {
                     if (isTv || isLandscape) {
                         Modifier.align(Alignment.CenterStart)
                             .fillMaxWidth(0.44f)
@@ -2095,16 +2110,13 @@ fun NativePlayerScreen(
             }
         }
 
-        // After playback ends, reduce the current player and present the next
-        // episode details with a separate 10-second autoplay countdown.
+        // Reuse the existing handoff and compact player layout at the 99%
+        // threshold or detected outro trigger; autoplay waits for STATE_ENDED.
         if (showNextEpisodeDialog && nextBingeEpisode != null) {
             NextEpisodeHandoff(
                 episode = nextBingeEpisode,
-                countdownSeconds = if (!autoplayNextEnabled) {
-                    null
-                } else {
-                    nextEpisodeCountdown
-                },
+                countdownSeconds = nextEpisodePromptCountdown,
+                countdownTotalSeconds = nextEpisodePromptCountdownTotal,
                 isTv = isTv,
                 isLandscape = isLandscape,
                 onPlayNext = { playNextBingeEpisode() },
@@ -2570,6 +2582,7 @@ private fun SkipIntroPill(type: String, onClick: () -> Unit, onDismiss: () -> Un
 private fun NextEpisodeHandoff(
     episode: BingeEpisode,
     countdownSeconds: Int?,
+    countdownTotalSeconds: Int,
     isTv: Boolean,
     isLandscape: Boolean,
     onPlayNext: () -> Unit,
@@ -2659,8 +2672,8 @@ private fun NextEpisodeHandoff(
                     Box(
                         Modifier.fillMaxHeight()
                             .fillMaxWidth(
-                                ((NEXT_EPISODE_AUTOPLAY_COUNTDOWN_SECONDS - countdownSeconds).toFloat() /
-                                    NEXT_EPISODE_AUTOPLAY_COUNTDOWN_SECONDS).coerceIn(0f, 1f),
+                                ((countdownTotalSeconds - countdownSeconds).toFloat() /
+                                    countdownTotalSeconds.coerceAtLeast(1)).coerceIn(0f, 1f),
                             )
                             .background(MaterialTheme.colorScheme.primary),
                     )
