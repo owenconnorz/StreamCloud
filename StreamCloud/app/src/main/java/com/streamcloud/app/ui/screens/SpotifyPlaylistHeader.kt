@@ -249,14 +249,14 @@ internal fun SpotifyPlaylistHero(
                     modifier = Modifier
                         .size(58.dp)
                         .clip(CircleShape)
-                        .background(SpotifyGreen)
+                        .background(MaterialTheme.colorScheme.primary)
                         .clickable(enabled = tracks.isNotEmpty(), onClick = onPlay),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         Icons.Filled.PlayArrow,
                         contentDescription = "Play playlist",
-                        tint = Color.Black,
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(34.dp),
                     )
                 }

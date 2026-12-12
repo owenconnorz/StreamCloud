@@ -130,8 +130,11 @@ fun SpotifyAlbumScreen(
         }
     }
 
-    Scaffold(containerColor = SpotifyBlack) { innerPadding ->
-        Box(Modifier.fillMaxSize().padding(innerPadding).background(SpotifyBlack)) {
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
+        Box(
+            Modifier.fillMaxSize().padding(innerPadding)
+                .background(MaterialTheme.colorScheme.background),
+        ) {
             val loaded = details
             if (loaded != null) {
                 LazyColumn(
@@ -145,12 +148,12 @@ fun SpotifyAlbumScreen(
                         ) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 IconButton(onClick = onBack) {
-                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White)
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = MaterialTheme.colorScheme.onSurface)
                                 }
                                 Text(
                                     "Album",
                                     Modifier.weight(1f),
-                                    color = Color.White.copy(alpha = 0.8f),
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                                     style = MaterialTheme.typography.titleMedium,
                                 )
                                 Spacer(Modifier.size(48.dp))
@@ -166,7 +169,7 @@ fun SpotifyAlbumScreen(
                             Spacer(Modifier.height(22.dp))
                             Text(
                                 loaded.album.name.ifBlank { initialName },
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.fillMaxWidth(),
@@ -180,12 +183,12 @@ fun SpotifyAlbumScreen(
                             ) {
                                 loaded.artists.forEachIndexed { index, artist ->
                                     if (index > 0) {
-                                        Text("·", color = Color.White.copy(alpha = 0.6f))
+                                        Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     Text(
                                         artist.name,
                                         modifier = Modifier.clickable { onOpenArtist(artist) },
-                                        color = Color.White,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
@@ -200,7 +203,7 @@ fun SpotifyAlbumScreen(
                                     "${loaded.album.trackCount ?: loaded.tracks.size} songs",
                                 ).filter(String::isNotBlank).joinToString(" · "),
                                 Modifier.fillMaxWidth().padding(top = 6.dp),
-                                color = Color.White.copy(alpha = 0.65f),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             Row(
@@ -212,11 +215,11 @@ fun SpotifyAlbumScreen(
                                     onClick = { loaded.tracks.randomOrNull()?.let(::playTrack) },
                                     enabled = loaded.tracks.isNotEmpty() && playingTrackId == null,
                                 ) {
-                                    Icon(Icons.Default.Shuffle, "Shuffle album", tint = SpotifyGreen)
+                                    Icon(Icons.Default.Shuffle, "Shuffle album", tint = MaterialTheme.colorScheme.primary)
                                 }
                                 Box(
                                     Modifier.size(56.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                                        .background(SpotifyGreen)
+                                        .background(MaterialTheme.colorScheme.primary)
                                         .clickable { loaded.tracks.firstOrNull()?.let(::playTrack) },
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -224,13 +227,13 @@ fun SpotifyAlbumScreen(
                                         Icons.Default.PlayArrow,
                                         "Play album",
                                         modifier = Modifier.size(36.dp),
-                                        tint = Color.Black,
+                                        tint = MaterialTheme.colorScheme.onPrimary,
                                     )
                                 }
                                 Column(Modifier.weight(1f)) {
                                     Text(
                                         loaded.label.ifBlank { "Spotify" },
-                                        color = Color.White.copy(alpha = 0.58f),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         style = MaterialTheme.typography.bodySmall,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -253,7 +256,7 @@ fun SpotifyAlbumScreen(
                             Text(
                                 "No tracks are available for this album.",
                                 Modifier.fillMaxWidth().padding(22.dp),
-                                color = Color.White.copy(alpha = 0.68f),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -263,7 +266,7 @@ fun SpotifyAlbumScreen(
                                 Text(
                                     "More by ${loaded.album.artists}",
                                     Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 28.dp, bottom = 12.dp),
-                                    color = Color.White,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
                                 )
@@ -286,15 +289,15 @@ fun SpotifyAlbumScreen(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     IconButton(onClick = onBack, modifier = Modifier.align(Alignment.Start)) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = MaterialTheme.colorScheme.onSurface)
                     }
                     if (loading) {
-                        CircularProgressIndicator(color = SpotifyGreen)
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     } else {
                         Text(
                             error ?: "Could not load ${initialName.ifBlank { "album" }}.",
                             Modifier.padding(horizontal = 28.dp),
-                            color = Color.White.copy(alpha = 0.8f),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                         )
                         TextButton(onClick = { refreshGeneration++ }) {
                             Icon(Icons.Default.Refresh, null)

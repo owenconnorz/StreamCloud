@@ -301,18 +301,6 @@ fun StreamCloudApp(
     val musicHomeProvider by sl.settings.musicHomeProvider.collectAsState(
         initial = com.streamcloud.app.data.music.MusicProvider.YouTubeMusic,
     )
-    val isSpotifyScreen = when {
-        currentRoute == Tab.Music.route ->
-            musicHomeProvider == com.streamcloud.app.data.music.MusicProvider.Spotify
-        currentRoute == Tab.Library.route ->
-            !libraryMoviePaletteActive &&
-                musicHomeProvider == com.streamcloud.app.data.music.MusicProvider.Spotify
-        currentRoute == "spotify-search" -> true
-        currentRoute?.startsWith("spotify-artist/") == true -> true
-        currentRoute?.startsWith("spotify-album/") == true -> true
-        currentRoute?.startsWith("spotify-playlist/") == true -> true
-        else -> false
-    }
     val nsfwEnabled by sl.settings.nsfwEnabled.collectAsState(initial = false)
     val navOrderCsv by sl.settings.navTabOrderCsv.collectAsState(initial = null)
     val navHiddenCsv by sl.settings.navHiddenTabsCsv.collectAsState(initial = null)
@@ -470,23 +458,22 @@ fun StreamCloudApp(
         }
         palettes[navPaletteId]!!.primary
     }
-    val albumArtAccent by AlbumArtThemeBus.accent.collectAsState()
     val hasAlbumArt by AlbumArtThemeBus.hasArtwork.collectAsState()
     val albumArtNavBackground by AlbumArtThemeBus.navPillBg.collectAsState()
     val isMusicRoute = remember(currentRoute, librarySectionMode) {
         val r = currentRoute ?: return@remember false
         (r == Tab.Library.route && librarySectionMode == "Music") ||
             r == Tab.Music.route ||
-            r == "music-search" ||
+            r.startsWith("music-search") ||
             r == "spotify-search" ||
             r.startsWith("spotify-artist/") ||
             r.startsWith("spotify-album/") ||
             r.startsWith("spotify-playlist/") ||
             r.startsWith("yt-playlist/") ||
-            r.startsWith("artist/")
+            r.startsWith("artist/") ||
+            r.startsWith("artist-section/")
     }
     val navPillColor = when {
-        isSpotifyScreen -> com.streamcloud.app.ui.screens.SpotifyBlack
         isMusicRoute && hasAlbumArt -> albumArtNavBackground
         isMusicRoute -> MaterialTheme.colorScheme.surfaceContainer
         else -> MaterialTheme.colorScheme.surface
@@ -505,13 +492,7 @@ fun StreamCloudApp(
         }
         nav.navigate(route)
     }
-    val musicNavAccentColor = if (isSpotifyScreen) {
-        com.streamcloud.app.ui.screens.SpotifyGreen
-    } else if (hasAlbumArt) {
-        albumArtAccent
-    } else {
-        MaterialTheme.colorScheme.primary
-    }
+    val musicNavAccentColor = MaterialTheme.colorScheme.primary
 
     // Fold after scrolling away from the top; reopen only after content reaches the top.
     var navExpanded by remember { mutableStateOf(true) }
@@ -625,6 +606,9 @@ fun StreamCloudApp(
     } else {
     com.streamcloud.app.ui.theme.SelectedAppPaletteTheme(
         enabled = useSelectedAppPalette,
+    ) {
+    com.streamcloud.app.ui.theme.MusicArtworkTheme(
+        enabled = isMusicRoute,
     ) {
     Scaffold(
         modifier = Modifier
@@ -2725,7 +2709,6 @@ fun StreamCloudApp(
                                 navPillColor = animatedNavPillColor,
                                 movieAccentColor = navAccentColor,
                                 musicAccentColor = musicNavAccentColor,
-                                spotifyMusic = isSpotifyScreen,
                                 onSelect = { librarySectionMode = it },
                             )
                         }
@@ -2939,6 +2922,7 @@ fun StreamCloudApp(
                 },
             )
         }
+    }
     }
 
     }
@@ -4714,7 +4698,6 @@ private fun LibraryModeBottomSelector(
     navPillColor: Color,
     movieAccentColor: Color,
     musicAccentColor: Color,
-    spotifyMusic: Boolean,
     onSelect: (String) -> Unit,
 ) {
     Row(
@@ -4731,11 +4714,8 @@ private fun LibraryModeBottomSelector(
             if (index > 0) Spacer(Modifier.width(10.dp))
             val selected = selectedMode == label
             val shape = RoundedCornerShape(50)
-            val contentColor = when {
-                !selected -> MaterialTheme.colorScheme.onSurface
-                label == "Music" && spotifyMusic -> Color.Black
-                else -> Color.White
-            }
+            val contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSurface
             Row(
                 modifier = Modifier
                     .width(124.dp)
@@ -4743,7 +4723,7 @@ private fun LibraryModeBottomSelector(
                     .background(if (selected) accentColor else navPillColor)
                     .border(
                         width = 1.dp,
-                        color = if (selected) accentColor else Color.White.copy(alpha = 0.16f),
+                        color = if (selected) accentColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
                         shape = shape,
                     )
                     .clickable { onSelect(label) }

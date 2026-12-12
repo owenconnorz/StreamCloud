@@ -359,7 +359,7 @@ internal fun SpotifyLibraryContent(
             ) {
                 CircularProgressIndicator(
                     Modifier.size(20.dp),
-                    color = SpotifyGreen,
+                    color = MaterialTheme.colorScheme.primary,
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(

@@ -77,6 +77,23 @@ internal fun dynamicThemeColorScheme(
     contrastLevel = 0.0,
 )
 
+internal fun musicArtworkColorScheme(
+    inherited: ColorScheme,
+    seedColor: Color,
+    isDark: Boolean,
+    paletteStyle: DynamicThemePaletteStyle,
+    useArtworkColors: Boolean,
+): ColorScheme = if (useArtworkColors) {
+    dynamicThemeColorScheme(
+        seedColor = seedColor,
+        isDark = isDark,
+        paletteStyle = paletteStyle,
+        seedFromArtwork = true,
+    )
+} else {
+    inherited
+}
+
 internal fun ColorScheme.pureBlackDynamicTheme(): ColorScheme = copy(
     background = Color.Black,
     surface = Color.Black,

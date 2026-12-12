@@ -2,6 +2,7 @@ package com.streamcloud.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.material3.darkColorScheme
 import com.materialkolor.PaletteStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -84,6 +85,45 @@ class DynamicThemePaletteTest {
                 assertTrue("${style.label} onPrimary", contrastRatio(scheme.onPrimary, scheme.primary) >= 4.0)
             }
         }
+    }
+
+    @Test
+    fun musicArtworkThemeReplacesPureBlackSurfacesWithArtworkPalette() {
+        val pureBlack = darkColorScheme(
+            background = Color.Black,
+            surface = Color.Black,
+            surfaceVariant = Color.Black,
+        )
+        val themed = musicArtworkColorScheme(
+            inherited = pureBlack,
+            seedColor = Color(0xFF9FCB18),
+            isDark = true,
+            paletteStyle = DynamicThemePaletteStyle.DYNAMIC,
+            useArtworkColors = true,
+        )
+
+        assertTrue(themed.background != Color.Black)
+        assertTrue(themed.surface != Color.Black)
+        assertTrue(contrastRatio(themed.onSurface, themed.surface) >= 4.0)
+    }
+
+    @Test
+    fun musicArtworkThemeKeepsInheritedColorsWhenArtworkThemeIsDisabled() {
+        val inherited = darkColorScheme(
+            background = Color(0xFF171717),
+            surface = Color(0xFF222222),
+        )
+
+        assertEquals(
+            inherited,
+            musicArtworkColorScheme(
+                inherited = inherited,
+                seedColor = Color(0xFF9FCB18),
+                isDark = true,
+                paletteStyle = DynamicThemePaletteStyle.DYNAMIC,
+                useArtworkColors = false,
+            ),
+        )
     }
 
     private fun contrastRatio(first: Color, second: Color): Double {

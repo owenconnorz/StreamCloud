@@ -100,6 +100,45 @@ fun SelectedAppPaletteTheme(
     }
 }
 
+@Composable
+fun MusicArtworkTheme(
+    enabled: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val context = LocalContext.current
+    val sl = remember(context) { ServiceLocator.get(context) }
+    val dynamicEnabled by sl.settings.dynamicColor.collectAsState(initial = false)
+    val dynamicMiniTheme by sl.settings.dynamicMiniPlayerTheme.collectAsState(initial = true)
+    val albumArtAccent by AlbumArtThemeBus.accent.collectAsState()
+    val hasArtwork by AlbumArtThemeBus.hasArtwork.collectAsState()
+    val paletteStyleId by sl.settings.dynamicThemePaletteStyle.collectAsState(initial = "dynamic")
+    val themeMode by sl.settings.theme.collectAsState(initial = "dark")
+    val isSystemDark = isSystemInDarkTheme()
+    val useDark = when (themeMode) {
+        "light" -> false
+        "system" -> isSystemDark
+        else -> true
+    }
+    val inheritedColors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    val useArtworkColors = enabled && shouldUseAlbumArtDynamicTheme(
+        dynamicColorEnabled = dynamicEnabled,
+        dynamicMiniPlayerThemeEnabled = dynamicMiniTheme,
+        hasArtwork = hasArtwork,
+    )
+    // Keep music surfaces artwork-tinted even when the app's Black mode
+    // flattens the shared scheme to pure black.
+    val colors = musicArtworkColorScheme(
+        inherited = inheritedColors,
+        seedColor = albumArtAccent,
+        isDark = useDark,
+        paletteStyle = DynamicThemePaletteStyle.fromId(paletteStyleId),
+        useArtworkColors = useArtworkColors,
+    )
+
+    MaterialTheme(colorScheme = colors, typography = typography, content = content)
+}
+
 private val AioTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Black,

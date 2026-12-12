@@ -457,17 +457,13 @@ fun LibraryScreen(
             )
         }
     }
-    val libraryBackgroundTarget = if (isSpotifyMusicLibrary) {
-        SpotifyBlack
-    } else {
-        MaterialTheme.colorScheme.background
-    }
+    val libraryBackgroundTarget = MaterialTheme.colorScheme.background
     val animatedLibraryBackground by animateColorAsState(
         libraryBackgroundTarget,
         animationSpec = tween(700),
         label = "libraryBackground",
     )
-    val libraryBackground = if (isSpotifyMusicLibrary) SpotifyBlack else animatedLibraryBackground
+    val libraryBackground = animatedLibraryBackground
     val vibrantRaw by AlbumArtThemeBus.vibrant.collectAsState()
     val animVibrant by animateColorAsState(vibrantRaw, animationSpec = tween(700), label = "libVibrant")
     Column(
@@ -501,7 +497,7 @@ fun LibraryScreen(
                         .size(40.dp)
                         .clip(CircleShape)
                         .tvFocusBorder(CircleShape)
-                        .background(SpotifyGreen)
+                        .background(MaterialTheme.colorScheme.primary)
                         .clickable(enabled = !spotifyCreateBusy) {
                             showSpotifyCreateMenu = true
                         },
@@ -548,7 +544,7 @@ fun LibraryScreen(
                                 )
                                 .tvFocusBorder(CircleShape)
                                 .background(
-                                    if (selected && isSpotifyMusicLibrary) SpotifyGreen
+                                    if (selected && isSpotifyMusicLibrary) MaterialTheme.colorScheme.primary
                                     else if (selected) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.surfaceVariant
                                 )
@@ -733,7 +729,7 @@ fun LibraryScreen(
                         onOpenCollection = onOpenSpotifyPlaylist,
                         refreshGeneration = spotifyLibraryRefreshGeneration,
                         isTv = isTv,
-                        modifier = Modifier.weight(1f).background(SpotifyBlack),
+                        modifier = Modifier.weight(1f).background(MaterialTheme.colorScheme.background),
                     )
                 }
             } else {

@@ -138,10 +138,7 @@ fun MusicScreen(
         }
     }
     Column(
-        Modifier.fillMaxSize().background(
-            if (activeProvider == MusicProvider.Spotify) SpotifyBlack
-            else MaterialTheme.colorScheme.background,
-        )
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .statusBarsPadding(),
     ) {
         if (!inlineMusicPicker) {
@@ -558,7 +555,7 @@ private fun MusicProviderPickerButton(
     TextButton(
         onClick = onClick,
         colors = if (activeProvider == MusicProvider.Spotify) {
-            ButtonDefaults.textButtonColors(contentColor = SpotifyGreen)
+            ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary)
         } else {
             ButtonDefaults.textButtonColors()
         },

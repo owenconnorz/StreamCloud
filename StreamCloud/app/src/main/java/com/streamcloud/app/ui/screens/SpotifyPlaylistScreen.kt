@@ -157,10 +157,10 @@ fun SpotifyPlaylistScreen(
         ?: tracks.firstOrNull()?.imageUrl
     val playlistPalette = rememberBannerPalette(
         imageUrl = playlistImageUrl.takeIf { isPlaylist },
-        fallbackAccent = SpotifyGreen,
-        fallbackOnAccent = Color.Black,
-        fallbackBackground = SpotifyBlack,
-        fallbackSurface = SpotifyBlack,
+        fallbackAccent = MaterialTheme.colorScheme.primary,
+        fallbackOnAccent = MaterialTheme.colorScheme.onPrimary,
+        fallbackBackground = MaterialTheme.colorScheme.background,
+        fallbackSurface = MaterialTheme.colorScheme.surfaceContainer,
     )
     val visibleTracks = remember(tracks, sortOrder) {
         when (sortOrder) {
@@ -803,8 +803,8 @@ fun SpotifyPlaylistScreen(
         ModalBottomSheet(
             onDismissRequest = { sortMenuExpanded = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Color(0xFF202020),
-            contentColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             scrimColor = Color.Black.copy(alpha = 0.62f),
         ) {
             Column(
@@ -812,7 +812,7 @@ fun SpotifyPlaylistScreen(
             ) {
                 Text(
                     "Sort by",
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -839,14 +839,14 @@ fun SpotifyPlaylistScreen(
                         Text(
                             label,
                             modifier = Modifier.weight(1f),
-                            color = if (sortOrder == value) SpotifyGreen else Color.White.copy(alpha = 0.66f),
+                            color = if (sortOrder == value) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         if (sortOrder == value) {
                             Icon(
                                 MaterialIcons.Filled.Check,
                                 contentDescription = "Selected",
-                                tint = SpotifyGreen,
+                                tint = MaterialTheme.colorScheme.primary,
                             )
                         }
                     }
@@ -859,8 +859,8 @@ fun SpotifyPlaylistScreen(
         ModalBottomSheet(
             onDismissRequest = { menuTrack = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Color(0xFF202020),
-            contentColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             scrimColor = Color.Black.copy(alpha = 0.62f),
         ) {
             Column(
@@ -882,7 +882,7 @@ fun SpotifyPlaylistScreen(
                     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                         Text(
                             track.title,
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 2,
@@ -893,14 +893,14 @@ fun SpotifyPlaylistScreen(
                                 append(track.artists)
                                 if (track.album.isNotBlank()) append(" · ${track.album}")
                             },
-                            color = Color.White.copy(alpha = 0.68f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
-                HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 SpotifyTrackMenuAction(MaterialIcons.Filled.Share, "Share") {
                     menuTrack = null
                     val share = Intent(Intent.ACTION_SEND).apply {
@@ -1011,8 +1011,8 @@ fun SpotifyPlaylistScreen(
                 addToPlaylistTrack = null
                 playlistChoicesError = null
             },
-            containerColor = Color(0xFF202020),
-            contentColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             scrimColor = Color.Black.copy(alpha = 0.62f),
         ) {
             Column(
@@ -1020,14 +1020,14 @@ fun SpotifyPlaylistScreen(
             ) {
                 Text(
                     "Add to playlist",
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
                 Text(
                     track.title,
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1037,12 +1037,12 @@ fun SpotifyPlaylistScreen(
                     playlistChoicesLoading -> Box(
                         Modifier.fillMaxWidth().height(112.dp),
                         contentAlignment = Alignment.Center,
-                    ) { CircularProgressIndicator(color = SpotifyGreen) }
+                    ) { CircularProgressIndicator(color = MaterialTheme.colorScheme.primary) }
                     playlistChoicesError != null -> Column(
                         Modifier.fillMaxWidth().padding(vertical = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text(playlistChoicesError!!, color = Color.White.copy(alpha = 0.8f))
+                        Text(playlistChoicesError!!, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick = {
                             playlistChoicesError = null
                             playlistChoicesLoading = true
@@ -1062,7 +1062,7 @@ fun SpotifyPlaylistScreen(
                                     playlistChoicesLoading = false
                                 }
                             }
-                        }) { Text("Try again", color = SpotifyGreen) }
+                        }) { Text("Try again", color = MaterialTheme.colorScheme.primary) }
                     }
                     playlistChoices.isEmpty() -> Box(
                         Modifier.fillMaxWidth().height(112.dp),
@@ -1070,7 +1070,7 @@ fun SpotifyPlaylistScreen(
                     ) {
                         Text(
                             "No other Spotify playlists were found.",
-                            color = Color.White.copy(alpha = 0.7f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     else -> LazyColumn(
@@ -1112,29 +1112,29 @@ fun SpotifyPlaylistScreen(
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.size(46.dp)
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(Color.White.copy(alpha = 0.08f)),
+                                        .background(MaterialTheme.colorScheme.surfaceVariant),
                                 )
                                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                     Text(
                                         playlist.name,
-                                        color = Color.White,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
                                         playlist.trackCount?.let { "$it songs" } ?: "Spotify playlist",
-                                        color = Color.White.copy(alpha = 0.65f),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         style = MaterialTheme.typography.bodySmall,
                                     )
                                 }
                                 Icon(
                                     Icons.Default.Add,
                                     contentDescription = "Add to ${playlist.name}",
-                                    tint = SpotifyGreen,
+                                    tint = MaterialTheme.colorScheme.primary,
                                 )
                             }
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         }
                         if (nextPlaylistChoiceOffset != null) {
                             item(key = "spotify-playlist-picker-more") {
@@ -1146,14 +1146,14 @@ fun SpotifyPlaylistScreen(
                                     if (loadingMorePlaylistChoices) {
                                         CircularProgressIndicator(
                                             Modifier.size(18.dp),
-                                            color = SpotifyGreen,
+                                            color = MaterialTheme.colorScheme.primary,
                                             strokeWidth = 2.dp,
                                         )
                                         Spacer(Modifier.width(8.dp))
                                     }
                                     Text(
                                         if (loadingMorePlaylistChoices) "Loading…" else "Load more playlists",
-                                        color = SpotifyGreen,
+                                        color = MaterialTheme.colorScheme.primary,
                                     )
                                 }
                             }
@@ -1267,7 +1267,7 @@ fun SpotifyPlaylistScreen(
                             }
                             Icon(
                                 Icons.Default.Add, "Add",
-                                tint = SpotifyGreen,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(24.dp),
                             )
                         }
@@ -1282,6 +1282,7 @@ fun SpotifyPlaylistScreen(
 
     // ── Main Scaffold ─────────────────────────────────────────────────────────
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -1320,12 +1321,12 @@ fun SpotifyPlaylistScreen(
                     containerColor = if (isPlaylist && !playlistCollapsed) {
                         playlistPalette.backgroundTint
                     } else {
-                        SpotifyBlack
+                        MaterialTheme.colorScheme.surface
                     },
-                    scrolledContainerColor = SpotifyBlack,
-                    navigationIconContentColor = Color.White,
-                    titleContentColor = Color.White,
-                    actionIconContentColor = Color.White,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurface,
                 ),
             )
         },
@@ -1336,7 +1337,7 @@ fun SpotifyPlaylistScreen(
                 Modifier.fillMaxSize().padding(innerPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator(color = SpotifyGreen)
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
             return@Scaffold
         }
@@ -1363,8 +1364,8 @@ fun SpotifyPlaylistScreen(
                     dragGestureWidth = 24.dp,
                     minThumbHeight = 72.dp,
                     fixedThumbHeight = 72.dp,
-                    color = Color.White.copy(alpha = 0.72f),
-                    activeColor = SpotifyGreen,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    activeColor = MaterialTheme.colorScheme.primary,
                     alwaysVisible = true,
                     minItemCountForScroll = 15,
                     headerItems = if (isPlaylist) 2 else 1,
@@ -1404,7 +1405,7 @@ fun SpotifyPlaylistScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(SpotifyBlack)
+                            .background(MaterialTheme.colorScheme.surface)
                             .horizontalScroll(rememberScrollState())
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1459,7 +1460,7 @@ fun SpotifyPlaylistScreen(
                                 Icon(
                                     MaterialIcons.Filled.SwapVert,
                                     contentDescription = "Sort playlist",
-                                    tint = Color.White,
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                 )
                             }
                         }
@@ -1469,13 +1470,13 @@ fun SpotifyPlaylistScreen(
                                 .clip(CircleShape)
                                 .clickable { playPlaylist() },
                             shape = CircleShape,
-                            color = SpotifyGreen,
+                            color = MaterialTheme.colorScheme.primary,
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     MaterialIcons.Filled.PlayArrow,
                                     contentDescription = "Play playlist",
-                                    tint = Color.Black,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(28.dp),
                                 )
                             }
@@ -1502,7 +1503,7 @@ fun SpotifyPlaylistScreen(
                     Box(
                         Modifier.fillMaxWidth().padding(vertical = 32.dp),
                         contentAlignment = Alignment.Center,
-                    ) { CircularProgressIndicator(color = SpotifyGreen) }
+                    ) { CircularProgressIndicator(color = MaterialTheme.colorScheme.primary) }
                 }
             } else if (loadError != null) {
                 item(key = "error") {
@@ -1600,12 +1601,12 @@ fun SpotifyPlaylistScreen(
                             "Recommended Songs",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
                             "Popular songs from artists in this playlist",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.68f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -1615,17 +1616,17 @@ fun SpotifyPlaylistScreen(
                             Modifier.fillMaxWidth().padding(vertical = 20.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            CircularProgressIndicator(color = SpotifyGreen)
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                         }
                     }
                     recommendationsError != null -> item(key = "spotify-recommendations-error") {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
                             Text(
                                 recommendationsError.orEmpty(),
-                                color = Color.White.copy(alpha = 0.7f),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             TextButton(onClick = { recommendationRetryGeneration++ }) {
-                                Text("Try again", color = SpotifyGreen)
+                                Text("Try again", color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
@@ -1633,7 +1634,7 @@ fun SpotifyPlaylistScreen(
                         Text(
                             "No additional songs were found for the artists in this playlist.",
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
-                            color = Color.White.copy(alpha = 0.68f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -1700,7 +1701,7 @@ private fun SpotifyTrackRow(
                 CircularProgressIndicator(
                     Modifier.size(20.dp),
                     strokeWidth = 2.dp,
-                    color = SpotifyGreen,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             } else {
                 AsyncImage(
@@ -1742,8 +1743,8 @@ private fun SpotifyTrackRow(
                 checked = isSelected,
                 onCheckedChange = { onToggleSelection() },
                 colors = CheckboxDefaults.colors(
-                    checkedColor = SpotifyGreen,
-                    checkmarkColor = Color.Black,
+                    checkedColor = MaterialTheme.colorScheme.primary,
+                    checkmarkColor = MaterialTheme.colorScheme.onPrimary,
                 ),
             )
         } else if (allowRemove) {
@@ -1774,13 +1775,13 @@ private fun SpotifyTrackMenuAction(
         Icon(
             icon,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.82f),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(24.dp),
         )
         Spacer(Modifier.width(18.dp))
         Text(
             title,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyLarge,
         )
     }

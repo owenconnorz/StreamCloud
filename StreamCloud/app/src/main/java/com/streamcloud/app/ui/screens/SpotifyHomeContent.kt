@@ -217,22 +217,22 @@ internal fun SpotifyHomeContent(
             )
             if (!isMobile) IconButton(
                 onClick = onSearchClick,
-                modifier = Modifier.size(42.dp).clip(CircleShape).background(SpotifyGreen),
+                modifier = Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
             ) {
                 Icon(
                     Icons.Default.Search,
                     contentDescription = "Search Spotify",
-                    tint = Color.Black,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                 )
             }
             IconButton(
                 onClick = ::openHistory,
-                modifier = Modifier.size(42.dp).clip(CircleShape).background(SpotifyGreen),
+                modifier = Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
             ) {
                 Icon(
                     Icons.Default.History,
                     contentDescription = "Recently played on Spotify",
-                    tint = Color.Black,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                 )
             }
         }

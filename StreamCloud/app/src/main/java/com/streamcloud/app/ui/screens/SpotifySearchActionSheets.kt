@@ -236,8 +236,8 @@ internal fun SpotifySearchActionSheets(
         ModalBottomSheet(
             onDismissRequest = onDismissTarget,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Color(0xFF202020),
-            contentColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             scrimColor = Color.Black.copy(alpha = 0.62f),
         ) {
             Column(
@@ -251,7 +251,7 @@ internal fun SpotifySearchActionSheets(
                     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                         Text(
                             selected.title,
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 2,
@@ -260,14 +260,14 @@ internal fun SpotifySearchActionSheets(
                         Text(
                             listOf(selected.kind, selected.subtitle)
                                 .filter(String::isNotBlank).joinToString(" · "),
-                            color = Color.White.copy(alpha = 0.68f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
-                HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 when (selected) {
                     is SpotifySearchMenuTarget.Track -> {
                         SpotifySearchMenuAction("Play") { open(selected) }
@@ -350,8 +350,8 @@ internal fun SpotifySearchActionSheets(
                 addError = null
             },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Color(0xFF202020),
-            contentColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             scrimColor = Color.Black.copy(alpha = 0.62f),
         ) {
             Column(
@@ -359,13 +359,13 @@ internal fun SpotifySearchActionSheets(
             ) {
                 Text(
                     "Add to playlist",
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
                     track.title,
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -393,7 +393,7 @@ internal fun SpotifySearchActionSheets(
                 when {
                     spotifyCookie.isBlank() -> Text(
                         "Sign in to Spotify in Settings to add this song to a playlist.",
-                        color = Color.White.copy(alpha = 0.75f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 24.dp),
                     )
                     playlistsLoading && playlists.isEmpty() -> Box(
@@ -404,7 +404,7 @@ internal fun SpotifySearchActionSheets(
                     }
                     playlists.isEmpty() && playlistsError == null -> Text(
                         "No Spotify playlists were found.",
-                        color = Color.White.copy(alpha = 0.7f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 24.dp),
                     )
                     else -> LazyColumn(
@@ -454,7 +454,7 @@ internal fun SpotifySearchActionSheets(
                                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                     Text(
                                         playlist.name,
-                                        color = Color.White,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -462,7 +462,7 @@ internal fun SpotifySearchActionSheets(
                                     Text(
                                         playlist.trackCount?.let { "$it songs" }
                                             ?: "Spotify playlist",
-                                        color = Color.White.copy(alpha = 0.65f),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         style = MaterialTheme.typography.bodySmall,
                                     )
                                 }
@@ -480,7 +480,7 @@ internal fun SpotifySearchActionSheets(
                                     )
                                 }
                             }
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         }
                         if (nextPlaylistOffset != null) {
                             item(key = "spotify-search-playlist-picker-more") {
@@ -525,7 +525,8 @@ private fun SpotifySearchMenuAction(
     ) {
         Text(
             label,
-            color = if (enabled) Color.White else Color.White.copy(alpha = 0.55f),
+            color = if (enabled) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge,
         )
     }
@@ -534,7 +535,7 @@ private fun SpotifySearchMenuAction(
 @Composable
 private fun SearchActionArtwork(imageUrl: String?, modifier: Modifier) {
     Box(
-        modifier.clip(RoundedCornerShape(7.dp)).background(Color.White.copy(alpha = 0.08f)),
+        modifier.clip(RoundedCornerShape(7.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {
         if (!imageUrl.isNullOrBlank()) {

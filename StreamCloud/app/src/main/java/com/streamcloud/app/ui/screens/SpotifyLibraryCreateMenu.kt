@@ -27,6 +27,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -71,10 +72,6 @@ internal enum class SpotifyLibraryCreateAction(
         Icons.Default.FolderOpen,
     ),
 }
-
-private val SpotifyCreateSheet = Color(0xFF202020)
-private val SpotifyCreateMuted = Color(0xFFB3B3B3)
-
 @Composable
 internal fun SpotifyLibraryCreateActionSheet(
     onDismiss: () -> Unit,
@@ -83,15 +80,15 @@ internal fun SpotifyLibraryCreateActionSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = SpotifyCreateSheet,
-        contentColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         dragHandle = {
             Box(
                 Modifier
                     .padding(top = 10.dp, bottom = 8.dp)
                     .size(width = 36.dp, height = 4.dp)
                     .clip(CircleShape)
-                    .background(SpotifyCreateMuted),
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant),
             )
         },
     ) {
@@ -113,26 +110,26 @@ internal fun SpotifyLibraryCreateActionSheet(
                         Modifier
                             .size(56.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF414141)),
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             action.icon,
                             contentDescription = null,
-                            tint = Color(0xFFE6E6E6),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(28.dp),
                         )
                     }
                     Column(Modifier.weight(1f)) {
                         Text(
                             action.title,
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
                         )
                         Spacer(Modifier.height(3.dp))
                         Text(
                             action.subtitle,
-                            color = SpotifyCreateMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -172,9 +169,9 @@ internal fun SpotifyLibraryCreateNameDialog(
 
     AlertDialog(
         onDismissRequest = { if (!isSaving) onDismiss() },
-        containerColor = SpotifyCreateSheet,
-        titleContentColor = Color.White,
-        textContentColor = SpotifyCreateMuted,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         title = {
             Text(title, fontWeight = FontWeight.Bold)
         },
@@ -185,14 +182,14 @@ internal fun SpotifyLibraryCreateNameDialog(
                     onValueChange = { name = it.take(100) },
                     singleLine = true,
                     enabled = !isSaving,
-                    placeholder = { Text(action.title, color = SpotifyCreateMuted) },
+                    placeholder = { Text(action.title, color = MaterialTheme.colorScheme.onSurfaceVariant) },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        cursorColor = SpotifyCreateGreen,
-                        focusedBorderColor = SpotifyCreateGreen,
-                        unfocusedBorderColor = SpotifyCreateMuted,
-                        focusedLabelColor = SpotifyCreateGreen,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        cursorColor = MaterialTheme.colorScheme.primary,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedLabelColor = MaterialTheme.colorScheme.primary,
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -206,14 +203,14 @@ internal fun SpotifyLibraryCreateNameDialog(
                 onClick = { onCreate(name.trim()) },
                 enabled = name.isNotBlank() && !isSaving && cooldownRemainingSeconds == 0L,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = SpotifyCreateGreen,
-                    contentColor = Color.Black,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
             ) {
                 if (isSaving) {
                     CircularProgressIndicator(
                         Modifier.size(18.dp),
-                        color = Color.Black,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.dp,
                     )
                 } else {
@@ -226,7 +223,7 @@ internal fun SpotifyLibraryCreateNameDialog(
                 onClick = onDismiss,
                 enabled = !isSaving,
             ) {
-                Text("Cancel", color = Color.White)
+                Text("Cancel", color = MaterialTheme.colorScheme.primary)
             }
         },
     )
@@ -242,5 +239,3 @@ private fun formatSpotifyCooldown(seconds: Long): String {
         else -> "${remainingSeconds}s"
     }
 }
-
-private val SpotifyCreateGreen = Color(0xFF1ED760)

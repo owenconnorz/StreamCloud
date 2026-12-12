@@ -268,11 +268,11 @@ private fun SpotifyBrowseSectionTitle(
             title,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         if (actionLabel != null) {
             TextButton(onClick = onAction, contentPadding = PaddingValues(0.dp)) {
-                Text(actionLabel, color = Color.LightGray)
+                Text(actionLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

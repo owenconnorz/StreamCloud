@@ -46,7 +46,6 @@ import java.text.NumberFormat
 import java.util.Locale
 
 internal val SpotifyBlack = Color(0xFF121212)
-internal val SpotifyGreen = Color(0xFF1ED760)
 
 @Composable
 internal fun SpotifyDownloadedBadge(
@@ -68,7 +67,7 @@ internal fun SpotifyDownloadedBadge(
         Icon(
             imageVector = Icons.Filled.CheckCircle,
             contentDescription = "Downloaded",
-            tint = SpotifyGreen,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = modifier.size(16.dp),
         )
     }
@@ -84,7 +83,7 @@ internal fun SpotifyDetailArtwork(
     Box(
         modifier.clip(
             if (circle) CircleShape else RoundedCornerShape(10.dp),
-        ).background(Color(0xFF292929)),
+        ).background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {
         if (!imageUrl.isNullOrBlank()) {
@@ -98,7 +97,7 @@ internal fun SpotifyDetailArtwork(
             Icon(
                 Icons.Default.PlayArrow,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.75f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(28.dp),
             )
         }
@@ -121,7 +120,7 @@ internal fun SpotifyDetailTrackRow(
             Text(
                 position.toString(),
                 modifier = Modifier.width(26.dp),
-                color = Color.White.copy(alpha = 0.78f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -135,7 +134,7 @@ internal fun SpotifyDetailTrackRow(
                 Text(
                     track.title,
                     modifier = Modifier.weight(1f),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodyLarge,
@@ -150,19 +149,19 @@ internal fun SpotifyDetailTrackRow(
             }
             Text(
                 subtitle,
-                color = Color.White.copy(alpha = 0.68f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
         if (playing) {
-            Text("…", color = SpotifyGreen, style = MaterialTheme.typography.titleLarge)
+            Text("…", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
         } else {
             Icon(
                 Icons.Default.PlayArrow,
                 contentDescription = "Play ${track.title}",
-                tint = Color.White.copy(alpha = 0.75f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp),
             )
         }
@@ -185,7 +184,7 @@ internal fun SpotifyDetailAlbumCard(
         )
         Text(
             album.name,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyLarge,
@@ -193,7 +192,7 @@ internal fun SpotifyDetailAlbumCard(
         )
         Text(
             listOf(album.releaseDate.take(4), "Album").filter(String::isNotBlank).joinToString(" · "),
-            color = Color.White.copy(alpha = 0.65f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodySmall,
@@ -217,7 +216,7 @@ internal fun SpotifyDetailPlaylistCard(
         )
         Text(
             playlist.name,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyLarge,
@@ -225,7 +224,7 @@ internal fun SpotifyDetailPlaylistCard(
         )
         Text(
             playlist.description.ifBlank { playlist.ownerName.ifBlank { "Spotify playlist" } },
-            color = Color.White.copy(alpha = 0.65f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodySmall,
@@ -251,7 +250,7 @@ internal fun SpotifyDetailArtistCard(
         )
         Text(
             artist.name,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyLarge,
@@ -259,7 +258,7 @@ internal fun SpotifyDetailArtistCard(
         )
         Text(
             "Artist",
-            color = Color.White.copy(alpha = 0.65f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
     }

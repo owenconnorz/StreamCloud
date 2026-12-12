@@ -175,8 +175,11 @@ fun SpotifyArtistScreen(
         }
     }
 
-    Scaffold(containerColor = SpotifyBlack) { innerPadding ->
-        Box(Modifier.fillMaxSize().padding(innerPadding).background(SpotifyBlack)) {
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
+        Box(
+            Modifier.fillMaxSize().padding(innerPadding)
+                .background(MaterialTheme.colorScheme.background),
+        ) {
             val loaded = overview
             if (loaded != null) {
                 LazyColumn(
@@ -205,7 +208,7 @@ fun SpotifyArtistScreen(
                                 } else {
                                     "Spotify artist"
                                 },
-                                color = Color.White.copy(alpha = 0.75f),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodyLarge,
                                 modifier = Modifier.weight(1f),
                                 maxLines = 1,
@@ -226,10 +229,10 @@ fun SpotifyArtistScreen(
                                 onClick = { loaded.topTracks.randomOrNull()?.let(::playTrack) },
                                 enabled = loaded.topTracks.isNotEmpty() && playingTrackId == null,
                             ) {
-                                Icon(Icons.Default.Shuffle, "Shuffle top tracks", tint = SpotifyGreen)
+                                Icon(Icons.Default.Shuffle, "Shuffle top tracks", tint = MaterialTheme.colorScheme.primary)
                             }
                             Box(
-                                Modifier.size(54.dp).clip(CircleShape).background(SpotifyGreen)
+                                Modifier.size(54.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary)
                                     .clickable { loaded.topTracks.firstOrNull()?.let(::playTrack) },
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -237,7 +240,7 @@ fun SpotifyArtistScreen(
                                     Icons.Default.PlayArrow,
                                     "Play ${loaded.artist.name}",
                                     modifier = Modifier.size(34.dp),
-                                    tint = Color.Black,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
                                 )
                             }
                         }
@@ -254,14 +257,14 @@ fun SpotifyArtistScreen(
                                 ) {
                                     Text(
                                         tab.title,
-                                        color = if (selectedTab == tab) Color.White else Color.White.copy(alpha = 0.65f),
+                                        color = if (selectedTab == tab) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = if (selectedTab == tab) FontWeight.SemiBold else FontWeight.Normal,
                                     )
                                     Spacer(
                                         Modifier.padding(top = 9.dp).width(40.dp).height(3.dp)
                                             .clip(RoundedCornerShape(2.dp))
-                                            .background(if (selectedTab == tab) SpotifyGreen else Color.Transparent),
+                                            .background(if (selectedTab == tab) MaterialTheme.colorScheme.primary else Color.Transparent),
                                     )
                                 }
                             }
@@ -346,7 +349,7 @@ fun SpotifyArtistScreen(
                             Text(
                                 "No clips are available for this artist.",
                                 Modifier.fillMaxWidth().padding(22.dp),
-                                color = Color.White.copy(alpha = 0.68f),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -358,15 +361,15 @@ fun SpotifyArtistScreen(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     IconButton(onClick = onBack, modifier = Modifier.align(Alignment.Start)) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = MaterialTheme.colorScheme.onSurface)
                     }
                     if (loading) {
-                        CircularProgressIndicator(color = SpotifyGreen)
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     } else {
                         Text(
                             error ?: "Could not load ${initialName.ifBlank { "artist" }}.",
                             Modifier.padding(horizontal = 28.dp),
-                            color = Color.White.copy(alpha = 0.8f),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                         )
                         TextButton(onClick = { refreshGeneration++ }) {
                             Icon(Icons.Default.Refresh, null)
@@ -390,7 +393,7 @@ private fun SpotifyArtistHero(
     onBack: () -> Unit,
 ) {
     Box(
-        Modifier.fillMaxWidth().height(370.dp).background(SpotifyBlack),
+        Modifier.fillMaxWidth().height(370.dp).background(MaterialTheme.colorScheme.background),
     ) {
         AsyncImage(
             model = headerImageUrl ?: artist.imageUrl ?: fallbackImageUrl,
@@ -412,7 +415,7 @@ private fun SpotifyArtistHero(
             modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 8.dp, top = 4.dp)
                 .size(44.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.34f)),
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = MaterialTheme.colorScheme.onSurface)
         }
         Column(
             Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp),
@@ -420,7 +423,7 @@ private fun SpotifyArtistHero(
         ) {
             Text(
                 artist.name.ifBlank { fallbackName },
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
@@ -430,7 +433,7 @@ private fun SpotifyArtistHero(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Check, null, tint = Color(0xFFB5E8C8), modifier = Modifier.size(19.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Verified by Spotify", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Verified by Spotify", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -442,7 +445,7 @@ private fun SpotifyArtistSectionTitle(title: String) {
     Text(
         title,
         Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 24.dp, bottom = 8.dp),
-        color = Color.White,
+        color = MaterialTheme.colorScheme.onSurface,
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
     )
@@ -474,7 +477,7 @@ private fun SpotifyArtistClipCard(clip: SpotifyMusicVideo) {
         )
         Text(
             clip.title,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium,
@@ -502,12 +505,12 @@ private fun SpotifyArtistAbout(
             )
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 overview.worldRank?.let { rank ->
-                    Text("#$rank in Top Artists", color = Color.White.copy(alpha = 0.7f))
+                    Text("#$rank in Top Artists", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         overview.artist.name,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
@@ -522,12 +525,12 @@ private fun SpotifyArtistAbout(
                 if (overview.monthlyListeners > 0L) {
                     Text(
                         "${formatSpotifyCount(overview.monthlyListeners)} monthly listeners",
-                        color = Color.White.copy(alpha = 0.7f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Text(
                     overview.biography,
-                    color = Color.White.copy(alpha = 0.78f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                     lineHeight = 22.sp,
                 )
