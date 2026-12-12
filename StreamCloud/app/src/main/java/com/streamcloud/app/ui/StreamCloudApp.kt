@@ -554,7 +554,6 @@ fun StreamCloudApp(
     val showMiniPlayer = currentRoute != null &&
         !isMediaRoute &&
         !isSettingsOrAdult &&
-        !isMusicSearchRoute &&
         miniNowPlayingId != null &&
         miniNowPlayingId != dismissedMiniPlayerId
 
@@ -1369,6 +1368,10 @@ fun StreamCloudApp(
                 composable(Tab.Music.route)    {
                     MusicScreen(
                         tvNavFocusRequester = tvNavHeroFocus,
+                        onOpenLibrary = {
+                            librarySectionMode = "Music"
+                            navigateToTab(nav, Tab.Library.route)
+                        },
                         onOpenYouTubeVideos = {
                             nav.navigate(Tab.YouTube.route) {
                                 launchSingleTop = true

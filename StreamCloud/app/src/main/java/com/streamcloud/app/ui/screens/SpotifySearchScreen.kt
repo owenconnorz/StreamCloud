@@ -84,6 +84,7 @@ import com.streamcloud.app.data.spotify.SpotifyWebPlayerRepository
 import com.streamcloud.app.data.ytmusic.YtMusicSearchRepository
 import com.streamcloud.app.data.ytmusic.YtPlayback
 import com.streamcloud.app.data.ytmusic.YtmSong
+import com.streamcloud.app.ui.components.MusicSectionArrowButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -450,6 +451,7 @@ fun SpotifySearchScreen(
                     results = results!!,
                     filter = filter,
                     playingTrackId = playingTrackId,
+                    onSelectFilter = { selected -> searchBrowseCategory(query, selected) },
                     onPlayTrack = ::playTrack,
                     onOpenPlaylist = onOpenPlaylist,
                     onOpenArtist = onOpenArtist,
@@ -493,6 +495,7 @@ private fun SpotifySearchResultsList(
     results: SpotifySearchResults,
     filter: SpotifySearchFilter,
     playingTrackId: String?,
+    onSelectFilter: (SpotifySearchFilter) -> Unit,
     onPlayTrack: (SpotifyTrack) -> Unit,
     onOpenPlaylist: (String, String) -> Unit,
     onOpenArtist: (SpotifyArtist) -> Unit,
@@ -508,7 +511,11 @@ private fun SpotifySearchResultsList(
         when (filter) {
             SpotifySearchFilter.All -> {
                 if (results.tracks.isNotEmpty()) {
-                    item { SpotifySearchSectionTitle("Songs") }
+                    item {
+                        SpotifySearchSectionTitle("Songs") {
+                            onSelectFilter(SpotifySearchFilter.Tracks)
+                        }
+                    }
                     items(results.tracks.take(6), key = { "track-${it.id}" }) { track ->
                         SpotifyTrackSearchRow(
                             track,
@@ -519,7 +526,11 @@ private fun SpotifySearchResultsList(
                     }
                 }
                 if (results.artists.isNotEmpty()) {
-                    item { SpotifySearchSectionTitle("Artists") }
+                    item {
+                        SpotifySearchSectionTitle("Artists") {
+                            onSelectFilter(SpotifySearchFilter.Artists)
+                        }
+                    }
                     item {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             items(results.artists.take(10), key = { "artist-${it.id}" }) { artist ->
@@ -534,7 +545,11 @@ private fun SpotifySearchResultsList(
                     }
                 }
                 if (results.albums.isNotEmpty()) {
-                    item { SpotifySearchSectionTitle("Albums") }
+                    item {
+                        SpotifySearchSectionTitle("Albums") {
+                            onSelectFilter(SpotifySearchFilter.Albums)
+                        }
+                    }
                     items(results.albums.take(8), key = { "album-${it.id}" }) { album ->
                         SpotifySearchEntityRow(
                             imageUrl = album.imageUrl,
@@ -547,7 +562,11 @@ private fun SpotifySearchResultsList(
                     }
                 }
                 if (results.playlists.isNotEmpty()) {
-                    item { SpotifySearchSectionTitle("Playlists") }
+                    item {
+                        SpotifySearchSectionTitle("Playlists") {
+                            onSelectFilter(SpotifySearchFilter.Playlists)
+                        }
+                    }
                     items(results.playlists.take(8), key = { "playlist-${it.id}" }) { playlist ->
                         SpotifySearchEntityRow(
                             imageUrl = playlist.imageUrl,
@@ -559,7 +578,11 @@ private fun SpotifySearchResultsList(
                     }
                 }
                 if (results.podcasts.isNotEmpty()) {
-                    item { SpotifySearchSectionTitle("Podcasts") }
+                    item {
+                        SpotifySearchSectionTitle("Podcasts") {
+                            onSelectFilter(SpotifySearchFilter.Podcasts)
+                        }
+                    }
                     items(results.podcasts.take(6), key = { "podcast-${it.id}" }) { podcast ->
                         SpotifySearchEntityRow(
                             imageUrl = podcast.imageUrl,
@@ -571,7 +594,11 @@ private fun SpotifySearchResultsList(
                     }
                 }
                 if (results.episodes.isNotEmpty()) {
-                    item { SpotifySearchSectionTitle("Episodes") }
+                    item {
+                        SpotifySearchSectionTitle("Episodes") {
+                            onSelectFilter(SpotifySearchFilter.Episodes)
+                        }
+                    }
                     items(results.episodes.take(8), key = { "episode-${it.id}" }) { episode ->
                         SpotifySearchEntityRow(
                             imageUrl = episode.imageUrl,
@@ -658,13 +685,24 @@ private fun SpotifySearchResultsList(
 }
 
 @Composable
-private fun SpotifySearchSectionTitle(title: String) {
-    Text(
-        title,
-        modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.SemiBold,
-    )
+private fun SpotifySearchSectionTitle(title: String, onViewAll: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        MusicSectionArrowButton(
+            contentDescription = "View all $title",
+            onClick = onViewAll,
+            modifier = Modifier.size(40.dp),
+        )
+    }
 }
 
 @Composable

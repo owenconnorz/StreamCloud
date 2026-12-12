@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -73,6 +74,7 @@ import com.streamcloud.app.ui.theme.LocalUiFormFactor
 import com.streamcloud.app.ui.theme.UiFormFactor
 import com.streamcloud.app.data.ytmusic.YtPlayback
 import com.streamcloud.app.data.ytmusic.YtmSong
+import com.streamcloud.app.ui.components.MusicSectionArrowButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -426,9 +428,26 @@ private fun SpotifyWebPlayerShelf(
     onPlay: (SpotifyTrack) -> Unit,
     onOpenCollection: (String, String) -> Unit,
 ) {
+    val shelfState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     Column {
-        SpotifyShelfTitle(section.title, section.subtitle)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        SpotifyShelfTitle(
+            title = section.title,
+            subtitle = section.subtitle,
+            onViewAll = if (section.items.size > 1) {
+                {
+                    scope.launch {
+                        shelfState.animateScrollToItem(section.items.lastIndex)
+                    }
+                }
+            } else {
+                null
+            },
+        )
+        LazyRow(
+            state = shelfState,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             items(section.items, key = { it.id }) { card ->
                 val isTrack = card.track != null
                 val canOpen = isTrack || card.collectionId != null
@@ -520,9 +539,26 @@ private fun SpotifyArtistShelf(
     artists: List<SpotifyArtist>,
     onOpenArtist: (String, String) -> Unit,
 ) {
+    val shelfState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     Column {
-        SpotifyShelfTitle(title, subtitle)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        SpotifyShelfTitle(
+            title = title,
+            subtitle = subtitle,
+            onViewAll = if (artists.size > 1) {
+                {
+                    scope.launch {
+                        shelfState.animateScrollToItem(artists.lastIndex)
+                    }
+                }
+            } else {
+                null
+            },
+        )
+        LazyRow(
+            state = shelfState,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             items(artists, key = { it.id }) { artist ->
                 Column(
                     Modifier.width(SpotifyHomeCardSize).clickable { onOpenArtist(artist.id, artist.name) },
@@ -590,9 +626,26 @@ private fun SpotifyTrackShelf(
     playingTrackId: String?,
     onPlay: (SpotifyTrack) -> Unit,
 ) {
+    val shelfState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     Column {
-        SpotifyShelfTitle(title, subtitle)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        SpotifyShelfTitle(
+            title = title,
+            subtitle = subtitle,
+            onViewAll = if (tracks.size > 1) {
+                {
+                    scope.launch {
+                        shelfState.animateScrollToItem(tracks.lastIndex)
+                    }
+                }
+            } else {
+                null
+            },
+        )
+        LazyRow(
+            state = shelfState,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             items(tracks, key = { "recommended-${it.id}" }) { track ->
                 Column(
                     Modifier.width(SpotifyHomeCardSize)
@@ -701,14 +754,31 @@ private fun SpotifyRecentTrackRow(
 }
 
 @Composable
-private fun SpotifyShelfTitle(title: String, subtitle: String) {
+private fun SpotifyShelfTitle(
+    title: String,
+    subtitle: String,
+    onViewAll: (() -> Unit)? = null,
+) {
     Column(Modifier.padding(bottom = 10.dp)) {
-        Text(
-            title.spotifyDisplayText().orEmpty(),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                title.spotifyDisplayText().orEmpty(),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            if (onViewAll != null) {
+                MusicSectionArrowButton(
+                    contentDescription = "Show more ${title.spotifyDisplayText().orEmpty()}",
+                    onClick = onViewAll,
+                    modifier = Modifier.size(40.dp),
+                )
+            }
+        }
         subtitle.spotifyDisplayText()?.let {
             Text(
                 it,

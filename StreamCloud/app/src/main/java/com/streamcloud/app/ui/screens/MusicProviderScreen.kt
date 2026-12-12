@@ -60,6 +60,7 @@ fun MusicScreen(
     onSearchClick: () -> Unit = {},
     onSpotifySearchClick: () -> Unit = onSearchClick,
     onSearchWithQuery: (String) -> Unit = {},
+    onOpenLibrary: () -> Unit = {},
     onOpenYouTubeVideos: () -> Unit = {},
     tvNavFocusRequester: FocusRequester? = null,
     onSpotifyPlaylistClick: (String, String) -> Unit = { _, _ -> },
@@ -163,6 +164,7 @@ fun MusicScreen(
                     onProfileClick = onProfileClick,
                     onSearchClick = onSearchClick,
                     onSearchWithQuery = onSearchWithQuery,
+                    onOpenLibrary = onOpenLibrary,
                     providerPickerContent = if (inlineMusicPicker) {
                         {
                             MusicProviderPickerButton(

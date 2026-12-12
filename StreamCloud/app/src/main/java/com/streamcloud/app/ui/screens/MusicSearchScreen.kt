@@ -64,6 +64,7 @@ import com.streamcloud.app.data.ytmusic.HomeSection
 import com.streamcloud.app.data.ytmusic.YtmSong
 import com.streamcloud.app.ui.components.SongRowMenu
 import com.streamcloud.app.ui.components.PlayingBars
+import com.streamcloud.app.ui.components.MusicSectionArrowButton
 import com.streamcloud.app.ui.theme.LocalUiFormFactor
 import com.streamcloud.app.ui.theme.UiFormFactor
 import com.streamcloud.app.ui.theme.tvFocusBorder
@@ -843,15 +844,14 @@ private fun SearchSectionHeader(title: String, showingAll: Boolean, onViewAll: (
             title,
             style    = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color    = MaterialTheme.colorScheme.onBackground,
+            color    = MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onViewAll) {
-            Text(
-                if (showingAll) "Show less" else "View all",
-                style = MaterialTheme.typography.labelMedium,
-            )
-        }
+        MusicSectionArrowButton(
+            contentDescription = if (showingAll) "Show fewer $title" else "Show all $title",
+            onClick = onViewAll,
+            modifier = Modifier.size(40.dp).rotate(if (showingAll) -90f else 0f),
+        )
     }
 }
 

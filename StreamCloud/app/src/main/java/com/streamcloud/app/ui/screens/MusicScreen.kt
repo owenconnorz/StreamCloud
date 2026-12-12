@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.BorderStroke
@@ -87,6 +88,7 @@ import com.streamcloud.app.ui.viewmodel.DjSession
 import com.streamcloud.app.ui.viewmodel.DjViewModel
 import com.streamcloud.app.ui.theme.tvFocusBorder
 import com.streamcloud.app.ui.theme.tvFocusGroup
+import com.streamcloud.app.ui.components.MusicSectionArrowButton
 import com.streamcloud.app.ui.theme.LocalUiFormFactor
 import com.streamcloud.app.ui.theme.UiFormFactor
 import com.streamcloud.app.ui.theme.rememberBannerPalette
@@ -284,6 +286,7 @@ fun YouTubeMusicHome(
     onProfileClick: () -> Unit = {},
     onSearchClick: () -> Unit = {},
     onSearchWithQuery: (String) -> Unit = {},
+    onOpenLibrary: () -> Unit = {},
     tvNavFocusRequester: FocusRequester? = null,
     providerPickerContent: (@Composable () -> Unit)? = null,
 ) {
@@ -327,6 +330,14 @@ fun YouTubeMusicHome(
             speedDialEntries,
             includeShuffle = speedDialSongs.isNotEmpty(),
         )
+    }
+    val speedDialPagerState = rememberPagerState(
+        pageCount = { speedDialPages.size.coerceAtLeast(1) },
+    )
+    val homeListState = rememberLazyListState()
+    val homeArrowRequests = remember { mutableStateMapOf<String, Int>() }
+    fun requestHomeShelfEnd(key: String) {
+        homeArrowRequests[key] = (homeArrowRequests[key] ?: 0) + 1
     }
     fun openPlaylistOrPlay(item: YtmPlaylist) {
         if (item.isVideo || item.isTrack) {
@@ -728,7 +739,8 @@ fun YouTubeMusicHome(
             .background(MaterialTheme.colorScheme.background),
     ) {
         LazyColumn(
-            Modifier
+            state = homeListState,
+            modifier = Modifier
                 .fillMaxSize()
                 .tvFocusGroup(),
             contentPadding = PaddingValues(bottom = if (nowPlaying != null) 180.dp else 80.dp),
@@ -810,6 +822,7 @@ fun YouTubeMusicHome(
                         SuggestionsRow(
                             quickChips = quickChips,
                             onPick = { query = it; vm.search(it) },
+                            onBrowse = onSearchClick,
                             focusRequester =
                                 if (isTv) tvNavFocusRequester else null,
                         )
@@ -818,7 +831,20 @@ fun YouTubeMusicHome(
 
                 if (speedDialEntries.isNotEmpty()) {
                     item(key = "music_speed_dial_title") {
-                        SectionTitle("Speed dial")
+                        SectionTitle(
+                            text = "Speed dial",
+                            onArrowClick = if (!isTv && speedDialPages.size > 1) {
+                                {
+                                    dlScope.launch {
+                                        val nextPage =
+                                            (speedDialPagerState.currentPage + 1) % speedDialPages.size
+                                        speedDialPagerState.animateScrollToPage(nextPage)
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                        )
                     }
                     item(key = "music_speed_dial") {
                         if (isTv) {
@@ -874,7 +900,7 @@ fun YouTubeMusicHome(
                         } else {
                             BoxWithConstraints(Modifier.fillMaxWidth()) {
                                 val pages = speedDialPages
-                                val pagerState = rememberPagerState(pageCount = { pages.size })
+                                val pagerState = speedDialPagerState
 
                                 Column(Modifier.fillMaxWidth()) {
                                     HorizontalPager(
@@ -971,7 +997,9 @@ fun YouTubeMusicHome(
                     }
                 }
                 if (state.liked.isNotEmpty()) {
-                    item { SectionTitle("Liked songs") }
+                    item {
+                        SectionTitle("Liked songs", onArrowClick = onOpenLibrary)
+                    }
                     itemsIndexed(
                         state.liked.take(5),
                         key = { index, entity -> "lib_liked_${index}_${entity.url}" },
@@ -1009,16 +1037,30 @@ fun YouTubeMusicHome(
                         is HomeSection.PlaylistRail -> {
                             val isListenTogether = section.title.isListenTogetherSection()
                             val isCommunity = section.title.contains("community", ignoreCase = true)
+                            val shelfKey = "yt_prail_$idx"
                             item(key = "yt_prail_title_$idx") {
-                                if (isListenTogether) {
-                                    StationSectionTitle(section.title)
+                                val onArrowClick: (() -> Unit)? = if (section.items.size > 1) {
+                                    { requestHomeShelfEnd(shelfKey) }
                                 } else {
-                                    SectionTitle(section.title)
+                                    null
+                                }
+                                if (isListenTogether) {
+                                    StationSectionTitle(section.title, onArrowClick)
+                                } else {
+                                    SectionTitle(section.title, onArrowClick)
                                 }
                             }
-                            item(key = "yt_prail_$idx") {
+                            item(key = shelfKey) {
+                                val shelfState = rememberLazyListState()
+                                val arrowRequest = homeArrowRequests[shelfKey] ?: 0
+                                LaunchedEffect(arrowRequest, section.items.size) {
+                                    if (arrowRequest > 0 && section.items.isNotEmpty()) {
+                                        shelfState.animateScrollToItem(section.items.lastIndex)
+                                    }
+                                }
                                 if (isCommunity) {
                                     LazyRow(
+                                        state = shelfState,
                                         modifier = Modifier.tvFocusGroup(),
                                         contentPadding = PaddingValues(horizontal = 16.dp),
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1039,6 +1081,7 @@ fun YouTubeMusicHome(
                                     BoxWithConstraints {
                                         val cardWidth = (maxWidth * 0.70f).coerceIn(280.dp, 360.dp)
                                         LazyRow(
+                                            state = shelfState,
                                             modifier = Modifier.tvFocusGroup(),
                                             contentPadding = PaddingValues(horizontal = 16.dp),
                                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1057,6 +1100,7 @@ fun YouTubeMusicHome(
                                     }
                                 } else {
                                     LazyRow(
+                                        state = shelfState,
                                         modifier = Modifier.tvFocusGroup(),
                                         contentPadding = PaddingValues(horizontal = 16.dp),
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1075,11 +1119,27 @@ fun YouTubeMusicHome(
                         }
                         is HomeSection.SongRail -> {
                             val isListenTogether = section.title.isListenTogetherSection()
+                            val shelfKey = "yt_srail_$idx"
                             item(key = "yt_srail_title_$idx") {
-                                if (isListenTogether) StationSectionTitle(section.title)
-                                else SectionTitle(section.title)
+                                val onArrowClick: (() -> Unit)? = if (section.items.size > 1) {
+                                    { requestHomeShelfEnd(shelfKey) }
+                                } else {
+                                    null
+                                }
+                                if (isListenTogether) {
+                                    StationSectionTitle(section.title, onArrowClick)
+                                } else {
+                                    SectionTitle(section.title, onArrowClick)
+                                }
                             }
-                            item(key = "yt_srail_${idx}") {
+                            item(key = shelfKey) {
+                                val shelfState = rememberLazyListState()
+                                val arrowRequest = homeArrowRequests[shelfKey] ?: 0
+                                LaunchedEffect(arrowRequest, section.items.size) {
+                                    if (arrowRequest > 0 && section.items.isNotEmpty()) {
+                                        shelfState.animateScrollToItem(section.items.lastIndex)
+                                    }
+                                }
                                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                                     val cardWidth = if (isListenTogether) {
                                         (maxWidth * 0.70f).coerceIn(280.dp, 360.dp)
@@ -1087,6 +1147,7 @@ fun YouTubeMusicHome(
                                         ((maxWidth - 68.dp) / 4).coerceAtLeast(76.dp)
                                     }
                                     LazyRow(
+                                        state = shelfState,
                                         modifier = Modifier.tvFocusGroup(),
                                         contentPadding = PaddingValues(horizontal = 16.dp),
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1113,9 +1174,26 @@ fun YouTubeMusicHome(
 
 
                 if (!hasYtHomeContent && state.homeFeed.isNotEmpty()) {
-                    item { SectionTitle("Trending today") }
                     item {
+                        SectionTitle(
+                            "Trending today",
+                            onArrowClick = if (state.homeFeed.size > 1) {
+                                { requestHomeShelfEnd("trending_today") }
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                    item {
+                        val shelfState = rememberLazyListState()
+                        val arrowRequest = homeArrowRequests["trending_today"] ?: 0
+                        LaunchedEffect(arrowRequest, state.homeFeed.size) {
+                            if (arrowRequest > 0) {
+                                shelfState.animateScrollToItem(state.homeFeed.take(10).lastIndex)
+                            }
+                        }
                         LazyRow(
+                            state = shelfState,
                             modifier = Modifier.tvFocusGroup(),
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1134,7 +1212,23 @@ fun YouTubeMusicHome(
                             }
                         }
                     }
-                    item { SectionTitle("More from YouTube") }
+                    item {
+                        SectionTitle(
+                            "More from YouTube",
+                            onArrowClick = if (state.homeFeed.size > 10) {
+                                {
+                                    dlScope.launch {
+                                        val lastItem = homeListState.layoutInfo.totalItemsCount - 1
+                                        if (lastItem >= 0) {
+                                            homeListState.animateScrollToItem(lastItem)
+                                        }
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                        )
+                    }
                     itemsIndexed(
                         state.homeFeed.drop(10),
                         key = { index, track -> "homerow_${index}_${track.url}" },
@@ -1834,10 +1928,11 @@ private fun SuggestionListRow(text: String, onClick: () -> Unit) {
 private fun SuggestionsRow(
     quickChips: List<MoodChip>,
     onPick: (String) -> Unit,
+    onBrowse: () -> Unit,
     focusRequester: FocusRequester? = null,
 ) {
     Column {
-        SectionTitle("Trending searches")
+        SectionTitle("Trending searches", onArrowClick = onBrowse)
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1875,14 +1970,27 @@ private fun SuggestionChip(
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.headlineSmall,
-        color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-    )
+private fun SectionTitle(text: String, onArrowClick: (() -> Unit)? = null) {
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f),
+        )
+        onArrowClick?.let { onClick ->
+            MusicSectionArrowButton(
+                contentDescription = "Show more $text",
+                onClick = onClick,
+                modifier = Modifier.size(40.dp),
+            )
+        }
+    }
 }
 
 @Composable
@@ -2648,7 +2756,7 @@ private fun CommunityPlaylistCard(
 }
 
 @Composable
-private fun StationSectionTitle(text: String) {
+private fun StationSectionTitle(text: String, onArrowClick: (() -> Unit)? = null) {
     Column(
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
@@ -2660,12 +2768,22 @@ private fun StationSectionTitle(text: String) {
             ),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(
-            text,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.Bold,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.Bold,
+            )
+            onArrowClick?.let { onClick ->
+                MusicSectionArrowButton(
+                    contentDescription = "Show more $text",
+                    onClick = onClick,
+                    modifier = Modifier.size(40.dp),
+                )
+            }
+        }
     }
 }
 

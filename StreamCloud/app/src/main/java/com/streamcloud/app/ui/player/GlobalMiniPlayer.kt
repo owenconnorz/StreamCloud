@@ -357,9 +357,9 @@ fun GlobalMiniPlayer(
                         Modifier
                     },
                 )
-                .clip(RoundedCornerShape(30.dp))
+                .clip(CircleShape)
                 .background(bgColor)
-                .border(1.dp, miniPlayerContentColor.copy(alpha = 0.08f), RoundedCornerShape(30.dp))
+                .border(1.dp, miniPlayerContentColor.copy(alpha = 0.08f), CircleShape)
                 .pointerInput(controller, onExpand, onDismiss, playerSurfaceState, screenHeightPx) {
                     detectDragGestures(
                         onDragStart = {
