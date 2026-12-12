@@ -255,6 +255,7 @@ object SettingsKeys {
     val NAV_HIDDEN_TABS    = stringPreferencesKey("nav_hidden_tabs")
     val NAV_LIQUID_GLASS   = booleanPreferencesKey("nav_liquid_glass")
     val STARTUP_UPDATE_PROMPT_DISMISSED_TAG = stringPreferencesKey("startup_update_prompt_dismissed_tag")
+    val UPDATE_INSTALL_METHOD = stringPreferencesKey("update_install_method")
 
     // Discord RPC
     val DISCORD_RPC_ENABLED     = booleanPreferencesKey("discord_rpc_enabled")
@@ -1254,6 +1255,12 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setStartupUpdatePromptDismissedTag(tag: String) =
         context.dataStore.edit { it[SettingsKeys.STARTUP_UPDATE_PROMPT_DISMISSED_TAG] = tag }
+
+    val updateInstallMethod: Flow<String> =
+        context.dataStore.data.map { it[SettingsKeys.UPDATE_INSTALL_METHOD] ?: "system" }
+
+    suspend fun setUpdateInstallMethod(methodId: String) =
+        context.dataStore.edit { it[SettingsKeys.UPDATE_INSTALL_METHOD] = methodId }
 
     // Discord RPC
     val discordRpcEnabled: Flow<Boolean>  = context.dataStore.data.map { it[SettingsKeys.DISCORD_RPC_ENABLED]     ?: false }

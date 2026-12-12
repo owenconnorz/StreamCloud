@@ -7,17 +7,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import com.streamcloud.app.ui.icons.AppIcons as Icons
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -35,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,16 +42,20 @@ import com.streamcloud.app.BuildConfig
 import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.data.updater.UpdateChecker
 import com.streamcloud.app.data.updater.UpdateInfo
+import com.streamcloud.app.data.updater.formatReleaseNotes
 import com.streamcloud.app.ui.theme.tvFocusBorder
 import kotlinx.coroutines.launch
 
 /**
  * Checks for a newer release after the first app surface is available and
- * presents it once per release, matching the prominent update prompt used by
- * Nuvio. A failed network check is deliberately not persisted so it can retry.
+ * presents it once per release. A failed network check is deliberately not
+ * persisted so it can retry.
  */
 @Composable
-fun StartupUpdatePrompt(enabled: Boolean) {
+fun StartupUpdatePrompt(
+    enabled: Boolean,
+    onOpenUpdateScreen: () -> Unit,
+) {
     val context = LocalContext.current
     val sl = remember { ServiceLocator.get(context.applicationContext) }
     val checker = remember { UpdateChecker(context.applicationContext) }
@@ -63,14 +63,10 @@ fun StartupUpdatePrompt(enabled: Boolean) {
     val scope = rememberCoroutineScope()
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
     var checking by remember { mutableStateOf(false) }
-    var installing by remember { mutableStateOf(false) }
-    var progress by remember { mutableStateOf(0f) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(enabled) {
         if (!enabled || checking || update != null) return@LaunchedEffect
         checking = true
-        errorMessage = null
         try {
             val info = checker.fetchLatest(includeOlder = false)
             if (info?.isNewerThanInstalled == true && info.tagName != dismissedTag) {
@@ -95,10 +91,16 @@ fun StartupUpdatePrompt(enabled: Boolean) {
         update = null
     }
 
+    fun openDetails() {
+        scope.launch { sl.settings.setStartupUpdatePromptDismissedTag(info.tagName) }
+        update = null
+        onOpenUpdateScreen()
+    }
+
     Dialog(
-        onDismissRequest = { if (!installing) dismissForThisRelease() },
+        onDismissRequest = ::dismissForThisRelease,
         properties = DialogProperties(
-            dismissOnBackPress = !installing,
+            dismissOnBackPress = true,
             dismissOnClickOutside = false,
             usePlatformDefaultWidth = false,
         ),
@@ -145,13 +147,13 @@ fun StartupUpdatePrompt(enabled: Boolean) {
 
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    "StreamCloud ${info.tagName} is ready to install.",
+                    "StreamCloud ${info.tagName} is ready.",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.height(5.dp))
                 Text(
-                    "You are currently on v${BuildConfig.VERSION_NAME}. Download the latest version now?",
+                    "You’re currently on v${BuildConfig.VERSION_NAME}. Review the release details before installing.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -171,40 +173,19 @@ fun StartupUpdatePrompt(enabled: Boolean) {
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        info.notes,
+                        formatReleaseNotes(info.notes),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 180.dp)
+                            .heightIn(max = 120.dp)
                             .background(
                                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                                 RoundedCornerShape(12.dp),
                             )
-                            .padding(12.dp)
-                            .verticalScroll(rememberScrollState()),
+                            .padding(12.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                if (installing) {
-                    Spacer(Modifier.height(16.dp))
-                    Text(
-                        "Downloading update… ${(progress * 100).toInt()}%",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(7.dp))
-                    androidx.compose.material3.LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                errorMessage?.let { message ->
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                        maxLines = 5,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -215,44 +196,18 @@ fun StartupUpdatePrompt(enabled: Boolean) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     OutlinedButton(
-                        enabled = !installing,
                         onClick = ::dismissForThisRelease,
                         modifier = Modifier.tvFocusBorder(RoundedCornerShape(12.dp)),
                     ) {
                         Text("Later")
                     }
                     Button(
-                        enabled = !installing,
-                        onClick = {
-                            installing = true
-                            progress = 0f
-                            errorMessage = null
-                            scope.launch {
-                                try {
-                                    val apk = checker.downloadApk(info) { progress = it }
-                                    checker.launchInstaller(apk)
-                                    sl.settings.setStartupUpdatePromptDismissedTag(info.tagName)
-                                    update = null
-                                } catch (error: Exception) {
-                                    errorMessage = "Download failed: ${error.message ?: "Unknown error"}"
-                                } finally {
-                                    installing = false
-                                }
-                            }
-                        },
+                        onClick = ::openDetails,
                         modifier = Modifier
                             .focusRequester(installFocusRequester)
                             .tvFocusBorder(RoundedCornerShape(12.dp)),
                     ) {
-                        if (installing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                            )
-                        } else {
-                            Text("Update")
-                        }
+                        Text("View update")
                     }
                 }
             }

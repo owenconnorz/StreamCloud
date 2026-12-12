@@ -118,6 +118,10 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".data.updater.UpdateInstallReceiver"
+            android:exported="false" />
+
         <service
             android:name=".audio.MusicPlaybackService"
             android:foregroundServiceType="mediaPlayback"
@@ -168,6 +172,19 @@
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- Shizuku grants privileged shell access only after the user approves it. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL">
+            <meta-data
+                android:name="moe.shizuku.client.V3_SUPPORT"
+                android:value="true" />
         </provider>
 
         <!-- Android Auto / Automotive OS — declares this app as a media

@@ -2,10 +2,7 @@ package com.streamcloud.app.data.updater
 
 import android.content.Context
 import android.content.res.Configuration
-import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import androidx.core.content.FileProvider
 import com.streamcloud.app.BuildConfig
 import com.streamcloud.app.data.network.Net
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +12,7 @@ import kotlinx.serialization.Serializable
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 @Serializable
@@ -22,6 +20,7 @@ internal data class GhAsset(
     val name: String,
     @SerialName("browser_download_url") val downloadUrl: String,
     val size: Long = 0,
+    val digest: String? = null,
 )
 
 @Serializable
@@ -43,8 +42,30 @@ data class UpdateInfo(
     val publishedAt: String?,
     val apkUrl: String,
     val sizeBytes: Long,
+    val sha256Digest: String?,
     val isNewerThanInstalled: Boolean,
 )
+
+internal fun normalizeSha256Digest(value: String?): String? {
+    val digest = value?.trim()?.removePrefix("sha256:")?.lowercase() ?: return null
+    return digest.takeIf { it.matches(Regex("[a-f0-9]{64}")) }
+}
+
+internal fun formatReleaseNotes(markdown: String): String =
+    markdown.lineSequence()
+        .map { line ->
+            val trimmed = line.trimEnd()
+            when {
+                trimmed.startsWith("### ") -> trimmed.removePrefix("### ")
+                trimmed.startsWith("## ") -> trimmed.removePrefix("## ")
+                trimmed.startsWith("# ") -> trimmed.removePrefix("# ")
+                trimmed.startsWith("* ") -> "• ${trimmed.removePrefix("* ")}"
+                trimmed.startsWith("- ") -> "• ${trimmed.removePrefix("- ")}"
+                else -> trimmed
+            }
+        }
+        .joinToString("\n")
+        .trim()
 
 internal fun selectReleaseApkAssetName(
     assetNames: List<String>,
@@ -146,6 +167,7 @@ class UpdateChecker(private val context: Context) {
             publishedAt = latest.publishedAt,
             apkUrl = apk.downloadUrl,
             sizeBytes = apk.size,
+            sha256Digest = apk.digest,
             isNewerThanInstalled = isNewer,
         )
     }
@@ -194,17 +216,28 @@ class UpdateChecker(private val context: Context) {
                     if (!resp.isSuccessful) error("Download HTTP ${resp.code}")
                     val body = resp.body ?: error("Empty body")
                     val total = body.contentLength().takeIf { it > 0 } ?: info.sizeBytes
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    var downloadedBytes = 0L
                     target.outputStream().use { out ->
                         body.byteStream().use { input ->
                             val buf = ByteArray(64 * 1024)
-                            var read = 0L
                             while (true) {
                                 val n = input.read(buf); if (n <= 0) break
                                 out.write(buf, 0, n)
-                                read += n
-                                if (total > 0) onProgress((read.toFloat() / total).coerceIn(0f, 1f))
+                                digest.update(buf, 0, n)
+                                downloadedBytes += n
+                                if (total > 0) onProgress((downloadedBytes.toFloat() / total).coerceIn(0f, 1f))
                             }
                         }
+                    }
+                    if (info.sizeBytes > 0 && downloadedBytes != info.sizeBytes) {
+                        error("The update download was incomplete.")
+                    }
+                    info.sha256Digest?.let { declaredDigest ->
+                        val expectedDigest = normalizeSha256Digest(declaredDigest)
+                            ?: error("The release has an invalid SHA-256 checksum.")
+                        val actualDigest = digest.digest().joinToString("") { "%02x".format(it) }
+                        if (actualDigest != expectedDigest) error("The update checksum did not match.")
                     }
                 }
                 onProgress(1f)
@@ -216,23 +249,4 @@ class UpdateChecker(private val context: Context) {
         }
 
 
-    fun launchInstaller(apkFile: File) {
-        var markedPending = false
-        try {
-            val authority = "${context.packageName}.fileprovider"
-            val uri: Uri = FileProvider.getUriForFile(context, authority, apkFile)
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            UpdateApkCleanup.markPendingInstall(context, apkFile)
-            markedPending = true
-            context.startActivity(intent)
-        } catch (failure: Exception) {
-            if (markedPending) UpdateApkCleanup.clearPendingInstall(context)
-            apkFile.delete()
-            throw failure
-        }
-    }
 }

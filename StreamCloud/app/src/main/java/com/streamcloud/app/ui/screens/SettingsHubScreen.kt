@@ -207,6 +207,8 @@ fun SettingsHubScreen(
     backRequest: Int = 0,
     focusRequest: Int = 0,
     tvNavFocusRequester: FocusRequester? = null,
+    openSystemUpdateRequest: Int = 0,
+    onSystemUpdateRequestHandled: (Int) -> Unit = {},
 ) {
     val context = LocalContext.current
     val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
@@ -466,6 +468,7 @@ fun SettingsHubScreen(
     var currentPage by remember(isTv) {
         mutableStateOf(if (isTv) SettingsPage.Account else null)
     }
+    var handledSystemUpdateRequest by remember { mutableStateOf(0) }
     var tvSelectedNavKey by remember(isTv) { mutableStateOf("account") }
     var streamPriorityReturnPage by remember { mutableStateOf<SettingsPage?>(null) }
     var handledBackRequest by remember { mutableStateOf(backRequest) }
@@ -478,6 +481,15 @@ fun SettingsHubScreen(
             else -> null
         }
         streamPriorityReturnPage = null
+    }
+    LaunchedEffect(openSystemUpdateRequest) {
+        if (openSystemUpdateRequest == 0) {
+            handledSystemUpdateRequest = 0
+        } else if (openSystemUpdateRequest != handledSystemUpdateRequest) {
+            handledSystemUpdateRequest = openSystemUpdateRequest
+            currentPage = SettingsPage.SystemUpdate
+            onSystemUpdateRequestHandled(openSystemUpdateRequest)
+        }
     }
     BackHandler(
         enabled = currentPage != null && (!isTv || currentPage != SettingsPage.Account),
@@ -997,13 +1009,11 @@ fun SettingsHubScreen(
 
 
             SettingsPage.SystemUpdate -> SubPageScaffold(
-                title = "System update",
+                title = "Installing the update",
                 onBack = { currentPage = null },
             ) {
-                SettingsGroup {
-                    UpdaterRow()
-                }
-                Spacer(Modifier.height(16.dp))
+                SystemUpdateDetailsContent()
+                Spacer(Modifier.height(20.dp))
                 SettingsGroup {
                     SettingNav(
                         icon = Icons.Default.Bolt, tint = ColourSystem,
@@ -2482,7 +2492,7 @@ fun SettingsHubScreen(
                     Spacer(Modifier.height(14.dp))
                 }
                 SettingsGroup {
-                    UpdaterRow()
+                    UpdaterRow(onOpenUpdate = { currentPage = SettingsPage.SystemUpdate })
                     SettingDivider()
                     SettingNav(
                         icon = Icons.Default.Link, tint = ColourSystem,
@@ -4627,22 +4637,20 @@ private fun YtMusicAccountRow() {
 }
 
 @Composable
-private fun UpdaterRow() {
+private fun UpdaterRow(onOpenUpdate: () -> Unit) {
     val context    = LocalContext.current
     val scope      = rememberCoroutineScope()
     val checker    = remember { UpdateChecker(context.applicationContext) }
     var checking   by remember { mutableStateOf(false) }
     var status     by remember { mutableStateOf<String?>(null) }
     var update     by remember { mutableStateOf<UpdateInfo?>(null) }
-    var downloading by remember { mutableStateOf(false) }
-    var progress   by remember { mutableStateOf(0f) }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .tvFocusBorder(RoundedCornerShape(18.dp), showOutline = false)
-            .clickable(enabled = !checking && !downloading) {
+            .clickable(enabled = !checking) {
                 checking = true; status = null; update = null
                 scope.launch {
                     try {
@@ -4672,54 +4680,12 @@ private fun UpdaterRow() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (downloading) {
-                Spacer(Modifier.height(4.dp))
-                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-            }
-            if (!update?.notes.isNullOrBlank()) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "What's new",
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    update?.notes.orEmpty(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 112.dp)
-                        .background(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                            RoundedCornerShape(10.dp),
-                        )
-                        .padding(10.dp)
-                        .verticalScroll(rememberScrollState()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
         when {
-            checking || downloading -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            update?.isNewerThanInstalled == true -> Button(
-                onClick = {
-                    val info = update ?: return@Button
-                    downloading = true; progress = 0f
-                    scope.launch {
-                        try {
-                            val apk = checker.downloadApk(info) { progress = it }
-                            checker.launchInstaller(apk)
-                            status = "Launching installer…"
-                        } catch (e: Exception) {
-                            status = "Download failed: ${e.message}"
-                        } finally {
-                            downloading = false
-                        }
-                    }
-                },
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.tvFocusBorder(RoundedCornerShape(10.dp), showOutline = false),
-            ) { Text("Install") }
+            checking -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            update?.isNewerThanInstalled == true -> TextButton(onClick = onOpenUpdate) {
+                Text("View details")
+            }
             else -> Icon(
                 Icons.Default.ChevronRight,
                 contentDescription = null,

@@ -283,6 +283,7 @@ fun StreamCloudApp(
     var settingsHasSubPage by remember { mutableStateOf(false) }
     var settingsBackRequest by remember { mutableStateOf(0) }
     var settingsFocusRequest by remember { mutableStateOf(0) }
+    var settingsUpdateRequest by remember { mutableIntStateOf(0) }
     var showExitConfirmation by remember { mutableStateOf(false) }
     val isMediaRoute = currentRoute != null && (
         currentRoute == Tab.Movies.route ||
@@ -2510,6 +2511,10 @@ fun StreamCloudApp(
                             backRequest       = settingsBackRequest,
                             focusRequest      = settingsFocusRequest,
                             tvNavFocusRequester = tvNavHeroFocus,
+                            openSystemUpdateRequest = settingsUpdateRequest,
+                            onSystemUpdateRequestHandled = { request ->
+                                if (settingsUpdateRequest == request) settingsUpdateRequest = 0
+                            },
                         )
                     }
                 }
@@ -2926,7 +2931,17 @@ fun StreamCloudApp(
     }
 
     }
-    StartupUpdatePrompt(enabled = !showProfilePicker)
+    StartupUpdatePrompt(
+        enabled = !showProfilePicker,
+        onOpenUpdateScreen = {
+            settingsUpdateRequest += 1
+            if (currentRoute != Tab.Settings.route) {
+                nav.navigate(Tab.Settings.route) {
+                    launchSingleTop = true
+                }
+            }
+        },
+    )
     } // end outer Box
 }
 

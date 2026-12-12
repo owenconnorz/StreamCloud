@@ -349,6 +349,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.4")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.4")
+    // Optional user-authorized privileged updater path; Android-managed install remains the default.
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 
     // Compose 1.10.0 includes the UI node API and Material 3 color-scheme ABI
     // used by newer CloudStream plugin settings dialogs.
