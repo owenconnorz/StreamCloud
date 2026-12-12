@@ -502,21 +502,27 @@ fun StreamCloudApp(
     // Fold after scrolling away from the top; reopen only after content reaches the top.
     var navExpanded by remember { mutableStateOf(true) }
     var nestedContentScrollOffset by remember { mutableStateOf(0f) }
-    val navScrollConnection = remember {
+    val navCollapseThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
+    val navScrollConnection = remember(navCollapseThresholdPx) {
         object : NestedScrollConnection {
             override fun onPostScroll(
                 consumed: Offset,
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
-                nestedContentScrollOffset =
+                val scrollOffset =
                     (nestedContentScrollOffset - consumed.y).coerceAtLeast(0f)
                 when {
-                    nestedContentScrollOffset <= 1f -> {
+                    scrollOffset <= 1f -> {
                         nestedContentScrollOffset = 0f
                         navExpanded = true
                     }
-                    consumed.y < 0f -> navExpanded = false
+                    else -> {
+                        nestedContentScrollOffset = scrollOffset
+                        if (scrollOffset >= navCollapseThresholdPx) {
+                            navExpanded = false
+                        }
+                    }
                 }
                 return Offset.Zero
             }
