@@ -1362,7 +1362,7 @@ fun StreamCloudApp(
                         },
                         onDirectStremioPlay = { source, title, posterUrl ->
                             com.streamcloud.app.player.MoviePlayerSession.set(
-                                sources = listOf(source),
+                                newSources = listOf(source),
                                 progressKey = com.streamcloud.app.player.WatchProgressKey(
                                     tmdbId = 0L,
                                     title = title,
