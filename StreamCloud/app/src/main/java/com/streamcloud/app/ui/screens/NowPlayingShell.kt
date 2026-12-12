@@ -262,6 +262,7 @@ fun NowPlayingShell(
     var sleepEndTs by remember { mutableStateOf<Long?>(null) }
     var showSleepDialog by remember { mutableStateOf(false) }
     var showQueueSheet by remember { mutableStateOf(false) }
+    var showCommentsSheet by remember { mutableStateOf(false) }
     LaunchedEffect(sleepEndTs) {
         val end = sleepEndTs ?: return@LaunchedEffect
         while (System.currentTimeMillis() < end) delay(1000)
@@ -695,8 +696,15 @@ fun NowPlayingShell(
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    // Balanced spacer — video/pin buttons live in the permanent overlay, not here
-                    Spacer(Modifier.size(40.dp))
+                    NpIconButton(
+                        onClick = { showSonos = true },
+                        tint = onBg,
+                    ) {
+                        Icon(
+                            if (isCasting) Icons.Default.CastConnected else Icons.Default.Cast,
+                            contentDescription = if (isCasting) "Casting" else "Cast to devices",
+                        )
+                    }
                 }
 
                 // ── Bottom controls (scrollable — scroll down to reveal Lyrics / Artist / Stats) ──
@@ -948,9 +956,9 @@ fun NowPlayingShell(
                     BottomToolbar(
                         shuffleOn = shuffleOn,
                         repeatMode = repeatMode,
-                        isCasting = isCasting,
+                        commentsEnabled = trackVideoId.matches(Regex("[A-Za-z0-9_-]{11}")),
                         onQueue = { showQueueSheet = true },
-                        onCast = { showSonos = true },
+                        onComments = { showCommentsSheet = true },
                         onShuffle = { controller.shuffleModeEnabled = !controller.shuffleModeEnabled },
                         onRepeat = {
                             val next = when (controller.repeatMode) {
@@ -1031,6 +1039,14 @@ fun NowPlayingShell(
         QueueSheet(controller = controller, onDismiss = { showQueueSheet = false })
     }
 
+    if (showCommentsSheet && trackVideoId.matches(Regex("[A-Za-z0-9_-]{11}"))) {
+        NowPlayingCommentsSheet(
+            videoId = trackVideoId,
+            cookie = ytCookie,
+            onDismiss = { showCommentsSheet = false },
+        )
+    }
+
     if (showSleepDialog) {
         SleepTimerDialog(
             onDismiss = { showSleepDialog = false },
@@ -1079,6 +1095,7 @@ fun NowPlayingShell(
 private fun BouncyClick(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    enabled: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val scale = remember { Animatable(1f) }
@@ -1089,7 +1106,7 @@ private fun BouncyClick(
                 scaleX = scale.value
                 scaleY = scale.value
             }
-            .clickable {
+            .clickable(enabled = enabled) {
                 scope.launch {
                     scale.snapTo(0.88f)
                     scale.animateTo(
@@ -1201,9 +1218,9 @@ private fun NpIconButton(
 private fun BottomToolbar(
     shuffleOn: Boolean,
     repeatMode: Int,
-    isCasting: Boolean,
+    commentsEnabled: Boolean,
     onQueue: () -> Unit,
-    onCast: () -> Unit,
+    onComments: () -> Unit,
     onShuffle: () -> Unit,
     onRepeat: () -> Unit,
     onMore: () -> Unit,
@@ -1213,7 +1230,15 @@ private fun BottomToolbar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ToolbarChip(Icons.Default.QueueMusic, "Queue", false, false, onQueue, Modifier.weight(1f))
-        ToolbarChip(Icons.Default.Cast, "Cast to devices", isCasting, false, onCast, Modifier.weight(1f))
+        ToolbarChip(
+            Icons.Default.Chat,
+            "YouTube comments",
+            false,
+            false,
+            onComments,
+            Modifier.weight(1f),
+            enabled = commentsEnabled,
+        )
         ToolbarChip(Icons.Default.Shuffle, "Shuffle", shuffleOn, false, onShuffle, Modifier.weight(1f))
         ToolbarChip(
             if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOneOn else Icons.Default.Repeat,
@@ -1231,6 +1256,7 @@ private fun ToolbarChip(
     solid: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val bg = when {
         solid -> Color.White
@@ -1241,9 +1267,11 @@ private fun ToolbarChip(
     BouncyClick(
         modifier = modifier
             .height(48.dp)
+            .alpha(if (enabled) 1f else 0.42f)
             .clip(RoundedCornerShape(50))
             .background(bg),
         onClick = onClick,
+        enabled = enabled,
     ) {
         Icon(icon, contentDescription, tint = fg, modifier = Modifier.size(20.dp))
     }
