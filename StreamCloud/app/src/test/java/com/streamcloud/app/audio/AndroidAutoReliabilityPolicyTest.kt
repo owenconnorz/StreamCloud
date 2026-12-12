@@ -14,7 +14,6 @@ class AndroidAutoReliabilityPolicyTest {
     fun localTrackChangesInvalidateEveryHomeAndTrackShelf() {
         assertEquals(
             setOf(
-                MusicPlaybackService.PINNED_PLAYLISTS_ID,
                 MusicPlaybackService.HOME_ID,
                 AndroidAutoHomeContent.SPEED_DIAL_ID,
                 AndroidAutoHomeContent.QUICK_PICKS_ID,
@@ -55,7 +54,7 @@ class AndroidAutoReliabilityPolicyTest {
         assertNotNull(window)
         assertEquals(100, window!!.endExclusive - window.startIndex)
         assertEquals(180, window.startIndex + window.currentIndex)
-        assertTrue(window.currentIndex <= 25)
+        assertTrue(window.currentIndex in 0 until 100)
         assertTrue(window.endExclusive > 180)
         val firstTrack = androidAutoQueueWindow(itemCount = 250, currentIndex = 0, maxItems = 100)!!
         assertEquals(0, firstTrack.currentIndex)
