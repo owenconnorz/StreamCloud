@@ -106,6 +106,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
@@ -320,6 +321,7 @@ internal fun YouTubeWatchPage(
                                     url = url,
                                     resolverLabel = "INNERTUBE",
                                     userAgent = result.userAgent ?: PipePipeDownloader.PLAYBACK_USER_AGENT,
+                                    audioUrl = result.audioUrl,
                                 )
                             }
                         }
@@ -376,14 +378,20 @@ internal fun YouTubeWatchPage(
     }
 
     val activeStream = stream
-    val player = remember(reusableSession?.player, activeStream?.url, activeStream?.userAgent) {
+    val player = remember(
+        reusableSession?.player,
+        activeStream?.url,
+        activeStream?.audioUrl,
+        activeStream?.userAgent,
+    ) {
         reusableSession?.player ?: activeStream?.let { resolved ->
             val requestHeaders = mapOf("User-Agent" to resolved.userAgent)
             val httpFactory = DefaultHttpDataSource.Factory()
                 .setUserAgent(resolved.userAgent)
                 .setDefaultRequestProperties(requestHeaders - "User-Agent")
+            val mediaSourceFactory = DefaultMediaSourceFactory(httpFactory)
             ExoPlayer.Builder(context)
-                .setMediaSourceFactory(DefaultMediaSourceFactory(httpFactory))
+                .setMediaSourceFactory(mediaSourceFactory)
                 .build()
                 .apply {
                     val mediaItem = if (resolved.isDashManifest) {
@@ -394,7 +402,21 @@ internal fun YouTubeWatchPage(
                     } else {
                         MediaItem.fromUri(resolved.url)
                     }
-                    setMediaItem(mediaItem)
+                    val mediaSource = resolved.audioUrl?.let { audioUrl ->
+                        val videoItem = MediaItem.Builder()
+                            .setUri(resolved.url)
+                            .setMimeType(MimeTypes.VIDEO_MP4)
+                            .build()
+                        val audioItem = MediaItem.Builder()
+                            .setUri(audioUrl)
+                            .setMimeType(MimeTypes.AUDIO_MP4)
+                            .build()
+                        MergingMediaSource(
+                            mediaSourceFactory.createMediaSource(videoItem),
+                            mediaSourceFactory.createMediaSource(audioItem),
+                        )
+                    } ?: mediaSourceFactory.createMediaSource(mediaItem)
+                    setMediaSource(mediaSource)
                     playWhenReady = true
                     prepare()
                 }

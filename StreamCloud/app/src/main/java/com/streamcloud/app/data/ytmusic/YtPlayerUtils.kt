@@ -860,8 +860,10 @@ object YtPlayerUtils {
         val url: String?,
         /** Must match the client that generated [url] so the CDN accepts the video request. */
         val userAgent: String? = null,
-        /** Adaptive video-only formats are silent; muxed formats include an audio track. */
+        /** True when this result has audio, either muxed or supplied as a separate adaptive URL. */
         val hasAudioTrack: Boolean = true,
+        /** Separate adaptive audio URL when YouTube provides audio and video as different tracks. */
+        val audioUrl: String? = null,
     )
 
     /**
@@ -906,6 +908,10 @@ object YtPlayerUtils {
                     ?.mapNotNull { it as? JsonObject }
                     ?.filter { it["mimeType"]?.jsonPrimitive?.content.orEmpty().startsWith("video/mp4") }
                     ?: emptyList()
+                val adaptiveAudioFormats = streamingData["adaptiveFormats"]?.jsonArray
+                    ?.mapNotNull { it as? JsonObject }
+                    ?.filter { it["mimeType"]?.jsonPrimitive?.content.orEmpty().startsWith("audio/mp4") }
+                    ?: emptyList()
 
                 if (muxedFormats.isEmpty() && adaptiveVideoFormats.isEmpty()) {
                     AppLogger.i(TAG, "resolveVideoStream $videoId via ${requestClient.label} — no visual MP4")
@@ -913,34 +919,69 @@ object YtPlayerUtils {
                 }
                 foundVisualTrack = true
 
-                if (requireAudioTrack && muxedFormats.isEmpty()) {
-                    AppLogger.i(
-                        TAG,
-                        "resolveVideoStream $videoId via ${requestClient.label} — no muxed audio/video track",
-                    )
-                    continue
-                }
-
-                // Prefer a compact muxed stream. If YouTube only exposes DASH video, use the
-                // best video-only MP4 at or below 720p; the muted visual player needs no audio.
+                // Prefer a compact muxed stream. When only adaptive tracks are available,
+                // pair video with audio for full playback; silent surfaces can use video alone.
                 val bestMuxed = muxedFormats.find { it["itag"]?.jsonPrimitive?.content?.toIntOrNull() == 22 }
                     ?: muxedFormats.find { it["itag"]?.jsonPrimitive?.content?.toIntOrNull() == 18 }
                     ?: muxedFormats.firstOrNull()
-                val bestAdaptive = if (requireAudioTrack) {
-                    null
-                } else {
-                    adaptiveVideoFormats
-                        .filter {
-                            it["height"]?.jsonPrimitive?.content?.toIntOrNull()
-                                ?.let { height -> height <= 720 }
-                                ?: false
-                        }
-                        .maxByOrNull { it["height"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0 }
-                    ?: adaptiveVideoFormats
-                        .minByOrNull {
-                            it["height"]?.jsonPrimitive?.content?.toIntOrNull() ?: Int.MAX_VALUE
-                        }
+                val bestAdaptiveVideo = adaptiveVideoFormats
+                    .filter {
+                        it["height"]?.jsonPrimitive?.content?.toIntOrNull()
+                            ?.let { height -> height <= 720 }
+                            ?: false
+                    }
+                    .maxByOrNull { it["height"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0 }
+                    ?: adaptiveVideoFormats.minByOrNull {
+                        it["height"]?.jsonPrimitive?.content?.toIntOrNull() ?: Int.MAX_VALUE
+                    }
+
+                if (requireAudioTrack && bestMuxed == null && bestAdaptiveVideo != null) {
+                    val defaultAudioFormats = adaptiveAudioFormats.filter { format ->
+                        (format["audioTrack"] as? JsonObject)
+                            ?.get("audioIsDefault")
+                            ?.jsonPrimitive
+                            ?.content
+                            ?.toBooleanStrictOrNull() != false
+                    }.ifEmpty { adaptiveAudioFormats }
+                    val bestAdaptiveAudio = defaultAudioFormats.maxByOrNull { format ->
+                        format["averageBitrate"]?.jsonPrimitive?.content?.toIntOrNull()
+                            ?: format["bitrate"]?.jsonPrimitive?.content?.toIntOrNull()
+                            ?: 0
+                    }
+                    val rawVideoUrl = bestAdaptiveVideo["url"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
+                        ?: bestAdaptiveVideo["signatureCipher"]?.jsonPrimitive?.content?.let(::parseCipherUrl)
+                        ?: bestAdaptiveVideo["cipher"]?.jsonPrimitive?.content?.let(::parseCipherUrl)
+                    val rawAudioUrl = bestAdaptiveAudio?.let { format ->
+                        format["url"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
+                            ?: format["signatureCipher"]?.jsonPrimitive?.content?.let(::parseCipherUrl)
+                            ?: format["cipher"]?.jsonPrimitive?.content?.let(::parseCipherUrl)
+                    }
+                    if (!rawVideoUrl.isNullOrBlank() && !rawAudioUrl.isNullOrBlank()) {
+                        val cpn = generateCpn()
+                        val videoItag = bestAdaptiveVideo["itag"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0
+                        val audioItag = bestAdaptiveAudio?.get("itag")?.jsonPrimitive?.content?.toIntOrNull() ?: 0
+                        AppLogger.i(
+                            TAG,
+                            "resolveVideoStream $videoId via ${requestClient.label} — adaptive A/V itags=$videoItag/$audioItag ok",
+                        )
+                        return@withContext VideoStreamResult(
+                            isMusicVideo = true,
+                            url = withCpn(rawVideoUrl, cpn),
+                            userAgent = requestClient.userAgent,
+                            hasAudioTrack = true,
+                            audioUrl = withCpn(rawAudioUrl, cpn),
+                        )
+                    }
                 }
+
+                if (requireAudioTrack && bestMuxed == null) {
+                    AppLogger.i(
+                        TAG,
+                        "resolveVideoStream $videoId via ${requestClient.label} — no muxed or mergeable audio/video tracks",
+                    )
+                    continue
+                }
+                val bestAdaptive = if (requireAudioTrack) null else bestAdaptiveVideo
                 val best = bestMuxed ?: bestAdaptive ?: continue
 
                 val rawUrl = best["url"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }

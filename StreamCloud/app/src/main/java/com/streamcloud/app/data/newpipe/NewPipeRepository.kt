@@ -133,6 +133,7 @@ object NewPipeRepository {
         val userAgent: String = PipePipeDownloader.PLAYBACK_USER_AGENT,
         val container: String? = null,
         val isDashManifest: Boolean = false,
+        val audioUrl: String? = null,
     )
 
     private data class AudioCandidate(
