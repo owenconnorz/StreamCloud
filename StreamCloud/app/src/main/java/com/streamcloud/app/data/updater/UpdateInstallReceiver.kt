@@ -1,6 +1,6 @@
 package com.streamcloud.app.data.updater
 
-import android.app.BroadcastOptions
+import android.app.ActivityOptions
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -61,9 +61,9 @@ class UpdateInstallReceiver : BroadcastReceiver() {
     private fun openConfirmationOrNotify(context: Context, sessionId: Int, confirmation: Intent) {
         val allowed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             runCatching {
-                val options = BroadcastOptions.makeBasic().apply {
+                val options = ActivityOptions.makeBasic().apply {
                     setPendingIntentBackgroundActivityStartMode(
-                        BroadcastOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
                     )
                 }
                 context.startActivity(
