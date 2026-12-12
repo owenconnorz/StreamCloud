@@ -29,13 +29,14 @@ import coil.compose.AsyncImage
 import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.data.library.LibraryDb
 import com.streamcloud.app.data.library.WatchlistEntity
+import com.streamcloud.app.data.stremio.InstalledStremioAddon
 import com.streamcloud.app.data.stremio.StremioMeta
 import com.streamcloud.app.data.stremio.StremioStream
 import com.streamcloud.app.data.stremio.StremioVideo
+import com.streamcloud.app.player.PlayerSource
 import com.streamcloud.app.ui.theme.rememberBannerPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
-import java.net.URLEncoder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,7 +47,7 @@ fun StremioDetailScreen(
     initialTitle: String,
     initialPoster: String?,
     onBack: () -> Unit,
-    onPlay: (streamUrl: String, title: String) -> Unit,
+    onPlay: (source: PlayerSource, title: String, posterUrl: String?) -> Unit,
 ) {
     val context = LocalContext.current
     val sl = remember { ServiceLocator.get(context) }
@@ -64,6 +65,9 @@ fun StremioDetailScreen(
     val isWatchlisted = isDefaultWatchlisted || isCustomWatchlisted
 
     var meta by remember(addonId, type, metaId) { mutableStateOf<StremioMeta?>(null) }
+    var activeAddon by remember(addonId, type, metaId) {
+        mutableStateOf<InstalledStremioAddon?>(null)
+    }
     var streams by remember(addonId, type, metaId) { mutableStateOf<List<StremioStream>>(emptyList()) }
     var loadingStreams by remember { mutableStateOf(true) }
     var selectedEpisode by remember(addonId, type, metaId) { mutableStateOf<StremioVideo?>(null) }
@@ -89,10 +93,12 @@ fun StremioDetailScreen(
         runCatching {
             val addon = sl.stremio.addons.first().firstOrNull { it.id == addonId }
             if (addon == null) {
+                activeAddon = null
                 error = "Addon no longer installed."
                 loadingStreams = false
                 return@runCatching
             }
+            activeAddon = addon
 
             val loadedMeta = runCatching { sl.stremio.fetchMeta(addon, type, metaId) }.getOrNull()
             meta = loadedMeta
@@ -121,9 +127,11 @@ fun StremioDetailScreen(
         try {
             val addon = sl.stremio.addons.first().firstOrNull { it.id == addonId }
             if (addon == null) {
+                activeAddon = null
                 error = "Addon no longer installed."
                 return@LaunchedEffect
             }
+            activeAddon = addon
             streams = sl.stremio.fetchStreams(addon, type, episode.id)
             if (streams.isEmpty()) {
                 error = "No streams returned for ${episode.displayLabel()}."
@@ -137,7 +145,9 @@ fun StremioDetailScreen(
         }
     }
 
-    val firstPlayableStream = streams.firstNotNullOfOrNull { buildStreamUrl(it) }
+    val firstPlayableSource = activeAddon?.let { addon ->
+        streams.firstNotNullOfOrNull { it.pickerToPlayerSource(addon) }
+    }
     val bannerImageUrl = meta?.background?.takeIf { it.isNotBlank() }
         ?: meta?.poster?.takeIf { it.isNotBlank() }
         ?: initialPoster?.takeIf { it.isNotBlank() }
@@ -197,14 +207,14 @@ fun StremioDetailScreen(
                             if (!isSeries || selectedEpisode != null || episodes.isEmpty()) {
                                 Button(
                                     onClick = {
-                                        firstPlayableStream?.let {
+                                        firstPlayableSource?.let {
                                             val title = selectedEpisode?.displayLabel()
                                                 ?.let { episodeTitle -> "${meta?.name ?: initialTitle} · $episodeTitle" }
                                                 ?: (meta?.name ?: initialTitle)
-                                            onPlay(it, title)
+                                            onPlay(it, title, meta?.poster ?: initialPoster)
                                         }
                                     },
-                                    enabled = firstPlayableStream != null && !loadingEpisodeStreams,
+                                    enabled = firstPlayableSource != null && !loadingEpisodeStreams,
                                     modifier = Modifier.weight(1f).height(52.dp),
                                     shape = RoundedCornerShape(50),
                                     colors = ButtonDefaults.buttonColors(
@@ -461,11 +471,11 @@ fun StremioDetailScreen(
                     accentColor = bannerPalette.accent,
                     accentContainerColor = bannerPalette.accentContainer,
                 ) {
-                    val streamUrl = buildStreamUrl(s) ?: return@StreamRow
+                    val source = activeAddon?.let(s::pickerToPlayerSource) ?: return@StreamRow
                     val title = selectedEpisode?.displayLabel()
                         ?.let { episodeTitle -> "${meta?.name ?: initialTitle} · $episodeTitle" }
                         ?: (meta?.name ?: initialTitle)
-                    onPlay(streamUrl, title)
+                    onPlay(source, title, meta?.poster ?: initialPoster)
                 }
             }
         }
@@ -486,25 +496,6 @@ fun StremioDetailScreen(
             onDismiss = { watchlistPickerEntry = null },
         )
     }
-}
-
-private fun buildStreamUrl(s: StremioStream): String? {
-
-    s.url?.takeIf { it.isNotBlank() }?.let { return it }
-
-    val hash = s.infoHash?.takeIf { it.isNotBlank() } ?: return null
-
-
-
-    val trackerParams = s.sources.orEmpty()
-        .filter { it.startsWith("tracker:", ignoreCase = true) }
-        .mapNotNull { it.substringAfter("tracker:", "").substringAfter("TRACKER:", "").takeIf { url -> url.isNotBlank() } }
-        .joinToString("") { "&tr=" + URLEncoder.encode(it, "UTF-8") }
-
-    val magnet = "magnet:?xt=urn:btih:$hash$trackerParams"
-
-
-    return if (s.fileIdx != null) "$magnet&_sc_fidx=${s.fileIdx}" else magnet
 }
 
 private fun StremioVideo.displayLabel(): String {

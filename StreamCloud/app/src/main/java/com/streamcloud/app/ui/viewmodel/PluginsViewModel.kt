@@ -380,7 +380,7 @@ class PluginsViewModel(
                             try {
                                 val count = withTimeoutOrNull(15_000L) {
                                     stremio.fetchStreams(addon, "movie", TEST_IMDB).size
-                                } ?: 0
+                                } ?: error("Timed out after 15 seconds")
                                 updateTestResult(addon.manifestUrl) {
                                     copy(status = TestStatus.Success, streamCount = count, durationMs = System.currentTimeMillis() - t0)
                                 }

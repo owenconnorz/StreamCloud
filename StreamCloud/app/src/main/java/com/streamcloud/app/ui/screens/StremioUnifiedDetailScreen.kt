@@ -43,7 +43,7 @@ fun StremioUnifiedDetailScreen(
         Int,
         PlayerPauseOverlayMetadata,
     ) -> Unit,
-    onDirectStremioPlay: (String, String) -> Unit,
+    onDirectStremioPlay: (PlayerSource, String, String?) -> Unit,
 ) {
     val context = LocalContext.current
     val serviceLocator = remember { ServiceLocator.get(context.applicationContext) }

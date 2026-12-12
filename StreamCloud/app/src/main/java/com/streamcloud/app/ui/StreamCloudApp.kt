@@ -1360,10 +1360,19 @@ fun StreamCloudApp(
                             val tArg = URLEncoder.encode(title, "UTF-8")
                             nav.navigate("player/movie/$u/$tArg")
                         },
-                        onDirectStremioPlay = { url, title ->
-                            val u = URLEncoder.encode("direct://$url", "UTF-8")
+                        onDirectStremioPlay = { source, title, posterUrl ->
+                            com.streamcloud.app.player.MoviePlayerSession.set(
+                                sources = listOf(source),
+                                progressKey = com.streamcloud.app.player.WatchProgressKey(
+                                    tmdbId = 0L,
+                                    title = title,
+                                    posterUrl = posterUrl,
+                                    mediaType = "stremio",
+                                ),
+                            )
+                            val u = URLEncoder.encode(source.url, "UTF-8")
                             val tArg = URLEncoder.encode(title, "UTF-8")
-                            nav.navigate("player/eporner/$u/x/$tArg")
+                            nav.navigate("player/movie/$u/$tArg")
                         },
                     )
                 }

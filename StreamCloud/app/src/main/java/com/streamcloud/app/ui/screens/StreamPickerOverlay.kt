@@ -959,7 +959,10 @@ private fun StremioStream.pickerPlayableUrl(): String? = when {
             ?.map { it.removePrefix("tracker:") } ?: emptyList()) + baseTrackers
         val dn = title?.let { java.net.URLEncoder.encode(it, "UTF-8") } ?: "Stream"
         val trk = trackers.joinToString("&") { "tr=${java.net.URLEncoder.encode(it, "UTF-8")}" }
-        "magnet:?xt=urn:btih:$infoHash&dn=$dn&$trk"
+        buildString {
+            append("magnet:?xt=urn:btih:$infoHash&dn=$dn&$trk")
+            fileIdx?.let { append("&_sc_fidx=").append(it) }
+        }
     }
     else -> null
 }
