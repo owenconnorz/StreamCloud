@@ -21,6 +21,46 @@ class StremioHomeCatalogTitleTest {
         )
     }
 
+    @Test
+    fun cachedHomeRowsOnlyIncludeCurrentlyInstalledAddons() {
+        val rows = listOf(
+            row(type = "movie").copy(addonId = "installed"),
+            row(type = "movie").copy(addonId = "removed"),
+        )
+
+        assertEquals(
+            listOf("installed"),
+            filterStremioHomeRowsForAddons(rows, setOf("installed")).map { it.addonId },
+        )
+    }
+
+    @Test
+    fun homeCacheIsFreshOnlyForTheSameAddonsWithinTheStaleWindow() {
+        val savedAt = 1_000L
+        val now = 5_000L
+
+        assertEquals(
+            true,
+            isStremioHomeRowsCacheFresh(
+                savedAtMillis = savedAt,
+                cachedAddonIds = setOf("one"),
+                installedAddonIds = setOf("one"),
+                nowMillis = now,
+                staleAfterMillis = 5_000L,
+            ),
+        )
+        assertEquals(
+            false,
+            isStremioHomeRowsCacheFresh(
+                savedAtMillis = savedAt,
+                cachedAddonIds = setOf("one"),
+                installedAddonIds = setOf("one", "two"),
+                nowMillis = now,
+                staleAfterMillis = 5_000L,
+            ),
+        )
+    }
+
     private fun row(
         type: String,
         catalogName: String = "Netflix",

@@ -1,6 +1,8 @@
 package com.streamcloud.app.data.stremio
 
 import android.content.Context
+import android.system.Os
+import android.util.Log
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -12,6 +14,7 @@ import com.streamcloud.app.data.network.Net
 import com.streamcloud.app.data.nuvio.NuvioStorageScope
 import com.streamcloud.app.data.nuvio.stableKey
 import com.streamcloud.app.data.profiles.ProfileRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -31,6 +34,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import com.streamcloud.app.data.network.BrowserCookieJar
 import com.streamcloud.app.data.network.BrowserHeaders
@@ -39,6 +43,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.ResponseBody
 import okio.Buffer
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -48,10 +53,33 @@ private val KEY_ADDONS = stringPreferencesKey("addons_json")
 private val KEY_SAVED_REPOS = stringPreferencesKey("saved_repos_json")
 private val KEY_LEGACY_SCOPE_OWNER = stringPreferencesKey("legacy_scope_owner")
 private const val STREMIO_MANIFEST_CACHE_TTL_MS = 10 * 60 * 1000L
+private const val STREMIO_HOME_CATALOG_TIMEOUT_MS = 12_000L
+private const val STREMIO_HOME_CATALOG_CACHE_TTL_MS = 12L * 60 * 60 * 1000L
+private const val STREMIO_HOME_CACHE_VERSION = 1
+private const val STREMIO_HOME_CACHE_TAG = "StremioHomeCache"
 
 private data class CachedStremioManifest(
     val savedAtMillis: Long,
     val manifest: StremioManifest,
+)
+
+@Serializable
+private data class PersistedStremioHomeRows(
+    val version: Int = STREMIO_HOME_CACHE_VERSION,
+    val savedAtMillis: Long = 0L,
+    val addonIds: List<String> = emptyList(),
+    val rows: List<StremioHomeRow> = emptyList(),
+    val failedAddonIds: List<String> = emptyList(),
+    val failedCatalogKeys: List<String> = emptyList(),
+    val disabledCatalogKeys: List<String> = emptyList(),
+)
+
+data class CachedStremioHomeRows(
+    val rows: List<StremioHomeRow>,
+    val isFresh: Boolean,
+    val failedAddonIds: Set<String> = emptySet(),
+    val failedCatalogKeys: Set<String> = emptySet(),
+    val disabledCatalogKeys: Set<String> = emptySet(),
 )
 
 internal fun reorderInstalledStremioAddons(
@@ -626,6 +654,186 @@ class StremioRepository(
                 }.awaitAll().filterNotNull()
             }
         }
+
+    /**
+     * Emits each catalog result as soon as it finishes. A failed request leaves
+     * its previous cached row intact; a successful empty response removes it.
+     *
+     * Returns null when the add-on manifest could not be loaded, otherwise the
+     * set of catalog keys currently declared by that manifest.
+     */
+    suspend fun fetchHomeCatalogsIncrementally(
+        addon: InstalledStremioAddon,
+        disabledCatalogKeys: Set<String>,
+        catalogKeysToFetch: Set<String>? = null,
+        onCatalogUpdate: suspend (StremioHomeCatalogUpdate) -> Unit,
+    ): Set<String>? = withContext(Dispatchers.IO) {
+        val manifest = try {
+            fetchManifest(addon.manifestUrl)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return@withContext null
+        }
+        val catalogs = stremioHomeLayoutCatalogs(addon.name, manifest)
+        val knownCatalogKeys = catalogs.mapTo(linkedSetOf()) { catalog ->
+            "${addon.id}:${catalog.type}:${catalog.id}"
+        }
+        val enabledCatalogs = catalogs.filterNot { catalog ->
+            "${addon.id}:${catalog.type}:${catalog.id}" in disabledCatalogKeys
+        }
+        val catalogsToFetch = catalogKeysToFetch?.let { keys ->
+            enabledCatalogs.filter { "${addon.id}:${it.type}:${it.id}" in keys }
+        } ?: enabledCatalogs
+
+        coroutineScope {
+            catalogsToFetch.map { catalog ->
+                async {
+                    val rowKey = "${addon.id}:${catalog.type}:${catalog.id}"
+                    val items = try {
+                        homeCatalogFetchSemaphore.withPermit {
+                            withTimeoutOrNull(STREMIO_HOME_CATALOG_TIMEOUT_MS) {
+                                fetchCatalog(addon, catalog.type, catalog.id)
+                            }
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    }
+
+                    if (items == null) {
+                        onCatalogUpdate(
+                            StremioHomeCatalogUpdate(
+                                rowKey = rowKey,
+                                row = null,
+                                succeeded = false,
+                            ),
+                        )
+                    } else {
+                        val row = items.take(18).takeIf { it.isNotEmpty() }?.let { metas ->
+                            StremioHomeRow(
+                                addonId = addon.id,
+                                addonName = addon.name,
+                                catalogId = catalog.id,
+                                catalogName = catalog.name?.takeIf(String::isNotBlank) ?: catalog.id,
+                                type = catalog.type,
+                                items = metas,
+                                isAdultCatalog = isAdultStremioLabel(addon.name) ||
+                                    isAdultStremioLabel(manifest.name) ||
+                                    isAdultStremioLabel(catalog.name) ||
+                                    isAdultStremioLabel(catalog.id) ||
+                                    isAdultStremioLabel(catalog.group),
+                            )
+                        }
+                        onCatalogUpdate(
+                            StremioHomeCatalogUpdate(
+                                rowKey = rowKey,
+                                row = row,
+                                succeeded = true,
+                            ),
+                        )
+                    }
+                }
+            }.awaitAll()
+        }
+        knownCatalogKeys
+    }
+
+    suspend fun loadCachedHomeRows(
+        addons: List<InstalledStremioAddon>,
+    ): CachedStremioHomeRows = withContext(Dispatchers.IO) {
+        if (addons.isEmpty()) {
+            return@withContext CachedStremioHomeRows(emptyList(), isFresh = false)
+        }
+        val file = stremioHomeRowsCacheFile()
+        if (!file.isFile) {
+            return@withContext CachedStremioHomeRows(emptyList(), isFresh = false)
+        }
+
+        val snapshot = runCatching {
+            Net.json.decodeFromString(PersistedStremioHomeRows.serializer(), file.readText())
+        }.getOrNull() ?: return@withContext CachedStremioHomeRows(emptyList(), isFresh = false)
+        if (snapshot.version != STREMIO_HOME_CACHE_VERSION) {
+            return@withContext CachedStremioHomeRows(emptyList(), isFresh = false)
+        }
+
+        val installedAddonIds = addons.mapTo(linkedSetOf()) { it.id }
+        val rows = filterStremioHomeRowsForAddons(snapshot.rows, installedAddonIds)
+        val installedAddonPrefixes = installedAddonIds.map { "$it:" }
+        val failedCatalogKeys = snapshot.failedCatalogKeys.filter { key ->
+            installedAddonPrefixes.any(key::startsWith)
+        }.toSet()
+        val isFresh = isStremioHomeRowsCacheFresh(
+            savedAtMillis = snapshot.savedAtMillis,
+            cachedAddonIds = snapshot.addonIds.toSet(),
+            installedAddonIds = installedAddonIds,
+            nowMillis = System.currentTimeMillis(),
+            staleAfterMillis = STREMIO_HOME_CATALOG_CACHE_TTL_MS,
+        )
+        CachedStremioHomeRows(
+            rows = rows,
+            isFresh = isFresh,
+            failedAddonIds = (snapshot.failedAddonIds.toSet() intersect installedAddonIds),
+            failedCatalogKeys = failedCatalogKeys,
+            disabledCatalogKeys = snapshot.disabledCatalogKeys.toSet(),
+        )
+    }
+
+    suspend fun persistCachedHomeRows(
+        addons: List<InstalledStremioAddon>,
+        rows: List<StremioHomeRow>,
+        disabledCatalogKeys: Set<String>,
+        failedAddonIds: Set<String>,
+        failedCatalogKeys: Set<String>,
+    ) = withContext(Dispatchers.IO) {
+        val file = try {
+            stremioHomeRowsCacheFile()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            Log.w(STREMIO_HOME_CACHE_TAG, "Could not locate Stremio home cache", failure)
+            return@withContext
+        }
+        val temporaryFile = try {
+            File.createTempFile("stremio-home-", ".tmp", file.parentFile)
+        } catch (failure: Exception) {
+            Log.w(STREMIO_HOME_CACHE_TAG, "Could not create a temporary cache file", failure)
+            return@withContext
+        }
+        try {
+            val snapshot = PersistedStremioHomeRows(
+                savedAtMillis = System.currentTimeMillis(),
+                addonIds = addons.map { it.id }.distinct().sorted(),
+                rows = filterStremioHomeRowsForAddons(
+                    rows = rows,
+                    installedAddonIds = addons.mapTo(linkedSetOf()) { it.id },
+                ),
+                failedAddonIds = failedAddonIds.toList().sorted(),
+                failedCatalogKeys = failedCatalogKeys.toList().sorted(),
+                disabledCatalogKeys = disabledCatalogKeys.toList().sorted(),
+            )
+            temporaryFile.writeText(
+                Net.json.encodeToString(PersistedStremioHomeRows.serializer(), snapshot),
+            )
+            Os.rename(temporaryFile.absolutePath, file.absolutePath)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            Log.w(STREMIO_HOME_CACHE_TAG, "Could not persist Stremio home rows", failure)
+        } finally {
+            if (temporaryFile.exists()) temporaryFile.delete()
+        }
+    }
+
+    private suspend fun stremioHomeRowsCacheFile(): File {
+        val scope = scopeFlow.first()
+        val directory = File(context.filesDir, "stremio-home-cache")
+        if (!directory.exists() && !directory.mkdirs()) {
+            error("Could not create the Stremio home cache directory.")
+        }
+        return File(directory, "${scope.storageKey}.json")
+    }
 
     suspend fun fetchCatalog(
         addon: InstalledStremioAddon,

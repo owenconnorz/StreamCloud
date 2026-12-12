@@ -154,6 +154,32 @@ data class StremioHomeRow(
     val rowKey: String get() = "$addonId:$type:$catalogId"
 }
 
+data class StremioHomeCatalogUpdate(
+    val rowKey: String,
+    val row: StremioHomeRow?,
+    val succeeded: Boolean,
+)
+
+internal fun filterStremioHomeRowsForAddons(
+    rows: List<StremioHomeRow>,
+    installedAddonIds: Set<String>,
+): List<StremioHomeRow> =
+    rows.filter { it.addonId in installedAddonIds }
+
+internal fun isStremioHomeRowsCacheFresh(
+    savedAtMillis: Long,
+    cachedAddonIds: Set<String>,
+    installedAddonIds: Set<String>,
+    nowMillis: Long,
+    staleAfterMillis: Long,
+): Boolean {
+    val ageMillis = nowMillis - savedAtMillis
+    return cachedAddonIds == installedAddonIds &&
+        savedAtMillis > 0L &&
+        ageMillis >= 0L &&
+        ageMillis < staleAfterMillis
+}
+
 fun StremioHomeRow.displayCatalogTitle(): String {
     val name = catalogName.trim().ifBlank { catalogId }
     val mediaLabel = when (type.trim().lowercase()) {

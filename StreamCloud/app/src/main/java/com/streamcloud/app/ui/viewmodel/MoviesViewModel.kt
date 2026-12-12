@@ -67,7 +67,8 @@ const val SOURCE_BUILTIN = "builtin"
 private const val HOME_COLLECTION_TIMEOUT_MS = 12_000L
 // Cached shelves remain visible while stale data refreshes; a longer freshness window avoids
 // needlessly refetching the full home on typical app reopen intervals.
-private const val HOME_COLLECTION_STALE_AFTER_MS = 30 * 60 * 1000L
+private const val HOME_COLLECTION_STALE_AFTER_MS = 12L * 60 * 60 * 1000L
+private const val STREMIO_FILTER_DEBOUNCE_MS = 80L
 private const val GENRE_ARTWORK_STALE_AFTER_MS = 7L * 24 * 60 * 60 * 1000L
 private const val SECONDARY_HOME_STARTUP_WAIT_MS = 8_000L
 private const val SECONDARY_HOME_QUIET_PERIOD_MS = 2_000L
@@ -348,6 +349,7 @@ class MoviesViewModel(
     private val titleLogoSemaphore = Semaphore(3)
     private var csHomeRowsJob: Job? = null
     private var stremioHomeRowsJob: Job? = null
+    private var stremioFilterJob: Job? = null
     private var stremioAdultDiscoveryJob: Job? = null
     private var allDiscoveredAdultCatalogs: List<StremioHomeRow> = emptyList()
     private var activeStremioAddonIdentity: Set<Pair<String, String>>? = null
@@ -406,7 +408,11 @@ class MoviesViewModel(
                     )
                 }
                 if (addonsChanged || newlyEnabledCatalog || previousDisabledKeys == null) {
-                    refreshStremioRows(list, disabledKeys)
+                    refreshStremioRows(
+                        addons = list,
+                        disabledCatalogKeys = disabledKeys,
+                        forceNetworkRefresh = newlyEnabledCatalog,
+                    )
                 } else {
                     applyStremioFilter()
                 }
@@ -969,6 +975,7 @@ class MoviesViewModel(
     private fun refreshStremioRows(
         addons: List<InstalledStremioAddon>,
         disabledCatalogKeys: Set<String>,
+        forceNetworkRefresh: Boolean = false,
     ) {
         stremioHomeRowsJob?.cancel()
         val addonIdentity = addons.map { it.id to it.manifestUrl }.toSet()
@@ -985,7 +992,7 @@ class MoviesViewModel(
             }
             return
         }
-        loadStremioHomeRowsAfterPrimary(addons, disabledCatalogKeys)
+        loadStremioHomeRowsAfterPrimary(addons, disabledCatalogKeys, forceNetworkRefresh)
     }
 
     private fun refreshStremioAdultCatalogs(
@@ -1034,29 +1041,133 @@ class MoviesViewModel(
     private fun loadStremioHomeRowsAfterPrimary(
         addons: List<InstalledStremioAddon>,
         disabledCatalogKeys: Set<String>,
+        forceNetworkRefresh: Boolean,
     ) {
         stremioHomeRowsJob?.cancel()
         if (addons.isEmpty()) return
         stremioHomeRowsJob = viewModelScope.launch {
+            val cached = runCatching {
+                stremioRepo.loadCachedHomeRows(addons)
+            }.getOrNull()
+            if (!isActive) return@launch
+
+            val cachedRows = normalizeStremioRows(cached?.rows.orEmpty())
+            allFetchedStremioRows = cachedRows
+            applyStremioFilter()
+            if (cachedRows.isNotEmpty()) {
+                Log.d(
+                    HOME_PERFORMANCE_TAG,
+                    "Cached Stremio shelves visible: ${cachedRows.size}",
+                )
+            }
+            val catalogWasReenabled = cached?.disabledCatalogKeys
+                ?.minus(disabledCatalogKeys)
+                ?.isNotEmpty() == true
+            val shouldForceRefresh = forceNetworkRefresh || catalogWasReenabled
+            val retryOnlyFailed = cached?.isFresh == true && !shouldForceRefresh
+            val failedAddonIds = cached?.failedAddonIds?.toMutableSet() ?: mutableSetOf()
+            val failedCatalogKeys = cached?.failedCatalogKeys?.toMutableSet() ?: mutableSetOf()
+            val retryableCatalogKeys = failedCatalogKeys.filterNot {
+                it in disabledCatalogKeys
+            }.toSet()
+            if (
+                retryOnlyFailed &&
+                failedAddonIds.isEmpty() &&
+                retryableCatalogKeys.isEmpty()
+            ) {
+                Log.d(HOME_PERFORMANCE_TAG, "Stremio cache is fresh; skipping catalog requests")
+                return@launch
+            }
+
             // Add-on catalogs are supplementary home content. Keep their network work
             // out of the first Movies startup window.
             waitForPrimaryHomeStartup()
-            val rows = addons.map { addon ->
-                async {
-                    normalizeStremioRows(
-                        runCatching {
-                            stremioRepo.fetchAllHomeCatalogs(addon, disabledCatalogKeys)
-                        }.getOrNull(),
-                    )
+            if (!isActive) return@launch
+
+            val rowsByKey = allFetchedStremioRows.associateBy { it.rowKey }.toMutableMap()
+            val publishMutex = Mutex()
+            val addonsToFetch = if (retryOnlyFailed) {
+                addons.filter { addon ->
+                    addon.id in failedAddonIds ||
+                        retryableCatalogKeys.any { it.startsWith("${addon.id}:") }
                 }
-            }.awaitAll().flatten()
-            allFetchedStremioRows = rows
+            } else {
+                addons
+            }
+            coroutineScope {
+                addonsToFetch.map { addon ->
+                    async {
+                        val retryKeys = if (
+                            retryOnlyFailed &&
+                            addon.id !in failedAddonIds
+                        ) {
+                            retryableCatalogKeys.filter { it.startsWith("${addon.id}:") }.toSet()
+                        } else {
+                            null
+                        }
+                        val knownCatalogKeys = stremioRepo.fetchHomeCatalogsIncrementally(
+                            addon = addon,
+                            disabledCatalogKeys = disabledCatalogKeys,
+                            catalogKeysToFetch = retryKeys,
+                        ) { update ->
+                            publishMutex.withLock {
+                                if (update.succeeded) {
+                                    failedCatalogKeys.remove(update.rowKey)
+                                    if (update.row == null) rowsByKey.remove(update.rowKey)
+                                    else rowsByKey[update.rowKey] = update.row
+                                    allFetchedStremioRows = rowsByKey.values.toList()
+                                    applyStremioFilter()
+                                } else {
+                                    failedCatalogKeys.add(update.rowKey)
+                                }
+                            }
+                        }
+
+                        publishMutex.withLock {
+                            if (knownCatalogKeys == null) {
+                                failedAddonIds.add(addon.id)
+                            } else {
+                                failedAddonIds.remove(addon.id)
+                                val addonPrefix = "${addon.id}:"
+                                val removedKeys = rowsByKey.keys.filter { key ->
+                                    key.startsWith(addonPrefix) && key !in knownCatalogKeys
+                                }
+                                if (removedKeys.isNotEmpty()) {
+                                    removedKeys.forEach(rowsByKey::remove)
+                                    allFetchedStremioRows = rowsByKey.values.toList()
+                                    applyStremioFilter()
+                                }
+                                failedCatalogKeys.removeAll { key ->
+                                    key.startsWith(addonPrefix) && key !in knownCatalogKeys
+                                }
+                            }
+                        }
+                    }
+                }
+                    .awaitAll()
+            }
+            if (!isActive) return@launch
+            allFetchedStremioRows = rowsByKey.values.toList()
+            stremioRepo.persistCachedHomeRows(
+                addons = addons,
+                rows = allFetchedStremioRows,
+                disabledCatalogKeys = disabledCatalogKeys,
+                failedAddonIds = failedAddonIds,
+                failedCatalogKeys = failedCatalogKeys,
+            )
             applyStremioFilter()
+            Log.d(
+                HOME_PERFORMANCE_TAG,
+                "Stremio home refresh finished: ${allFetchedStremioRows.size} shelves; " +
+                    "failedAddons=${failedAddonIds.size}; failedCatalogs=${failedCatalogKeys.size}",
+            )
         }
     }
 
     private fun applyStremioFilter() {
-        viewModelScope.launch {
+        stremioFilterJob?.cancel()
+        stremioFilterJob = viewModelScope.launch {
+            delay(STREMIO_FILTER_DEBOUNCE_MS)
             val csv = sl.settings.stremioDisabledCatalogsCsv.first()
             val fetchedRows = normalizeStremioRows(allFetchedStremioRows)
             val orderCsv = sl.settings.stremioCatalogOrderCsv.first()
