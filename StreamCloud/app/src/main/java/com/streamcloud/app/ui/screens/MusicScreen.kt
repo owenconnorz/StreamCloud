@@ -335,6 +335,7 @@ fun YouTubeMusicHome(
     val speedDialPagerState = rememberPagerState(
         pageCount = { speedDialPages.size.coerceAtLeast(1) },
     )
+    val homeListState = rememberLazyListState()
     fun openPlaylistOrPlay(item: YtmPlaylist) {
         if (item.isVideo || item.isTrack) {
             dlScope.launch {
