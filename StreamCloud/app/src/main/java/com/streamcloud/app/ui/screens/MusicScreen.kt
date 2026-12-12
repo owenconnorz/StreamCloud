@@ -287,6 +287,7 @@ fun YouTubeMusicHome(
     onSearchClick: () -> Unit = {},
     onSearchWithQuery: (String) -> Unit = {},
     onOpenLibrary: () -> Unit = {},
+    onOpenHomeSection: (String) -> Unit = {},
     tvNavFocusRequester: FocusRequester? = null,
     providerPickerContent: (@Composable () -> Unit)? = null,
 ) {
@@ -334,11 +335,6 @@ fun YouTubeMusicHome(
     val speedDialPagerState = rememberPagerState(
         pageCount = { speedDialPages.size.coerceAtLeast(1) },
     )
-    val homeListState = rememberLazyListState()
-    val homeArrowRequests = remember { mutableStateMapOf<String, Int>() }
-    fun requestHomeShelfEnd(key: String) {
-        homeArrowRequests[key] = (homeArrowRequests[key] ?: 0) + 1
-    }
     fun openPlaylistOrPlay(item: YtmPlaylist) {
         if (item.isVideo || item.isTrack) {
             dlScope.launch {
@@ -833,17 +829,7 @@ fun YouTubeMusicHome(
                     item(key = "music_speed_dial_title") {
                         SectionTitle(
                             text = "Speed dial",
-                            onArrowClick = if (!isTv && speedDialPages.size > 1) {
-                                {
-                                    dlScope.launch {
-                                        val nextPage =
-                                            (speedDialPagerState.currentPage + 1) % speedDialPages.size
-                                        speedDialPagerState.animateScrollToPage(nextPage)
-                                    }
-                                }
-                            } else {
-                                null
-                            },
+                            onArrowClick = { onOpenHomeSection("speed-dial") },
                         )
                     }
                     item(key = "music_speed_dial") {
@@ -1040,7 +1026,7 @@ fun YouTubeMusicHome(
                             val shelfKey = "yt_prail_$idx"
                             item(key = "yt_prail_title_$idx") {
                                 val onArrowClick: (() -> Unit)? = if (section.items.size > 1) {
-                                    { requestHomeShelfEnd(shelfKey) }
+                                    { onOpenHomeSection(section.title) }
                                 } else {
                                     null
                                 }
@@ -1052,12 +1038,6 @@ fun YouTubeMusicHome(
                             }
                             item(key = shelfKey) {
                                 val shelfState = rememberLazyListState()
-                                val arrowRequest = homeArrowRequests[shelfKey] ?: 0
-                                LaunchedEffect(arrowRequest, section.items.size) {
-                                    if (arrowRequest > 0 && section.items.isNotEmpty()) {
-                                        shelfState.animateScrollToItem(section.items.lastIndex)
-                                    }
-                                }
                                 if (isCommunity) {
                                     LazyRow(
                                         state = shelfState,
@@ -1122,7 +1102,7 @@ fun YouTubeMusicHome(
                             val shelfKey = "yt_srail_$idx"
                             item(key = "yt_srail_title_$idx") {
                                 val onArrowClick: (() -> Unit)? = if (section.items.size > 1) {
-                                    { requestHomeShelfEnd(shelfKey) }
+                                    { onOpenHomeSection(section.title) }
                                 } else {
                                     null
                                 }
@@ -1134,12 +1114,6 @@ fun YouTubeMusicHome(
                             }
                             item(key = shelfKey) {
                                 val shelfState = rememberLazyListState()
-                                val arrowRequest = homeArrowRequests[shelfKey] ?: 0
-                                LaunchedEffect(arrowRequest, section.items.size) {
-                                    if (arrowRequest > 0 && section.items.isNotEmpty()) {
-                                        shelfState.animateScrollToItem(section.items.lastIndex)
-                                    }
-                                }
                                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                                     val cardWidth = if (isListenTogether) {
                                         (maxWidth * 0.70f).coerceIn(280.dp, 360.dp)
@@ -1178,22 +1152,14 @@ fun YouTubeMusicHome(
                         SectionTitle(
                             "Trending today",
                             onArrowClick = if (state.homeFeed.size > 1) {
-                                { requestHomeShelfEnd("trending_today") }
+                                { onOpenHomeSection("trending_today") }
                             } else {
                                 null
                             },
                         )
                     }
                     item {
-                        val shelfState = rememberLazyListState()
-                        val arrowRequest = homeArrowRequests["trending_today"] ?: 0
-                        LaunchedEffect(arrowRequest, state.homeFeed.size) {
-                            if (arrowRequest > 0) {
-                                shelfState.animateScrollToItem(state.homeFeed.take(10).lastIndex)
-                            }
-                        }
                         LazyRow(
-                            state = shelfState,
                             modifier = Modifier.tvFocusGroup(),
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1216,14 +1182,7 @@ fun YouTubeMusicHome(
                         SectionTitle(
                             "More from YouTube",
                             onArrowClick = if (state.homeFeed.size > 10) {
-                                {
-                                    dlScope.launch {
-                                        val lastItem = homeListState.layoutInfo.totalItemsCount - 1
-                                        if (lastItem >= 0) {
-                                            homeListState.animateScrollToItem(lastItem)
-                                        }
-                                    }
-                                }
+                                { onOpenHomeSection("more-from-youtube") }
                             } else {
                                 null
                             },
@@ -1998,9 +1957,9 @@ private fun SectionTitle(text: String, onArrowClick: (() -> Unit)? = null) {
         )
         onArrowClick?.let { onClick ->
             MusicSectionArrowButton(
-                contentDescription = "Show more $text",
+                contentDescription = "View all $text",
                 onClick = onClick,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(width = 52.dp, height = 40.dp),
             )
         }
     }
@@ -2791,9 +2750,9 @@ private fun StationSectionTitle(text: String, onArrowClick: (() -> Unit)? = null
             )
             onArrowClick?.let { onClick ->
                 MusicSectionArrowButton(
-                    contentDescription = "Show more $text",
+                    contentDescription = "View all $text",
                     onClick = onClick,
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(width = 52.dp, height = 40.dp),
                 )
             }
         }

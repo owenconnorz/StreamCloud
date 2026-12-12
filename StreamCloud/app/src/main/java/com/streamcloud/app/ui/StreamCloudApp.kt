@@ -468,6 +468,7 @@ fun StreamCloudApp(
         val r = currentRoute ?: return@remember false
         (r == Tab.Library.route && librarySectionMode == "Music") ||
             r == Tab.Music.route ||
+            r.startsWith("music-section/") ||
             r.startsWith("music-search") ||
             r == "spotify-search" ||
             r.startsWith("spotify-artist/") ||
@@ -1378,6 +1379,9 @@ fun StreamCloudApp(
                                 launchSingleTop = true
                             }
                         },
+                        onOpenHomeSection = { section ->
+                            nav.navigate("music-section/${URLEncoder.encode(section, "UTF-8")}")
+                        },
                         onSpotifyPlaylistClick = { id, title ->
                             when {
                                 id.startsWith("artist:") -> {
@@ -1414,6 +1418,29 @@ fun StreamCloudApp(
                         onSearchClick = { nav.navigate("music-search") },
                         onSpotifySearchClick = { nav.navigate("spotify-search") },
                         onProfileClick = { navigateToTab(nav, Tab.Settings.route) },
+                    )
+                }
+                composable(
+                    "music-section/{section}",
+                    arguments = listOf(
+                        navArgument("section") { type = NavType.StringType },
+                    ),
+                ) { entry ->
+                    val section = URLDecoder.decode(
+                        entry.arguments!!.getString("section")!!,
+                        "UTF-8",
+                    )
+                    com.streamcloud.app.ui.screens.MusicHomeSectionScreen(
+                        sectionKey = section,
+                        onBack = { nav.popBackStack() },
+                        onOpenPlaylist = { id, title, thumbnail ->
+                            com.streamcloud.app.data.ytmusic.YtPlaylistArtworkHandoff
+                                .remember(id, thumbnail)
+                            val encodedId = URLEncoder.encode(id, "UTF-8")
+                            val encodedTitle = URLEncoder.encode(title, "UTF-8")
+                            val encodedThumbnail = URLEncoder.encode(thumbnail.orEmpty(), "UTF-8")
+                            nav.navigate("yt-playlist/$encodedId/$encodedTitle?thumb=$encodedThumbnail")
+                        },
                     )
                 }
                 composable(Tab.YouTube.route) {

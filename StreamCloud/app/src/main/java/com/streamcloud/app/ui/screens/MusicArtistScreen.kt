@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.streamcloud.app.ui.icons.AppIcons as Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsNone
@@ -41,6 +40,7 @@ import com.streamcloud.app.data.newpipe.YtTrack
 import com.streamcloud.app.data.ytmusic.YtmSong
 import com.streamcloud.app.data.ytmusic.YtMusicStreamResolver
 import com.streamcloud.app.ui.components.SongRowMenu
+import com.streamcloud.app.ui.components.MusicSectionArrowButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -363,7 +363,6 @@ private fun SectionHeader(
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (onViewAll != null) Modifier.clickable(onClick = onViewAll) else Modifier)
             .padding(start = 20.dp, end = 12.dp, top = 28.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -375,11 +374,10 @@ private fun SectionHeader(
             modifier = Modifier.weight(1f),
         )
         if (onViewAll != null) {
-            Icon(
-                Icons.Default.ChevronRight,
-                contentDescription = "View all",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(26.dp),
+            MusicSectionArrowButton(
+                contentDescription = "View all $title",
+                onClick = onViewAll,
+                modifier = Modifier.size(width = 52.dp, height = 40.dp),
             )
         }
     }

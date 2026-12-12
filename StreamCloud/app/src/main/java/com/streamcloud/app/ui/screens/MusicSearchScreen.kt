@@ -850,7 +850,8 @@ private fun SearchSectionHeader(title: String, showingAll: Boolean, onViewAll: (
         MusicSectionArrowButton(
             contentDescription = if (showingAll) "Show fewer $title" else "Show all $title",
             onClick = onViewAll,
-            modifier = Modifier.size(40.dp).rotate(if (showingAll) -90f else 0f),
+            modifier = Modifier.size(width = 52.dp, height = 40.dp)
+                .rotate(if (showingAll) -90f else 0f),
         )
     }
 }
