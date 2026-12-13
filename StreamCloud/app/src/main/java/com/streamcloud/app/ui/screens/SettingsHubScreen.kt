@@ -2498,8 +2498,6 @@ fun SettingsHubScreen(
                     Spacer(Modifier.height(14.dp))
                 }
                 SettingsGroup {
-                    UpdaterRow(onOpenUpdate = { currentPage = SettingsPage.SystemUpdate })
-                    SettingDivider()
                     SettingNav(
                         icon = Icons.Default.Link, tint = ColourSystem,
                         title = "Open supported links",
@@ -5066,68 +5064,6 @@ private fun YtMusicAccountRow() {
             }) { Text("Sign out") }
         } else {
             Icon(
-                Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun UpdaterRow(onOpenUpdate: () -> Unit) {
-    val context    = LocalContext.current
-    val scope      = rememberCoroutineScope()
-    val checker    = remember { UpdateChecker(context.applicationContext) }
-    val settings   = remember { ServiceLocator.get(context.applicationContext).settings }
-    val nightlyBuilds by settings.updateNightlyBuilds.collectAsState(initial = false)
-    var checking   by remember { mutableStateOf(false) }
-    var status     by remember { mutableStateOf<String?>(null) }
-    var update     by remember { mutableStateOf<UpdateInfo?>(null) }
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .tvFocusBorder(RoundedCornerShape(18.dp), showOutline = false)
-            .clickable(enabled = !checking) {
-                checking = true; status = null; update = null
-                scope.launch {
-                    try {
-                        val info = checker.fetchLatest(includeOlder = false, includePrereleases = nightlyBuilds)
-                        update = info
-                        status = if (info == null) "You're on the latest build."
-                                 else "${info.title} available · ${formatBytes(info.sizeBytes)}"
-                    } catch (e: Exception) {
-                        status = "Check failed: ${e.message}"
-                    } finally {
-                        checking = false
-                    }
-                }
-            }
-            .padding(horizontal = 14.dp, vertical = 13.dp),
-    ) {
-        IconBox(Icons.Default.SystemUpdate, ColourSystem)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                "Check for updates",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                status ?: "v${BuildConfig.VERSION_NAME} · Tap to check",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        when {
-            checking -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            update?.isNewerThanInstalled == true -> TextButton(onClick = onOpenUpdate) {
-                Text("View details")
-            }
-            else -> Icon(
                 Icons.Default.ChevronRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
