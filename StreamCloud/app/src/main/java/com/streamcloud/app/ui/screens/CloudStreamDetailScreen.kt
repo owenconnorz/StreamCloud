@@ -23,7 +23,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.streamcloud.app.ServiceLocator
+import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.data.api.TmdbCredits
 import com.streamcloud.app.data.api.TmdbEpisode
 import com.streamcloud.app.data.api.TmdbGenre
