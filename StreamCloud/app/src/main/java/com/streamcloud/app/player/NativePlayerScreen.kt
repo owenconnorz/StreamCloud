@@ -22,6 +22,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -123,6 +124,7 @@ import java.util.concurrent.atomic.AtomicLong
 private val playerClockTimeFormatter = SimpleDateFormat("HH:mm", Locale.getDefault())
 private val playerClockDateFormatter = SimpleDateFormat("EEE, d MMM", Locale.getDefault())
 private const val TORRENT_PLAYBACK_RETRY_DELAY_MS = 900L
+private const val RESTART_PROMPT_COUNTDOWN_SECONDS = 7
 
 private fun PlaybackException.httpStatusCode(): Int? {
     var cause: Throwable? = this
@@ -359,6 +361,9 @@ fun NativePlayerScreen(
     var restartPromptPositionMs by remember(progressKey) { mutableStateOf<Long?>(null) }
     var restartPromptVisible by remember(progressKey) { mutableStateOf(false) }
     var restartPromptShown by remember(progressKey) { mutableStateOf(false) }
+    var restartPromptCountdown by remember(progressKey) {
+        mutableStateOf(RESTART_PROMPT_COUNTDOWN_SECONDS)
+    }
     val pipEnabledOn        by sl.settings.pipEnabled.collectAsState(initial = true)
     val movieAudioFormats   by sl.settings.movieAudioFormats.collectAsState(
         initial = MovieAudioPreferences.defaultIdsCsv,
@@ -974,6 +979,7 @@ fun NativePlayerScreen(
         while (true) {
             if (currentPlayer.isPlaying && currentPlayer.currentPosition >= positionGate) {
                 restartPromptShown = true
+                restartPromptCountdown = RESTART_PROMPT_COUNTDOWN_SECONDS
                 restartPromptVisible = true
                 return@LaunchedEffect
             }
@@ -983,7 +989,12 @@ fun NativePlayerScreen(
 
     LaunchedEffect(restartPromptVisible) {
         if (!restartPromptVisible) return@LaunchedEffect
-        delay(5_000L)
+        restartPromptCountdown = RESTART_PROMPT_COUNTDOWN_SECONDS
+        repeat(RESTART_PROMPT_COUNTDOWN_SECONDS) {
+            delay(1_000L)
+            if (!restartPromptVisible) return@LaunchedEffect
+            restartPromptCountdown = (restartPromptCountdown - 1).coerceAtLeast(0)
+        }
         restartPromptVisible = false
     }
 
@@ -2271,48 +2282,137 @@ fun NativePlayerScreen(
             enter = fadeIn(tween(140)),
             exit = fadeOut(tween(120)),
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = if (isTv || !isLandscape) 82.dp else 56.dp),
+                .align(if (isTv) Alignment.TopEnd else Alignment.TopCenter)
+                .padding(
+                    top = if (isTv) 82.dp else if (!isLandscape) 82.dp else 56.dp,
+                    end = if (isTv) 32.dp else 0.dp,
+                ),
         ) {
-            Surface(
-                modifier = Modifier
-                    .widthIn(max = 520.dp)
-                    .fillMaxWidth(0.92f),
-                shape = RoundedCornerShape(20.dp),
-                color = Color.Black.copy(alpha = 0.84f),
-                tonalElevation = 8.dp,
-            ) {
-                Row(
-                    modifier = Modifier.padding(start = 18.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+            if (isTv) {
+                val restartCardShape = RoundedCornerShape(24.dp)
+                Surface(
+                    modifier = Modifier
+                        .width(300.dp)
+                        .border(
+                            width = 1.dp,
+                            brush = Brush.linearGradient(
+                                listOf(Color(0xFF347BFF), Color(0xFF6751FF)),
+                            ),
+                            shape = restartCardShape,
+                        ),
+                    shape = restartCardShape,
+                    color = Color(0xEE08132F),
+                    tonalElevation = 8.dp,
                 ) {
-                    Column(modifier = Modifier.weight(1f, fill = false)) {
-                        Text(
-                            text = "Started partway through",
-                            color = Color.White,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = if (progressKey?.mediaType.equals("tv", ignoreCase = true)) {
-                                "Restart this episode from the beginning?"
-                            } else {
-                                "Restart this movie from the beginning?"
-                            },
-                            color = Color.White.copy(alpha = 0.76f),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    Button(
-                        modifier = if (isTv) {
-                            Modifier.focusRequester(restartPromptFocusRequester)
-                        } else {
-                            Modifier
-                        },
-                        onClick = { restartFromBeginning() },
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text("Restart")
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color(0xFF7348F5), Color(0xFF4425C8)),
+                                    ),
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Default.Replay,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(30.dp),
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "Restart from the beginning?",
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(44.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(Color(0xFF7E43F5), Color(0xFF5728E9)),
+                                    ),
+                                )
+                                .border(2.dp, Color(0xFFE3C8FF), CircleShape)
+                                .focusRequester(restartPromptFocusRequester)
+                                .tvFocusBorder(
+                                    CircleShape,
+                                    borderWidth = 3.dp,
+                                    showFocusFill = false,
+                                )
+                                .clickable { restartFromBeginning() },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    Icons.Default.Replay,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(19.dp),
+                                )
+                                Text(
+                                    text = "Restart (${restartPromptCountdown}s)",
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                Surface(
+                    modifier = Modifier
+                        .widthIn(max = 520.dp)
+                        .fillMaxWidth(0.92f),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.Black.copy(alpha = 0.84f),
+                    tonalElevation = 8.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 18.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f, fill = false)) {
+                            Text(
+                                text = "Started partway through",
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = if (progressKey?.mediaType.equals("tv", ignoreCase = true)) {
+                                    "Restart this episode from the beginning?"
+                                } else {
+                                    "Restart this movie from the beginning?"
+                                },
+                                color = Color.White.copy(alpha = 0.76f),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        Button(onClick = { restartFromBeginning() }) {
+                            Text("Restart")
+                        }
                     }
                 }
             }
