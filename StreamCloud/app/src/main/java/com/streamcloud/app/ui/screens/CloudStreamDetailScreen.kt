@@ -23,9 +23,19 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.streamcloud.app.ServiceLocator
+import com.streamcloud.app.data.api.TmdbCredits
+import com.streamcloud.app.data.api.TmdbEpisode
+import com.streamcloud.app.data.api.TmdbGenre
+import com.streamcloud.app.data.api.TmdbMovie
+import com.streamcloud.app.data.api.TmdbTvSeasonSummary
+import com.streamcloud.app.data.api.TmdbVideo
 import com.streamcloud.app.data.library.LibraryDb
 import com.streamcloud.app.data.library.WatchedMovieEntity
 import com.streamcloud.app.data.library.WatchlistEntity
+import com.streamcloud.app.ui.theme.LocalIsTv
+import androidx.compose.ui.focus.FocusRequester
+import kotlinx.coroutines.async
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -105,8 +115,13 @@ fun CloudStreamDetailScreen(
     initialEpisodeNumber: Int? = null,
     onBack: () -> Unit,
     onPlay: (initialUrl: String, title: String, sources: List<PlayerSource>, progressKey: WatchProgressKey) -> Unit,
+    onPersonClick: (Long, String) -> Unit = { _, _ -> },
+    onMovieClick: (Long) -> Unit = {},
+    onTvClick: (Long) -> Unit = {},
 ) {
     val context = LocalContext.current
+    val isTv = LocalIsTv.current
+    val sl = remember { ServiceLocator.get(context.applicationContext) }
     val repo = remember { PluginRepository(context.applicationContext) }
     val scope = rememberCoroutineScope()
     val libraryDb = remember { LibraryDb.get(context.applicationContext) }
@@ -356,7 +371,60 @@ fun CloudStreamDetailScreen(
                 bannerPalette.accent,
                 bannerPalette.onAccent,
             )
-            is CsDetailState.Ready  -> CsReadyContent(
+            is CsDetailState.Ready  -> if (isTv) {
+                CsTvReadyContent(
+                    lr                = s.response,
+                    sl                = sl,
+                    libraryDb         = libraryDb,
+                    initialTitle      = initialTitle,
+                    initialPoster     = initialPoster,
+                    resolvingData     = resolvingData,
+                    isWatchlisted     = isWatchlisted,
+                    isWatched         = isWatched,
+                    onBack            = onBack,
+                    onPlayMovie       = { resolveAndPlay((s.response as MovieLoadResponse).dataUrl, null) },
+                    onPlayEpisode     = { ep ->
+                        resolveAndPlay(
+                            data = ep.data,
+                            episodeTitle = ep.displayLabel(),
+                            seasonNumber = ep.season,
+                            episodeNumber = ep.episode,
+                            episodeName = ep.name,
+                        )
+                    },
+                    onToggleWatchlist = {
+                        watchlistPickerEntry = WatchlistEntity(
+                            tmdbId = syntheticId,
+                            title = s.response.name.ifBlank { initialTitle },
+                            posterUrl = s.response.posterUrl ?: initialPoster,
+                            mediaType = "cloudstream",
+                            csPlugin = pluginInternalName,
+                            csUrl = url,
+                        )
+                    },
+                    onToggleWatched = {
+                        scope.launch {
+                            if (isWatched) {
+                                watchedDao.unmark(syntheticId)
+                            } else {
+                                watchedDao.mark(
+                                    WatchedMovieEntity(
+                                        tmdbId    = syntheticId,
+                                        title     = s.response.name.ifBlank { initialTitle },
+                                        posterUrl = s.response.posterUrl ?: initialPoster,
+                                        mediaType = "cloudstream",
+                                    )
+                                )
+                            }
+                            com.streamcloud.app.data.nuvio.NuvioAutoSync.request(context.applicationContext)
+                        }
+                    },
+                    onPersonClick = onPersonClick,
+                    onMovieClick  = onMovieClick,
+                    onTvClick     = onTvClick,
+                )
+            } else {
+                CsReadyContent(
                 lr                = s.response,
                 initialTitle      = initialTitle,
                 initialPoster     = initialPoster,
@@ -406,20 +474,23 @@ fun CloudStreamDetailScreen(
                     }
                 },
             )
+            }
         }
 
-        // Back button — always visible, overlaid on content
-        Box(
-            Modifier
-                .padding(16.dp)
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(bannerPalette.surfaceTint.copy(alpha = 0.92f))
-                .clickable(onClick = onBack),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(22.dp))
+        // Back button — hidden when TV Ready view draws its own cinematic top bar
+        if (!isTv || state !is CsDetailState.Ready) {
+            Box(
+                Modifier
+                    .padding(16.dp)
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(bannerPalette.surfaceTint.copy(alpha = 0.92f))
+                    .clickable(onClick = onBack),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(22.dp))
+            }
         }
 
         // Snackbar — anchored to the bottom so it's always visible
@@ -945,4 +1016,308 @@ private fun PlayerSource.qualityScoreCs(): Int {
         else    -> 0
     }
     return q * 10 + if (!isMagnet) 1 else 0
+}
+
+@Composable
+private fun CsTvReadyContent(
+    lr: LoadResponse,
+    sl: ServiceLocator,
+    libraryDb: LibraryDb,
+    initialTitle: String,
+    initialPoster: String?,
+    resolvingData: String?,
+    isWatchlisted: Boolean,
+    isWatched: Boolean,
+    onBack: () -> Unit,
+    onPlayMovie: () -> Unit,
+    onPlayEpisode: (Episode) -> Unit,
+    onToggleWatchlist: () -> Unit,
+    onToggleWatched: () -> Unit,
+    onPersonClick: (Long, String) -> Unit,
+    onMovieClick: (Long) -> Unit,
+    onTvClick: (Long) -> Unit,
+) {
+    val isSeries = lr is TvSeriesLoadResponse || lr is AnimeLoadResponse
+    val mediaType = if (isSeries) "tv" else "movie"
+    val displayTitle = lr.name.ifBlank { initialTitle }
+    val csEpisodes: List<Episode> = remember(lr) {
+        when (lr) {
+            is TvSeriesLoadResponse -> lr.episodes
+            is AnimeLoadResponse -> lr.episodes.values.flatten()
+            else -> emptyList()
+        }
+    }
+    val csSeasonNumbers = remember(csEpisodes) {
+        csEpisodes.map { (it.season ?: 1).coerceAtLeast(1) }.distinct().sorted()
+    }
+    var selectedSeason by remember(lr) { mutableStateOf(csSeasonNumbers.firstOrNull() ?: 1) }
+
+    val primaryFocusRequester = remember { FocusRequester() }
+    val actionMenuFocusRequester = remember { FocusRequester() }
+
+    // TMDB enrichment state (non-blocking — screen renders immediately from LoadResponse)
+    var resolvedTmdbId by remember(lr) {
+        mutableStateOf(
+            with(LoadResponse.Companion) { lr.getTMDbId() }?.toLongOrNull()?.takeIf { it > 0L }
+        )
+    }
+    var tmdbMovie by remember(lr) { mutableStateOf<TmdbMovie?>(null) }
+    var titleLogoUrl by remember(lr) { mutableStateOf<String?>(null) }
+    var certification by remember(lr) { mutableStateOf<String?>(null) }
+    var credits by remember(lr) { mutableStateOf<TmdbCredits?>(null) }
+    var videos by remember(lr) { mutableStateOf<List<TmdbVideo>>(emptyList()) }
+    var similar by remember(lr) { mutableStateOf<List<TmdbMovie>>(emptyList()) }
+    var tmdbSeasonEpisodes by remember(lr, selectedSeason) { mutableStateOf<List<TmdbEpisode>>(emptyList()) }
+
+    LaunchedEffect(lr) {
+        val tmdbId = resolvedTmdbId ?: runCatching {
+            val results = if (isSeries) {
+                sl.tmdb.searchTv(sl.tmdbApiKey, displayTitle).results
+            } else {
+                sl.tmdb.search(sl.tmdbApiKey, displayTitle).results
+            }
+            val yearStr = lr.year?.toString()
+            results.firstOrNull { candidate ->
+                val cYear = (candidate.releaseDate ?: candidate.firstAirDate)?.take(4)
+                yearStr != null && cYear == yearStr
+            }?.id ?: results.firstOrNull()?.id
+        }.getOrNull()?.takeIf { it > 0L }
+        if (tmdbId == null) return@LaunchedEffect
+        resolvedTmdbId = tmdbId
+
+        val detailJob = async {
+            runCatching {
+                if (isSeries) sl.tmdb.tvDetails(tmdbId, sl.tmdbApiKey)
+                else sl.tmdb.details(tmdbId, sl.tmdbApiKey)
+            }.getOrNull()
+        }
+        val logoJob = async {
+            runCatching {
+                sl.tmdb.images(mediaType, tmdbId, sl.tmdbApiKey).logos
+                    .sortedWith(
+                        compareBy<com.streamcloud.app.data.api.TmdbTitleLogo> {
+                            when {
+                                it.language?.equals("en", ignoreCase = true) == true -> 0
+                                it.language == null -> 1
+                                else -> 2
+                            }
+                        }.thenByDescending { it.voteAverage }
+                            .thenByDescending { it.width },
+                    )
+                    .firstOrNull()?.logoUrl
+            }.getOrNull()
+        }
+        val certJob = async {
+            runCatching {
+                if (isSeries) {
+                    sl.tmdb.tvContentRatings(tmdbId, sl.tmdbApiKey).results
+                        .firstOrNull { it.country == "US" }?.rating?.takeIf { it.isNotBlank() }
+                } else {
+                    sl.tmdb.movieReleaseDates(tmdbId, sl.tmdbApiKey).results
+                        .firstOrNull { it.country == "US" }
+                        ?.releaseDates?.filter { it.certification.isNotBlank() }
+                        ?.maxByOrNull { it.type }?.certification
+                }
+            }.getOrNull()
+        }
+        val creditsJob = async {
+            runCatching {
+                if (isSeries) sl.tmdb.tvCredits(tmdbId, sl.tmdbApiKey)
+                else sl.tmdb.movieCredits(tmdbId, sl.tmdbApiKey)
+            }.getOrNull()
+        }
+        val videosJob = async {
+            runCatching {
+                if (isSeries) sl.tmdb.tvVideos(tmdbId, sl.tmdbApiKey).results
+                else sl.tmdb.videos(tmdbId, sl.tmdbApiKey).results
+            }.getOrDefault(emptyList())
+        }
+        val similarJob = async {
+            runCatching {
+                if (isSeries) sl.tmdb.tvSimilar(tmdbId, sl.tmdbApiKey).results
+                else sl.tmdb.movieSimilar(tmdbId, sl.tmdbApiKey).results
+            }.getOrDefault(emptyList())
+        }
+
+        tmdbMovie = detailJob.await()
+        titleLogoUrl = logoJob.await()
+        certification = certJob.await()
+        credits = creditsJob.await()
+        videos = videosJob.await()
+        similar = similarJob.await()
+    }
+
+    LaunchedEffect(resolvedTmdbId, selectedSeason, isSeries) {
+        val tid = resolvedTmdbId ?: return@LaunchedEffect
+        if (!isSeries) return@LaunchedEffect
+        tmdbSeasonEpisodes = runCatching {
+            sl.tmdb.tvSeasonDetail(tid, selectedSeason, sl.tmdbApiKey).episodes
+        }.getOrDefault(emptyList())
+    }
+
+    val watchProgressDao = remember { libraryDb.watchProgress() }
+    val progressTmdbId = resolvedTmdbId ?: 0L
+    val inProgressEpisode by watchProgressDao
+        .latestInProgressEpisode(progressTmdbId, "tv")
+        .collectAsState(initial = null)
+    val inProgressMovie by watchProgressDao
+        .observeByKey(progressTmdbId, "movie", seasonNumber = 0, episodeNumber = 0)
+        .collectAsState(initial = null)
+    val activeProgress = if (isSeries) inProgressEpisode else inProgressMovie
+    val hasRestartPoint = activeProgress?.positionMs?.let { it > 5_000L } == true
+    val resumeFraction = activeProgress?.let { p ->
+        if (p.durationMs > 0L) (p.positionMs.toFloat() / p.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+    } ?: 0f
+    val resumeMinutesLeft = activeProgress?.let { p ->
+        if (p.durationMs > p.positionMs) {
+            (((p.durationMs - p.positionMs) + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
+        } else null
+    }
+    val resumeLabel = if (isSeries) {
+        inProgressEpisode?.let { p ->
+            val epTitle = csEpisodes.firstOrNull {
+                (it.season ?: 1) == p.seasonNumber && (it.episode ?: 0) == p.episodeNumber
+            }?.name
+            buildString {
+                append("S${p.seasonNumber} E${p.episodeNumber}")
+                if (!epTitle.isNullOrBlank()) append(" • $epTitle")
+            }
+        }
+    } else {
+        displayTitle
+    }
+
+    val fallbackBackdrop = lr.backgroundPosterUrl?.takeIf { it.isNotBlank() }
+        ?: lr.posterUrl?.takeIf { it.isNotBlank() }
+        ?: initialPoster
+
+    val effectiveMovie = remember(tmdbMovie, lr, displayTitle, csSeasonNumbers) {
+        tmdbMovie ?: TmdbMovie(
+            id = resolvedTmdbId ?: 0L,
+            title = if (!isSeries) displayTitle else null,
+            name = if (isSeries) displayTitle else null,
+            voteAverage = lr.score?.toDouble(10) ?: 0.0,
+            releaseDate = if (!isSeries) lr.year?.let { "$it-01-01" } else null,
+            firstAirDate = if (isSeries) lr.year?.let { "$it-01-01" } else null,
+            overview = lr.plot,
+            runtime = lr.duration,
+            genres = lr.tags.orEmpty().mapIndexed { idx, tag -> TmdbGenre(id = idx, name = tag) },
+            numberOfSeasons = csSeasonNumbers.size,
+        )
+    }
+
+    val displaySeasons = remember(tmdbMovie, csSeasonNumbers, csEpisodes) {
+        val tmdbMap = tmdbMovie?.seasons?.associateBy { it.seasonNumber }.orEmpty()
+        csSeasonNumbers.map { seasonNum ->
+            val tmdbSeason = tmdbMap[seasonNum]
+            val firstEpPoster = csEpisodes.firstOrNull { (it.season ?: 1) == seasonNum }?.posterUrl
+            TmdbTvSeasonSummary(
+                seasonNumber = seasonNum,
+                episodeCount = csEpisodes.count { (it.season ?: 1) == seasonNum },
+                name = tmdbSeason?.name ?: "Season $seasonNum",
+                posterPath = tmdbSeason?.posterPath ?: firstEpPoster,
+            )
+        }
+    }
+
+    val seasonCsEpisodes = remember(csEpisodes, selectedSeason) {
+        csEpisodes.filter { (it.season ?: 1).coerceAtLeast(1) == selectedSeason }
+    }
+    val displayEpisodes = remember(seasonCsEpisodes, tmdbSeasonEpisodes, selectedSeason) {
+        val tmdbEpMap = tmdbSeasonEpisodes.associateBy { it.episodeNumber }
+        seasonCsEpisodes.mapIndexed { idx, ep ->
+            val epNum = ep.episode ?: (idx + 1)
+            val tmdbEp = tmdbEpMap[epNum]
+            TmdbEpisode(
+                episodeNumber = epNum,
+                seasonNumber = selectedSeason,
+                name = ep.name?.takeIf { it.isNotBlank() } ?: tmdbEp?.name ?: "Episode $epNum",
+                overview = ep.description?.takeIf { it.isNotBlank() } ?: tmdbEp?.overview,
+                stillPath = tmdbEp?.stillPath ?: ep.posterUrl,
+                runtime = ep.runTime ?: tmdbEp?.runtime,
+                voteAverage = tmdbEp?.voteAverage ?: (ep.score?.toDouble(10) ?: 0.0),
+                airDate = tmdbEp?.airDate,
+            )
+        }
+    }
+
+    val primaryActionLabel = when {
+        resolvingData != null -> "Loading…"
+        hasRestartPoint -> "Resume"
+        else -> "Play"
+    }
+
+    TvMovieDetailView(
+        movie = effectiveMovie,
+        mediaType = mediaType,
+        titleLogoUrl = titleLogoUrl,
+        certification = certification,
+        tvSeasons = displaySeasons,
+        selectedSeason = selectedSeason,
+        onSeasonSelected = { selectedSeason = it },
+        tvEpisodes = displayEpisodes,
+        loadingEpisodes = false,
+        watchedEpisodeKeys = emptySet(),
+        credits = credits,
+        videos = videos,
+        similar = similar,
+        hasRestartPoint = hasRestartPoint,
+        resumeLabel = resumeLabel,
+        resumeProgressFraction = resumeFraction,
+        resumeMinutesLeft = resumeMinutesLeft,
+        primaryActionLabel = primaryActionLabel,
+        primaryActionEnabled = resolvingData == null && (lr is MovieLoadResponse || csEpisodes.isNotEmpty()),
+        primaryFocusRequester = primaryFocusRequester,
+        actionMenuFocusRequester = actionMenuFocusRequester,
+        onPrimaryFocusChanged = {},
+        isWatchlisted = isWatchlisted,
+        isWatched = isWatched,
+        resolverMessage = null,
+        error = null,
+        onBack = onBack,
+        onPlayOrResume = {
+            if (isSeries) {
+                val targetEp = inProgressEpisode?.let { p ->
+                    csEpisodes.firstOrNull {
+                        (it.season ?: 1) == p.seasonNumber && (it.episode ?: 0) == p.episodeNumber
+                    }
+                } ?: seasonCsEpisodes.firstOrNull() ?: csEpisodes.firstOrNull()
+                if (targetEp != null) onPlayEpisode(targetEp)
+            } else {
+                onPlayMovie()
+            }
+        },
+        onRestart = {
+            if (isSeries) {
+                val targetEp = inProgressEpisode?.let { p ->
+                    csEpisodes.firstOrNull {
+                        (it.season ?: 1) == p.seasonNumber && (it.episode ?: 0) == p.episodeNumber
+                    }
+                } ?: csEpisodes.firstOrNull()
+                if (targetEp != null) onPlayEpisode(targetEp)
+            } else {
+                onPlayMovie()
+            }
+        },
+        onToggleMyList = onToggleWatchlist,
+        onToggleWatched = onToggleWatched,
+        onOpenSources = {
+            if (isSeries) {
+                val targetEp = seasonCsEpisodes.firstOrNull() ?: csEpisodes.firstOrNull()
+                if (targetEp != null) onPlayEpisode(targetEp)
+            } else {
+                onPlayMovie()
+            }
+        },
+        onEpisodeSelected = { tmdbEp ->
+            val match = seasonCsEpisodes.firstOrNull {
+                (it.episode ?: 0) == tmdbEp.episodeNumber
+            } ?: seasonCsEpisodes.getOrNull((tmdbEp.episodeNumber - 1).coerceAtLeast(0))
+            if (match != null) onPlayEpisode(match)
+        },
+        onPersonClick = onPersonClick,
+        onMovieClick = onMovieClick,
+        onTvClick = onTvClick,
+        backdropOverrideUrl = tmdbMovie?.backdropUrl ?: fallbackBackdrop,
+    )
 }

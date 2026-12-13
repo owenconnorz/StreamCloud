@@ -1,10 +1,10 @@
 # What's new in StreamCloud
 
 ## Android TV details page
-- Redesigned the Android TV movie and TV show details page with a full-bleed cinematic hero, golden rating/metadata row, expandable overview, Resume/Restart/My List pills, and an inline resume progress bar with time remaining.
-- Added the pill navigation tab bar (Seasons, Episodes, Cast & Crew, Related, More Like This) and an immediately visible Seasons rail with golden active/focus highlights.
-- Built rich episode cards with S# E# badges, stills, circular play buttons, descriptions, yellow IMDb rating pills, formatted air dates, runtimes, and a View All Episodes toggle.
-- Placed Networks and landscape More Like This cards side-by-side below the episodes row, followed by Cast & Crew and Trailers.
+- Applied the redesigned cinematic details page to CloudStream/StreamPlay movie and series details on Android TV as well as TMDB details.
+- Enriched CloudStream TV details with official TMDB title logos, content ratings, Networks logos, season artwork, episode stills, IMDb ratings, air dates, runtimes, Cast & Crew, Trailers, and More Like This cards while keeping direct plugin playback.
+- Hid the persistent TV top navigation bar on detail routes so it no longer overlaps hero artwork, keeping the clean top-left back button and top-right Bookmark, Share, and More controls.
+- Added left/right scroll arrow buttons on the TV episodes carousel and automatic initial focus on the golden Resume/Play button.
 
 ## Validation
 - Mobile and Android TV release builds passed.

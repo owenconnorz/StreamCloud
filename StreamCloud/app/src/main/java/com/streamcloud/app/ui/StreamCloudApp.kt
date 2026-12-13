@@ -1209,6 +1209,12 @@ fun StreamCloudApp(
                         initialEpisodeNumber =
                             entry.arguments?.getString("episode")?.toIntOrNull(),
                         onBack = { nav.popBackStack() },
+                        onPersonClick = { personId, personName ->
+                            val enc = URLEncoder.encode(personName, "UTF-8")
+                            nav.navigate("person/$personId/$enc")
+                        },
+                        onMovieClick = { id -> nav.navigate("movie/$id") },
+                        onTvClick = { id -> nav.navigate("tv/$id") },
                         onPlay = { initialUrl, title, sources, progressKey ->
                             com.streamcloud.app.player.MoviePlayerSession.set(
                                 sources, progressKey,
@@ -2743,7 +2749,10 @@ fun StreamCloudApp(
                         )
                     }
                     if (
-                        currentRoute != "movie-search"
+                        currentRoute != "movie-search" &&
+                        !isMovieDetailRoute &&
+                        currentRoute?.startsWith("cs-detail/") != true &&
+                        currentRoute?.startsWith("stremio-detail/") != true
                     ) TvPeacockTopNav(
                         tabs = navigationTabs,
                         currentRoute = currentRoute,

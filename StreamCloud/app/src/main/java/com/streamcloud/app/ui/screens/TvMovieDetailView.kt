@@ -21,12 +21,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons as MaterialIcons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
@@ -133,10 +136,18 @@ internal fun TvMovieDetailView(
     onPersonClick: (Long, String) -> Unit,
     onMovieClick: (Long) -> Unit,
     onTvClick: (Long) -> Unit,
+    backdropOverrideUrl: String? = null,
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
+    val episodesRowState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        try {
+            primaryFocusRequester.requestFocus()
+        } catch (_: Exception) {
+        }
+    }
     var overviewExpanded by remember(movie?.id) { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
     val availableTabs = remember(mediaType, tvSeasons.isNotEmpty()) {
@@ -187,7 +198,9 @@ internal fun TvMovieDetailView(
                     .fillMaxWidth()
                     .height(500.dp),
             ) {
-                val heroBackdrop = movie?.backdropUrl ?: movie?.posterUrl
+                val heroBackdrop = backdropOverrideUrl?.takeIf { it.isNotBlank() }
+                    ?: movie?.backdropUrl
+                    ?: movie?.posterUrl
                 if (!heroBackdrop.isNullOrBlank()) {
                     AsyncImage(
                         model = heroBackdrop,
@@ -622,7 +635,7 @@ internal fun TvMovieDetailView(
                     items(tvSeasons, key = { it.seasonNumber }) { season ->
                         TvSeasonBannerCard(
                             season = season,
-                            fallbackBackdropUrl = movie?.backdropUrl,
+                            fallbackBackdropUrl = backdropOverrideUrl ?: movie?.backdropUrl,
                             selected = season.seasonNumber == selectedSeason,
                             onClick = { onSeasonSelected(season.seasonNumber) },
                         )
@@ -702,21 +715,71 @@ internal fun TvMovieDetailView(
                         }
                     }
                 } else {
-                    LazyRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .tvFocusGroup(),
-                        contentPadding = PaddingValues(horizontal = 42.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        items(tvEpisodes, key = { "${it.seasonNumber}:${it.episodeNumber}" }) { ep ->
-                            TvEpisodeShowcaseCard(
-                                episode = ep,
-                                fallbackBackdropUrl = movie?.backdropUrl,
-                                isWatched = (ep.seasonNumber to ep.episodeNumber) in watchedEpisodeKeys,
-                                modifier = Modifier.width(292.dp),
-                                onClick = { onEpisodeSelected(ep) },
-                            )
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        LazyRow(
+                            state = episodesRowState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .tvFocusGroup(),
+                            contentPadding = PaddingValues(horizontal = 42.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            items(tvEpisodes, key = { "${it.seasonNumber}:${it.episodeNumber}" }) { ep ->
+                                TvEpisodeShowcaseCard(
+                                    episode = ep,
+                                    fallbackBackdropUrl = backdropOverrideUrl ?: movie?.backdropUrl,
+                                    isWatched = (ep.seasonNumber to ep.episodeNumber) in watchedEpisodeKeys,
+                                    modifier = Modifier.width(292.dp),
+                                    onClick = { onEpisodeSelected(ep) },
+                                )
+                            }
+                        }
+                        if (episodesRowState.canScrollBackward) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.CenterStart)
+                                    .padding(start = 10.dp)
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xCC161A26))
+                                    .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                                    .clickable {
+                                        val target = (episodesRowState.firstVisibleItemIndex - 2).coerceAtLeast(0)
+                                        scope.launch { episodesRowState.animateScrollToItem(target) }
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = MaterialIcons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                    contentDescription = "Previous episodes",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                        if (episodesRowState.canScrollForward) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.CenterEnd)
+                                    .padding(end = 10.dp)
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xCC161A26))
+                                    .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                                    .clickable {
+                                        val target = (episodesRowState.firstVisibleItemIndex + 2)
+                                            .coerceAtMost((tvEpisodes.size - 1).coerceAtLeast(0))
+                                        scope.launch { episodesRowState.animateScrollToItem(target) }
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = MaterialIcons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = "Next episodes",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -1126,7 +1189,9 @@ private fun TvSeasonBannerCard(
                 shape = shape,
             ),
     ) {
-        val artUrl = season.posterUrl ?: fallbackBackdropUrl
+        val artUrl = season.posterPath?.takeIf { it.startsWith("http", ignoreCase = true) }
+            ?: season.posterUrl
+            ?: fallbackBackdropUrl
         if (!artUrl.isNullOrBlank()) {
             AsyncImage(
                 model = artUrl,
@@ -1202,7 +1267,9 @@ private fun TvEpisodeShowcaseCard(
                 .fillMaxWidth()
                 .height(148.dp),
         ) {
-            val still = episode.stillUrl ?: fallbackBackdropUrl
+            val still = episode.stillPath?.takeIf { it.startsWith("http", ignoreCase = true) }
+                ?: episode.stillUrl
+                ?: fallbackBackdropUrl
             if (!still.isNullOrBlank()) {
                 AsyncImage(
                     model = still,

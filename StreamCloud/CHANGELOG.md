@@ -1,3 +1,15 @@
+## Release update — Changes since V2795
+
+### Android TV details page
+- **CloudStream / StreamPlay TV details** — wired the redesigned golden-accent TV details view into `CloudStreamDetailScreen` with live TMDB metadata enrichment (title logos, certifications, Networks, season posters, episode stills/ratings/air dates/runtimes, Cast & Crew, Trailers, More Like This) and direct plugin playback.
+- **Full-bleed TV detail hero** — hid the persistent TV top navigation bar on movie, TV, CloudStream, and Stremio detail routes so it no longer overlaps hero artwork.
+- **TV focus & episode carousel polish** — focused the golden Resume/Play pill automatically on entry and added left/right scroll arrows to the episodes row.
+
+### Validation
+- Mobile and Android TV release builds passed.
+- Mobile unit tests passed.
+- Wear OS release build passed.
+
 ## Release update — Changes since V2792
 
 ### Android TV details page
