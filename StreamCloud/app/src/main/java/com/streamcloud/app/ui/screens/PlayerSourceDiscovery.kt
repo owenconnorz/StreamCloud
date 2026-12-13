@@ -10,6 +10,7 @@ import com.streamcloud.app.data.plugins.supportsPickerContent
 import com.streamcloud.app.data.streamPickerTabLabel
 import com.streamcloud.app.data.shouldPreserveFirstCloudStreamLinkOrder
 import com.streamcloud.app.player.PlayerSource
+import com.streamcloud.app.player.WatchProgressKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -45,6 +46,62 @@ internal fun parseCloudStreamPlaybackRoute(sourceRoute: String?): CloudStreamPla
         resultName = parts.getOrNull(2).orEmpty(),
         apiName = apiName,
     )
+}
+
+internal fun selectRefreshedCloudStreamSource(
+    failedSource: PlayerSource,
+    refreshedSources: List<PlayerSource>,
+): PlayerSource? {
+    if (!failedSource.id.startsWith("cs::")) return null
+
+    return refreshedSources
+        .asSequence()
+        .filter { it.id.startsWith("cs::") && it.url.isNotBlank() && it.url != failedSource.url }
+        .maxByOrNull { candidate ->
+            (if (candidate.label.equals(failedSource.label, ignoreCase = true)) 4 else 0) +
+                (if (candidate.qualityTag.equals(failedSource.qualityTag, ignoreCase = true)) 2 else 0) +
+                (if (candidate.addonName.equals(failedSource.addonName, ignoreCase = true)) 1 else 0)
+        }
+}
+
+internal suspend fun refreshCloudStreamPlayerSource(
+    context: Context,
+    services: ServiceLocator,
+    progressKey: WatchProgressKey?,
+    failedSource: PlayerSource,
+): PlayerSource? {
+    val key = progressKey ?: return null
+    val route = parseCloudStreamPlaybackRoute(key.sourceRoute) ?: return null
+    val plugin = services.plugins.installed.first()
+        .firstOrNull { it.internalName == route.pluginInternalName }
+        ?: return null
+    val mediaType = key.mediaType
+    val contentKind = if (mediaType.equals("tv", ignoreCase = true)) {
+        CloudStreamContentKind.TV_SERIES
+    } else {
+        CloudStreamContentKind.MOVIE
+    }
+    val result = withTimeoutOrNull(45_000L) {
+        resolveCsForPicker(
+            context = context.applicationContext,
+            plugin = plugin,
+            title = route.resultName.ifBlank { key.title },
+            year = null,
+            mediaType = mediaType,
+            contentKind = contentKind,
+            season = key.seasonNumber,
+            episode = key.episodeNumber,
+            preferredResultUrl = route.resultUrl,
+            preferredResultName = route.resultName,
+            preferredApiName = route.apiName,
+            prioritizeFirstLink = shouldPreserveFirstCloudStreamLinkOrder(
+                "cs:${plugin.internalName}",
+                plugin.name,
+            ),
+        )
+    } ?: return null
+
+    return selectRefreshedCloudStreamSource(failedSource, result.streams)
 }
 
 /**

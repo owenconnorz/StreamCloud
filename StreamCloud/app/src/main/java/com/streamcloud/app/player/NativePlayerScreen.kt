@@ -76,6 +76,7 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
@@ -121,6 +122,18 @@ private val playerClockTimeFormatter = SimpleDateFormat("HH:mm", Locale.getDefau
 private val playerClockDateFormatter = SimpleDateFormat("EEE, d MMM", Locale.getDefault())
 private const val TORRENT_PLAYBACK_RETRY_DELAY_MS = 900L
 
+private fun PlaybackException.httpStatusCode(): Int? {
+    var cause: Throwable? = this
+    val visited = mutableSetOf<Throwable>()
+    while (cause != null && visited.add(cause)) {
+        if (cause is HttpDataSource.InvalidResponseCodeException) {
+            return cause.responseCode
+        }
+        cause = cause.cause
+    }
+    return null
+}
+
 @OptIn(UnstableApi::class, ExperimentalMaterial3Api::class)
 @SuppressLint("UnsafeOptInUsageError")
 @Composable
@@ -141,6 +154,7 @@ fun NativePlayerScreen(
     pauseOverlayMetadata: PlayerPauseOverlayMetadata? = null,
 
     onRefresh: (() -> Unit)? = null,
+    onRetryCloudStreamSource: (suspend (PlayerSource) -> PlayerSource?)? = null,
     onSourcesOpened: (() -> Unit)? = null,
     sourceProviderNames: List<String> = emptyList(),
     sourceScanning: Boolean = false,
@@ -215,7 +229,16 @@ fun NativePlayerScreen(
     var autoSwitchBanner by remember { mutableStateOf<String?>(null) }
     var playbackError by remember(streamUrl, restartKey) { mutableStateOf<String?>(null) }
     var playbackAttempt by remember(streamUrl, restartKey) { mutableStateOf(0) }
+    var cloudStreamRefreshAttempted by remember(progressKey?.sourceRoute, progressKey?.title) {
+        mutableStateOf(false)
+    }
+    var cloudStreamRefreshInProgress by remember { mutableStateOf(false) }
     val activeAutoSource = if (autoSwitchIdx.value >= 0) sources.getOrNull(autoSwitchIdx.value) else null
+    val latestSources by rememberUpdatedState(sources)
+    val latestActiveAutoSource by rememberUpdatedState(activeAutoSource)
+    val latestSelectedSourceId by rememberUpdatedState(selectedSourceId)
+    val latestOnRetryCloudStreamSource by rememberUpdatedState(onRetryCloudStreamSource)
+    val latestOnSwitchSource by rememberUpdatedState(onSwitchSource)
     val effectiveUrl     = activeAutoSource?.url ?: streamUrl
     val effectiveHeaders = activeAutoSource?.headers?.takeIf { it.isNotEmpty() } ?: headers
     val playbackDataSourceFactory = remember(context, effectiveHeaders, addonSubtitles) {
@@ -281,8 +304,11 @@ fun NativePlayerScreen(
         }
     }
 
-    LaunchedEffect(autoSwitchBanner) {
-        if (autoSwitchBanner != null) { delay(3_000); autoSwitchBanner = null }
+    LaunchedEffect(autoSwitchBanner, cloudStreamRefreshInProgress) {
+        if (autoSwitchBanner != null && !cloudStreamRefreshInProgress) {
+            delay(3_000)
+            if (!cloudStreamRefreshInProgress) autoSwitchBanner = null
+        }
     }
 
     val player = remember { mutableStateOf<ExoPlayer?>(null) }
@@ -683,9 +709,10 @@ fun NativePlayerScreen(
     fun advanceAfterSourceFailure(failedUrl: String, failureDetail: String? = null) {
         val failed = failedSourceUrls.value + failedUrl
         failedSourceUrls.value = failed
-        val nextIdx = sources.indexOfFirst { it.url !in failed }
+        val availableSources = latestSources
+        val nextIdx = availableSources.indexOfFirst { it.url !in failed }
         if (nextIdx >= 0) {
-            autoSwitchBanner = "Source failed · trying ${sources[nextIdx].label}…"
+            autoSwitchBanner = "Source failed · trying ${availableSources[nextIdx].label}…"
             autoSwitchIdx.value = nextIdx
         } else {
             autoSwitchBanner = "All sources failed"
@@ -706,9 +733,13 @@ fun NativePlayerScreen(
                 if (state == Player.STATE_ENDED) markCompletedPlayback(completionTarget)
             }
             override fun onPlayerError(error: PlaybackException) {
-                val failureDetail = "${error.errorCodeName} (${error.errorCode})"
+                val httpStatus = error.httpStatusCode()
+                val failureDetail = buildString {
+                    append(error.errorCodeName).append(" (").append(error.errorCode).append(')')
+                    httpStatus?.let { append(" · HTTP ").append(it) }
+                }
                 AppLogger.e("VideoPlayback", "Media3 playback error: $failureDetail")
-                val failedUrl = activeAutoSource?.url ?: streamUrl
+                val failedUrl = latestActiveAutoSource?.url ?: streamUrl
                 if (TorrentMagnet.isTorrentSource(failedUrl)) {
                     if (retryingTorrentUrl.value == failedUrl) return
                     if (failedUrl !in retriedTorrentUrls.value) {
@@ -740,7 +771,62 @@ fun NativePlayerScreen(
                         return
                     }
                 }
-                if (sources.size <= 1) {
+
+                val failedUrls = failedSourceUrls.value + failedUrl
+                val hasUntriedSource = latestSources.any { it.url !in failedUrls }
+                if (hasUntriedSource) {
+                    advanceAfterSourceFailure(failedUrl, failureDetail)
+                    return
+                }
+
+                val failedSource = latestActiveAutoSource
+                    ?: latestSources.firstOrNull { it.id == latestSelectedSourceId }
+                    ?: latestSources.firstOrNull { it.url == failedUrl }
+                val retryCloudStreamSource = latestOnRetryCloudStreamSource
+                val switchSource = latestOnSwitchSource
+                if (
+                    error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS &&
+                    failedSource?.id?.startsWith("cs::") == true &&
+                    retryCloudStreamSource != null &&
+                    switchSource != null &&
+                    !cloudStreamRefreshAttempted &&
+                    !cloudStreamRefreshInProgress
+                ) {
+                    cloudStreamRefreshAttempted = true
+                    cloudStreamRefreshInProgress = true
+                    failedSourceUrls.value = failedUrls
+                    autoSwitchBanner = "Stream rejected · refreshing CloudStream link…"
+                    scope.launch {
+                        val refreshedSource = try {
+                            retryCloudStreamSource.invoke(failedSource)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (refreshError: Exception) {
+                            android.util.Log.w(
+                                "NativePlayerScreen",
+                                "CloudStream source refresh failed",
+                                refreshError,
+                            )
+                            null
+                        } finally {
+                            cloudStreamRefreshInProgress = false
+                        }
+                        if (refreshedSource != null) {
+                            playbackError = null
+                            autoSwitchBanner = "Fresh link found · restarting…"
+                            switchSource.invoke(refreshedSource)
+                        } else {
+                            autoSwitchBanner = null
+                            playbackError = buildString {
+                                append("The provider rejected this stream, and no fresh link was found.")
+                                append("\n\nError: ").append(failureDetail)
+                            }
+                        }
+                    }
+                    return
+                }
+
+                if (latestSources.size <= 1) {
                     playbackError = "This stream could not be played. It may have expired or been rejected by the provider.\n\nError: $failureDetail"
                     return
                 }

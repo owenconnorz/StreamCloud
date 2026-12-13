@@ -1,5 +1,7 @@
 package com.streamcloud.app.ui.screens
 
+import com.streamcloud.app.player.PlayerSource
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -32,5 +34,55 @@ class PlayerSourceDiscoveryRouteTest {
     fun ignoresNonCloudStreamRoutes() {
         assertNull(parseCloudStreamPlaybackRoute("sources:tv|||2|||8"))
         assertNull(parseCloudStreamPlaybackRoute("cs:streamplay|||"))
+    }
+
+    @Test
+    fun refreshedCloudStreamLinkPrefersSameLabelAndQuality() {
+        val failed = PlayerSource(
+            id = "cs::StreamPlay::old::0",
+            url = "https://example.test/old.m3u8",
+            label = "StreamPlay",
+            addonName = "StreamPlay",
+            qualityTag = "400p",
+        )
+        val otherQuality = PlayerSource(
+            id = "cs::StreamPlay::new1::1",
+            url = "https://example.test/new-720.m3u8",
+            label = "StreamPlay",
+            addonName = "StreamPlay",
+            qualityTag = "720p",
+        )
+        val matchingQuality = PlayerSource(
+            id = "cs::StreamPlay::new2::2",
+            url = "https://example.test/new-400.m3u8",
+            label = "StreamPlay",
+            addonName = "StreamPlay",
+            qualityTag = "400p",
+        )
+
+        assertSame(
+            matchingQuality,
+            selectRefreshedCloudStreamSource(failed, listOf(otherQuality, matchingQuality)),
+        )
+    }
+
+    @Test
+    fun refreshedCloudStreamLinkDoesNotReuseFailedUrlOrOtherProvider() {
+        val failed = PlayerSource(
+            id = "cs::StreamPlay::old::0",
+            url = "https://example.test/old.m3u8",
+            label = "StreamPlay",
+            addonName = "StreamPlay",
+        )
+        val sameUrl = failed.copy(id = "cs::StreamPlay::duplicate::1")
+        val unrelated = PlayerSource(
+            id = "stremio::addon::1",
+            url = "https://example.test/other.m3u8",
+            label = "Other",
+            addonName = "Other",
+        )
+
+        assertNull(selectRefreshedCloudStreamSource(failed, listOf(sameUrl, unrelated)))
+        assertNull(selectRefreshedCloudStreamSource(unrelated, listOf(failed)))
     }
 }

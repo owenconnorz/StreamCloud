@@ -2569,6 +2569,20 @@ fun StreamCloudApp(
                             playerSourceDiscoveryAttempted = true
                             refreshPlayerSources()
                         },
+                        onRetryCloudStreamSource = { failedSource ->
+                            val refreshedSource = withContext(Dispatchers.IO) {
+                                com.streamcloud.app.ui.screens.refreshCloudStreamPlayerSource(
+                                    context = context.applicationContext,
+                                    services = sl,
+                                    progressKey = com.streamcloud.app.player.MoviePlayerSession.progressKey,
+                                    failedSource = failedSource,
+                                )
+                            }
+                            refreshedSource?.let {
+                                com.streamcloud.app.player.MoviePlayerSession.mergeSources(listOf(it))
+                            }
+                            refreshedSource
+                        },
                     )
                     }
                 }
