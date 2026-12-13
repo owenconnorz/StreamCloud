@@ -200,7 +200,7 @@ internal fun TvMovieDetailView(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(500.dp),
+                    .heightIn(min = 430.dp),
             ) {
                 val heroBackdrop = backdropOverrideUrl?.takeIf { it.isNotBlank() }
                     ?: movie?.backdropUrl
@@ -211,14 +211,14 @@ internal fun TvMovieDetailView(
                         contentDescription = movie?.displayTitle,
                         contentScale = ContentScale.Crop,
                         alignment = Alignment.TopEnd,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.matchParentSize(),
                     )
                 }
 
                 // Smooth left-to-right gradient so the right artwork stays bright & sharp
                 Box(
                     Modifier
-                        .fillMaxSize()
+                        .matchParentSize()
                         .background(
                             Brush.horizontalGradient(
                                 0.00f to Color(0xFA090B11),
@@ -232,7 +232,7 @@ internal fun TvMovieDetailView(
                 // Smooth bottom fade into page background
                 Box(
                     Modifier
-                        .fillMaxSize()
+                        .matchParentSize()
                         .background(
                             Brush.verticalGradient(
                                 0.00f to Color(0x55090B11),
@@ -334,7 +334,7 @@ internal fun TvMovieDetailView(
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(start = 42.dp, end = 42.dp, bottom = 14.dp)
+                        .padding(start = 42.dp, end = 42.dp, top = 74.dp, bottom = 14.dp)
                         .widthIn(max = 580.dp),
                 ) {
                     // Title logo or stylized bold title
@@ -345,8 +345,8 @@ internal fun TvMovieDetailView(
                             contentScale = ContentScale.Fit,
                             alignment = Alignment.CenterStart,
                             modifier = Modifier
-                                .fillMaxWidth(0.76f)
-                                .heightIn(max = 86.dp),
+                                .fillMaxWidth(0.70f)
+                                .heightIn(max = 78.dp),
                         )
                     } else {
                         Row(
@@ -453,7 +453,6 @@ internal fun TvMovieDetailView(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
                                     .clickable { overviewExpanded = !overviewExpanded }
-                                    .focusable()
                                     .padding(vertical = 2.dp),
                             ) {
                                 Text(
@@ -603,7 +602,6 @@ internal fun TvMovieDetailView(
                                     }
                                     scope.launch { scrollState.animateScrollTo(targetPx) }
                                 }
-                                .focusable()
                                 .padding(horizontal = 22.dp, vertical = 9.dp),
                         ) {
                             Text(
@@ -670,7 +668,6 @@ internal fun TvMovieDetailView(
                                 )
                                 .onFocusChanged { viewAllFocused = it.isFocused }
                                 .clickable { showAllEpisodesGrid = !showAllEpisodesGrid }
-                                .focusable()
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                         ) {
                             Text(
@@ -709,7 +706,7 @@ internal fun TvMovieDetailView(
                                         fallbackBackdropUrl = movie?.backdropUrl,
                                         isWatched = (ep.seasonNumber to ep.episodeNumber) in watchedEpisodeKeys,
                                         modifier = Modifier.weight(1f),
-                                        onClick = { onEpisodeSelected(ep) },
+                                        onClick = { if (interactionArmed) onEpisodeSelected(ep) },
                                     )
                                 }
                                 repeat(4 - rowEps.size) {
@@ -734,7 +731,7 @@ internal fun TvMovieDetailView(
                                     fallbackBackdropUrl = backdropOverrideUrl ?: movie?.backdropUrl,
                                     isWatched = (ep.seasonNumber to ep.episodeNumber) in watchedEpisodeKeys,
                                     modifier = Modifier.width(292.dp),
-                                    onClick = { onEpisodeSelected(ep) },
+                                    onClick = { if (interactionArmed) onEpisodeSelected(ep) },
                                 )
                             }
                         }
@@ -1011,8 +1008,7 @@ private fun TvDetailCircleIconButton(
                 shape = CircleShape,
             )
             .onFocusChanged { focused = it.isFocused }
-            .clickable(onClick = onClick)
-            .focusable(),
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -1062,7 +1058,6 @@ private fun TvDetailPrimaryGoldButton(
                 onFocusChanged(it.isFocused)
             }
             .clickable(enabled = enabled, onClick = onClick)
-            .focusable(enabled = enabled)
             .padding(horizontal = 26.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -1123,7 +1118,6 @@ private fun TvDetailGlassPillButton(
             )
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onClick)
-            .focusable()
             .padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -1178,7 +1172,6 @@ private fun TvSeasonBannerCard(
             .background(DetailCardBg)
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onClick)
-            .focusable()
             .border(
                 width = when {
                     focused -> 2.5.dp
@@ -1259,7 +1252,6 @@ private fun TvEpisodeShowcaseCard(
             .background(DetailCardBg)
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onClick)
-            .focusable()
             .border(
                 width = if (focused) 2.5.dp else 1.dp,
                 color = if (focused) DetailGold else Color.White.copy(alpha = 0.16f),
@@ -1459,7 +1451,6 @@ private fun TvMoreLikeThisCard(
             .background(DetailCardBg)
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onClick)
-            .focusable()
             .border(
                 width = if (focused) 2.5.dp else 1.dp,
                 color = if (focused) DetailGold else Color.White.copy(alpha = 0.18f),
@@ -1509,8 +1500,7 @@ private fun TvCastCircleItem(
         modifier = Modifier
             .width(96.dp)
             .onFocusChanged { focused = it.isFocused }
-            .clickable(onClick = onClick)
-            .focusable(),
+            .clickable(onClick = onClick),
     ) {
         Box(
             modifier = Modifier
@@ -1578,7 +1568,6 @@ private fun TvTrailerShowcaseCard(
             .background(DetailCardBg)
             .onFocusChanged { focused = it.isFocused }
             .clickable(onClick = onClick)
-            .focusable()
             .border(
                 width = if (focused) 2.5.dp else 1.dp,
                 color = if (focused) DetailGold else Color.White.copy(alpha = 0.18f),

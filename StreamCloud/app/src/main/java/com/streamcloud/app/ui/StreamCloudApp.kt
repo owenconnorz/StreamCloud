@@ -1203,7 +1203,7 @@ fun StreamCloudApp(
                         initialTitle = itemName,
                         initialPoster = poster.takeIf { it.isNotBlank() },
                         autoPlayOnStart =
-                            entry.arguments?.getBoolean("autoPlayResume") == true,
+                            entry.arguments?.getBoolean("autoPlayResume") == true && !isTvFormFactor,
                         initialSeasonNumber =
                             entry.arguments?.getString("season")?.toIntOrNull(),
                         initialEpisodeNumber =
@@ -1248,13 +1248,13 @@ fun StreamCloudApp(
                         mediaType = "movie",
                         tvNavDownFocusHandoffVersion = tvNavDownFocusHandoffVersion,
                         openSourcePickerOnStart =
-                            entry.arguments?.getBoolean("openSources") == true,
+                            entry.arguments?.getBoolean("openSources") == true && !isTvFormFactor,
                         initialPickerSeason =
                             entry.arguments?.getString("season")?.toIntOrNull(),
                         initialPickerEpisode =
                             entry.arguments?.getString("episode")?.toIntOrNull(),
                         autoPlayResumeOnStart =
-                            entry.arguments?.getBoolean("autoPlayResume") == true,
+                            entry.arguments?.getBoolean("autoPlayResume") == true && !isTvFormFactor,
                         onBack = { nav.popBackStack() },
                         onPlay = {
                             initialUrl, title, sources, progressKey, bingeEpisodes, currentBingeIndex,
@@ -1326,13 +1326,13 @@ fun StreamCloudApp(
                         mediaType = "tv",
                         tvNavDownFocusHandoffVersion = tvNavDownFocusHandoffVersion,
                         openSourcePickerOnStart =
-                            entry.arguments?.getBoolean("openSources") == true,
+                            entry.arguments?.getBoolean("openSources") == true && !isTvFormFactor,
                         initialPickerSeason =
                             entry.arguments?.getString("season")?.toIntOrNull(),
                         initialPickerEpisode =
                             entry.arguments?.getString("episode")?.toIntOrNull(),
                         autoPlayResumeOnStart =
-                            entry.arguments?.getBoolean("autoPlayResume") == true,
+                            entry.arguments?.getBoolean("autoPlayResume") == true && !isTvFormFactor,
                         onBack = { nav.popBackStack() },
                         onPlay = {
                             initialUrl, title, sources, progressKey, bingeEpisodes, currentBingeIndex,

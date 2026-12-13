@@ -1,8 +1,8 @@
 # What's new in StreamCloud
 
 ## Android TV details fix
-- Fixed an issue where opening a movie or TV show details screen on Android TV could immediately autoplay playback from the remote Select/OK key-up event landing on the Play/Resume button.
-- Added a brief entry settle guard before arming playback clicks and moving initial focus onto the golden Resume/Play button.
+- Disabled Continue Watching auto-play and automatic source-picker opening when navigating to movie, TV, and CloudStream details on Android TV. Users must choose Play, Resume, or an episode.
+- Fixed episode-card D-pad Select actions by removing duplicate focus targets and guarding playback clicks until the detail screen finishes its entry transition.
 
 ## Validation
 - Mobile and Android TV release builds passed.

@@ -1,7 +1,8 @@
-## Release update — Changes since V2799
+## Release update — Changes since V2801
 
 ### Android TV details fix
-- **Prevent accidental autoplay on entry** — added a 450ms settle guard before arming playback clicks and requesting initial focus on the golden Resume/Play pill in TV details so the remote Select/OK key-up that opens the page no longer triggers playback automatically.
+- **Prevent accidental autoplay on entry** — disabled Continue Watching auto-play and automatic source-picker opening on Android TV detail routes. Opening a title now stays on details until the user chooses Play, Resume, or an episode.
+- **Make episode cards activate reliably** — removed duplicate focus targets from clickable TV detail controls and ignored episode playback events during the entry transition.
 
 ### Validation
 - Mobile and Android TV release builds passed.
