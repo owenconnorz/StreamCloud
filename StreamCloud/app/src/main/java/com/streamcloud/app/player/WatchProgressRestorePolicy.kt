@@ -4,6 +4,7 @@ import com.streamcloud.app.data.library.WatchProgressEntity
 
 internal const val WATCH_COMPLETION_THRESHOLD = 0.95
 internal const val RESTART_PROMPT_MIN_POSITION_MS = 60_000L
+internal const val CONTINUE_WATCHING_MARKER_POSITION_MS = 5_001L
 
 internal fun restartPromptPosition(
     key: WatchProgressKey?,
@@ -144,5 +145,37 @@ internal fun progressKeyForBingeEpisode(episode: BingeEpisode): WatchProgressKey
         episodeNumber = episode.episodeNumber,
         showTitle = episode.title,
         episodeTitle = episode.episodeTitle,
+    )
+}
+
+internal fun continueWatchingEntryForNextEpisode(
+    episode: BingeEpisode,
+    existing: WatchProgressEntity?,
+    updatedAt: Long,
+): WatchProgressEntity {
+    val key = progressKeyForBingeEpisode(episode)
+    if (
+        existing != null &&
+        shouldPersistWatchProgress(
+            positionMs = existing.positionMs,
+            durationMs = existing.durationMs,
+            playbackEnded = false,
+            completionHandled = false,
+        )
+    ) {
+        return existing.copy(updatedAt = updatedAt)
+    }
+
+    return WatchProgressEntity(
+        tmdbId = key.tmdbId,
+        title = key.title,
+        posterUrl = key.posterUrl,
+        mediaType = key.mediaType,
+        positionMs = CONTINUE_WATCHING_MARKER_POSITION_MS,
+        durationMs = 0L,
+        updatedAt = updatedAt,
+        sourceRoute = key.sourceRoute,
+        seasonNumber = key.seasonNumber ?: episode.seasonNumber,
+        episodeNumber = key.episodeNumber ?: episode.episodeNumber,
     )
 }

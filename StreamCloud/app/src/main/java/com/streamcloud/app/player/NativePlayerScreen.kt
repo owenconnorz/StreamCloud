@@ -113,6 +113,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -612,6 +613,11 @@ fun NativePlayerScreen(
     val completionTarget = remember(progressKey, seasonNumber, episodeNumber) {
         completedWatchTarget(progressKey, seasonNumber, episodeNumber)
     }
+    val nextBingeEpisode = if (currentBingeIndex in 0 until bingeEpisodes.lastIndex) {
+        bingeEpisodes[currentBingeIndex + 1]
+    } else {
+        null
+    }
 
     fun markCompletedPlayback(target: CompletedWatchTarget?) {
         target ?: return
@@ -673,6 +679,36 @@ fun NativePlayerScreen(
                         seasonNumber,
                         episodeNumber,
                     )
+                    if (target is CompletedWatchTarget.Episode) {
+                        val watchedEpisodeKeys = libraryDb.watchedEpisodes()
+                            .forShow(target.tmdbId)
+                            .first()
+                            .mapTo(mutableSetOf()) { it.seasonNumber to it.episodeNumber }
+                        val nextEpisode = nextUnwatchedBingeEpisode(
+                            episodes = bingeEpisodes,
+                            tmdbId = target.tmdbId,
+                            currentSeason = target.seasonNumber,
+                            currentEpisode = target.episodeNumber,
+                            watchedEpisodeKeys = watchedEpisodeKeys,
+                        )
+                        if (nextEpisode != null) {
+                            val progressDao = libraryDb.watchProgress()
+                            val nextKey = progressKeyForBingeEpisode(nextEpisode)
+                            val existingNextProgress = progressDao.byKey(
+                                nextKey.tmdbId,
+                                nextKey.mediaType,
+                                nextKey.seasonNumber ?: 0,
+                                nextKey.episodeNumber ?: 0,
+                            )
+                            progressDao.upsert(
+                                continueWatchingEntryForNextEpisode(
+                                    episode = nextEpisode,
+                                    existing = existingNextProgress,
+                                    updatedAt = System.currentTimeMillis(),
+                                ),
+                            )
+                        }
+                    }
                     com.streamcloud.app.data.nuvio.NuvioAutoSync.request(playerAppContext)
                 }
             }.onFailure {
@@ -1057,8 +1093,6 @@ fun NativePlayerScreen(
     }
 
     // ── Next episode prompt and end-of-episode autoplay ────────────────────
-    val nextBingeEpisode = if (currentBingeIndex in 0 until (bingeEpisodes.size - 1))
-        bingeEpisodes[currentBingeIndex + 1] else null
     val autoplayNextEnabled by sl.settings.autoplayNext.collectAsState(initial = true)
     var nextEpisodeDismissed by remember(streamUrl, restartKey) { mutableStateOf(false) }
     var nextEpisodeCountdown by remember(streamUrl, restartKey) {

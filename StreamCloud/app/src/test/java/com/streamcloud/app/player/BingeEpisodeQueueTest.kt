@@ -58,6 +58,27 @@ class BingeEpisodeQueueTest {
     }
 
     @Test
+    fun nextContinueWatchingEpisodeSkipsEpisodesAlreadyMarkedWatched() {
+        val episodes = listOf(
+            BingeEpisode(42L, "Sample Show", 1, 1),
+            BingeEpisode(42L, "Sample Show", 1, 2),
+            BingeEpisode(42L, "Sample Show", 1, 3),
+            BingeEpisode(42L, "Sample Show", 2, 1),
+        )
+
+        val next = nextUnwatchedBingeEpisode(
+            episodes = episodes,
+            tmdbId = 42L,
+            currentSeason = 1,
+            currentEpisode = 1,
+            watchedEpisodeKeys = setOf(1 to 2),
+        )
+
+        assertEquals(3, next?.episodeNumber)
+        assertEquals(1, next?.seasonNumber)
+    }
+
+    @Test
     fun createsCurrentAndNextEpisodeEntriesBeforeSeasonDetailsLoad() {
         val result = buildBingeEpisodeQueue(
             tmdbId = 42L,

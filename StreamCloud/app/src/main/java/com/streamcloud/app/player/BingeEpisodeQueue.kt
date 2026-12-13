@@ -101,3 +101,20 @@ internal fun buildBingeEpisodeQueue(
     }
     return BingeEpisodeQueueSelection(episodes, currentIndex)
 }
+
+internal fun nextUnwatchedBingeEpisode(
+    episodes: List<BingeEpisode>,
+    tmdbId: Long,
+    currentSeason: Int,
+    currentEpisode: Int,
+    watchedEpisodeKeys: Set<Pair<Int, Int>>,
+): BingeEpisode? = episodes
+    .asSequence()
+    .filter { episode ->
+        episode.tmdbId == tmdbId &&
+            (episode.seasonNumber > currentSeason ||
+                episode.seasonNumber == currentSeason &&
+                episode.episodeNumber > currentEpisode)
+    }
+    .sortedWith(compareBy<BingeEpisode> { it.seasonNumber }.thenBy { it.episodeNumber })
+    .firstOrNull { (it.seasonNumber to it.episodeNumber) !in watchedEpisodeKeys }

@@ -124,6 +124,57 @@ class WatchProgressRestorePolicyTest {
     }
 
     @Test
+    fun nextEpisodeGetsAVisibleContinueWatchingMarker() {
+        val nextEpisode = BingeEpisode(
+            tmdbId = 42L,
+            title = "Example Show",
+            seasonNumber = 2,
+            episodeNumber = 4,
+            episodeTitle = "The Next Example",
+        )
+
+        val marker = continueWatchingEntryForNextEpisode(
+            episode = nextEpisode,
+            existing = null,
+            updatedAt = 123L,
+        )
+
+        assertEquals(42L, marker.tmdbId)
+        assertEquals("tv", marker.mediaType)
+        assertEquals(2, marker.seasonNumber)
+        assertEquals(4, marker.episodeNumber)
+        assertEquals(CONTINUE_WATCHING_MARKER_POSITION_MS, marker.positionMs)
+        assertEquals(0L, marker.durationMs)
+        assertEquals("sources:tv|||2|||4", marker.sourceRoute)
+        assertTrue(
+            shouldPersistWatchProgress(
+                marker.positionMs,
+                marker.durationMs,
+                playbackEnded = false,
+                completionHandled = false,
+            ),
+        )
+    }
+
+    @Test
+    fun nextEpisodeMarkerPreservesAnExistingResumePoint() {
+        val nextEpisode = BingeEpisode(42L, "Example Show", 2, 4)
+        val existing = progress(
+            tmdbId = 42L,
+            title = "Example Show S2E4",
+            positionMs = 120_000L,
+            durationMs = 1_200_000L,
+            seasonNumber = 2,
+            episodeNumber = 4,
+            updatedAt = 100L,
+        )
+
+        val marker = continueWatchingEntryForNextEpisode(nextEpisode, existing, updatedAt = 123L)
+
+        assertEquals(existing.copy(updatedAt = 123L), marker)
+    }
+
+    @Test
     fun continueWatchingUsesTheLatestEpisodeEvenWhenProgressIsBelowOnePercent() {
         val olderEpisode = progress(
             tmdbId = 700L,
