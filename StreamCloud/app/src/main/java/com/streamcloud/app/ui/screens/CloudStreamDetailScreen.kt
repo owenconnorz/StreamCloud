@@ -33,7 +33,8 @@ import com.streamcloud.app.data.api.TmdbVideo
 import com.streamcloud.app.data.library.LibraryDb
 import com.streamcloud.app.data.library.WatchedMovieEntity
 import com.streamcloud.app.data.library.WatchlistEntity
-import com.streamcloud.app.ui.theme.LocalIsTv
+import com.streamcloud.app.ui.theme.LocalUiFormFactor
+import com.streamcloud.app.ui.theme.UiFormFactor
 import androidx.compose.ui.focus.FocusRequester
 import kotlinx.coroutines.async
 import androidx.compose.material3.*
@@ -120,7 +121,7 @@ fun CloudStreamDetailScreen(
     onTvClick: (Long) -> Unit = {},
 ) {
     val context = LocalContext.current
-    val isTv = LocalIsTv.current
+    val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
     val sl = remember { ServiceLocator.get(context.applicationContext) }
     val repo = remember { PluginRepository(context.applicationContext) }
     val scope = rememberCoroutineScope()
@@ -1095,16 +1096,16 @@ private fun CsTvReadyContent(
             runCatching {
                 sl.tmdb.images(mediaType, tmdbId, sl.tmdbApiKey).logos
                     .sortedWith(
-                        compareBy<com.streamcloud.app.data.api.TmdbTitleLogo> {
+                        compareBy<com.streamcloud.app.data.api.TmdbTitleLogo> { logo ->
                             when {
-                                it.language?.equals("en", ignoreCase = true) == true -> 0
-                                it.language == null -> 1
+                                logo.language?.equals("en", ignoreCase = true) == true -> 0
+                                logo.language == null -> 1
                                 else -> 2
                             }
-                        }.thenByDescending { it.voteAverage }
-                            .thenByDescending { it.width },
+                        }.thenByDescending { logo -> logo.voteAverage }
+                            .thenByDescending { logo -> logo.width },
                     )
-                    .firstOrNull()?.logoUrl
+                    .firstOrNull()?.imageUrl
             }.getOrNull()
         }
         val certJob = async {
