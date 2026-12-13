@@ -15,6 +15,20 @@ internal data class ContinueWatchingCloudStreamTarget(
     val poster: String?,
 )
 
+internal fun normalizeContinueWatchingMediaType(value: String?): String? {
+    val normalized = value
+        ?.trim()
+        ?.lowercase()
+        ?.filter(Char::isLetterOrDigit)
+        ?: return null
+
+    return when (normalized) {
+        "movie", "film", "movies", "films" -> "movie"
+        "tv", "series", "show", "shows", "tvshow", "tvshows", "tvseries" -> "tv"
+        else -> null
+    }
+}
+
 internal fun continueWatchingCloudStreamTarget(
     entry: WatchProgressEntity,
 ): ContinueWatchingCloudStreamTarget? {
@@ -50,11 +64,12 @@ internal fun continueWatchingResumeTarget(
     val episode = entry.episodeNumber.takeIf { it > 0 }
         ?: routeParts.getOrNull(2)?.toIntOrNull()
         ?: titleEpisode?.groupValues?.getOrNull(2)?.toIntOrNull()
-    val mediaType = routeParts.firstOrNull()
-        ?.removePrefix("sources:")
-        ?.takeIf { it.equals("movie", ignoreCase = true) || it.equals("tv", ignoreCase = true) }
-        ?.lowercase()
-        ?: entry.mediaType.lowercase()
+    val routeMediaType = routeParts.firstOrNull()
+        ?.substringAfter(':', missingDelimiterValue = routeParts.first())
+        ?.let(::normalizeContinueWatchingMediaType)
+    val mediaType = routeMediaType
+        ?: normalizeContinueWatchingMediaType(entry.mediaType)
+        ?: if (season != null || episode != null || titleEpisode != null) "tv" else "movie"
 
     return ContinueWatchingResumeTarget(
         mediaType = mediaType,
@@ -68,9 +83,36 @@ internal fun continueWatchingEntryForHeroItem(
     entries: List<WatchProgressEntity>,
 ): WatchProgressEntity? {
     if (!item.isContinueWatching) return null
+    val mediaType = normalizeContinueWatchingMediaType(item.mediaType) ?: return null
     return item.continueWatchingEntry ?: entries.firstOrNull { entry ->
         entry.tmdbId == item.tmdbId &&
-            entry.mediaType.equals(item.mediaType, ignoreCase = true)
+            normalizeContinueWatchingMediaType(entry.mediaType) == mediaType
+    }
+}
+
+internal fun continueWatchingEntryForSearchResult(
+    entries: List<WatchProgressEntity>,
+    tmdbId: Long,
+    mediaType: String,
+): WatchProgressEntity? {
+    if (tmdbId <= 0L) return null
+    val normalizedType = normalizeContinueWatchingMediaType(mediaType) ?: return null
+    return latestContinueWatchingByTitle(entries).firstOrNull { entry ->
+        entry.tmdbId == tmdbId &&
+            normalizeContinueWatchingMediaType(entry.mediaType) == normalizedType
+    }
+}
+
+internal fun continueWatchingEntryForCloudStreamSearch(
+    entries: List<WatchProgressEntity>,
+    pluginInternalName: String,
+    url: String,
+): WatchProgressEntity? {
+    if (pluginInternalName.isBlank() || url.isBlank()) return null
+    return entries.firstOrNull { entry ->
+        val target = continueWatchingCloudStreamTarget(entry) ?: return@firstOrNull false
+        target.pluginInternalName.equals(pluginInternalName, ignoreCase = true) &&
+            target.url == url
     }
 }
 

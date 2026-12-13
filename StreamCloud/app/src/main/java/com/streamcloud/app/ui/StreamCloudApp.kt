@@ -1521,6 +1521,26 @@ fun StreamCloudApp(
                             val po = URLEncoder.encode(poster ?: "", "UTF-8")
                             nav.navigate("cs-detail/$p/$u/$n/$po")
                         },
+                        onResumeCsItem = { plugin, itemUrl, itemName, poster, season, episode ->
+                            val p = URLEncoder.encode(plugin, "UTF-8")
+                            val u = URLEncoder.encode(itemUrl, "UTF-8")
+                            val n = URLEncoder.encode(itemName, "UTF-8")
+                            val po = URLEncoder.encode(poster.orEmpty().ifBlank { " " }, "UTF-8")
+                            nav.navigate(
+                                "cs-detail/$p/$u/$n/$po?autoPlayResume=true" +
+                                    "&season=${season?.toString().orEmpty()}" +
+                                    "&episode=${episode?.toString().orEmpty()}",
+                            )
+                        },
+                        onResumeSourcePage = { id, mediaType, season, episode ->
+                            val route = if (mediaType == "tv") "tv" else "movie"
+                            nav.navigate(
+                                "$route/$id?openSources=true" +
+                                    "&season=${season?.toString().orEmpty()}" +
+                                    "&episode=${episode?.toString().orEmpty()}" +
+                                    "&autoPlayResume=true",
+                            )
+                        },
                         onOpenStremio = { addonId, type, metaId, title, poster ->
                             val a = URLEncoder.encode(addonId, "UTF-8")
                             val ty = URLEncoder.encode(type, "UTF-8")

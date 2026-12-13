@@ -109,9 +109,11 @@ import com.streamcloud.app.ui.components.MovieArtwork
 import com.streamcloud.app.ui.components.tvTmdbArtworkUrl
 import com.streamcloud.app.ui.components.TmdbTrailerPreview
 import com.streamcloud.app.ui.components.WatchedPosterBadge
+import com.streamcloud.app.ui.components.ContinueWatchingPosterBadge
 import com.streamcloud.app.ui.viewmodel.CsPluginRow
 import com.streamcloud.app.ui.viewmodel.continueWatchingEntryForHeroItem
 import com.streamcloud.app.ui.viewmodel.continueWatchingCloudStreamTarget
+import com.streamcloud.app.ui.viewmodel.continueWatchingEntryForSearchResult
 import com.streamcloud.app.ui.viewmodel.continueWatchingResumeTarget
 import com.streamcloud.app.ui.viewmodel.HeroBannerItem
 import com.streamcloud.app.ui.viewmodel.MoviesViewModel
@@ -459,27 +461,32 @@ fun MoviesScreen(
                 onMovieClick(entry.tmdbId)
             }
         }
-        if (sr != null && sr.startsWith("cs:")) {
-            val parts = sr.removePrefix("cs:").split("|||", limit = 4)
-            val plugin = parts.getOrElse(0) { "" }
-            val url    = parts.getOrElse(1) { "" }
-            val name   = parts.getOrElse(2) { entry.title }
-            val poster = parts.getOrElse(3) { "" }.takeIf { it.isNotBlank() }
-            if (plugin.isNotBlank() && url.isNotBlank()) {
+        if (sr?.startsWith("cs:", ignoreCase = true) == true) {
+            val cloudStreamTarget = continueWatchingCloudStreamTarget(entry)
+            if (cloudStreamTarget != null) {
                 if (onResumeCsItem != null) {
                     onResumeCsItem(
-                        plugin,
-                        url,
-                        name,
-                        poster,
+                        cloudStreamTarget.pluginInternalName,
+                        cloudStreamTarget.url,
+                        cloudStreamTarget.name,
+                        cloudStreamTarget.poster,
                         resumeTarget.seasonNumber?.takeIf { it > 0 },
                         resumeTarget.episodeNumber?.takeIf { it > 0 },
                     )
                 } else {
-                    onOpenCsItem(plugin, url, name, poster)
+                    onOpenCsItem(
+                        cloudStreamTarget.pluginInternalName,
+                        cloudStreamTarget.url,
+                        cloudStreamTarget.name,
+                        cloudStreamTarget.poster,
+                    )
                 }
             } else {
-                openResumeSourcePage()
+                android.widget.Toast.makeText(
+                    context,
+                    "This Continue Watching item has an invalid saved CloudStream route.",
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
             }
         } else if (sr != null && sr.startsWith("sources:") && onResumeSourcePage != null) {
             openResumeSourcePage()
@@ -1402,9 +1409,22 @@ fun MoviesScreen(
                     PosterGrid(
                         movies = state.searchResults,
                         watchedTmdbIds = watchedTmdbIds,
+                        continueWatchingEntries = state.continueWatching,
                         posterStyle = posterStyle,
                         onClick = { movie ->
-                            if (movie.title != null) onMovieClick(movie.id) else onTvClick(movie.id)
+                            val mediaType = movie.watchedMediaType()
+                            val resumeEntry = continueWatchingEntryForSearchResult(
+                                state.continueWatching,
+                                movie.id,
+                                mediaType,
+                            )
+                            if (resumeEntry != null) {
+                                openCwEntry(resumeEntry)
+                            } else if (movie.title != null) {
+                                onMovieClick(movie.id)
+                            } else {
+                                onTvClick(movie.id)
+                            }
                         },
                         onLongPress = { m ->
                             posterSheet = PosterSheetItem(
@@ -1797,6 +1817,7 @@ fun MoviesScreen(
                             PosterGrid(
                                 movies = mobileTopMovies,
                                 watchedTmdbIds = watchedTmdbIds,
+                                continueWatchingEntries = state.continueWatching,
                                 posterStyle = "portrait",
                                 columns = 2,
                                 onClick = { movie ->
@@ -4900,6 +4921,7 @@ private fun StremioPoster(
 private fun PosterGrid(
     movies: List<TmdbMovie>,
     watchedTmdbIds: Set<Long>,
+    continueWatchingEntries: List<WatchProgressEntity>,
     posterStyle: String = "portrait",
     columns: Int = if (posterStyle == "landscape") 2 else 3,
     onClick: (TmdbMovie) -> Unit,
@@ -4948,6 +4970,17 @@ private fun PosterGrid(
                             )
                             if (m.id in watchedTmdbIds) {
                                 WatchedPosterBadge(Modifier.align(Alignment.TopEnd).padding(7.dp))
+                            }
+                            if (
+                                continueWatchingEntryForSearchResult(
+                                    continueWatchingEntries,
+                                    m.id,
+                                    m.watchedMediaType(),
+                                ) != null
+                            ) {
+                                ContinueWatchingPosterBadge(
+                                    Modifier.align(Alignment.TopStart).padding(7.dp),
+                                )
                             }
                         }
                         Spacer(Modifier.height(6.dp))

@@ -60,7 +60,9 @@ import com.streamcloud.app.data.api.TmdbMovie
 import com.streamcloud.app.ui.components.MovieArtwork
 import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.data.library.LibraryDb
+import com.streamcloud.app.data.library.WatchProgressEntity
 import com.streamcloud.app.ui.components.WatchedPosterBadge
+import com.streamcloud.app.ui.components.ContinueWatchingPosterBadge
 import com.streamcloud.app.ui.theme.LocalUiFormFactor
 import com.streamcloud.app.ui.theme.UiFormFactor
 import com.streamcloud.app.ui.theme.normalizeAppColorPaletteId
@@ -71,6 +73,10 @@ import com.streamcloud.app.ui.viewmodel.MobileSearchFilters
 import com.streamcloud.app.ui.viewmodel.MoviesViewModel
 import com.streamcloud.app.ui.viewmodel.StremioSearchResult
 import com.streamcloud.app.ui.viewmodel.filterMobileSearchTitles
+import com.streamcloud.app.ui.viewmodel.continueWatchingCloudStreamTarget
+import com.streamcloud.app.ui.viewmodel.continueWatchingEntryForCloudStreamSearch
+import com.streamcloud.app.ui.viewmodel.continueWatchingEntryForSearchResult
+import com.streamcloud.app.ui.viewmodel.continueWatchingResumeTarget
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,6 +86,15 @@ fun MovieSearchScreen(
     onMovieClick: (Long) -> Unit,
     onTvClick: (Long) -> Unit = {},
     onOpenCsItem: (pluginInternalName: String, url: String, name: String, poster: String?) -> Unit = { _, _, _, _ -> },
+    onResumeCsItem: ((
+        pluginInternalName: String,
+        url: String,
+        name: String,
+        poster: String?,
+        season: Int?,
+        episode: Int?,
+    ) -> Unit)? = null,
+    onResumeSourcePage: ((tmdbId: Long, mediaType: String, season: Int?, episode: Int?) -> Unit)? = null,
     onOpenStremio: (addonId: String, type: String, metaId: String, title: String, poster: String?) -> Unit = { _, _, _, _, _ -> },
     onOpenAi: (String) -> Unit = {},
 ) {
@@ -96,6 +111,40 @@ fun MovieSearchScreen(
         factory = MoviesViewModel.factory(context),
     )
     val state by vm.state.collectAsState()
+    val resumeContinueWatching: (WatchProgressEntity) -> Unit = { entry ->
+        val cloudStreamTarget = continueWatchingCloudStreamTarget(entry)
+        val resumeTarget = continueWatchingResumeTarget(entry)
+        when {
+            cloudStreamTarget != null && onResumeCsItem != null -> {
+                onResumeCsItem(
+                    cloudStreamTarget.pluginInternalName,
+                    cloudStreamTarget.url,
+                    cloudStreamTarget.name,
+                    cloudStreamTarget.poster,
+                    resumeTarget.seasonNumber,
+                    resumeTarget.episodeNumber,
+                )
+            }
+            cloudStreamTarget != null -> {
+                onOpenCsItem(
+                    cloudStreamTarget.pluginInternalName,
+                    cloudStreamTarget.url,
+                    cloudStreamTarget.name,
+                    cloudStreamTarget.poster,
+                )
+            }
+            entry.tmdbId > 0L && onResumeSourcePage != null -> {
+                onResumeSourcePage(
+                    entry.tmdbId,
+                    resumeTarget.mediaType,
+                    resumeTarget.seasonNumber,
+                    resumeTarget.episodeNumber,
+                )
+            }
+            resumeTarget.mediaType == "tv" -> onTvClick(entry.tmdbId)
+            else -> onMovieClick(entry.tmdbId)
+        }
+    }
     val watchedItems by remember(storageScopeKey) {
         LibraryDb.get(context.applicationContext).watchedMovies().all()
     }.collectAsState(initial = emptyList())
@@ -560,6 +609,7 @@ fun MovieSearchScreen(
                                                 state = filteredState,
                                                 query = displayedQuery,
                                                 watchedTmdbIds = watchedTmdbIds,
+                                                onContinueWatchingClick = resumeContinueWatching,
                                                 firstResultFocusRequester = firstResultFocusRequester,
                                                 keyboardFocusRequester = firstKeyboardKeyFocusRequester,
                                                 onMovieClick = onMovieClick,
@@ -637,6 +687,7 @@ fun MovieSearchScreen(
                                 query = displayedQuery,
                                 padding = PaddingValues(),
                                 watchedTmdbIds = watchedTmdbIds,
+                                onContinueWatchingClick = resumeContinueWatching,
                                 firstResultFocusRequester = firstResultFocusRequester,
                                 keyboardFocusRequester = firstKeyboardKeyFocusRequester,
                                 onMovieClick = onMovieClick,
@@ -1288,6 +1339,7 @@ private fun TvCombinedResultsGrid(
     state: com.streamcloud.app.ui.viewmodel.MoviesState,
     query: String,
     watchedTmdbIds: Set<Long>,
+    onContinueWatchingClick: (WatchProgressEntity) -> Unit,
     firstResultFocusRequester: FocusRequester,
     keyboardFocusRequester: FocusRequester,
     onMovieClick: (Long) -> Unit,
@@ -1366,6 +1418,11 @@ private fun TvCombinedResultsGrid(
                 items = state.tvSearchResults,
                 key = { "series-${it.id}" },
             ) { movie ->
+                val continueWatchingEntry = continueWatchingEntryForSearchResult(
+                    state.continueWatching,
+                    movie.id,
+                    "tv",
+                )
                 val isFirstResult = firstResultSection == "series" &&
                     movie == state.tvSearchResults.firstOrNull()
                 NuvioCard(
@@ -1373,6 +1430,7 @@ private fun TvCombinedResultsGrid(
                     fallbackImageUrl = movie.backdropUrl,
                     title = movie.displayTitle,
                     isWatched = movie.id in watchedTmdbIds,
+                    isContinueWatching = continueWatchingEntry != null,
                     fillAvailableWidth = true,
                     focusRequester = if (isFirstResult) firstResultFocusRequester else null,
                     returnToKeyboardFocusRequester = if (isFirstResult) {
@@ -1380,7 +1438,13 @@ private fun TvCombinedResultsGrid(
                     } else {
                         null
                     },
-                    onClick = { onTvClick(movie.id) },
+                    onClick = {
+                        if (continueWatchingEntry != null) {
+                            onContinueWatchingClick(continueWatchingEntry)
+                        } else {
+                            onTvClick(movie.id)
+                        }
+                    },
                 )
             }
             if (!state.seriesLoading && !state.tvPagination.endReached) {
@@ -1409,6 +1473,11 @@ private fun TvCombinedResultsGrid(
                 items = state.searchResults,
                 key = { "movie-${it.id}" },
             ) { movie ->
+                val continueWatchingEntry = continueWatchingEntryForSearchResult(
+                    state.continueWatching,
+                    movie.id,
+                    "movie",
+                )
                 val isFirstResult = firstResultSection == "movies" &&
                     movie == state.searchResults.firstOrNull()
                 NuvioCard(
@@ -1416,6 +1485,7 @@ private fun TvCombinedResultsGrid(
                     fallbackImageUrl = movie.backdropUrl,
                     title = movie.displayTitle,
                     isWatched = movie.id in watchedTmdbIds,
+                    isContinueWatching = continueWatchingEntry != null,
                     fillAvailableWidth = true,
                     focusRequester = if (isFirstResult) firstResultFocusRequester else null,
                     returnToKeyboardFocusRequester = if (isFirstResult) {
@@ -1423,7 +1493,13 @@ private fun TvCombinedResultsGrid(
                     } else {
                         null
                     },
-                    onClick = { onMovieClick(movie.id) },
+                    onClick = {
+                        if (continueWatchingEntry != null) {
+                            onContinueWatchingClick(continueWatchingEntry)
+                        } else {
+                            onMovieClick(movie.id)
+                        }
+                    },
                 )
             }
             if (!state.moviesLoading && !state.moviePagination.endReached) {
@@ -1448,11 +1524,17 @@ private fun TvCombinedResultsGrid(
                 items = results,
                 key = { "cs-${pluginName}-${it.item.url}" },
             ) { result ->
+                val continueWatchingEntry = continueWatchingEntryForCloudStreamSearch(
+                    state.continueWatching,
+                    result.pluginInternalName,
+                    result.item.url,
+                )
                 val isFirstResult = firstResultSection == "cloudstream" &&
                     result == csGrouped.values.firstOrNull()?.firstOrNull()
                 NuvioCard(
                     imageUrl = result.item.posterUrl,
                     title = result.item.name,
+                    isContinueWatching = continueWatchingEntry != null,
                     fillAvailableWidth = true,
                     focusRequester = if (isFirstResult) firstResultFocusRequester else null,
                     returnToKeyboardFocusRequester = if (isFirstResult) {
@@ -1461,12 +1543,16 @@ private fun TvCombinedResultsGrid(
                         null
                     },
                     onClick = {
-                        onOpenCsItem(
-                            result.pluginInternalName,
-                            result.item.url,
-                            result.item.name,
-                            result.item.posterUrl,
-                        )
+                        if (continueWatchingEntry != null) {
+                            onContinueWatchingClick(continueWatchingEntry)
+                        } else {
+                            onOpenCsItem(
+                                result.pluginInternalName,
+                                result.item.url,
+                                result.item.name,
+                                result.item.posterUrl,
+                            )
+                        }
                     },
                 )
             }
@@ -1595,6 +1681,7 @@ private fun CombinedResultsList(
     query: String,
     padding: PaddingValues,
     watchedTmdbIds: Set<Long>,
+    onContinueWatchingClick: (WatchProgressEntity) -> Unit,
     firstResultFocusRequester: FocusRequester,
     keyboardFocusRequester: FocusRequester,
     onMovieClick: (Long) -> Unit,
@@ -1664,13 +1751,25 @@ private fun CombinedResultsList(
                         results = state.tvSearchResults,
                         itemKey = { "tv-${it.id}" },
                     ) { movie ->
+                        val continueWatchingEntry = continueWatchingEntryForSearchResult(
+                            state.continueWatching,
+                            movie.id,
+                            "tv",
+                        )
                         NuvioCard(
                             imageUrl = movie.posterUrl,
                             fallbackImageUrl = movie.backdropUrl,
                             title = movie.displayTitle,
                             isWatched = movie.id in watchedTmdbIds,
+                            isContinueWatching = continueWatchingEntry != null,
                             cardWidthOverride = 120.dp,
-                            onClick = { onTvClick(movie.id) },
+                            onClick = {
+                                if (continueWatchingEntry != null) {
+                                    onContinueWatchingClick(continueWatchingEntry)
+                                } else {
+                                    onTvClick(movie.id)
+                                }
+                            },
                         )
                     }
                 }
@@ -1697,13 +1796,25 @@ private fun CombinedResultsList(
                         results = state.searchResults,
                         itemKey = { "movie-${it.id}" },
                     ) { movie ->
+                        val continueWatchingEntry = continueWatchingEntryForSearchResult(
+                            state.continueWatching,
+                            movie.id,
+                            "movie",
+                        )
                         NuvioCard(
                             imageUrl = movie.posterUrl,
                             fallbackImageUrl = movie.backdropUrl,
                             title = movie.displayTitle,
                             isWatched = movie.id in watchedTmdbIds,
+                            isContinueWatching = continueWatchingEntry != null,
                             cardWidthOverride = 120.dp,
-                            onClick = { onMovieClick(movie.id) },
+                            onClick = {
+                                if (continueWatchingEntry != null) {
+                                    onContinueWatchingClick(continueWatchingEntry)
+                                } else {
+                                    onMovieClick(movie.id)
+                                }
+                            },
                         )
                     }
                 }
@@ -1728,17 +1839,27 @@ private fun CombinedResultsList(
                         results = results,
                         itemKey = { "cs-$pluginName-${it.item.url}" },
                     ) { result ->
+                        val continueWatchingEntry = continueWatchingEntryForCloudStreamSearch(
+                            state.continueWatching,
+                            result.pluginInternalName,
+                            result.item.url,
+                        )
                         NuvioCard(
                             imageUrl = result.item.posterUrl,
                             title = result.item.name,
+                            isContinueWatching = continueWatchingEntry != null,
                             cardWidthOverride = 120.dp,
                             onClick = {
-                                onOpenCsItem(
-                                    result.pluginInternalName,
-                                    result.item.url,
-                                    result.item.name,
-                                    result.item.posterUrl,
-                                )
+                                if (continueWatchingEntry != null) {
+                                    onContinueWatchingClick(continueWatchingEntry)
+                                } else {
+                                    onOpenCsItem(
+                                        result.pluginInternalName,
+                                        result.item.url,
+                                        result.item.name,
+                                        result.item.posterUrl,
+                                    )
+                                }
                             },
                         )
                     }
@@ -1824,18 +1945,30 @@ private fun CombinedResultsList(
                     loading = state.seriesLoading,
                 ) {
                     items(state.tvSearchResults, key = { it.id }) { movie ->
+                        val continueWatchingEntry = continueWatchingEntryForSearchResult(
+                            state.continueWatching,
+                            movie.id,
+                            "tv",
+                        )
                         NuvioCard(
                             imageUrl = movie.posterUrl,
                             fallbackImageUrl = movie.backdropUrl,
                             title = movie.displayTitle,
                             isWatched = movie.id in watchedTmdbIds,
+                            isContinueWatching = continueWatchingEntry != null,
                             focusRequester = if (
                                 isTv && firstResultSection == "series" && movie == state.tvSearchResults.firstOrNull()
                             ) firstResultFocusRequester else null,
                             returnToKeyboardFocusRequester = if (
                                 isTv && firstResultSection == "series" && movie == state.tvSearchResults.firstOrNull()
                             ) keyboardFocusRequester else null,
-                            onClick = { onTvClick(movie.id) },
+                            onClick = {
+                                if (continueWatchingEntry != null) {
+                                    onContinueWatchingClick(continueWatchingEntry)
+                                } else {
+                                    onTvClick(movie.id)
+                                }
+                            },
                         )
                     }
                     if (!state.seriesLoading && !state.tvPagination.endReached) {
@@ -1861,18 +1994,30 @@ private fun CombinedResultsList(
                     loading = state.moviesLoading,
                 ) {
                     items(state.searchResults, key = { it.id }) { movie ->
+                        val continueWatchingEntry = continueWatchingEntryForSearchResult(
+                            state.continueWatching,
+                            movie.id,
+                            "movie",
+                        )
                         NuvioCard(
                             imageUrl = movie.posterUrl,
                             fallbackImageUrl = movie.backdropUrl,
                             title = movie.displayTitle,
                             isWatched = movie.id in watchedTmdbIds,
+                            isContinueWatching = continueWatchingEntry != null,
                             focusRequester = if (
                                 isTv && firstResultSection == "movies" && movie == state.searchResults.firstOrNull()
                             ) firstResultFocusRequester else null,
                             returnToKeyboardFocusRequester = if (
                                 isTv && firstResultSection == "movies" && movie == state.searchResults.firstOrNull()
                             ) keyboardFocusRequester else null,
-                            onClick = { onMovieClick(movie.id) },
+                            onClick = {
+                                if (continueWatchingEntry != null) {
+                                    onContinueWatchingClick(continueWatchingEntry)
+                                } else {
+                                    onMovieClick(movie.id)
+                                }
+                            },
                         )
                     }
                     if (!state.moviesLoading && !state.moviePagination.endReached) {
@@ -1896,16 +2041,33 @@ private fun CombinedResultsList(
                     loading = false,
                 ) {
                     items(results) { r ->
+                        val continueWatchingEntry = continueWatchingEntryForCloudStreamSearch(
+                            state.continueWatching,
+                            r.pluginInternalName,
+                            r.item.url,
+                        )
                         NuvioCard(
                             imageUrl = r.item.posterUrl,
                             title = r.item.name,
+                            isContinueWatching = continueWatchingEntry != null,
                             focusRequester = if (
                                 isTv && firstResultSection == "cloudstream" && r == results.firstOrNull()
                             ) firstResultFocusRequester else null,
                             returnToKeyboardFocusRequester = if (
                                 isTv && firstResultSection == "cloudstream" && r == results.firstOrNull()
                             ) keyboardFocusRequester else null,
-                            onClick = { onOpenCsItem(r.pluginInternalName, r.item.url, r.item.name, r.item.posterUrl) },
+                            onClick = {
+                                if (continueWatchingEntry != null) {
+                                    onContinueWatchingClick(continueWatchingEntry)
+                                } else {
+                                    onOpenCsItem(
+                                        r.pluginInternalName,
+                                        r.item.url,
+                                        r.item.name,
+                                        r.item.posterUrl,
+                                    )
+                                }
+                            },
                         )
                     }
                 }
@@ -2054,6 +2216,7 @@ private fun NuvioCard(
     onClick: () -> Unit,
     fallbackImageUrl: String? = null,
     isWatched: Boolean = false,
+    isContinueWatching: Boolean = false,
     fillAvailableWidth: Boolean = false,
     cardWidthOverride: Dp? = null,
     focusRequester: FocusRequester? = null,
@@ -2104,6 +2267,11 @@ private fun NuvioCard(
             )
             if (isWatched) {
                 WatchedPosterBadge(Modifier.align(Alignment.TopEnd).padding(7.dp))
+            }
+            if (isContinueWatching) {
+                ContinueWatchingPosterBadge(
+                    Modifier.align(Alignment.TopStart).padding(7.dp),
+                )
             }
         }
         Spacer(Modifier.height(5.dp))

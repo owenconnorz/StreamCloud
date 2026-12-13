@@ -93,6 +93,70 @@ class ContinueWatchingSelectionTest {
     }
 
     @Test
+    fun legacySeriesAliasesResumeThroughTheTvStreamRoute() {
+        val target = continueWatchingResumeTarget(
+            entry(
+                title = "From S02E05 · The Show",
+                mediaType = "series",
+            ),
+        )
+
+        assertEquals("tv", target.mediaType)
+        assertEquals(2, target.seasonNumber)
+        assertEquals(5, target.episodeNumber)
+    }
+
+    @Test
+    fun searchMatchUsesBothTmdbIdAndNormalizedMediaType() {
+        val movie = entry(
+            title = "The Film",
+            mediaType = "movie",
+            tmdbId = 42L,
+        )
+        val series = entry(
+            title = "The Series",
+            mediaType = "series",
+            tmdbId = 42L,
+        )
+
+        assertEquals(
+            movie,
+            continueWatchingEntryForSearchResult(listOf(series, movie), 42L, "movie"),
+        )
+        assertEquals(
+            series,
+            continueWatchingEntryForSearchResult(listOf(movie, series), 42L, "tv"),
+        )
+        assertNull(continueWatchingEntryForSearchResult(listOf(movie), -42L, "movie"))
+    }
+
+    @Test
+    fun cloudStreamSearchMatchUsesPluginAndExactSavedUrl() {
+        val saved = entry(
+            title = "Saved plugin result",
+            mediaType = "movie",
+            tmdbId = -123L,
+            sourceRoute = "cs:sample.plugin|||https://provider.example/video/123|||Saved title",
+        )
+
+        assertEquals(
+            saved,
+            continueWatchingEntryForCloudStreamSearch(
+                listOf(saved),
+                pluginInternalName = "SAMPLE.PLUGIN",
+                url = "https://provider.example/video/123",
+            ),
+        )
+        assertNull(
+            continueWatchingEntryForCloudStreamSearch(
+                listOf(saved),
+                pluginInternalName = "sample.plugin",
+                url = "https://provider.example/video/other",
+            ),
+        )
+    }
+
+    @Test
     fun continueWatchingHeroResolvesItsSavedResumeEntry() {
         val saved = entry(
             title = "Shrek the Halls",
