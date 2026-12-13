@@ -1,3 +1,15 @@
+## Release update — Changes since V2786
+
+### Android TV movie player
+- **Exact TV player layout** — replaced the hard-edged bottom backdrop box with a smooth full-screen gradient scrim and moved Chapters, Recommended, and Stats tabs (with icons) directly above the movie title and source metadata.
+- **Glowing seek bar and chapter strip** — replaced the Material 3 vertical-thumb slider on TV with a glowing purple pill track and circular thumb, paired with a 5-card chapter thumbnail strip featuring `<`/`>` navigation buttons and in-card timestamps.
+- **Bottom transport bar** — removed the center-screen TV playback buttons and placed a glowing circular Play/Pause button alongside circular 10-second seek buttons and dark glass action buttons in the bottom row.
+
+### Validation
+- Mobile and Android TV release builds passed.
+- Mobile unit tests passed.
+- Wear OS release build passed.
+
 ## Release update — Changes since V2784
 
 ### Android TV updates

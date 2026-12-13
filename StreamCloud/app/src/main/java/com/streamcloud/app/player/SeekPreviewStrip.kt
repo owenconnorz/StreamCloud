@@ -26,10 +26,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
@@ -92,10 +96,11 @@ internal fun seekPreviewPositions(durationMs: Long, centerPositionMs: Long): Lis
     if (durationMs <= 0L) return emptyList()
     val lastFrameMs = (durationMs - 1L).coerceAtLeast(0L)
     val gapMs = (durationMs / 30L).coerceIn(15_000L, 3 * 60_000L)
-    val center = centerPositionMs.coerceIn(0L, lastFrameMs)
-    return (-2..2)
-        .map { center + it * gapMs }
-        .filter { it in 0L..lastFrameMs }
+    val maxStart = (lastFrameMs - 4L * gapMs).coerceAtLeast(0L)
+    val startMs = (centerPositionMs.coerceIn(0L, lastFrameMs) - 2L * gapMs).coerceIn(0L, maxStart)
+    return (0..4)
+        .map { (startMs + it * gapMs).coerceAtMost(lastFrameMs) }
+        .distinct()
 }
 
 /**
@@ -400,8 +405,154 @@ internal fun SeekPreviewStrip(
     isTv: Boolean,
     onFocusChanged: (Boolean) -> Unit,
     onSeek: (Long) -> Unit,
+    durationMs: Long = 0L,
+    onStepWindow: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    if (isTv) {
+        val displayFrames = remember(frames, durationMs, centerPositionMs) {
+            when {
+                frames.isNotEmpty() -> frames.take(5)
+                durationMs > 0L -> seekPreviewPositions(durationMs, centerPositionMs)
+                    .map { SeekPreviewFrame(positionMs = it, bitmap = null) }
+                else -> emptyList()
+            }
+        }
+        val selectedPosition = displayFrames
+            .minByOrNull { abs(it.positionMs - centerPositionMs) }
+            ?.positionMs
+        val cardHeight = 96.dp
+        val cardShape = RoundedCornerShape(12.dp)
+
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(cardHeight)
+                .focusGroup(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            TvChapterChevronButton(
+                icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                contentDescription = "Previous chapters",
+                enabled = onStepWindow != null && displayFrames.isNotEmpty(),
+                onFocusChanged = onFocusChanged,
+                onClick = { onStepWindow?.invoke(-1) },
+            )
+
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                displayFrames.forEach { frame ->
+                    val selected = frame.positionMs == selectedPosition
+                    var focused by remember(frame.positionMs) { mutableStateOf(false) }
+                    val highlighted = focused || selected
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(cardHeight)
+                            .then(
+                                if (highlighted) {
+                                    Modifier.shadow(
+                                        elevation = if (focused) 18.dp else 10.dp,
+                                        shape = cardShape,
+                                        ambientColor = Color(0xFF8C56FF),
+                                        spotColor = Color(0xFF8C56FF),
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .clip(cardShape)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color(0xCC1C2446), Color(0xEE0D1229)),
+                                ),
+                            )
+                            .onFocusChanged {
+                                focused = it.isFocused
+                                onFocusChanged(it.isFocused)
+                            }
+                            .clickable { onSeek(frame.positionMs) }
+                            .focusable()
+                            .border(
+                                width = when {
+                                    focused -> 3.dp
+                                    selected -> 2.dp
+                                    else -> 1.dp
+                                },
+                                color = when {
+                                    focused -> Color(0xFFE7D3FF)
+                                    selected -> Color(0xFFC9A6FF)
+                                    else -> Color.White.copy(alpha = 0.24f)
+                                },
+                                shape = cardShape,
+                            )
+                            .semantics {
+                                contentDescription = "Seek to ${formatPreviewTime(frame.positionMs)}"
+                            },
+                    ) {
+                        if (frame.bitmap != null) {
+                            Image(
+                                bitmap = frame.bitmap.asImageBitmap(),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.matchParentSize(),
+                            )
+                        } else if (isLoading && !previewUnavailable) {
+                            CircularProgressIndicator(
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .offset(y = (-8).dp)
+                                    .size(18.dp),
+                                color = Color(0xFFAE8CFF).copy(alpha = 0.72f),
+                                strokeWidth = 2.dp,
+                            )
+                        }
+
+                        // Bottom gradient scrim with centered timestamp inside the card
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(34.dp)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            Color.Transparent,
+                                            Color(0xD9070B1E),
+                                        ),
+                                    ),
+                                ),
+                            contentAlignment = Alignment.BottomCenter,
+                        ) {
+                            Text(
+                                text = formatPreviewTime(frame.positionMs),
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(bottom = 6.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            TvChapterChevronButton(
+                icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = "Next chapters",
+                enabled = onStepWindow != null && displayFrames.isNotEmpty(),
+                onFocusChanged = onFocusChanged,
+                onClick = { onStepWindow?.invoke(1) },
+            )
+        }
+        return
+    }
+
     Column(
         modifier.focusGroup(),
     ) {
@@ -412,7 +563,7 @@ internal fun SeekPreviewStrip(
             Text(
                 text = "Frame previews",
                 color = Color.White.copy(alpha = 0.88f),
-                fontSize = if (isTv) 13.sp else 11.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             if (isLoading) {
@@ -431,14 +582,14 @@ internal fun SeekPreviewStrip(
                     .minByOrNull { kotlin.math.abs(it.positionMs - centerPositionMs) }
                     ?.positionMs
                 LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(if (isTv) 10.dp else 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
                     contentPadding = PaddingValues(end = 2.dp),
                 ) {
                     items(frames, key = { it.positionMs }) { frame ->
                         val selected = frame.positionMs == selectedPosition
-                        val shape = RoundedCornerShape(if (isTv) 8.dp else 6.dp)
-                        val cardWidth = if (isTv) 144.dp else 92.dp
-                        val imageHeight = if (isTv) 80.dp else 52.dp
+                        val shape = RoundedCornerShape(6.dp)
+                        val cardWidth = 92.dp
+                        val imageHeight = 52.dp
                         var focused by remember(frame.positionMs) { mutableStateOf(false) }
                         Column(
                             modifier = Modifier
@@ -491,7 +642,7 @@ internal fun SeekPreviewStrip(
                             Text(
                                 text = formatPreviewTime(frame.positionMs),
                                 color = Color.White,
-                                fontSize = if (isTv) 11.sp else 10.sp,
+                                fontSize = 10.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier
@@ -505,11 +656,49 @@ internal fun SeekPreviewStrip(
             previewUnavailable -> Text(
                 text = "Frame previews aren’t available for this stream",
                 color = Color.White.copy(alpha = 0.68f),
-                fontSize = if (isTv) 12.sp else 11.sp,
+                fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+@Composable
+private fun TvChapterChevronButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    enabled: Boolean,
+    onFocusChanged: (Boolean) -> Unit,
+    onClick: () -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .background(
+                if (focused) Color(0xCC6D42EE) else Color(0x88161C3B),
+            )
+            .border(
+                width = if (focused) 2.dp else 1.dp,
+                color = if (focused) Color(0xFFE5D1FF) else Color.White.copy(alpha = 0.18f),
+                shape = CircleShape,
+            )
+            .onFocusChanged {
+                focused = it.isFocused
+                onFocusChanged(it.isFocused)
+            }
+            .clickable(enabled = enabled, onClick = onClick)
+            .focusable(enabled = enabled),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = if (enabled) Color.White else Color.White.copy(alpha = 0.35f),
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
