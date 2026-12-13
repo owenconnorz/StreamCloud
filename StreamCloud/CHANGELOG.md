@@ -1,3 +1,14 @@
+## Release update — Changes since V2790
+
+### Android TV updater
+- **In-place TV update modal** — replaced the TV startup update dialog with the dark purple-wave modal overlay right over the TV home screen so updates download and install directly without navigating to Settings.
+- **Live download telemetry** — added real-time progress percentage, downloaded/total MB, MB/s speed, estimated remaining time, and instant download cancellation.
+
+### Validation
+- Mobile and Android TV release builds passed.
+- Mobile unit tests passed.
+- Wear OS release build passed.
+
 ## Release update — Changes since V2788
 
 ### Android TV movie player

@@ -3,9 +3,12 @@ package com.streamcloud.app.data.updater
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
+import android.os.SystemClock
 import com.streamcloud.app.BuildConfig
 import com.streamcloud.app.data.network.Net
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -14,6 +17,16 @@ import okhttp3.Request
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
+
+data class UpdateDownloadProgress(
+    val downloadedBytes: Long,
+    val totalBytes: Long,
+    val bytesPerSecond: Long,
+    val etaSeconds: Long?,
+) {
+    val fraction: Float
+        get() = if (totalBytes > 0L) (downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f) else 0f
+}
 
 @Serializable
 internal data class GhAsset(
@@ -260,48 +273,85 @@ class UpdateChecker(private val context: Context) {
 
 
     suspend fun downloadApk(info: UpdateInfo, onProgress: (Float) -> Unit): File =
-        withContext(Dispatchers.IO) {
-            val safeTag = info.tagName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-            val target = File(context.cacheDir, "update-$safeTag.apk").also {
-                if (it.exists()) it.delete()
-            }
-            try {
-                val req = Request.Builder().url(info.apkUrl).build()
-                http.newCall(req).execute().use { resp ->
-                    if (!resp.isSuccessful) error("Download HTTP ${resp.code}")
-                    val body = resp.body ?: error("Empty body")
-                    val total = body.contentLength().takeIf { it > 0 } ?: info.sizeBytes
-                    val digest = MessageDigest.getInstance("SHA-256")
-                    var downloadedBytes = 0L
-                    target.outputStream().use { out ->
-                        body.byteStream().use { input ->
-                            val buf = ByteArray(64 * 1024)
-                            while (true) {
-                                val n = input.read(buf); if (n <= 0) break
-                                out.write(buf, 0, n)
-                                digest.update(buf, 0, n)
-                                downloadedBytes += n
-                                if (total > 0) onProgress((downloadedBytes.toFloat() / total).coerceIn(0f, 1f))
+        downloadApkWithStats(info) { stats -> onProgress(stats.fraction) }
+
+    suspend fun downloadApkWithStats(
+        info: UpdateInfo,
+        onProgress: (UpdateDownloadProgress) -> Unit,
+    ): File = withContext(Dispatchers.IO) {
+        val safeTag = info.tagName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val target = File(context.cacheDir, "update-$safeTag.apk").also {
+            if (it.exists()) it.delete()
+        }
+        val req = Request.Builder().url(info.apkUrl).build()
+        val call = http.newCall(req)
+        try {
+            call.execute().use { resp ->
+                if (!resp.isSuccessful) error("Download HTTP ${resp.code}")
+                val body = resp.body ?: error("Empty body")
+                val total = body.contentLength().takeIf { it > 0 } ?: info.sizeBytes
+                val digest = MessageDigest.getInstance("SHA-256")
+                var downloadedBytes = 0L
+                val startElapsedMs = SystemClock.elapsedRealtime()
+                var lastReportMs = 0L
+                target.outputStream().use { out ->
+                    body.byteStream().use { input ->
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val n = input.read(buf); if (n <= 0) break
+                            out.write(buf, 0, n)
+                            digest.update(buf, 0, n)
+                            downloadedBytes += n
+                            val nowMs = SystemClock.elapsedRealtime()
+                            if (nowMs - lastReportMs >= 120L || (total > 0 && downloadedBytes >= total)) {
+                                lastReportMs = nowMs
+                                val elapsedSec = ((nowMs - startElapsedMs).coerceAtLeast(1L)) / 1000.0
+                                val bps = (downloadedBytes / elapsedSec).toLong().coerceAtLeast(0L)
+                                val eta = if (total > 0 && bps > 0L) {
+                                    ((total - downloadedBytes).coerceAtLeast(0L) + bps - 1L) / bps
+                                } else {
+                                    null
+                                }
+                                onProgress(
+                                    UpdateDownloadProgress(
+                                        downloadedBytes = downloadedBytes,
+                                        totalBytes = total,
+                                        bytesPerSecond = bps,
+                                        etaSeconds = eta,
+                                    ),
+                                )
                             }
                         }
                     }
-                    if (info.sizeBytes > 0 && downloadedBytes != info.sizeBytes) {
-                        error("The update download was incomplete.")
-                    }
-                    info.sha256Digest?.let { declaredDigest ->
-                        val expectedDigest = normalizeSha256Digest(declaredDigest)
-                            ?: error("The release has an invalid SHA-256 checksum.")
-                        val actualDigest = digest.digest().joinToString("") { "%02x".format(it) }
-                        if (actualDigest != expectedDigest) error("The update checksum did not match.")
-                    }
                 }
-                onProgress(1f)
-                target
-            } catch (failure: Throwable) {
-                target.delete()
-                throw failure
+                if (info.sizeBytes > 0 && downloadedBytes != info.sizeBytes) {
+                    error("The update download was incomplete.")
+                }
+                info.sha256Digest?.let { declaredDigest ->
+                    val expectedDigest = normalizeSha256Digest(declaredDigest)
+                        ?: error("The release has an invalid SHA-256 checksum.")
+                    val actualDigest = digest.digest().joinToString("") { "%02x".format(it) }
+                    if (actualDigest != expectedDigest) error("The update checksum did not match.")
+                }
+                val finalTotal = total.takeIf { it > 0 } ?: downloadedBytes
+                val totalElapsedSec = ((SystemClock.elapsedRealtime() - startElapsedMs).coerceAtLeast(1L)) / 1000.0
+                onProgress(
+                    UpdateDownloadProgress(
+                        downloadedBytes = downloadedBytes,
+                        totalBytes = finalTotal,
+                        bytesPerSecond = (downloadedBytes / totalElapsedSec).toLong().coerceAtLeast(0L),
+                        etaSeconds = 0L,
+                    ),
+                )
             }
+            target
+        } catch (failure: Throwable) {
+            call.cancel()
+            target.delete()
+            throw failure
         }
+    }
 
 
 }
