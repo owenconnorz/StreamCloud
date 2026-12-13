@@ -1145,7 +1145,7 @@ fun MovieDetailScreen(
         }
         val resumeLabel = if (mediaType == "tv") {
             inProgressEpisode?.let { p ->
-                val epTitle = p.episodeTitle?.takeIf { it.isNotBlank() }
+                val epTitle = episodePlaybackTarget?.episodeTitle?.takeIf { it.isNotBlank() }
                     ?: tvEpisodes.firstOrNull {
                         it.seasonNumber == p.seasonNumber && it.episodeNumber == p.episodeNumber
                     }?.name

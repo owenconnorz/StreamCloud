@@ -1544,7 +1544,7 @@ private fun TvTrailerShowcaseCard(
             )
         }
         Text(
-            text = video.name,
+            text = video.name.orEmpty(),
             color = Color.White,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
