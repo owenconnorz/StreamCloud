@@ -1455,24 +1455,7 @@ class MusicPlaybackService : MediaLibraryService() {
         val job = ioScope.launch(start = CoroutineStart.LAZY) {
             try {
                 bufferedPrefetchPermit.withPermit {
-                    val dataSpec = DataSpec.Builder()
-                        .setUri(watchUrl)
-                        .setKey(watchUrl)
-                        .setPosition(0L)
-                        .setLength(BUFFERED_PREFETCH_BYTES)
-                        .build()
-                    val writer = CacheWriter(
-                        bufferedCacheDataSourceFactory.createDataSource(),
-                        dataSpec,
-                        ByteArray(BUFFERED_PREFETCH_BUFFER_BYTES),
-                        null,
-                    )
-                    bufferedPrefetchWriters[videoId] = writer
-                    try {
-                        writer.cache()
-                    } finally {
-                        bufferedPrefetchWriters.remove(videoId, writer)
-                    }
+                    cacheBufferedPrefetch(videoId, watchUrl)
                 }
                 AppLogger.i(TAG, "Buffered next-track audio for $videoId")
             } catch (cancelled: CancellationException) {
@@ -1489,6 +1472,69 @@ class MusicPlaybackService : MediaLibraryService() {
             job.start()
         } else {
             job.cancel()
+        }
+    }
+
+    /**
+     * Adapted from Metrolist's bounded PlaybackPreCache retry policy. Keep the Media3 cache key
+     * and resolver used by foreground playback, but renew rejected signed URLs and retry transient
+     * range failures instead of abandoning the warm-up on its first network error.
+     *
+     * Source: https://github.com/MetrolistGroup/Metrolist/blob/main/shared/src/jvmSharedMain/kotlin/com/metrolist/shared/playback/PlaybackPreCache.kt
+     * License: GPL-3.0, compatible with StreamCloud's GPL-3.0-or-later license.
+     */
+    private suspend fun cacheBufferedPrefetch(videoId: String, watchUrl: String) {
+        var urlRenewals = 0
+        var transientRetries = 0
+        while (true) {
+            val dataSpec = DataSpec.Builder()
+                .setUri(watchUrl)
+                .setKey(watchUrl)
+                .setPosition(0L)
+                .setLength(BUFFERED_PREFETCH_BYTES)
+                .build()
+            val writer = CacheWriter(
+                bufferedCacheDataSourceFactory.createDataSource(),
+                dataSpec,
+                ByteArray(BUFFERED_PREFETCH_BUFFER_BYTES),
+                null,
+            )
+            bufferedPrefetchWriters[videoId] = writer
+            try {
+                writer.cache()
+                return
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                when {
+                    isYoutubeCdn403(error) && urlRenewals < BUFFERED_PREFETCH_MAX_URL_RENEWALS -> {
+                        val rejected = rejectCachedYoutubeStream(
+                            videoId = videoId,
+                            preferMaintainedExtractor = true,
+                        )
+                        val preservesCompletedDownload =
+                            evictRejectedYoutubeCache(videoId, watchUrl)
+                        urlRenewals++
+                        AppLogger.w(
+                            TAG,
+                            "Buffered prefetch got CDN 403 for $videoId; discarded " +
+                                "${rejected?.clientLabel ?: "uncached"} URL and partial cache, " +
+                                "renewal $urlRenewals/$BUFFERED_PREFETCH_MAX_URL_RENEWALS" +
+                                if (preservesCompletedDownload) " (completed download preserved)" else "",
+                        )
+                    }
+                    isTransientBufferedPrefetchFailure(error) &&
+                        transientRetries < BUFFERED_PREFETCH_MAX_TRANSIENT_RETRIES -> {
+                        val backoffMs = (BUFFERED_PREFETCH_RETRY_BASE_DELAY_MS shl transientRetries)
+                            .coerceAtMost(BUFFERED_PREFETCH_RETRY_MAX_DELAY_MS)
+                        transientRetries++
+                        delay(backoffMs)
+                    }
+                    else -> throw error
+                }
+            } finally {
+                bufferedPrefetchWriters.remove(videoId, writer)
+            }
         }
     }
 
@@ -3202,23 +3248,10 @@ class MusicPlaybackService : MediaLibraryService() {
             return false
         }
 
-        val rejected = StreamUrlCache.remove(videoId)
-        rejected?.url?.let(YtStreamIdentity::fingerprint)?.let { fingerprint ->
-            rejectedStreamFingerprintsByVideoId
-                .computeIfAbsent(videoId) { ConcurrentHashMap.newKeySet() }
-                .add(fingerprint)
-        }
-        rejected?.clientLabel?.takeIf { it.isNotBlank() }?.let { client ->
-            rejectedYouTubeClientsByVideoId
-                .computeIfAbsent(videoId) { ConcurrentHashMap.newKeySet() }
-                .add(client)
-            YtPlayerUtils.recordCdnFailure(client)
-        }
-        if (recoveryAttempt == 1) {
-            preferMaintainedExtractorVideoIds.add(videoId)
-        } else {
-            preferMaintainedExtractorVideoIds.remove(videoId)
-        }
+        val rejected = rejectCachedYoutubeStream(
+            videoId = videoId,
+            preferMaintainedExtractor = recoveryAttempt == 1,
+        )
         // A POSITION_OUT_OF_RANGE error can be caused by a stale partial cache span. Do not carry
         // its byte position into the newly resolved URL; the fresh stream must start at byte zero.
         val resumePosition = if (rangeReadFailure) 0L else exoPlayer.currentPosition.coerceAtLeast(0L)
@@ -3227,18 +3260,7 @@ class MusicPlaybackService : MediaLibraryService() {
             ?: currentItem?.localConfiguration?.uri?.toString()
             ?: currentItem?.mediaId
             ?: "https://music.youtube.com/watch?v=$videoId"
-        val preservesCompletedDownload =
-            com.streamcloud.app.data.downloads.YtMusicDownloadUtil.isDownloaded(cacheKey)
-        runCatching { playerCache.removeResource(cacheKey) }
-            .onFailure { cacheError ->
-                AppLogger.w(TAG, "Could not evict partial player cache for $videoId: ${cacheError.message}")
-            }
-        if (!preservesCompletedDownload) {
-            runCatching { downloadCache.removeResource(cacheKey) }
-                .onFailure { cacheError ->
-                    AppLogger.w(TAG, "Could not evict partial download cache for $videoId: ${cacheError.message}")
-                }
-        }
+        val preservesCompletedDownload = evictRejectedYoutubeCache(videoId, cacheKey)
         AppLogger.w(
             TAG,
             "YouTube ${if (rangeReadFailure) "range read failure" else "CDN 403"} for $videoId; " +
@@ -3256,15 +3278,79 @@ class MusicPlaybackService : MediaLibraryService() {
         return true
     }
 
-    private fun isYoutubeCdn403(error: androidx.media3.common.PlaybackException): Boolean {
-        var cause: Throwable? = error.cause
+    private fun isYoutubeCdn403(error: Throwable): Boolean =
+        youtubeHttpStatusCode(error) == 403
+
+    private fun youtubeHttpStatusCode(error: Throwable): Int? {
+        var cause: Throwable? = error
         while (cause != null) {
-            if (cause is HttpDataSource.InvalidResponseCodeException && cause.responseCode == 403) {
+            if (cause is HttpDataSource.InvalidResponseCodeException) {
+                return cause.responseCode
+            }
+            cause = cause.cause
+        }
+        return null
+    }
+
+    private fun isTransientBufferedPrefetchFailure(error: Throwable): Boolean {
+        val statusCode = youtubeHttpStatusCode(error)
+        if (statusCode != null) {
+            return statusCode == 408 || statusCode == 429 || statusCode in 500..599
+        }
+        var cause: Throwable? = error
+        while (cause != null) {
+            if (
+                cause is java.io.InterruptedIOException ||
+                cause is java.net.ConnectException ||
+                cause is java.net.UnknownHostException ||
+                cause is java.net.SocketException ||
+                cause is java.io.EOFException
+            ) {
                 return true
             }
             cause = cause.cause
         }
         return false
+    }
+
+    private fun rejectCachedYoutubeStream(
+        videoId: String,
+        preferMaintainedExtractor: Boolean,
+    ): StreamUrlCache.Entry? {
+        val rejected = StreamUrlCache.remove(videoId)
+        rejected?.url?.let(YtStreamIdentity::fingerprint)?.let { fingerprint ->
+            rejectedStreamFingerprintsByVideoId
+                .computeIfAbsent(videoId) { ConcurrentHashMap.newKeySet() }
+                .add(fingerprint)
+        }
+        rejected?.clientLabel?.takeIf(String::isNotBlank)?.let { client ->
+            rejectedYouTubeClientsByVideoId
+                .computeIfAbsent(videoId) { ConcurrentHashMap.newKeySet() }
+                .add(client)
+            YtPlayerUtils.recordCdnFailure(client)
+        }
+        if (preferMaintainedExtractor) {
+            preferMaintainedExtractorVideoIds.add(videoId)
+        } else {
+            preferMaintainedExtractorVideoIds.remove(videoId)
+        }
+        return rejected
+    }
+
+    private fun evictRejectedYoutubeCache(videoId: String, cacheKey: String): Boolean {
+        val preservesCompletedDownload =
+            com.streamcloud.app.data.downloads.YtMusicDownloadUtil.isDownloaded(cacheKey)
+        runCatching { playerCache.removeResource(cacheKey) }
+            .onFailure { cacheError ->
+                AppLogger.w(TAG, "Could not evict partial player cache for $videoId: ${cacheError.message}")
+            }
+        if (!preservesCompletedDownload) {
+            runCatching { downloadCache.removeResource(cacheKey) }
+                .onFailure { cacheError ->
+                    AppLogger.w(TAG, "Could not evict partial download cache for $videoId: ${cacheError.message}")
+                }
+        }
+        return preservesCompletedDownload
     }
 
     private fun isYoutubeRangeReadFailure(error: androidx.media3.common.PlaybackException): Boolean {
@@ -3634,8 +3720,13 @@ class MusicPlaybackService : MediaLibraryService() {
         // Keep a small byte runway for the immediate next songs. A 50 MiB speculative warm-up
         // competes with a cold first stream on constrained mobile and TV connections.
         private const val BUFFERED_PREFETCH_TRACK_COUNT = 1
-        private const val BUFFERED_PREFETCH_BYTES = 256L * 1024L
+        // Match Metrolist's 1 MiB playback pre-cache range while keeping one upcoming track at a time.
+        private const val BUFFERED_PREFETCH_BYTES = 1_048_576L
         private const val BUFFERED_PREFETCH_BUFFER_BYTES = 64 * 1024
+        private const val BUFFERED_PREFETCH_MAX_URL_RENEWALS = 2
+        private const val BUFFERED_PREFETCH_MAX_TRANSIENT_RETRIES = 4
+        private const val BUFFERED_PREFETCH_RETRY_BASE_DELAY_MS = 200L
+        private const val BUFFERED_PREFETCH_RETRY_MAX_DELAY_MS = 2_000L
         private const val AUTHENTICATED_LIBRARY_SYNC_DELAY_MS = 5_000L
         private const val STREAM_WEB_SESSION_HEADER = "X-StreamCloud-Web-Session"
         private const val STREAM_WEB_SESSION_VALUE = "1"
