@@ -2218,6 +2218,7 @@ fun NativePlayerScreen(
                     }
                 }
             }
+            }
         }
 
         if (isTv && !locked) {
