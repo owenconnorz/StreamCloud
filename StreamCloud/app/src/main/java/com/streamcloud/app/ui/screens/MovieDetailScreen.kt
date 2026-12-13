@@ -1131,6 +1131,135 @@ fun MovieDetailScreen(
             }
         }
     }
+    if (isTv) {
+        val activeProgress = if (mediaType == "tv") inProgressEpisode else inProgressMovie
+        val resumeFraction = activeProgress?.let { p ->
+            if (p.durationMs > 0L) (p.positionMs.toFloat() / p.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+        } ?: 0f
+        val resumeMinutesLeft = activeProgress?.let { p ->
+            if (p.durationMs > p.positionMs) {
+                (((p.durationMs - p.positionMs) + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
+            } else {
+                null
+            }
+        }
+        val resumeLabel = if (mediaType == "tv") {
+            inProgressEpisode?.let { p ->
+                val epTitle = p.episodeTitle?.takeIf { it.isNotBlank() }
+                    ?: tvEpisodes.firstOrNull {
+                        it.seasonNumber == p.seasonNumber && it.episodeNumber == p.episodeNumber
+                    }?.name
+                buildString {
+                    append("S${p.seasonNumber} E${p.episodeNumber}")
+                    if (!epTitle.isNullOrBlank()) append(" • $epTitle")
+                }
+            }
+        } else {
+            movie?.displayTitle
+        }
+        val primaryLabel = if (mediaType == "tv") {
+            if (episodePlaybackTarget?.isContinue == true) "Resume" else "Play"
+        } else {
+            if (hasRestartPoint) "Resume" else "Play"
+        }
+
+        TvMovieDetailView(
+            movie = movie,
+            mediaType = mediaType,
+            titleLogoUrl = titleLogoUrl,
+            certification = certification,
+            tvSeasons = tvSeasons,
+            selectedSeason = selectedSeason,
+            onSeasonSelected = {
+                seasonSelectedByUser = true
+                selectedSeason = it
+            },
+            tvEpisodes = tvEpisodes,
+            loadingEpisodes = loadingEpisodes,
+            watchedEpisodeKeys = watchedEpisodeKeys,
+            credits = credits,
+            videos = videos,
+            similar = similar,
+            hasRestartPoint = hasRestartPoint,
+            resumeLabel = resumeLabel,
+            resumeProgressFraction = resumeFraction,
+            resumeMinutesLeft = resumeMinutesLeft,
+            primaryActionLabel = primaryLabel,
+            primaryActionEnabled = primaryTvActionEnabled,
+            primaryFocusRequester = tvPrimaryActionFocus,
+            actionMenuFocusRequester = tvActionMenuFocus,
+            onPrimaryFocusChanged = { tvPrimaryActionHasFocus.value = it },
+            isWatchlisted = isWatchlisted,
+            isWatched = isWatched,
+            resolverMessage = resolverMessage,
+            error = error,
+            onBack = onBack,
+            onPlayOrResume = {
+                if (mediaType == "tv") {
+                    episodePlaybackTarget?.let { target ->
+                        val epTitle = target.episodeTitle ?: tvEpisodes.firstOrNull {
+                            it.seasonNumber == target.seasonNumber && it.episodeNumber == target.episodeNumber
+                        }?.name
+                        playEpisode(target.seasonNumber, target.episodeNumber, epTitle)
+                    }
+                } else {
+                    playMovie()
+                }
+            },
+            onRestart = {
+                if (mediaType == "tv") {
+                    inProgressEpisode?.let { progress ->
+                        val epTitle = tvEpisodes.firstOrNull {
+                            it.seasonNumber == progress.seasonNumber && it.episodeNumber == progress.episodeNumber
+                        }?.name
+                        playEpisode(progress.seasonNumber, progress.episodeNumber, epTitle, restart = true)
+                    }
+                } else {
+                    playMovie(restart = true)
+                }
+            },
+            onToggleMyList = {
+                movie?.let { item ->
+                    watchlistPickerEntry = WatchlistEntity(
+                        tmdbId = movieId,
+                        title = item.displayTitle,
+                        posterUrl = item.posterUrl,
+                        mediaType = mediaType,
+                    )
+                }
+            },
+            onToggleWatched = { toggleWatched() },
+            onOpenSources = {
+                if (mediaType == "tv") {
+                    val target = episodePlaybackTarget
+                    val ep = target?.let { t ->
+                        tvEpisodes.firstOrNull {
+                            it.seasonNumber == t.seasonNumber && it.episodeNumber == t.episodeNumber
+                        }
+                    } ?: tvEpisodes.firstOrNull()
+                    if (ep != null) {
+                        pickerSeason = ep.seasonNumber
+                        pickerEpisode = ep.episodeNumber
+                        pickerEpTitle = ep.name
+                        pickerForDownload = false
+                        showStreamPicker = true
+                    }
+                } else {
+                    pickerSeason = null
+                    pickerEpisode = null
+                    pickerEpTitle = null
+                    pickerForDownload = false
+                    showStreamPicker = true
+                }
+            },
+            onEpisodeSelected = { ep ->
+                playEpisode(ep.seasonNumber, ep.episodeNumber, ep.name)
+            },
+            onPersonClick = onPersonClick,
+            onMovieClick = onMovieClick,
+            onTvClick = onTvClick,
+        )
+    } else {
     BoxWithConstraints(
         Modifier.fillMaxSize().background(detailBackdropShade)
             .focusRequester(focusRequester)
@@ -1774,6 +1903,7 @@ fun MovieDetailScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White)
             }
         }
+    }
     }
 
     // ── CS source picker sheet ────────────────────────────────────────────────

@@ -1,3 +1,15 @@
+## Release update — Changes since V2792
+
+### Android TV details page
+- **Cinematic hero & resume bar** — redesigned the TV details hero with top-bar circular actions, golden rating/metadata row, Resume/Restart/My List pill buttons, and an inline golden resume progress bar showing remaining minutes.
+- **Tab bar, Seasons rail & rich Episode cards** — added the pill tab bar, landscape Seasons banner cards with golden active highlights, and detailed Episode cards with S# E# badges, IMDb ratings, air dates, runtimes, and View All Episodes.
+- **Networks + More Like This row** — paired the Networks logo card alongside landscape More Like This backdrop cards, followed by Cast & Crew and Trailers.
+
+### Validation
+- Mobile and Android TV release builds passed.
+- Mobile unit tests passed.
+- Wear OS release build passed.
+
 ## Release update — Changes since V2790
 
 ### Android TV updater
