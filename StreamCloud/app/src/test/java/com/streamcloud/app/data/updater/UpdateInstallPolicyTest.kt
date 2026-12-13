@@ -45,6 +45,17 @@ class UpdateInstallPolicyTest {
     }
 
     @Test
+    fun signerSelectionFallsBackToLegacySignaturesWhenModernSigningInfoIsEmpty() {
+        val modern = listOf(byteArrayOf(1, 2))
+        val history = listOf(byteArrayOf(3, 4), byteArrayOf(5, 6))
+        val legacy = listOf(byteArrayOf(7, 8))
+
+        assertEquals(modern, chooseSignerBytes(modern, history, legacy))
+        assertEquals(listOf(history.last()), chooseSignerBytes(emptyList(), history, legacy))
+        assertEquals(legacy, chooseSignerBytes(emptyList(), emptyList(), legacy))
+    }
+
+    @Test
     fun releaseDigestMustBeAFullSha256Value() {
         val digest = "a".repeat(64)
         assertEquals(digest, normalizeSha256Digest("sha256:$digest"))

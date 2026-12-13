@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import android.net.Uri
+import androidx.core.content.FileProvider
 import rikka.shizuku.Shizuku
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -69,6 +70,38 @@ object UpdateInstaller {
         }.getOrDefault(false)
         if (!installed) UpdateApkCleanup.clearPendingInstall(context)
         installed
+    }
+
+    suspend fun launchSystemInstaller(
+        context: Context,
+        apkFile: File,
+    ): UpdateInstallResult = withContext(Dispatchers.IO) {
+        if (!verifyUpdateApk(context, apkFile)) {
+            return@withContext UpdateInstallResult.Failed("The downloaded APK failed identity or signature verification.")
+        }
+        if (!canRequestPackageInstalls(context)) return@withContext UpdateInstallResult.NeedsInstallPermission
+
+        var markedPending = false
+        try {
+            val appContext = context.applicationContext
+            val authority = "${appContext.packageName}.fileprovider"
+            val uri: Uri = FileProvider.getUriForFile(appContext, authority, apkFile)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            UpdateApkCleanup.markPendingInstall(appContext, apkFile)
+            markedPending = true
+            appContext.startActivity(intent)
+            UpdateInstallResult.SessionStarted(0)
+        } catch (failure: CancellationException) {
+            if (markedPending) UpdateApkCleanup.clearPendingInstall(context.applicationContext)
+            throw failure
+        } catch (failure: Exception) {
+            if (markedPending) UpdateApkCleanup.clearPendingInstall(context.applicationContext)
+            UpdateInstallResult.Failed(failure.localizedMessage ?: "Android could not open the package installer.")
+        }
     }
 
     suspend fun installWithAndroid(

@@ -1,3 +1,14 @@
+## Release update — Changes since V2784
+
+### Android TV updates
+- **Previous TV updater UI restored** — Android TV uses the classic TV updater row in About and the startup update screen, while mobile keeps the new Updates page.
+- **Fixed TV APK signature verification** — added legacy `GET_SIGNATURES` fallback for Android 9 / Fire OS archive verification when `GET_SIGNING_CERTIFICATES` returns empty signing info.
+
+### Validation
+- Mobile and Android TV release builds passed.
+- Mobile unit tests passed.
+- Wear OS release build passed.
+
 ## Release update — Changes since V2774
 
 ### Android TV player

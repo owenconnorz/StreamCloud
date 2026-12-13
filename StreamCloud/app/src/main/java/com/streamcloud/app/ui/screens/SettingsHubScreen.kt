@@ -124,6 +124,9 @@ import com.streamcloud.app.data.plugins.PluginRepository
 import com.streamcloud.app.data.plugins.PluginRuntime
 import com.streamcloud.app.data.updater.UpdateChecker
 import com.streamcloud.app.data.updater.UpdateInfo
+import com.streamcloud.app.data.updater.UpdateInstallResult
+import com.streamcloud.app.data.updater.UpdateInstaller
+import com.streamcloud.app.data.updater.formatReleaseNotes
 import com.streamcloud.app.data.ytmusic.YtmPlaylist
 import com.streamcloud.app.data.ytmusic.LibraryCache
 import com.streamcloud.app.data.ytmusic.YtMusicLibraryRepository
@@ -501,7 +504,7 @@ fun SettingsHubScreen(
         currentPage = when {
             currentPage == SettingsPage.StreamPriority ->
                 streamPriorityReturnPage ?: if (isTv) SettingsPage.Account else null
-            currentPage == SettingsPage.SystemUpdateDetails -> SettingsPage.SystemUpdate
+            currentPage == SettingsPage.SystemUpdateDetails && !isTv -> SettingsPage.SystemUpdate
             isTv -> SettingsPage.Account
             else -> null
         }
@@ -512,7 +515,8 @@ fun SettingsHubScreen(
             handledSystemUpdateRequest = 0
         } else if (openSystemUpdateRequest != handledSystemUpdateRequest) {
             handledSystemUpdateRequest = openSystemUpdateRequest
-            currentPage = SettingsPage.SystemUpdateDetails
+            currentPage = if (isTv) SettingsPage.SystemUpdate else SettingsPage.SystemUpdateDetails
+            if (isTv) tvSelectedNavKey = "about"
             onSystemUpdateRequestHandled(openSystemUpdateRequest)
         }
     }
@@ -1053,19 +1057,41 @@ fun SettingsHubScreen(
             )
 
 
-            SettingsPage.SystemUpdate -> SubPageScaffold(
-                title = "Updates",
-                onBack = { currentPage = null },
-                compactHeader = true,
-            ) {
-                UpdatesSettingsContent(
-                    onOpenDetails = { currentPage = SettingsPage.SystemUpdateDetails },
-                )
+            SettingsPage.SystemUpdate -> if (isTv) {
+                SubPageScaffold(
+                    title = "System update",
+                    onBack = { returnFromSettingsPage() },
+                ) {
+                    SettingsGroup {
+                        TvUpdaterRow(autoCheckOnStart = true)
+                    }
+                }
+            } else {
+                SubPageScaffold(
+                    title = "Updates",
+                    onBack = { currentPage = null },
+                    compactHeader = true,
+                ) {
+                    UpdatesSettingsContent(
+                        onOpenDetails = { currentPage = SettingsPage.SystemUpdateDetails },
+                    )
+                }
             }
 
-            SettingsPage.SystemUpdateDetails -> SystemUpdateDetailsContent(
-                onBack = { currentPage = SettingsPage.SystemUpdate },
-            )
+            SettingsPage.SystemUpdateDetails -> if (isTv) {
+                SubPageScaffold(
+                    title = "System update",
+                    onBack = { returnFromSettingsPage() },
+                ) {
+                    SettingsGroup {
+                        TvUpdaterRow(autoCheckOnStart = true)
+                    }
+                }
+            } else {
+                SystemUpdateDetailsContent(
+                    onBack = { currentPage = SettingsPage.SystemUpdate },
+                )
+            }
 
 
             SettingsPage.Appearance -> SubPageScaffold(
@@ -2498,6 +2524,10 @@ fun SettingsHubScreen(
                     Spacer(Modifier.height(14.dp))
                 }
                 SettingsGroup {
+                    if (isTv) {
+                        TvUpdaterRow()
+                        SettingDivider()
+                    }
                     SettingNav(
                         icon = Icons.Default.Link, tint = ColourSystem,
                         title = "Open supported links",
@@ -4153,6 +4183,137 @@ private fun TvAboutBrandCard() {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun TvUpdaterRow(autoCheckOnStart: Boolean = false) {
+    val context     = LocalContext.current
+    val scope       = rememberCoroutineScope()
+    val checker     = remember { UpdateChecker(context.applicationContext) }
+    var checking    by remember { mutableStateOf(false) }
+    var status      by remember { mutableStateOf<String?>(null) }
+    var update      by remember { mutableStateOf<UpdateInfo?>(null) }
+    var downloading by remember { mutableStateOf(false) }
+    var progress    by remember { mutableStateOf(0f) }
+
+    fun checkNow() {
+        if (checking || downloading) return
+        checking = true
+        status = null
+        update = null
+        scope.launch {
+            try {
+                val info = checker.fetchLatest(includeOlder = false)
+                update = info
+                status = if (info == null) "You're on the latest build."
+                else "${info.title} available · ${formatBytes(info.sizeBytes)}"
+            } catch (e: Exception) {
+                status = "Check failed: ${e.message}"
+            } finally {
+                checking = false
+            }
+        }
+    }
+
+    LaunchedEffect(autoCheckOnStart) {
+        if (autoCheckOnStart) checkNow()
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .tvFocusBorder(RoundedCornerShape(18.dp), showOutline = false)
+            .clickable(enabled = !checking && !downloading) { checkNow() }
+            .padding(horizontal = 14.dp, vertical = 13.dp),
+    ) {
+        IconBox(Icons.Default.SystemUpdate, ColourSystem)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                "Check for updates",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                status ?: "v${BuildConfig.VERSION_NAME} · Tap to check",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (downloading) {
+                Spacer(Modifier.height(4.dp))
+                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+            }
+            if (!update?.notes.isNullOrBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "What's new",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    formatReleaseNotes(update?.notes.orEmpty()),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 112.dp)
+                        .background(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                            RoundedCornerShape(10.dp),
+                        )
+                        .padding(10.dp)
+                        .verticalScroll(rememberScrollState()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        when {
+            checking || downloading -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            update?.isNewerThanInstalled == true -> Button(
+                onClick = {
+                    val info = update ?: return@Button
+                    downloading = true
+                    progress = 0f
+                    status = "Downloading ${info.tagName}…"
+                    scope.launch {
+                        try {
+                            val apk = checker.downloadApk(info) { progress = it }
+                            when (val result = UpdateInstaller.launchSystemInstaller(context, apk)) {
+                                is UpdateInstallResult.SessionStarted,
+                                UpdateInstallResult.InstalledPrivileged -> {
+                                    status = "Launching installer…"
+                                }
+                                UpdateInstallResult.NeedsInstallPermission -> {
+                                    status = "Allow StreamCloud to install updates, then select Install again."
+                                    runCatching {
+                                        context.startActivity(
+                                            UpdateInstaller.installPermissionSettingsIntent(context)
+                                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                        )
+                                    }
+                                }
+                                is UpdateInstallResult.Failed -> {
+                                    status = result.message
+                                }
+                            }
+                        } catch (e: Exception) {
+                            status = "Download failed: ${e.message}"
+                        } finally {
+                            downloading = false
+                        }
+                    }
+                },
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.tvFocusBorder(RoundedCornerShape(10.dp), showOutline = false),
+            ) { Text("Install") }
+            else -> Icon(
+                Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 
