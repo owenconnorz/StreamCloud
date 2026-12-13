@@ -34,10 +34,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -80,7 +83,6 @@ internal fun SeekPreviewPanel(
     onSeek: (Long) -> Unit,
     onOpenRecommendation: (TmdbMovie) -> Unit,
     durationMs: Long = 0L,
-    onStepWindow: ((Int) -> Unit)? = null,
     initialFocusRequester: FocusRequester? = null,
     showTabs: Boolean = true,
     modifier: Modifier = Modifier,
@@ -105,7 +107,6 @@ internal fun SeekPreviewPanel(
                 onFocusChanged = onFocusChanged,
                 onSeek = onSeek,
                 durationMs = durationMs,
-                onStepWindow = onStepWindow,
                 modifier = Modifier.fillMaxWidth(),
             )
             SeekPreviewTab.RECOMMENDED -> Box(
@@ -146,18 +147,18 @@ internal fun SeekPreviewPanel(
                                 modifier = Modifier
                                     .width(164.dp)
                                     .height(96.dp)
-                                    .then(
+                                    .drawBehind {
                                         if (focused) {
-                                            Modifier.shadow(
-                                                elevation = 16.dp,
-                                                shape = recShape,
-                                                ambientColor = Color(0xFF8C56FF),
-                                                spotColor = Color(0xFF8C56FF),
+                                            val pad = 4.dp.toPx()
+                                            val radius = 14.dp.toPx()
+                                            drawRoundRect(
+                                                color = Color(0xFF9362FF).copy(alpha = 0.42f),
+                                                topLeft = Offset(-pad, -pad),
+                                                size = Size(size.width + pad * 2, size.height + pad * 2),
+                                                cornerRadius = CornerRadius(radius, radius),
                                             )
-                                        } else {
-                                            Modifier
-                                        },
-                                    )
+                                        }
+                                    }
                                     .clip(recShape)
                                     .background(Color(0xCC161C3B))
                                     .onFocusChanged {
@@ -273,18 +274,18 @@ internal fun SeekPreviewTabs(
                             Modifier
                         },
                     )
-                    .then(
+                    .drawBehind {
                         if (focused || selected) {
-                            Modifier.shadow(
-                                elevation = if (focused) 14.dp else 8.dp,
-                                shape = tabShape,
-                                ambientColor = Color(0xFF7D4CFF),
-                                spotColor = Color(0xFF7D4CFF),
+                            val pad = if (focused) 3.dp.toPx() else 2.dp.toPx()
+                            val radius = 12.dp.toPx()
+                            drawRoundRect(
+                                color = Color(0xFF8B5CF6).copy(alpha = if (focused) 0.42f else 0.24f),
+                                topLeft = Offset(-pad, -pad),
+                                size = Size(size.width + pad * 2, size.height + pad * 2),
+                                cornerRadius = CornerRadius(radius, radius),
                             )
-                        } else {
-                            Modifier
-                        },
-                    )
+                        }
+                    }
                     .clip(tabShape)
                     .background(backgroundBrush)
                     .border(

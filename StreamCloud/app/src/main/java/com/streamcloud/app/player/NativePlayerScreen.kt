@@ -46,7 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -1197,6 +1197,7 @@ fun NativePlayerScreen(
     )
     var locked            by remember { mutableStateOf(false) }
     var showSourcesSheet  by remember { mutableStateOf(false) }
+    var resumeAfterSourcesDismiss by remember { mutableStateOf(false) }
     var showSpeedSheet    by remember { mutableStateOf(false) }
     var showSubsSheet     by remember { mutableStateOf(false) }
     var showAudioSheet    by remember { mutableStateOf(false) }
@@ -1440,7 +1441,6 @@ fun NativePlayerScreen(
     ) {
         if (!isTv || playerOverlayOpen || seekPreviewExpandedTv) return@LaunchedEffect
         val requester = when {
-            restartPromptVisible -> restartPromptFocusRequester
             controlsVisible -> primaryPlaybackFocusRequester
             else -> playerFocusRequester
         }
@@ -1976,18 +1976,6 @@ fun NativePlayerScreen(
                                 vertical = if (isTv) 22.dp else 22.dp,
                             ),
                         ) {
-                        if (isTv && showSeekPreviewPanel) {
-                            SeekPreviewTabs(
-                                selectedTab = seekPreviewTab,
-                                onTabSelected = { seekPreviewTab = it; bumpInteraction() },
-                                onFocusChanged = { focused ->
-                                    seekPreviewStripFocused = focused
-                                    if (focused) bumpInteraction()
-                                },
-                                initialFocusRequester = seekPreviewTabsFocusRequester,
-                            )
-                            Spacer(Modifier.height(12.dp))
-                        }
                         if (isTv) {
                             Text(
                                 text = title,
@@ -2194,16 +2182,8 @@ fun NativePlayerScreen(
                                     }
                                 },
                                 durationMs = durationMs,
-                                onStepWindow = { direction ->
-                                    val stepMs = ((durationMs / 30L).coerceIn(15_000L, 3 * 60_000L)) * 3L
-                                    val target = (seekPreviewPosition + direction * stepMs)
-                                        .coerceIn(0L, (durationMs - 1L).coerceAtLeast(0L))
-                                    latestSeekPreviewPositionMs.set(target)
-                                    seekPreviewPositionMs = target
-                                    seekPreviewActive = true
-                                    bumpInteraction()
-                                },
-                                showTabs = false,
+                                initialFocusRequester = seekPreviewTabsFocusRequester,
+                                showTabs = true,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -2214,6 +2194,9 @@ fun NativePlayerScreen(
                         ) {
                             PlayerToolbarPill(
                                 onSourcesClick       = if (sources.isNotEmpty()) {{
+                                    val wasPlaying = ex?.isPlaying == true
+                                    if (wasPlaying) ex?.pause()
+                                    resumeAfterSourcesDismiss = wasPlaying
                                     showSourcesSheet = true
                                     onSourcesOpened?.invoke()
                                     bumpInteraction()
@@ -2245,30 +2228,9 @@ fun NativePlayerScreen(
                                     ex?.let { if (it.isPlaying) it.pause() else it.play() }
                                     bumpInteraction()
                                 },
-                                onRewindClick        = {
-                                    ex?.let { player ->
-                                        val targetPosition = (
-                                            player.currentPosition -
-                                                (seekIncrementSec.toIntOrNull() ?: 10) * 1_000L
-                                            ).coerceAtLeast(0L)
-                                        player.seekTo(targetPosition)
-                                        seekPreviewPositionMs = targetPosition
-                                        seekPreviewActive = true
-                                    }
-                                    bumpInteraction()
-                                },
-                                onForwardClick       = {
-                                    ex?.let { player ->
-                                        val targetPosition = (
-                                            player.currentPosition +
-                                                (seekIncrementSec.toIntOrNull() ?: 10) * 1_000L
-                                            ).coerceAtMost(durationMs)
-                                        player.seekTo(targetPosition)
-                                        seekPreviewPositionMs = targetPosition
-                                        seekPreviewActive = true
-                                    }
-                                    bumpInteraction()
-                                },
+                                onRestartClick       = if (isTv) {
+                                    { restartFromBeginning() }
+                                } else null,
                                 onPartyClick         = if (partyMedia != null) {
                                     { showWatchParty = true; bumpInteraction() }
                                 } else null,
@@ -2306,150 +2268,49 @@ fun NativePlayerScreen(
         }
 
         AnimatedVisibility(
-            visible = restartPromptVisible && !showNextEpisodeDialog &&
+            visible = !isTv && restartPromptVisible && !showNextEpisodeDialog &&
                 !anyDeviceCasting && !needsWebView,
             enter = fadeIn(tween(140)),
             exit = fadeOut(tween(120)),
             modifier = Modifier
-                .align(if (isTv) Alignment.TopEnd else Alignment.TopCenter)
+                .align(Alignment.TopCenter)
                 .padding(
-                    top = if (isTv) 104.dp else if (!isLandscape) 82.dp else 56.dp,
-                    end = if (isTv) 40.dp else 0.dp,
+                    top = if (!isLandscape) 82.dp else 56.dp,
+                    end = 0.dp,
                 ),
         ) {
-            if (isTv) {
-                val restartCardShape = RoundedCornerShape(22.dp)
-                Surface(
-                    modifier = Modifier
-                        .width(304.dp)
-                        .shadow(
-                            elevation = 20.dp,
-                            shape = restartCardShape,
-                            ambientColor = Color(0xFF4F6BFF),
-                            spotColor = Color(0xFF6B4EFF),
-                        )
-                        .border(
-                            width = 1.dp,
-                            brush = Brush.linearGradient(
-                                listOf(Color(0xFF4F7CFF), Color(0xFF835BFF)),
-                            ),
-                            shape = restartCardShape,
-                        ),
-                    shape = restartCardShape,
-                    color = Color(0xE00A122E),
-                    tonalElevation = 0.dp,
+            Surface(
+                modifier = Modifier
+                    .widthIn(max = 520.dp)
+                    .fillMaxWidth(0.92f),
+                shape = RoundedCornerShape(20.dp),
+                color = Color.Black.copy(alpha = 0.84f),
+                tonalElevation = 8.dp,
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 18.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(46.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(Color(0xFF7B52FF), Color(0xFF4A28D6)),
-                                    ),
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Default.Refresh,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(28.dp),
-                            )
-                        }
-                        Spacer(Modifier.height(10.dp))
+                    Column(modifier = Modifier.weight(1f, fill = false)) {
                         Text(
-                            text = "Restart from the beginning?",
+                            text = "Started partway through",
                             color = Color.White,
-                            fontSize = 16.sp,
+                            style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            softWrap = false,
                         )
-                        Spacer(Modifier.height(12.dp))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(44.dp)
-                                .shadow(
-                                    elevation = 14.dp,
-                                    shape = CircleShape,
-                                    ambientColor = Color(0xFF8852FF),
-                                    spotColor = Color(0xFF8852FF),
-                                )
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(Color(0xFF874FFF), Color(0xFF5A2EE8)),
-                                    ),
-                                )
-                                .border(2.dp, Color(0xFFEAD7FF), CircleShape)
-                                .focusRequester(restartPromptFocusRequester)
-                                .clickable { restartFromBeginning() }
-                                .focusable(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    Icons.Default.Refresh,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(19.dp),
-                                )
-                                Text(
-                                    text = "Restart (${restartPromptCountdown}s)",
-                                    color = Color.White,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                        }
+                        Text(
+                            text = if (progressKey?.mediaType.equals("tv", ignoreCase = true)) {
+                                "Restart this episode from the beginning?"
+                            } else {
+                                "Restart this movie from the beginning?"
+                            },
+                            color = Color.White.copy(alpha = 0.76f),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                     }
-                }
-            } else {
-                Surface(
-                    modifier = Modifier
-                        .widthIn(max = 520.dp)
-                        .fillMaxWidth(0.92f),
-                    shape = RoundedCornerShape(20.dp),
-                    color = Color.Black.copy(alpha = 0.84f),
-                    tonalElevation = 8.dp,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(start = 18.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        Column(modifier = Modifier.weight(1f, fill = false)) {
-                            Text(
-                                text = "Started partway through",
-                                color = Color.White,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                text = if (progressKey?.mediaType.equals("tv", ignoreCase = true)) {
-                                    "Restart this episode from the beginning?"
-                                } else {
-                                    "Restart this movie from the beginning?"
-                                },
-                                color = Color.White.copy(alpha = 0.76f),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                        Button(onClick = { restartFromBeginning() }) {
-                            Text("Restart")
-                        }
+                    Button(onClick = { restartFromBeginning() }) {
+                        Text("Restart")
                     }
                 }
             }
@@ -2541,8 +2402,24 @@ fun NativePlayerScreen(
                 sourceErrors     = sourceErrors,
                 providerNames    = sourceProviderNames,
                 sidePanelOnPhone = isLandscape && !isTv,
-                onPick           = { src -> showSourcesSheet = false; onSwitchSource?.invoke(src) },
-                onDismiss        = { showSourcesSheet = false },
+                watchingTitle    = pauseOverlayMetadata?.displayTitle?.takeIf { it.isNotBlank() }
+                    ?: progressKey?.showTitle?.takeIf { it.isNotBlank() }
+                    ?: title,
+                watchingEpisode  = pauseEpisodeLabel ?: episodeLabel,
+                watchingMetadata = pauseOverlayMetadata,
+                watchingArtwork  = artworkUrl,
+                onPick           = { src ->
+                    showSourcesSheet = false
+                    resumeAfterSourcesDismiss = false
+                    onSwitchSource?.invoke(src)
+                },
+                onDismiss        = {
+                    showSourcesSheet = false
+                    if (resumeAfterSourcesDismiss) {
+                        ex?.play()
+                        resumeAfterSourcesDismiss = false
+                    }
+                },
                 onRefresh        = onRefresh,
                 sourceScanning   = sourceScanning,
             )
@@ -3260,12 +3137,15 @@ private fun SourcesPickerSheet(
     sourceErrors: Map<String, String> = emptyMap(),
     providerNames: List<String> = emptyList(),
     sidePanelOnPhone: Boolean = false,
+    watchingTitle: String = "",
+    watchingEpisode: String? = null,
+    watchingMetadata: PlayerPauseOverlayMetadata? = null,
+    watchingArtwork: String? = null,
     onPick: (PlayerSource) -> Unit, onDismiss: () -> Unit,
     onRefresh: (() -> Unit)? = null, sourceScanning: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val isTv           = LocalUiFormFactor.current == UiFormFactor.Tv
-    val showAsSidePanel = isTv || sidePanelOnPhone
     val safeSources    = remember(sources) { sources.distinctBy { it.id } }
     val addonFilters   = remember(safeSources, providerNames) {
         listOf("All") + (providerNames + safeSources.map { it.addonName }).distinct()
@@ -3292,8 +3172,239 @@ private fun SourcesPickerSheet(
         }
     }
 
-    if (showAsSidePanel) {
-        // On TV and in landscape phone playback, show a full-height source drawer
+    if (isTv) {
+        BackHandler(onBack = onDismiss)
+        val backdropModel = watchingMetadata?.backdropUrl?.takeIf { it.isNotBlank() }
+            ?: watchingMetadata?.episodeStillUrl?.takeIf { it.isNotBlank() }
+            ?: watchingArtwork?.takeIf { it.isNotBlank() }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color(0xFF06091A)),
+        ) {
+            if (backdropModel != null) {
+                AsyncImage(
+                    model = backdropModel,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .blur(32.dp)
+                        .graphicsLayer { alpha = 0.28f },
+                )
+            }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            0.00f to Color(0xD8050A1F),
+                            0.42f to Color(0xE8070B22),
+                            1.00f to Color(0xF5050819),
+                        ),
+                    ),
+            )
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 44.dp, vertical = 32.dp),
+                horizontalArrangement = Arrangement.spacedBy(36.dp),
+            ) {
+                // Left column: YOU'RE WATCHING info
+                Box(
+                    Modifier
+                        .weight(0.38f)
+                        .fillMaxHeight(),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        // Neon purple-blue vertical accent bar
+                        Box(
+                            Modifier
+                                .width(3.dp)
+                                .height(260.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            Color(0xFF6B8CFF),
+                                            Color(0xFF8C56FF),
+                                            Color(0xFF5330E6),
+                                        ),
+                                    ),
+                                ),
+                        )
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                text = "YOU'RE WATCHING",
+                                color = Color(0xFFB39DFF),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 1.6.sp,
+                            )
+                            val titleLogoUrl = watchingMetadata?.titleLogoUrl?.takeIf { it.isNotBlank() }
+                            if (titleLogoUrl != null) {
+                                AsyncImage(
+                                    model = titleLogoUrl,
+                                    contentDescription = watchingTitle,
+                                    contentScale = ContentScale.Fit,
+                                    alignment = Alignment.CenterStart,
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.88f)
+                                        .heightIn(max = 112.dp),
+                                )
+                            } else if (watchingTitle.isNotBlank()) {
+                                Text(
+                                    text = watchingTitle,
+                                    color = Color.White,
+                                    fontSize = 36.sp,
+                                    lineHeight = 40.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (!watchingEpisode.isNullOrBlank()) {
+                                Text(
+                                    text = watchingEpisode,
+                                    color = Color.White,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            val overviewText = watchingMetadata?.overview?.takeIf { it.isNotBlank() }
+                            if (overviewText != null) {
+                                Text(
+                                    text = overviewText,
+                                    color = Color.White.copy(alpha = 0.76f),
+                                    fontSize = 14.sp,
+                                    lineHeight = 20.sp,
+                                    maxLines = 5,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Right column: Sources header, filter pills, and rounded source cards
+                Column(
+                    Modifier
+                        .weight(0.62f)
+                        .fillMaxHeight(),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TvGlassIconButton(
+                            icon = Icons.Default.Refresh,
+                            label = "Reload sources",
+                            enabled = onRefresh != null && !sourceScanning,
+                            circular = true,
+                            onClick = { onRefresh?.invoke() },
+                        )
+                        Spacer(Modifier.width(14.dp))
+                        Text(
+                            text = "Sources",
+                            color = Color.White,
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (sourceScanning) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = Color(0xFF9E77FF),
+                                strokeWidth = 2.dp,
+                            )
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        TvGlassIconButton(
+                            icon = Icons.Default.Close,
+                            label = "Close sources",
+                            circular = true,
+                            onClick = onDismiss,
+                        )
+                    }
+                    if (currentAddonError != null) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0x55EF4444))
+                                .border(1.dp, Color(0x88F87171), RoundedCornerShape(10.dp))
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Default.ErrorOutline, null, tint = Color(0xFFFCA5A5), modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(currentAddonError, color = Color(0xFFFECACA), fontSize = 13.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    androidx.compose.foundation.lazy.LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(vertical = 4.dp, horizontal = 2.dp),
+                        modifier = Modifier.tvFocusGroup(),
+                    ) {
+                        itemsIndexed(addonFilters, key = { _, it -> it }) { idx, name ->
+                            TvSourceFilterChip(
+                                label = name,
+                                selected = name == activeFilter,
+                                hasError = sourceErrors.containsKey(name) && name != "All",
+                                focusRequester = if (idx == 0) firstFilterFocusRequester else null,
+                                onClick = { activeFilter = name },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    androidx.compose.foundation.lazy.LazyColumn(
+                        Modifier.fillMaxWidth().weight(1f).tvFocusGroup(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp, start = 2.dp, end = 2.dp),
+                    ) {
+                        itemsIndexed(filtered, key = { _, it -> it.id }) { idx, src ->
+                            TvStreamPickerCard(
+                                src = src,
+                                selected = src.id == selectedSourceId,
+                                focusRequester = if (idx == 0) firstSourceFocusRequester else null,
+                                onClick = { onPick(src) },
+                            )
+                        }
+                        if (filtered.isEmpty()) {
+                            item {
+                                Text(
+                                    text = when {
+                                        sourceScanning -> "Scanning for streams…"
+                                        currentAddonError != null -> "No streams — $activeFilter returned an error."
+                                        else -> "No streams from $activeFilter."
+                                    },
+                                    color = Color.White.copy(alpha = 0.72f),
+                                    fontSize = 14.sp,
+                                    modifier = Modifier.padding(20.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    if (sidePanelOnPhone) {
+        // In landscape phone playback, show a full-height source drawer
         // while keeping the video dimly visible behind it.
         BackHandler(onBack = onDismiss)
         Row(
@@ -3457,6 +3568,219 @@ private fun SourcesPickerSheet(
                             }, color = colors.onSurfaceVariant, modifier = Modifier.padding(20.dp))
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvSourceFilterChip(
+    label: String,
+    selected: Boolean,
+    hasError: Boolean = false,
+    onClick: () -> Unit,
+    focusRequester: FocusRequester? = null,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val active = focused || selected
+    Box(
+        modifier = Modifier
+            .let { if (focusRequester != null) it.focusRequester(focusRequester) else it }
+            .drawBehind {
+                if (active) {
+                    val pad = if (focused) 3.dp.toPx() else 2.dp.toPx()
+                    val r = (size.height + pad * 2) / 2f
+                    drawRoundRect(
+                        color = Color(0xFF8B5CF6).copy(alpha = if (focused) 0.45f else 0.28f),
+                        topLeft = Offset(-pad, -pad),
+                        size = Size(size.width + pad * 2, size.height + pad * 2),
+                        cornerRadius = CornerRadius(r, r),
+                    )
+                }
+            }
+            .clip(CircleShape)
+            .background(
+                when {
+                    active -> Brush.horizontalGradient(listOf(Color(0xFF8B5CF6), Color(0xFF5A32EA)))
+                    hasError -> Brush.horizontalGradient(listOf(Color(0x994A1824), Color(0x9935111B)))
+                    else -> Brush.horizontalGradient(listOf(Color(0xAA131A38), Color(0xAA0E142D)))
+                },
+            )
+            .border(
+                width = if (active) 2.dp else 1.dp,
+                color = when {
+                    focused -> Color(0xFFF2E6FF)
+                    selected -> Color(0xFFD5BAFF)
+                    hasError -> Color(0x88F87171)
+                    else -> Color.White.copy(alpha = 0.20f)
+                },
+                shape = CircleShape,
+            )
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(onClick = onClick)
+            .focusable()
+            .padding(horizontal = 18.dp, vertical = 9.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = label,
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 1,
+                softWrap = false,
+            )
+            if (hasError && !active) {
+                Icon(
+                    Icons.Default.ErrorOutline,
+                    contentDescription = "Provider error",
+                    tint = Color(0xFFFCA5A5),
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TvStreamPickerCard(
+    src: PlayerSource,
+    selected: Boolean,
+    focusRequester: FocusRequester? = null,
+    onClick: () -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val highlighted = focused || selected
+    val cardShape = RoundedCornerShape(14.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .let { if (focusRequester != null) it.focusRequester(focusRequester) else it }
+            .drawBehind {
+                if (highlighted) {
+                    val pad = if (focused) 3.dp.toPx() else 2.dp.toPx()
+                    val r = 16.dp.toPx()
+                    drawRoundRect(
+                        color = Color(0xFF9362FF).copy(alpha = if (focused) 0.42f else 0.22f),
+                        topLeft = Offset(-pad, -pad),
+                        size = Size(size.width + pad * 2, size.height + pad * 2),
+                        cornerRadius = CornerRadius(r, r),
+                    )
+                }
+            }
+            .clip(cardShape)
+            .background(
+                if (highlighted) {
+                    Brush.horizontalGradient(
+                        listOf(Color(0xD835227D), Color(0xD81E1754)),
+                    )
+                } else {
+                    Brush.horizontalGradient(
+                        listOf(Color(0xB8111836), Color(0xB80C122B)),
+                    )
+                },
+            )
+            .border(
+                width = when {
+                    focused -> 2.dp
+                    selected -> 1.5.dp
+                    else -> 1.dp
+                },
+                color = when {
+                    focused -> Color(0xFFECDCFF)
+                    selected -> Color(0xFFBFA0FF)
+                    else -> Color.White.copy(alpha = 0.14f)
+                },
+                shape = cardShape,
+            )
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(onClick = onClick)
+            .focusable()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Icon(
+            imageVector = if (src.isMagnet) Icons.Default.Bolt else Icons.Default.PlayArrow,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = src.label,
+                color = Color.White,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "${src.addonName} · ${if (src.isMagnet) "Torrent" else "Direct"}" +
+                    (src.qualityTag?.let { " · $it" } ?: ""),
+                color = Color.White.copy(alpha = 0.72f),
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (!src.debridHost.isNullOrBlank()) {
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFFEAB308))
+                        .padding(horizontal = 7.dp, vertical = 4.dp),
+                ) {
+                    Text("⚡", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            src.fileSizeBytes?.let { bytes ->
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0x9920294D))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        PlayerSource.formatFileSize(bytes),
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                    )
+                }
+            }
+            src.qualityTag?.let { q ->
+                val badgeBg = when (q) {
+                    "4K", "2160p" -> Color(0xFF7C3AED)
+                    "1440p" -> Color(0xFF2563EB)
+                    "1080p" -> Color(0xFF1D84F5)
+                    "720p" -> Color(0xFF16A34A)
+                    else -> Color(0xFF2E4B7C)
+                }
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(badgeBg)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                ) {
+                    Text(
+                        text = q,
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                    )
                 }
             }
         }
@@ -3691,8 +4015,7 @@ private fun PlayerToolbarPill(
     effectiveUrl: String = "", effectiveHeaders: Map<String, String> = emptyMap(),
     context: Context? = null, hasBinge: Boolean = false, onBingeClick: () -> Unit = {},
     isTv: Boolean = false, isPlaying: Boolean = false, onTogglePlayback: () -> Unit = {},
-    onRewindClick: (() -> Unit)? = null,
-    onForwardClick: (() -> Unit)? = null,
+    onRestartClick: (() -> Unit)? = null,
     showPrimaryPlayback: Boolean = true,
     onPartyClick: (() -> Unit)? = null,
     primaryFocusRequester: FocusRequester? = null,
@@ -3712,20 +4035,13 @@ private fun PlayerToolbarPill(
                     onClick = onTogglePlayback,
                 )
             }
-            if (onRewindClick != null) {
+            if (onRestartClick != null) {
                 TvGlassIconButton(
-                    icon = Icons.Default.Replay10,
-                    label = "Rewind 10 seconds",
+                    icon = Icons.Default.Refresh,
+                    label = "Restart from the beginning",
                     circular = true,
-                    onClick = onRewindClick,
-                )
-            }
-            if (onForwardClick != null) {
-                TvGlassIconButton(
-                    icon = Icons.Default.Forward10,
-                    label = "Forward 10 seconds",
-                    circular = true,
-                    onClick = onForwardClick,
+                    accentRing = true,
+                    onClick = onRestartClick,
                 )
             }
             TvGlassIconButton(
@@ -3839,12 +4155,21 @@ private fun TvPrimaryPlaybackButton(
             .let { base ->
                 if (focusRequester != null) base.focusRequester(focusRequester) else base
             }
-            .shadow(
-                elevation = if (focused) 22.dp else 14.dp,
-                shape = CircleShape,
-                ambientColor = Color(0xFF8B5CF6),
-                spotColor = Color(0xFF8B5CF6),
-            )
+            .drawBehind {
+                val glowRadius = size.minDimension * if (focused) 0.72f else 0.62f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFF9362FF).copy(alpha = if (focused) 0.50f else 0.28f),
+                            Color.Transparent,
+                        ),
+                        center = center,
+                        radius = glowRadius,
+                    ),
+                    radius = glowRadius,
+                    center = center,
+                )
+            }
             .clip(CircleShape)
             .background(
                 Brush.linearGradient(
@@ -3871,6 +4196,7 @@ private fun TvGlassIconButton(
     label: String,
     enabled: Boolean = true,
     circular: Boolean = false,
+    accentRing: Boolean = false,
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -3879,25 +4205,51 @@ private fun TvGlassIconButton(
     Box(
         modifier = Modifier
             .size(46.dp)
-            .then(
-                if (focused) {
-                    Modifier.shadow(
-                        elevation = 14.dp,
-                        shape = shape,
-                        ambientColor = Color(0xFF8B5CF6),
-                        spotColor = Color(0xFF8B5CF6),
-                    )
-                } else {
-                    Modifier
-                },
-            )
+            .drawBehind {
+                if (focused || accentRing) {
+                    val alpha = if (focused) 0.45f else 0.28f
+                    if (circular) {
+                        val glowRadius = size.minDimension * if (focused) 0.72f else 0.66f
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(Color(0xFF9362FF).copy(alpha = alpha), Color.Transparent),
+                                center = center,
+                                radius = glowRadius,
+                            ),
+                            radius = glowRadius,
+                            center = center,
+                        )
+                    } else {
+                        val pad = 3.dp.toPx()
+                        val r = 16.dp.toPx()
+                        drawRoundRect(
+                            color = Color(0xFF9362FF).copy(alpha = alpha),
+                            topLeft = Offset(-pad, -pad),
+                            size = Size(size.width + pad * 2, size.height + pad * 2),
+                            cornerRadius = CornerRadius(r, r),
+                        )
+                    }
+                }
+            }
             .clip(shape)
             .background(
-                if (focused) Color(0xCC5E3AE8) else Color(0x88171E3E),
+                when {
+                    focused -> Color(0xCC5E3AE8)
+                    accentRing -> Color(0xB8181E42)
+                    else -> Color(0x88171E3E)
+                },
             )
             .border(
-                width = if (focused) 2.dp else 1.dp,
-                color = if (focused) Color(0xFFEBD9FF) else Color.White.copy(alpha = 0.16f),
+                width = when {
+                    focused -> 2.5.dp
+                    accentRing -> 2.dp
+                    else -> 1.dp
+                },
+                color = when {
+                    focused -> Color(0xFFF0E2FF)
+                    accentRing -> Color(0xFFD6B9FF)
+                    else -> Color.White.copy(alpha = 0.16f)
+                },
                 shape = shape,
             )
             .onFocusChanged { focused = it.isFocused }

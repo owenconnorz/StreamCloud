@@ -14,6 +14,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,16 +27,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,8 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -96,9 +101,10 @@ internal fun seekPreviewPositions(durationMs: Long, centerPositionMs: Long): Lis
     if (durationMs <= 0L) return emptyList()
     val lastFrameMs = (durationMs - 1L).coerceAtLeast(0L)
     val gapMs = (durationMs / 30L).coerceIn(15_000L, 3 * 60_000L)
-    val maxStart = (lastFrameMs - 4L * gapMs).coerceAtLeast(0L)
-    val startMs = (centerPositionMs.coerceIn(0L, lastFrameMs) - 2L * gapMs).coerceIn(0L, maxStart)
-    return (0..4)
+    val count = 9
+    val maxStart = (lastFrameMs - (count - 1).toLong() * gapMs).coerceAtLeast(0L)
+    val startMs = (centerPositionMs.coerceIn(0L, lastFrameMs) - 4L * gapMs).coerceIn(0L, maxStart)
+    return (0 until count)
         .map { (startMs + it * gapMs).coerceAtMost(lastFrameMs) }
         .distinct()
 }
@@ -406,65 +412,65 @@ internal fun SeekPreviewStrip(
     onFocusChanged: (Boolean) -> Unit,
     onSeek: (Long) -> Unit,
     durationMs: Long = 0L,
-    onStepWindow: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     if (isTv) {
         val displayFrames = remember(frames, durationMs, centerPositionMs) {
             when {
-                frames.isNotEmpty() -> frames.take(5)
+                frames.isNotEmpty() -> frames.sortedBy { it.positionMs }
                 durationMs > 0L -> seekPreviewPositions(durationMs, centerPositionMs)
                     .map { SeekPreviewFrame(positionMs = it, bitmap = null) }
                 else -> emptyList()
             }
         }
-        val selectedPosition = displayFrames
-            .minByOrNull { abs(it.positionMs - centerPositionMs) }
-            ?.positionMs
+        val selectedIndex = remember(displayFrames, centerPositionMs) {
+            displayFrames.indices.minByOrNull { idx -> abs(displayFrames[idx].positionMs - centerPositionMs) } ?: 0
+        }
+        val selectedPosition = displayFrames.getOrNull(selectedIndex)?.positionMs
+        val listState = rememberLazyListState()
+        LaunchedEffect(selectedIndex, displayFrames.size) {
+            if (displayFrames.isNotEmpty()) {
+                val targetStart = (selectedIndex - 2).coerceIn(0, (displayFrames.size - 1).coerceAtLeast(0))
+                listState.scrollToItem(targetStart)
+            }
+        }
         val cardHeight = 96.dp
         val cardShape = RoundedCornerShape(12.dp)
 
-        Row(
+        BoxWithConstraints(
             modifier = modifier
                 .fillMaxWidth()
-                .height(cardHeight)
+                .height(cardHeight + 8.dp)
                 .focusGroup(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            TvChapterChevronButton(
-                icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                contentDescription = "Previous chapters",
-                enabled = onStepWindow != null && displayFrames.isNotEmpty(),
-                onFocusChanged = onFocusChanged,
-                onClick = { onStepWindow?.invoke(-1) },
-            )
-
-            Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            val spacing = 10.dp
+            val cardWidth = ((maxWidth - spacing * 4) / 5f).coerceAtLeast(140.dp)
+            LazyRow(
+                state = listState,
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing),
+                contentPadding = PaddingValues(vertical = 4.dp),
             ) {
-                displayFrames.forEach { frame ->
+                items(displayFrames, key = { it.positionMs }) { frame ->
                     val selected = frame.positionMs == selectedPosition
                     var focused by remember(frame.positionMs) { mutableStateOf(false) }
                     val highlighted = focused || selected
                     Box(
                         modifier = Modifier
-                            .weight(1f)
+                            .width(cardWidth)
                             .height(cardHeight)
-                            .then(
+                            .drawBehind {
                                 if (highlighted) {
-                                    Modifier.shadow(
-                                        elevation = if (focused) 18.dp else 10.dp,
-                                        shape = cardShape,
-                                        ambientColor = Color(0xFF8C56FF),
-                                        spotColor = Color(0xFF8C56FF),
+                                    val pad = if (focused) 4.dp.toPx() else 2.dp.toPx()
+                                    val radius = 14.dp.toPx()
+                                    drawRoundRect(
+                                        color = Color(0xFF9362FF).copy(alpha = if (focused) 0.42f else 0.24f),
+                                        topLeft = Offset(-pad, -pad),
+                                        size = Size(size.width + pad * 2, size.height + pad * 2),
+                                        cornerRadius = CornerRadius(radius, radius),
                                     )
-                                } else {
-                                    Modifier
-                                },
-                            )
+                                }
+                            }
                             .clip(cardShape)
                             .background(
                                 Brush.verticalGradient(
@@ -479,12 +485,12 @@ internal fun SeekPreviewStrip(
                             .focusable()
                             .border(
                                 width = when {
-                                    focused -> 3.dp
+                                    focused -> 2.5.dp
                                     selected -> 2.dp
                                     else -> 1.dp
                                 },
                                 color = when {
-                                    focused -> Color(0xFFE7D3FF)
+                                    focused -> Color(0xFFEBD9FF)
                                     selected -> Color(0xFFC9A6FF)
                                     else -> Color.White.copy(alpha = 0.24f)
                                 },
@@ -512,7 +518,6 @@ internal fun SeekPreviewStrip(
                             )
                         }
 
-                        // Bottom gradient scrim with centered timestamp inside the card
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
@@ -541,14 +546,6 @@ internal fun SeekPreviewStrip(
                     }
                 }
             }
-
-            TvChapterChevronButton(
-                icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Next chapters",
-                enabled = onStepWindow != null && displayFrames.isNotEmpty(),
-                onFocusChanged = onFocusChanged,
-                onClick = { onStepWindow?.invoke(1) },
-            )
         }
         return
     }
@@ -661,44 +658,6 @@ internal fun SeekPreviewStrip(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-    }
-}
-
-@Composable
-private fun TvChapterChevronButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDescription: String,
-    enabled: Boolean,
-    onFocusChanged: (Boolean) -> Unit,
-    onClick: () -> Unit,
-) {
-    var focused by remember { mutableStateOf(false) }
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .background(
-                if (focused) Color(0xCC6D42EE) else Color(0x88161C3B),
-            )
-            .border(
-                width = if (focused) 2.dp else 1.dp,
-                color = if (focused) Color(0xFFE5D1FF) else Color.White.copy(alpha = 0.18f),
-                shape = CircleShape,
-            )
-            .onFocusChanged {
-                focused = it.isFocused
-                onFocusChanged(it.isFocused)
-            }
-            .clickable(enabled = enabled, onClick = onClick)
-            .focusable(enabled = enabled),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = if (enabled) Color.White else Color.White.copy(alpha = 0.35f),
-            modifier = Modifier.size(20.dp),
-        )
     }
 }
 

@@ -1,3 +1,16 @@
+## Release update — Changes since V2788
+
+### Android TV movie player
+- **Cleaner neon glow** — replaced hardware drop shadows on TV player buttons and cards with centered radial/outer neon glows to eliminate the downward smudge under Play/Pause.
+- **Streamlined bottom controls** — removed the 10-second rewind/fast-forward buttons and the TV Restart popup dialog, adding a dedicated circular Restart icon next to Play/Pause.
+- **Tabs below progress bar and scrollable chapters** — moved Chapters, Recommended, and Stats tabs beneath the seek bar and made the chapter thumbnails horizontally scrollable without left/right arrows.
+- **Redesigned TV Sources picker** — matched the dark blue/purple neon theme with a "You're Watching" left column, rounded source cards, and automatic pause when opening Sources.
+
+### Validation
+- Mobile and Android TV release builds passed.
+- Mobile unit tests passed.
+- Wear OS release build passed.
+
 ## Release update — Changes since V2786
 
 ### Android TV movie player
