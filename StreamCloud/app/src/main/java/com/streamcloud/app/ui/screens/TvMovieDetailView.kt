@@ -81,6 +81,7 @@ import com.streamcloud.app.data.api.TmdbVideo
 import com.streamcloud.app.data.library.WatchProgressEntity
 import com.streamcloud.app.ui.icons.AppIcons as Icons
 import com.streamcloud.app.ui.theme.tvFocusGroup
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -142,7 +143,10 @@ internal fun TvMovieDetailView(
     val scrollState = rememberScrollState()
     val episodesRowState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    var interactionArmed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
+        delay(450L)
+        interactionArmed = true
         try {
             primaryFocusRequester.requestFocus()
         } catch (_: Exception) {
@@ -485,13 +489,13 @@ internal fun TvMovieDetailView(
                             enabled = primaryActionEnabled,
                             focusRequester = primaryFocusRequester,
                             onFocusChanged = onPrimaryFocusChanged,
-                            onClick = onPlayOrResume,
+                            onClick = { if (interactionArmed) onPlayOrResume() },
                         )
                         if (hasRestartPoint) {
                             TvDetailGlassPillButton(
                                 icon = Icons.Default.Refresh,
                                 label = "Restart",
-                                onClick = onRestart,
+                                onClick = { if (interactionArmed) onRestart() },
                             )
                         }
                         TvDetailGlassPillButton(

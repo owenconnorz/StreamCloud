@@ -1,3 +1,13 @@
+## Release update — Changes since V2799
+
+### Android TV details fix
+- **Prevent accidental autoplay on entry** — added a 450ms settle guard before arming playback clicks and requesting initial focus on the golden Resume/Play pill in TV details so the remote Select/OK key-up that opens the page no longer triggers playback automatically.
+
+### Validation
+- Mobile and Android TV release builds passed.
+- Mobile unit tests passed.
+- Wear OS release build passed.
+
 ## Release update — Changes since V2795
 
 ### Android TV details page

@@ -459,8 +459,13 @@ fun MovieDetailScreen(
             return@LaunchedEffect
         }
 
-        // Let IMDb/provider state settle before falling back to the always-available menu.
-        if (!primaryTvActionEnabled) delay(400L)
+        // Wait for the opening D-pad Select/OK key-up to finish before focusing
+        // the primary Play/Resume button, preventing accidental autoplay on entry.
+        if (!initialTvActionFocusApplied.value) {
+            delay(450L)
+        } else if (!primaryTvActionEnabled) {
+            delay(400L)
+        }
         val focusPlayAction = primaryTvActionEnabled
         repeat(30) {
             runCatching {

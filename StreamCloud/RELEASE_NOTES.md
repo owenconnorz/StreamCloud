@@ -1,10 +1,8 @@
 # What's new in StreamCloud
 
-## Android TV details page
-- Applied the redesigned cinematic details page to CloudStream/StreamPlay movie and series details on Android TV as well as TMDB details.
-- Enriched CloudStream TV details with official TMDB title logos, content ratings, Networks logos, season artwork, episode stills, IMDb ratings, air dates, runtimes, Cast & Crew, Trailers, and More Like This cards while keeping direct plugin playback.
-- Hid the persistent TV top navigation bar on detail routes so it no longer overlaps hero artwork, keeping the clean top-left back button and top-right Bookmark, Share, and More controls.
-- Added left/right scroll arrow buttons on the TV episodes carousel and automatic initial focus on the golden Resume/Play button.
+## Android TV details fix
+- Fixed an issue where opening a movie or TV show details screen on Android TV could immediately autoplay playback from the remote Select/OK key-up event landing on the Play/Resume button.
+- Added a brief entry settle guard before arming playback clicks and moving initial focus onto the golden Resume/Play button.
 
 ## Validation
 - Mobile and Android TV release builds passed.
