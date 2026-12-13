@@ -1,32 +1,29 @@
 package com.streamcloud.app.ui.screens
 
 import android.content.Intent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import android.media.AudioManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,8 +51,9 @@ import com.streamcloud.app.data.updater.UpdateInstallMethod
 import com.streamcloud.app.data.updater.UpdateInstallResult
 import com.streamcloud.app.data.updater.UpdateInstaller
 import com.streamcloud.app.data.updater.formatReleaseNotes
-import com.streamcloud.app.ui.theme.tvFocusBorder
+import com.streamcloud.app.audio.PlaybackBus
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
@@ -64,12 +62,15 @@ import java.util.Locale
 import java.util.TimeZone
 
 @Composable
-fun SystemUpdateDetailsContent() {
+@OptIn(androidx.media3.common.util.UnstableApi::class)
+fun SystemUpdateDetailsContent(onBack: () -> Unit) {
     val context = LocalContext.current
     val settings = remember { ServiceLocator.get(context.applicationContext).settings }
     val checker = remember { UpdateChecker(context.applicationContext) }
     val scope = rememberCoroutineScope()
     val selectedMethodId by settings.updateInstallMethod.collectAsState(initial = UpdateInstallMethod.SYSTEM.id)
+    val nightlyBuilds by settings.updateNightlyBuilds.collectAsState(initial = false)
+    val autoInstall by settings.updateAutoInstall.collectAsState(initial = false)
     val installEvent by UpdateInstallEvents.state.collectAsState()
     val selectedMethod = UpdateInstallMethod.fromId(selectedMethodId)
 
@@ -84,6 +85,7 @@ fun SystemUpdateDetailsContent() {
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var privilegedConfirmation by remember { mutableStateOf<UpdateInstallMethod?>(null) }
     var pendingConfirmationIntent by remember { mutableStateOf<Intent?>(null) }
+    var autoInstallRequested by remember { mutableStateOf(false) }
 
     fun checkForUpdate() {
         scope.launch {
@@ -93,7 +95,7 @@ fun SystemUpdateDetailsContent() {
             downloadedPath = null
             activeSessionId = null
             try {
-                update = checker.fetchLatest(includeOlder = false)
+                update = checker.fetchLatest(includeOlder = false, includePrereleases = nightlyBuilds)
                 if (update == null) statusMessage = "You’re on the latest build."
             } catch (failure: CancellationException) {
                 throw failure
@@ -117,7 +119,12 @@ fun SystemUpdateDetailsContent() {
                     scope.launch { downloadProgress = progress }
                 }
                 downloadedPath = apk.absolutePath
-                statusMessage = "Download complete. Review the install method, then install."
+                statusMessage = if (autoInstall) {
+                    "Download complete. Installing automatically…"
+                } else {
+                    "Download complete. Review the install method, then install."
+                }
+                autoInstallRequested = autoInstall
             } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: Exception) {
@@ -219,7 +226,24 @@ fun SystemUpdateDetailsContent() {
         }
     }
 
-    LaunchedEffect(Unit) { checkForUpdate() }
+    LaunchedEffect(nightlyBuilds) { checkForUpdate() }
+
+    LaunchedEffect(autoInstallRequested, downloadedPath, downloading, installing, autoInstall) {
+        if (!autoInstallRequested || !autoInstall || downloading || installing) return@LaunchedEffect
+        val apk = downloadedPath?.let(::File)?.takeIf { it.isFile } ?: return@LaunchedEffect
+        val audioManager = context.getSystemService(AudioManager::class.java)
+        while (autoInstall && audioManager?.isMusicActive == true) {
+            statusMessage = "Waiting for playback to stop before installing."
+            delay(3_000)
+        }
+        if (!autoInstall) return@LaunchedEffect
+        autoInstallRequested = false
+        if (selectedMethod == UpdateInstallMethod.SYSTEM) {
+            installWithAndroid(apk)
+        } else {
+            runPrivilegedInstall(selectedMethod)
+        }
+    }
 
     LaunchedEffect(installEvent, activeSessionId) {
         val event = installEvent ?: return@LaunchedEffect
@@ -248,103 +272,129 @@ fun SystemUpdateDetailsContent() {
 
     val downloadedApk = downloadedPath?.let(::File)?.takeIf { it.isFile }
     val release = update
+    val miniPlayerVisible by PlaybackBus.nowPlayingMediaId.collectAsState(initial = null)
 
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (checking && release == null) {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(18.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                    Text("Checking for the latest release…", color = MaterialTheme.colorScheme.onSurface)
-                }
-            }
-        } else if (release != null) {
-            UpdateReleaseCard(release)
-            UpdateInstallMethodPicker(
-                selected = selectedMethod,
-                onSelected = { method ->
-                    scope.launch { settings.setUpdateInstallMethod(method.id) }
-                },
-            )
-
-            if (downloading) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "Downloading update… ${(downloadProgress * 100).toInt()}%",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    LinearProgressIndicator(
-                        progress = { downloadProgress },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-            if (installing) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-            statusMessage?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            errorMessage?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-            }
-            pendingConfirmationIntent?.let { confirmation ->
-                OutlinedUpdateButton(
-                    label = "Open Android confirmation",
-                    enabled = !installing,
-                    onClick = {
-                        runCatching {
-                            context.startActivity(Intent(confirmation).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        }.onFailure { errorMessage = "Could not open the Android confirmation screen." }
-                    },
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = MaterialTheme.colorScheme.onBackground,
                 )
             }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                "App update",
+                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            if (checking && release == null) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(18.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                        Text("Checking for the latest release…", color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+            } else if (release != null) {
+                UpdateReleaseCard(release)
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(
-                    enabled = !checking && !downloading && !installing,
-                    onClick = ::checkForUpdate,
-                ) {
-                    Text("Check again")
+                if (downloading) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "Downloading update… ${(downloadProgress * 100).toInt()}%",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        LinearProgressIndicator(
+                            progress = { downloadProgress },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
-                Button(
-                    modifier = Modifier.weight(1f),
-                    enabled = !checking && !downloading && !installing,
-                    onClick = if (downloadedApk == null) ::downloadUpdate else ::installSelectedMethod,
-                ) {
-                    Icon(
-                        imageVector = if (downloadedApk == null) Icons.Default.Download else Icons.Default.SystemUpdate,
-                        contentDescription = null,
+                if (installing) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                statusMessage?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                errorMessage?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                }
+                pendingConfirmationIntent?.let { confirmation ->
+                    OutlinedUpdateButton(
+                        label = "Open Android confirmation",
+                        enabled = !installing,
+                        onClick = {
+                            runCatching {
+                                context.startActivity(Intent(confirmation).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            }.onFailure { errorMessage = "Could not open the Android confirmation screen." }
+                        },
                     )
-                    Spacer(Modifier.size(8.dp))
-                    Text(if (downloadedApk == null) "Download update" else "Install update")
+                }
+            } else {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            "StreamCloud ${BuildConfig.VERSION_NAME}",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        statusMessage?.let {
+                            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        errorMessage?.let {
+                            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                        }
+                    }
                 }
             }
-        } else {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        "StreamCloud ${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    statusMessage?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    errorMessage?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                    }
-                    OutlinedUpdateButton("Check for updates", !checking, ::checkForUpdate)
-                }
-            }
+        }
+
+        Button(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 12.dp,
+                    bottom = if (miniPlayerVisible != null) 88.dp else 16.dp,
+                ),
+            enabled = !checking && !downloading && !installing,
+            onClick = when {
+                release == null -> ::checkForUpdate
+                downloadedApk == null -> ::downloadUpdate
+                else -> ::installSelectedMethod
+            },
+        ) {
+            Text(
+                when {
+                    checking -> "Checking…"
+                    downloading -> "Downloading…"
+                    installing -> "Installing…"
+                    errorMessage != null && release == null -> "Try again"
+                    release == null -> "Check for updates"
+                    downloadedApk == null -> "Download"
+                    else -> "Install"
+                },
+                modifier = Modifier.padding(vertical = 10.dp),
+            )
         }
     }
 
@@ -375,39 +425,33 @@ fun SystemUpdateDetailsContent() {
 
 @Composable
 private fun UpdateReleaseCard(release: UpdateInfo) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            "Pending update",
+            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Surface(
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 4.dp, bottomEnd = 4.dp),
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("StreamCloud version", style = MaterialTheme.typography.labelLarge)
-                    Text(release.tagName, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
-                    Text(release.title, style = MaterialTheme.typography.bodyMedium)
-                }
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("StreamCloud version", style = MaterialTheme.typography.bodyLarge)
+                Text(release.tagName, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                UpdateMetadataCard(
-                    title = "Update size",
-                    value = formatBytes(release.sizeBytes),
-                    modifier = Modifier.weight(1f),
-                )
-                UpdateMetadataCard(
-                    title = "Date",
-                    value = formatReleaseDate(release.publishedAt),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Text(
-                "Current version  v${BuildConfig.VERSION_NAME}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+            UpdateMetadataCard(
+                title = "Update size",
+                value = formatBytes(release.sizeBytes),
+                modifier = Modifier.weight(1f),
+            )
+            UpdateMetadataCard(
+                title = "Date",
+                value = formatReleaseDate(release.publishedAt),
+                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -422,16 +466,9 @@ private fun UpdateReleaseCard(release: UpdateInfo) {
             Text(
                 formatReleaseNotes(release.notes),
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 72.dp, max = 320.dp)
-                    .background(
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                        RoundedCornerShape(16.dp),
-                    )
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .fillMaxWidth(),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onBackground,
             )
         }
     }
@@ -451,57 +488,6 @@ private fun UpdateMetadataCard(title: String, value: String, modifier: Modifier 
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
-        }
-    }
-}
-
-@Composable
-private fun UpdateInstallMethodPicker(
-    selected: UpdateInstallMethod,
-    onSelected: (UpdateInstallMethod) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            "Install method",
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        UpdateInstallMethod.entries.forEach { method ->
-            val description = when (method) {
-                UpdateInstallMethod.SYSTEM -> "Android manages installation and asks for confirmation when required."
-                UpdateInstallMethod.ROOT -> "Use root access for a direct install; Android confirmation is the fallback."
-                UpdateInstallMethod.SHIZUKU -> "Use an authorized Shizuku service; Android confirmation is the fallback."
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .tvFocusBorder(RoundedCornerShape(16.dp), showOutline = false)
-                    .clickable { onSelected(method) }
-                    .background(
-                        if (selected == method) MaterialTheme.colorScheme.secondaryContainer
-                        else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        RoundedCornerShape(16.dp),
-                    )
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = selected == method, onClick = { onSelected(method) })
-                Column(Modifier.weight(1f).padding(start = 6.dp, end = 8.dp)) {
-                    Text(
-                        method.label,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (selected == method) {
-                    Icon(Icons.Default.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
-                }
-            }
         }
     }
 }

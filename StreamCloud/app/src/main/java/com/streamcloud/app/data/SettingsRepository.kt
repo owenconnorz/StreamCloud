@@ -256,6 +256,10 @@ object SettingsKeys {
     val NAV_LIQUID_GLASS   = booleanPreferencesKey("nav_liquid_glass")
     val STARTUP_UPDATE_PROMPT_DISMISSED_TAG = stringPreferencesKey("startup_update_prompt_dismissed_tag")
     val UPDATE_INSTALL_METHOD = stringPreferencesKey("update_install_method")
+    val UPDATE_AUTO_CHECK = booleanPreferencesKey("update_auto_check")
+    val UPDATE_NIGHTLY_BUILDS = booleanPreferencesKey("update_nightly_builds")
+    val UPDATE_AUTO_INSTALL = booleanPreferencesKey("update_auto_install")
+    val UPDATE_NOTIFICATIONS = booleanPreferencesKey("update_notifications")
 
     // Discord RPC
     val DISCORD_RPC_ENABLED     = booleanPreferencesKey("discord_rpc_enabled")
@@ -1308,6 +1312,30 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setUpdateInstallMethod(methodId: String) =
         context.dataStore.edit { it[SettingsKeys.UPDATE_INSTALL_METHOD] = methodId }
+
+    val updateAutoCheck: Flow<Boolean> =
+        context.dataStore.data.map { it[SettingsKeys.UPDATE_AUTO_CHECK] ?: true }
+
+    suspend fun setUpdateAutoCheck(enabled: Boolean) =
+        context.dataStore.edit { it[SettingsKeys.UPDATE_AUTO_CHECK] = enabled }
+
+    val updateNightlyBuilds: Flow<Boolean> =
+        context.dataStore.data.map { it[SettingsKeys.UPDATE_NIGHTLY_BUILDS] ?: false }
+
+    suspend fun setUpdateNightlyBuilds(enabled: Boolean) =
+        context.dataStore.edit { it[SettingsKeys.UPDATE_NIGHTLY_BUILDS] = enabled }
+
+    val updateAutoInstall: Flow<Boolean> =
+        context.dataStore.data.map { it[SettingsKeys.UPDATE_AUTO_INSTALL] ?: false }
+
+    suspend fun setUpdateAutoInstall(enabled: Boolean) =
+        context.dataStore.edit { it[SettingsKeys.UPDATE_AUTO_INSTALL] = enabled }
+
+    val updateNotifications: Flow<Boolean> =
+        context.dataStore.data.map { it[SettingsKeys.UPDATE_NOTIFICATIONS] ?: true }
+
+    suspend fun setUpdateNotifications(enabled: Boolean) =
+        context.dataStore.edit { it[SettingsKeys.UPDATE_NOTIFICATIONS] = enabled }
 
     // Discord RPC
     val discordRpcEnabled: Flow<Boolean>  = context.dataStore.data.map { it[SettingsKeys.DISCORD_RPC_ENABLED]     ?: false }

@@ -44,6 +44,7 @@ data class UpdateInfo(
     val sizeBytes: Long,
     val sha256Digest: String?,
     val isNewerThanInstalled: Boolean,
+    val isPrerelease: Boolean = false,
 )
 
 internal fun normalizeSha256Digest(value: String?): String? {
@@ -106,6 +107,9 @@ internal fun selectCompatibleRelease(
         ?: releases.firstOrNull(::hasMatchingApk)
 }
 
+internal fun releasesForChannel(releases: List<GhRelease>, nightlyBuilds: Boolean): List<GhRelease> =
+    releases.filter { it.prerelease == nightlyBuilds }
+
 class UpdateChecker(private val context: Context) {
 
     private val http: OkHttpClient = OkHttpClient.Builder()
@@ -114,18 +118,33 @@ class UpdateChecker(private val context: Context) {
         .build()
 
 
-    suspend fun fetchLatest(includeOlder: Boolean = false): UpdateInfo? = withContext(Dispatchers.IO) {
+    suspend fun fetchLatest(
+        includeOlder: Boolean = false,
+        includePrereleases: Boolean = false,
+    ): UpdateInfo? = withContext(Dispatchers.IO) {
         val owner = BuildConfig.GITHUB_OWNER
         val repo = BuildConfig.GITHUB_REPO
         val releasesUrl = "https://api.github.com/repos/$owner/$repo/releases"
-        val latestRelease = fetchGithubJson("$releasesUrl/latest")?.let { json ->
-            Net.json.decodeFromString(GhRelease.serializer(), json)
-        }
-
         val isTv = BuildConfig.TV_BUILD ||
             (context.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
             Configuration.UI_MODE_TYPE_TELEVISION
         val supportedAbis = Build.SUPPORTED_ABIS.toList()
+        val releases = if (includePrereleases) {
+            val body = fetchGithubJson("$releasesUrl?per_page=100") ?: return@withContext null
+            Net.json.decodeFromString(
+                kotlinx.serialization.builtins.ListSerializer(GhRelease.serializer()),
+                body,
+            ).let { releasesForChannel(it, nightlyBuilds = true) }
+        } else {
+            emptyList()
+        }
+        val latestRelease = if (includePrereleases) {
+            null
+        } else {
+            fetchGithubJson("$releasesUrl/latest")?.let { json ->
+                Net.json.decodeFromString(GhRelease.serializer(), json)
+            }
+        }
         val latestHasCompatibleApk = latestRelease?.let { release ->
             selectReleaseApkAssetName(
                 assetNames = release.assets.map { it.name },
@@ -133,42 +152,78 @@ class UpdateChecker(private val context: Context) {
                 supportedAbis = supportedAbis,
             ) != null
         } == true
-        val releases = if (latestHasCompatibleApk) {
-            emptyList()
-        } else {
-            val body = fetchGithubJson("$releasesUrl?per_page=100")
-                ?: error(
-                    "GitHub repo `$owner/$repo` has no releases yet, or is private.\n" +
-                        "First push to GitHub triggers a build that publishes the first release."
-                )
-            Net.json.decodeFromString(
-                kotlinx.serialization.builtins.ListSerializer(GhRelease.serializer()),
-                body,
-            )
+        val fallbackReleases = when {
+            includePrereleases -> releases
+            latestHasCompatibleApk -> emptyList()
+            else -> {
+                val body = fetchGithubJson("$releasesUrl?per_page=100")
+                    ?: error(
+                        "GitHub repo `$owner/$repo` has no releases yet, or is private.\n" +
+                            "First push to GitHub triggers a build that publishes the first release."
+                    )
+                Net.json.decodeFromString(
+                    kotlinx.serialization.builtins.ListSerializer(GhRelease.serializer()),
+                    body,
+                ).let { releasesForChannel(it, nightlyBuilds = false) }
+            }
         }
 
         val latest = selectCompatibleRelease(
-            latest = latestRelease,
-            releases = releases,
+            latest = latestRelease?.takeUnless(GhRelease::prerelease),
+            releases = fallbackReleases,
             isTv = isTv,
             supportedAbis = supportedAbis,
         ) ?: return@withContext null
-        val apk = pickBestApk(latest.assets) ?: return@withContext null
+        val info = releaseToUpdateInfo(latest) ?: return@withContext null
+        if (!info.isNewerThanInstalled && !includeOlder) return@withContext null
+        info
+    }
 
-        val tagBuildNumber = Regex("(\\d+)").find(latest.tagName)?.value?.toIntOrNull() ?: 0
-        val isNewer = tagBuildNumber > BuildConfig.VERSION_CODE
-        if (!isNewer && !includeOlder) return@withContext null
+    suspend fun fetchReleaseHistory(
+        limit: Int = 12,
+        includePrereleases: Boolean = false,
+    ): List<UpdateInfo> = withContext(Dispatchers.IO) {
+        require(limit > 0) { "Release history limit must be positive." }
+        val owner = BuildConfig.GITHUB_OWNER
+        val repo = BuildConfig.GITHUB_REPO
+        val body = fetchGithubJson("https://api.github.com/repos/$owner/$repo/releases?per_page=100")
+            ?: return@withContext emptyList()
+        val isTv = BuildConfig.TV_BUILD ||
+            (context.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
+            Configuration.UI_MODE_TYPE_TELEVISION
+        val supportedAbis = Build.SUPPORTED_ABIS.toList()
+        val decoded = Net.json.decodeFromString(
+            kotlinx.serialization.builtins.ListSerializer(GhRelease.serializer()),
+            body,
+        )
+        releasesForChannel(decoded, nightlyBuilds = includePrereleases)
+            .asSequence()
+            .filter { release ->
+                selectReleaseApkAssetName(
+                    assetNames = release.assets.map { it.name },
+                    isTv = isTv,
+                    supportedAbis = supportedAbis,
+                ) != null
+            }
+            .mapNotNull(::releaseToUpdateInfo)
+            .take(limit)
+            .toList()
+    }
 
-        UpdateInfo(
-            tagName = latest.tagName,
-            title = latest.name ?: latest.tagName,
-            notes = latest.body.orEmpty().take(2000),
-            htmlUrl = latest.htmlUrl,
-            publishedAt = latest.publishedAt,
+    private fun releaseToUpdateInfo(release: GhRelease): UpdateInfo? {
+        val apk = pickBestApk(release.assets) ?: return null
+        val tagBuildNumber = Regex("(\\d+)").find(release.tagName)?.value?.toIntOrNull() ?: 0
+        return UpdateInfo(
+            tagName = release.tagName,
+            title = release.name ?: release.tagName,
+            notes = release.body.orEmpty().take(20_000),
+            htmlUrl = release.htmlUrl,
+            publishedAt = release.publishedAt,
             apkUrl = apk.downloadUrl,
             sizeBytes = apk.size,
             sha256Digest = apk.digest,
-            isNewerThanInstalled = isNewer,
+            isNewerThanInstalled = tagBuildNumber > BuildConfig.VERSION_CODE,
+            isPrerelease = release.prerelease,
         )
     }
 

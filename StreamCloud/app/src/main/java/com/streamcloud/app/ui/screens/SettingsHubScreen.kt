@@ -163,7 +163,7 @@ private val ColourSystem     = Color(0xFF8E9CBE)
 private val ColourSonos      = Color(0xFF56C8D8)
 
 private enum class SettingsPage {
-    SystemUpdate, Appearance, Playback, PlayerAudio, MovieSettings, MusicSettings, StreamPriority, Account,
+    SystemUpdate, SystemUpdateDetails, Appearance, Playback, PlayerAudio, MovieSettings, MusicSettings, StreamPriority, Account,
     ListenTogether, WatchParty, Content, Privacy, Adult,
     Storage, BackupRestore, About, Logs, HomeLayout, AndroidAuto
 }
@@ -501,6 +501,7 @@ fun SettingsHubScreen(
         currentPage = when {
             currentPage == SettingsPage.StreamPriority ->
                 streamPriorityReturnPage ?: if (isTv) SettingsPage.Account else null
+            currentPage == SettingsPage.SystemUpdateDetails -> SettingsPage.SystemUpdate
             isTv -> SettingsPage.Account
             else -> null
         }
@@ -511,7 +512,7 @@ fun SettingsHubScreen(
             handledSystemUpdateRequest = 0
         } else if (openSystemUpdateRequest != handledSystemUpdateRequest) {
             handledSystemUpdateRequest = openSystemUpdateRequest
-            currentPage = SettingsPage.SystemUpdate
+            currentPage = SettingsPage.SystemUpdateDetails
             onSystemUpdateRequestHandled(openSystemUpdateRequest)
         }
     }
@@ -1053,57 +1054,18 @@ fun SettingsHubScreen(
 
 
             SettingsPage.SystemUpdate -> SubPageScaffold(
-                title = "Installing the update",
+                title = "Updates",
                 onBack = { currentPage = null },
+                compactHeader = true,
             ) {
-                SystemUpdateDetailsContent()
-                Spacer(Modifier.height(20.dp))
-                SettingsGroup {
-                    SettingNav(
-                        icon = Icons.Default.Bolt, tint = ColourSystem,
-                        title = "Android battery settings",
-                        subtitle = "Manage StreamCloud's battery and background limits",
-                        onClick = {
-                            val appSettingsIntent = Intent(
-                                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                Uri.parse("package:${context.packageName}"),
-                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            val openedAppSettings = runCatching {
-                                context.startActivity(appSettingsIntent)
-                            }.isSuccess
-                            if (!openedAppSettings) {
-                                val openedBatterySettings = runCatching {
-                                    context.startActivity(
-                                        Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                    )
-                                }.isSuccess
-                                if (!openedBatterySettings) {
-                                    android.widget.Toast.makeText(
-                                        context,
-                                        "Android battery settings are unavailable on this device.",
-                                        android.widget.Toast.LENGTH_LONG,
-                                    ).show()
-                                }
-                            }
-                        },
-                    )
-                    SettingNav(
-                        icon = Icons.Default.Link, tint = ColourSystem,
-                        title = "Open supported links",
-                        subtitle = "Set StreamCloud as default for supported URLs",
-                        onClick = {
-                            runCatching {
-                                val intent = Intent(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS).apply {
-                                    data = Uri.parse("package:${context.packageName}")
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                }
-                                context.startActivity(intent)
-                            }
-                        },
-                    )
-                }
+                UpdatesSettingsContent(
+                    onOpenDetails = { currentPage = SettingsPage.SystemUpdateDetails },
+                )
             }
+
+            SettingsPage.SystemUpdateDetails -> SystemUpdateDetailsContent(
+                onBack = { currentPage = SettingsPage.SystemUpdate },
+            )
 
 
             SettingsPage.Appearance -> SubPageScaffold(
@@ -2560,6 +2522,39 @@ fun SettingsHubScreen(
                         subtitle = "GPL-3.0-or-later · SC Engine and bundled libraries",
                         onClick = { showOpenSourceLicensesDialog = true },
                     )
+                    if (!isTv) {
+                        SettingDivider()
+                        SettingNav(
+                            icon = Icons.Default.Bolt,
+                            tint = ColourSystem,
+                            title = "Android battery settings",
+                            subtitle = "Manage StreamCloud's battery and background limits",
+                            onClick = {
+                                val appSettingsIntent = Intent(
+                                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:${context.packageName}"),
+                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                val openedAppSettings = runCatching {
+                                    context.startActivity(appSettingsIntent)
+                                }.isSuccess
+                                if (!openedAppSettings) {
+                                    val openedBatterySettings = runCatching {
+                                        context.startActivity(
+                                            Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                        )
+                                    }.isSuccess
+                                    if (!openedBatterySettings) {
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            "Android battery settings are unavailable on this device.",
+                                            android.widget.Toast.LENGTH_LONG,
+                                        ).show()
+                                    }
+                                }
+                            },
+                        )
+                    }
                 }
                 if (!isTv) {
                     Spacer(Modifier.height(16.dp))
@@ -3603,15 +3598,23 @@ private fun AndroidAutoChoiceDialog(
 private fun SettingsHubList(onNavigate: (SettingsPage) -> Unit, onOpenPlugins: () -> Unit, onOpenCollections: () -> Unit = {}, onSwitchProfile: () -> Unit = {}, onOpenDownloads: () -> Unit = {}, tvNavFocusRequester: FocusRequester? = null) {
     val context = LocalContext.current
     val checker = remember { UpdateChecker(context.applicationContext) }
+    val settings = remember { ServiceLocator.get(context.applicationContext).settings }
+    val autoCheckUpdates by settings.updateAutoCheck.collectAsState(initial = true)
+    val nightlyBuilds by settings.updateNightlyBuilds.collectAsState(initial = false)
     var updateLabel by remember { mutableStateOf<String?>(null) }
     val errorCount by AppLogger.errorCount.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
     val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(autoCheckUpdates, nightlyBuilds) {
+        if (!autoCheckUpdates) {
+            updateLabel = null
+            return@LaunchedEffect
+        }
         runCatching {
-            val info = checker.fetchLatest(includeOlder = false)
+            val info = checker.fetchLatest(includeOlder = false, includePrereleases = nightlyBuilds)
             if (info?.isNewerThanInstalled == true) updateLabel = info.title
+            else updateLabel = null
         }
     }
 
@@ -3678,7 +3681,7 @@ private fun SettingsHubList(onNavigate: (SettingsPage) -> Unit, onOpenPlugins: (
                 onClick     = { onNavigate(SettingsPage.Logs) },
             ),
             HubItem(Icons.Default.Info,         "About",         "Version info and app details",                         ColourSystem, onClick = { onNavigate(SettingsPage.About) }),
-            HubItem(Icons.Default.SystemUpdate, "System update", updateLabel?.let { "Update available: $it" } ?: "Check for updates",
+            HubItem(Icons.Default.SystemUpdate, "Updates", updateLabel?.let { "Update available: $it" } ?: "Update settings and changelogs",
                 iconTint = ColourSystem,
                 badge    = updateLabel?.let { "Update" },
                 onClick  = { onNavigate(SettingsPage.SystemUpdate) },
@@ -3990,6 +3993,7 @@ private fun HubRow(
 private fun SubPageScaffold(
     title: String,
     onBack: () -> Unit,
+    compactHeader: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
@@ -4086,6 +4090,14 @@ private fun SubPageScaffold(
                     tint = MaterialTheme.colorScheme.onBackground,
                 )
             }
+            if (compactHeader) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
         }
         Column(
             Modifier
@@ -4093,14 +4105,16 @@ private fun SubPageScaffold(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
         ) {
-            Text(
-                title,
-                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(start = 4.dp, bottom = 20.dp),
-            )
+            if (!compactHeader) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 20.dp),
+                )
+            }
             content()
-            Spacer(Modifier.height(48.dp))
+            Spacer(Modifier.height(if (compactHeader) 104.dp else 48.dp))
         }
     }
 }
@@ -5066,6 +5080,8 @@ private fun UpdaterRow(onOpenUpdate: () -> Unit) {
     val context    = LocalContext.current
     val scope      = rememberCoroutineScope()
     val checker    = remember { UpdateChecker(context.applicationContext) }
+    val settings   = remember { ServiceLocator.get(context.applicationContext).settings }
+    val nightlyBuilds by settings.updateNightlyBuilds.collectAsState(initial = false)
     var checking   by remember { mutableStateOf(false) }
     var status     by remember { mutableStateOf<String?>(null) }
     var update     by remember { mutableStateOf<UpdateInfo?>(null) }
@@ -5079,7 +5095,7 @@ private fun UpdaterRow(onOpenUpdate: () -> Unit) {
                 checking = true; status = null; update = null
                 scope.launch {
                     try {
-                        val info = checker.fetchLatest(includeOlder = false)
+                        val info = checker.fetchLatest(includeOlder = false, includePrereleases = nightlyBuilds)
                         update = info
                         status = if (info == null) "You're on the latest build."
                                  else "${info.title} available · ${formatBytes(info.sizeBytes)}"

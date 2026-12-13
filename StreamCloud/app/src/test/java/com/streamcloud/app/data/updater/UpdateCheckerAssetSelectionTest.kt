@@ -18,6 +18,22 @@ class UpdateCheckerAssetSelectionTest {
     )
 
     @Test
+    fun stableChannelExcludesNightlyReleases() {
+        val stable = release("V2774", mobile)
+        val nightly = release("V2775-nightly", mobile).copy(prerelease = true)
+
+        assertEquals(listOf(stable), releasesForChannel(listOf(nightly, stable), nightlyBuilds = false))
+    }
+
+    @Test
+    fun nightlyChannelOnlyReturnsPrereleases() {
+        val stable = release("V2774", mobile)
+        val nightly = release("V2775-nightly", mobile).copy(prerelease = true)
+
+        assertEquals(listOf(nightly), releasesForChannel(listOf(nightly, stable), nightlyBuilds = true))
+    }
+
+    @Test
     fun tvPrefersArm64SplitEvenWhenUniversalComesFirst() {
         assertEquals(
             tvArm64,

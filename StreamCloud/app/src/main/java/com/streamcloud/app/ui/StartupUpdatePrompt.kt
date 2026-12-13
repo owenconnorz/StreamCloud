@@ -60,15 +60,22 @@ fun StartupUpdatePrompt(
     val sl = remember { ServiceLocator.get(context.applicationContext) }
     val checker = remember { UpdateChecker(context.applicationContext) }
     val dismissedTag by sl.settings.startupUpdatePromptDismissedTag.collectAsState(initial = "")
+    val autoCheck by sl.settings.updateAutoCheck.collectAsState(initial = true)
+    val nightlyBuilds by sl.settings.updateNightlyBuilds.collectAsState(initial = false)
+    val notifications by sl.settings.updateNotifications.collectAsState(initial = true)
     val scope = rememberCoroutineScope()
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
     var checking by remember { mutableStateOf(false) }
 
-    LaunchedEffect(enabled) {
-        if (!enabled || checking || update != null) return@LaunchedEffect
+    LaunchedEffect(enabled, autoCheck, nightlyBuilds, notifications) {
+        if (!enabled || !autoCheck || !notifications) {
+            update = null
+            return@LaunchedEffect
+        }
+        if (checking || update != null) return@LaunchedEffect
         checking = true
         try {
-            val info = checker.fetchLatest(includeOlder = false)
+            val info = checker.fetchLatest(includeOlder = false, includePrereleases = nightlyBuilds)
             if (info?.isNewerThanInstalled == true && info.tagName != dismissedTag) {
                 update = info
             }
