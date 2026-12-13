@@ -1483,6 +1483,8 @@ private fun TvCombinedResultsGrid(
     keyboardFocusRequester: FocusRequester,
     onMovieClick: (Long) -> Unit,
     onTvClick: (Long) -> Unit,
+    onLoadMoreMovies: () -> Unit,
+    onLoadMoreTv: () -> Unit,
     onOpenCsItem: (pluginInternalName: String, url: String, name: String, poster: String?) -> Unit,
     onOpenStremio: (addonId: String, type: String, metaId: String, title: String, poster: String?) -> Unit,
 ) {
