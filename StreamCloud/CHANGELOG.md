@@ -1,3 +1,25 @@
+## Release update — Changes since V2774
+
+### Android TV player
+- **Remote-friendly seeking** — a prominent seek bar now has a horizontally scrollable thumbnail strip and stronger focus indicators.
+- **Clearer playback controls** — larger, spaced controls sit over a cinematic blurred backdrop.
+- **Timed restart prompt** — the TV prompt now has a violet restart button and a seven-second countdown.
+
+### Continue Watching
+- **Series stay available after an episode ends** — the next episode remains reachable from Continue Watching.
+- **More accurate TV resume status** — cards and search results identify the correct episode and resume state.
+
+### CloudStream
+- **Rejected streams retry cleanly** — plugin playback can refresh a rejected stream before giving up.
+
+### App updates
+- **Refreshed update settings** — the update page has a clearer layout, and About no longer repeats its update action.
+
+### Validation
+- Mobile and Android TV release builds passed.
+- Mobile unit tests passed.
+- Wear OS release build passed.
+
 ## Quick fix — Android TV HLS playback crash
 
 ### Android TV and Fire TV

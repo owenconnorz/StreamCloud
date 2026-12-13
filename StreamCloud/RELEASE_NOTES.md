@@ -1,30 +1,19 @@
 # What's new in StreamCloud
 
-## YouTube
-- YouTube video notifications open their video inside StreamCloud.
-- Video playback is more reliable when YouTube provides separate audio and video streams.
-- Videos keep the current orientation until Full screen is selected, then rotate to landscape.
-- YouTube comments are available from Now Playing.
+## Android TV player
+- Added a clear seek bar with a horizontally scrollable thumbnail preview strip and stronger remote-focus outlines.
+- Added large, spaced playback controls and a blurred cinematic backdrop behind the player controls.
+- Restyled the restart prompt with a violet restart button and a seven-second countdown.
 
-## Music
-- Music screens use artwork-driven colors and highlight the currently playing track.
-- A compact mini-player and smaller category arrows make Music sections easier to browse.
-- Player controls provide haptic feedback, and casting access is restored.
-- The active music queue returns after a cold start.
+## Continue Watching
+- Series stay in Continue Watching after an episode ends, ready to resume the next episode.
+- TV cards and search results show the correct episode and resume state.
 
-## Movies, TV, and navigation
-- Movies home loads faster, and the navigation bar responds more reliably to scrolling.
-- Resumed videos offer a timed restart action; the next-episode prompt appears sooner.
-
-## Android Auto
-- Updated car browsing, search, and playback templates with improved library compatibility.
-
-## CloudStream and Stremio
-- CloudStream detail actions return to the matching plugin item.
-- Fixed Stremio playback handoff and direct-play source selection.
+## CloudStream
+- Rejected plugin streams can refresh and retry instead of leaving playback stuck on an expired source.
 
 ## App updates
-- Update details use the selected theme and provide clearer install choices.
+- Refreshed the update settings page and removed the duplicate update check from About.
 
 ## Validation
 - Mobile and Android TV release builds passed.
