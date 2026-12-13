@@ -71,44 +71,20 @@ internal fun SeekPreviewPanel(
     onFocusChanged: (Boolean) -> Unit,
     onSeek: (Long) -> Unit,
     onOpenRecommendation: (TmdbMovie) -> Unit,
-    initialFocusRequester: FocusRequester,
+    initialFocusRequester: FocusRequester? = null,
+    showTabs: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SeekPreviewTab.values().forEachIndexed { index, tab ->
-                var focused by remember { mutableStateOf(false) }
-                Surface(
-                    modifier = Modifier
-                        .then(if (index == 0) Modifier.focusRequester(initialFocusRequester) else Modifier)
-                        .clip(RoundedCornerShape(8.dp))
-                        .onFocusChanged {
-                            focused = it.isFocused
-                            onFocusChanged(it.isFocused)
-                        }
-                        .clickable(role = Role.Tab) { onTabSelected(tab) }
-                        .focusable(),
-                    color = when {
-                        focused -> MaterialTheme.colorScheme.primary
-                        selectedTab == tab -> MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                        else -> Color.White.copy(alpha = 0.08f)
-                    },
-                    shape = RoundedCornerShape(8.dp),
-                ) {
-                    Text(
-                        text = tab.label,
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = if (selectedTab == tab) FontWeight.SemiBold else FontWeight.Normal,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                    )
-                }
-            }
+        if (showTabs) {
+            SeekPreviewTabs(
+                selectedTab = selectedTab,
+                onTabSelected = onTabSelected,
+                onFocusChanged = onFocusChanged,
+                initialFocusRequester = initialFocusRequester,
+            )
+            Spacer(Modifier.height(8.dp))
         }
-        Spacer(Modifier.height(8.dp))
         when (selectedTab) {
             SeekPreviewTab.CHAPTERS -> SeekPreviewStrip(
                 frames = frames,
@@ -185,6 +161,56 @@ internal fun SeekPreviewPanel(
                     SeekStat("Playback", stats.status, Modifier.weight(1f))
                     Spacer(Modifier.weight(1f))
                 }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SeekPreviewTabs(
+    selectedTab: SeekPreviewTab,
+    onTabSelected: (SeekPreviewTab) -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
+    initialFocusRequester: FocusRequester? = null,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SeekPreviewTab.values().forEachIndexed { index, tab ->
+            var focused by remember { mutableStateOf(false) }
+            Surface(
+                modifier = Modifier
+                    .then(
+                        if (index == 0 && initialFocusRequester != null) {
+                            Modifier.focusRequester(initialFocusRequester)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .clip(RoundedCornerShape(10.dp))
+                    .onFocusChanged {
+                        focused = it.isFocused
+                        onFocusChanged(it.isFocused)
+                    }
+                    .clickable(role = Role.Tab) { onTabSelected(tab) }
+                    .focusable(),
+                color = when {
+                    focused -> MaterialTheme.colorScheme.primary
+                    selectedTab == tab -> MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                    else -> Color.Black.copy(alpha = 0.62f)
+                },
+                shape = RoundedCornerShape(10.dp),
+            ) {
+                Text(
+                    text = tab.label,
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = if (selectedTab == tab) FontWeight.SemiBold else FontWeight.Normal,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
+                )
             }
         }
     }

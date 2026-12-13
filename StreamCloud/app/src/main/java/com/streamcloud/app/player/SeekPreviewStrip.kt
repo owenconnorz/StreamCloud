@@ -28,10 +28,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -434,15 +439,27 @@ internal fun SeekPreviewStrip(
                         val shape = RoundedCornerShape(if (isTv) 8.dp else 6.dp)
                         val cardWidth = if (isTv) 144.dp else 92.dp
                         val imageHeight = if (isTv) 80.dp else 52.dp
+                        var focused by remember(frame.positionMs) { mutableStateOf(false) }
                         Column(
                             modifier = Modifier
                                 .width(cardWidth)
                                 .clip(shape)
-                                .onFocusChanged { onFocusChanged(it.isFocused) }
+                                .onFocusChanged {
+                                    focused = it.isFocused
+                                    onFocusChanged(it.isFocused)
+                                }
                                 .clickable { onSeek(frame.positionMs) }
                                 .border(
-                                    width = if (selected) 2.dp else 1.dp,
-                                    color = if (selected) Color.White else Color.White.copy(alpha = 0.18f),
+                                    width = when {
+                                        focused -> 4.dp
+                                        selected -> 2.dp
+                                        else -> 1.dp
+                                    },
+                                    color = when {
+                                        focused -> MaterialTheme.colorScheme.primary
+                                        selected -> Color.White
+                                        else -> Color.White.copy(alpha = 0.18f)
+                                    },
                                     shape = shape,
                                 )
                                 .semantics {

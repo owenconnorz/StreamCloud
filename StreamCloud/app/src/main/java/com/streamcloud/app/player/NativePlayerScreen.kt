@@ -42,6 +42,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -1191,8 +1192,8 @@ fun NativePlayerScreen(
     val showSeekPreview = controlsVisible && !locked && !needsWebView &&
         !anyDeviceCasting && !showNextEpisodeDialog && durationMs > 0L &&
         ex?.isCurrentMediaItemSeekable == true &&
-        (seekPreviewExpandedTv || seekPreviewDragging || seekPreviewActive)
-    val showSeekPreviewPanel = showSeekPreview && isTv && seekPreviewExpandedTv
+        (isTv || seekPreviewExpandedTv || seekPreviewDragging || seekPreviewActive)
+    val showSeekPreviewPanel = showSeekPreview && isTv
     val showFloatingSeekPreview =
         showSeekPreview && !showSeekPreviewPanel && seekPreviewActive
 
@@ -1920,21 +1921,90 @@ fun NativePlayerScreen(
                         }
                     }
                 }
+                if (!locked && isTv) {
+                    Row(
+                        Modifier.align(Alignment.Center).tvFocusGroup(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(40.dp),
+                    ) {
+                        OutlinedPlayIcon(
+                            icon = Icons.Default.Replay10,
+                            contentDescription = "Rewind",
+                            isTv = true,
+                        ) {
+                            ex?.let { player ->
+                                val targetPosition = (
+                                    player.currentPosition -
+                                        (seekIncrementSec.toIntOrNull() ?: 10) * 1_000L
+                                    ).coerceAtLeast(0L)
+                                player.seekTo(targetPosition)
+                                seekPreviewPositionMs = targetPosition
+                                seekPreviewActive = true
+                            }
+                            bumpInteraction()
+                        }
+                        OutlinedPlayIcon(
+                            icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = if (isPlaying) "Pause" else "Play",
+                            big = true,
+                            isTv = true,
+                            modifier = Modifier.focusRequester(primaryPlaybackFocusRequester),
+                        ) {
+                            ex ?: return@OutlinedPlayIcon
+                            if (ex.isPlaying) ex.pause() else ex.play()
+                            bumpInteraction()
+                        }
+                        OutlinedPlayIcon(
+                            icon = Icons.Default.Forward10,
+                            contentDescription = "Forward",
+                            isTv = true,
+                        ) {
+                            ex?.let { player ->
+                                val targetPosition = (
+                                    player.currentPosition +
+                                        (seekIncrementSec.toIntOrNull() ?: 10) * 1_000L
+                                    ).coerceAtMost(durationMs)
+                                player.seekTo(targetPosition)
+                                seekPreviewPositionMs = targetPosition
+                                seekPreviewActive = true
+                            }
+                            bumpInteraction()
+                        }
+                    }
+                }
 
                 if (!locked) {
-                    // Bottom bar
-                    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                        .then(
-                            if (isTv) Modifier.background(
-                                Brush.verticalGradient(
-                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.84f)),
+                    val cinematicBackdrop = pauseOverlayMetadata?.backdropUrl
+                        ?.takeIf { it.isNotBlank() }
+                        ?: artworkUrl?.takeIf { it.isNotBlank() }
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                        if (isTv && cinematicBackdrop != null) {
+                            AsyncImage(
+                                model = cinematicBackdrop,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.matchParentSize().blur(28.dp),
+                            )
+                        }
+                        if (isTv) {
+                            Box(
+                                Modifier.matchParentSize().background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            Color.Black.copy(alpha = 0.36f),
+                                            Color.Black.copy(alpha = 0.82f),
+                                            Color.Black.copy(alpha = 0.96f),
+                                        ),
+                                    ),
                                 ),
-                            ) else Modifier
-                        )
-                        .padding(
-                            horizontal = if (isTv) 48.dp else 28.dp,
-                            vertical = if (isTv) 20.dp else 22.dp,
-                        )) {
+                            )
+                        }
+                        Column(
+                            Modifier.fillMaxWidth().padding(
+                                horizontal = if (isTv) 48.dp else 28.dp,
+                                vertical = if (isTv) 20.dp else 22.dp,
+                            ),
+                        ) {
                         if (isTv) {
                             Text(
                                 if (!episodeLabel.isNullOrBlank()) "$title · $episodeLabel" else title,
@@ -2014,11 +2084,17 @@ fun NativePlayerScreen(
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .height(if (isTv) 52.dp else 48.dp)
                                     .focusRequester(seekBarFocusRequester)
                                     .onFocusChanged {
                                         progressBarFocused = it.isFocused
                                     }
                                     .then(if (isTv) Modifier.focusable() else Modifier)
+                                    .tvFocusBorder(
+                                        RoundedCornerShape(18.dp),
+                                        borderWidth = 4.dp,
+                                        showFocusFill = false,
+                                    )
                                     .graphicsLayer {
                                         scaleX = progressBarScale
                                         scaleY = progressBarScale
@@ -2055,6 +2131,44 @@ fun NativePlayerScreen(
                                 TimestampChip(formatTime(visiblePositionMs))
                                 TimestampChip(formatTime((durationMs - visiblePositionMs).coerceAtLeast(0L)))
                             }
+                        }
+                        if (isTv && showSeekPreviewPanel) {
+                            Spacer(Modifier.height(8.dp))
+                            SeekPreviewPanel(
+                                selectedTab = seekPreviewTab,
+                                onTabSelected = { seekPreviewTab = it; bumpInteraction() },
+                                frames = seekPreviewFrames,
+                                centerPositionMs = seekPreviewPosition,
+                                framesLoading = seekPreviewLoading,
+                                framesUnavailable = seekPreviewUnavailable,
+                                recommendations = seekPreviewRecommendations,
+                                recommendationsLoading = seekPreviewRecommendationsLoading,
+                                stats = seekPreviewStats,
+                                onFocusChanged = { focused ->
+                                    seekPreviewStripFocused = focused
+                                    if (focused) bumpInteraction()
+                                },
+                                onSeek = { targetPosition ->
+                                    val boundedPosition = targetPosition.coerceIn(
+                                        0L,
+                                        (durationMs - 1L).coerceAtLeast(0L),
+                                    )
+                                    ex?.seekTo(boundedPosition)
+                                    seekPreviewPositionMs = boundedPosition
+                                    seekPreviewActive = true
+                                    bumpInteraction()
+                                },
+                                onOpenRecommendation = { item ->
+                                    val recommendationType = progressKey?.mediaType
+                                        ?.takeIf { it == "movie" || it == "tv" }
+                                        ?: "movie"
+                                    if (item.id > 0L) {
+                                        onOpenRecommendation?.invoke(recommendationType, item.id)
+                                    }
+                                },
+                                showTabs = false,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                         Spacer(Modifier.height(14.dp))
                         Row(
@@ -2097,7 +2211,8 @@ fun NativePlayerScreen(
                                 onPartyClick         = if (partyMedia != null) {
                                     { showWatchParty = true; bumpInteraction() }
                                 } else null,
-                                primaryFocusRequester = primaryPlaybackFocusRequester,
+                                showPrimaryPlayback  = false,
+                                primaryFocusRequester = null,
                             )
                         }
                     }
@@ -2107,49 +2222,21 @@ fun NativePlayerScreen(
 
         if (isTv && !locked) {
             AnimatedVisibility(
-                visible = showSeekPreviewPanel,
+                visible = showSeekPreviewPanel && !showNextEpisodeDialog,
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(horizontal = 48.dp)
-                    .padding(bottom = 170.dp),
+                    .align(Alignment.TopStart)
+                    .padding(start = 48.dp, top = 28.dp, end = 220.dp),
             ) {
-                SeekPreviewPanel(
+                SeekPreviewTabs(
                     selectedTab = seekPreviewTab,
                     onTabSelected = { seekPreviewTab = it; bumpInteraction() },
-                    frames = seekPreviewFrames,
-                    centerPositionMs = seekPreviewPosition,
-                    framesLoading = seekPreviewLoading,
-                    framesUnavailable = seekPreviewUnavailable,
-                    recommendations = seekPreviewRecommendations,
-                    recommendationsLoading = seekPreviewRecommendationsLoading,
-                    stats = seekPreviewStats,
                     onFocusChanged = { focused ->
                         seekPreviewStripFocused = focused
                         if (focused) bumpInteraction()
                     },
-                    onSeek = { targetPosition ->
-                        val boundedPosition = targetPosition.coerceIn(
-                            0L,
-                            (durationMs - 1L).coerceAtLeast(0L),
-                        )
-                        ex?.seekTo(boundedPosition)
-                        seekPreviewPositionMs = boundedPosition
-                        seekPreviewActive = true
-                        bumpInteraction()
-                    },
-                    onOpenRecommendation = { item ->
-                        val recommendationType = progressKey?.mediaType
-                            ?.takeIf { it == "movie" || it == "tv" }
-                            ?: "movie"
-                        if (item.id > 0L) {
-                            onOpenRecommendation?.invoke(recommendationType, item.id)
-                        }
-                    },
                     initialFocusRequester = seekPreviewTabsFocusRequester,
-                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
@@ -3312,9 +3399,26 @@ private fun StreamBadge(label: String, bg: Color, textColor: Color = Color.White
 
 @Composable
 private fun OutlinedPlayIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, contentDescription: String,
-    big: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val size = if (big) 84.dp else 60.dp; val iconSize = if (big) 48.dp else 32.dp
-    Box(modifier.size(size).clip(CircleShape).tvFocusBorder(CircleShape).clickable(onClick = onClick),
+    big: Boolean = false, isTv: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val size = when {
+        isTv && big -> 104.dp
+        isTv -> 78.dp
+        big -> 84.dp
+        else -> 60.dp
+    }
+    val iconSize = when {
+        isTv && big -> 58.dp
+        isTv -> 38.dp
+        big -> 48.dp
+        else -> 32.dp
+    }
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(if (isTv) Color.Black.copy(alpha = 0.52f) else Color.Transparent)
+            .tvFocusBorder(CircleShape, borderWidth = 4.dp, showFocusFill = false)
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription, tint = Color.White, modifier = Modifier.size(iconSize))
     }
@@ -3346,6 +3450,7 @@ private fun PlayerToolbarPill(
     effectiveUrl: String = "", effectiveHeaders: Map<String, String> = emptyMap(),
     context: Context? = null, hasBinge: Boolean = false, onBingeClick: () -> Unit = {},
     isTv: Boolean = false, isPlaying: Boolean = false, onTogglePlayback: () -> Unit = {},
+    showPrimaryPlayback: Boolean = true,
     onPartyClick: (() -> Unit)? = null,
     primaryFocusRequester: FocusRequester? = null,
 ) {
@@ -3357,11 +3462,13 @@ private fun PlayerToolbarPill(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TvPrimaryPlaybackButton(
-                isPlaying = isPlaying,
-                focusRequester = primaryFocusRequester,
-                onClick = onTogglePlayback,
-            )
+            if (showPrimaryPlayback) {
+                TvPrimaryPlaybackButton(
+                    isPlaying = isPlaying,
+                    focusRequester = primaryFocusRequester,
+                    onClick = onTogglePlayback,
+                )
+            }
             ToolbarItem(Icons.Default.AspectRatio, if (isFill) "Fill" else "Fit", iconOnly = true) { onFitClick() }
             ToolbarItem(Icons.Default.Speed, speedLabel, iconOnly = true) { onSpeedClick() }
             ToolbarItem(Icons.Default.ClosedCaption, "Subtitles", iconOnly = true) { onSubsClick() }
