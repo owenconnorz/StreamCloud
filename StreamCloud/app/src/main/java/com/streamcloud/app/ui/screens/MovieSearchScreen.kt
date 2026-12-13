@@ -7,12 +7,13 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -50,7 +51,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -97,6 +97,8 @@ fun MovieSearchScreen(
     onResumeSourcePage: ((tmdbId: Long, mediaType: String, season: Int?, episode: Int?) -> Unit)? = null,
     onOpenStremio: (addonId: String, type: String, metaId: String, title: String, poster: String?) -> Unit = { _, _, _, _, _ -> },
     onOpenAi: (String) -> Unit = {},
+    onOpenLiveTv: () -> Unit = {},
+    onOpenRadio: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val sl = remember { ServiceLocator.get(context) }
@@ -232,31 +234,6 @@ fun MovieSearchScreen(
     }
     val searchIsLoading =
         state.moviesLoading || state.seriesLoading || state.csLoading || state.stremioLoading
-    val tvSuggestions = remember(
-        query,
-        filteredState.tvSearchResults,
-        filteredState.searchResults,
-        filteredState.csSearchResults,
-        filteredState.stremioSearchResults,
-    ) {
-        if (query.trim().length < 2) {
-            emptyList()
-        } else {
-            buildList {
-                addAll(filteredState.tvSearchResults.map { it.displayTitle })
-                addAll(filteredState.searchResults.map { it.displayTitle })
-                addAll(filteredState.csSearchResults.map { it.item.name })
-                addAll(filteredState.stremioSearchResults.map { it.item.name })
-            }
-                .asSequence()
-                .map { it.trim() }
-                .filter { it.isNotBlank() }
-                .distinctBy { it.lowercase() }
-                .take(10)
-                .toList()
-        }
-    }
-
     // TV starts on the custom key grid; touch-first layouts start in the text field.
     LaunchedEffect(isTv) {
         val target = if (isTv) firstKeyboardKeyFocusRequester else focusRequester
@@ -284,7 +261,14 @@ fun MovieSearchScreen(
             delay(100)
             when {
                 firstResultKey != null -> {
-                    runCatching { firstResultFocusRequester.requestFocus() }
+                    repeat(10) {
+                        if (runCatching { firstResultFocusRequester.requestFocus() }.isSuccess) {
+                            focusResultsAfterSearch = false
+                            return@LaunchedEffect
+                        }
+                        delay(100L)
+                    }
+                    runCatching { firstKeyboardKeyFocusRequester.requestFocus() }
                     focusResultsAfterSearch = false
                 }
                 !searchIsLoading -> {
@@ -395,7 +379,7 @@ fun MovieSearchScreen(
                             .border(
                                 1.dp,
                                 MaterialTheme.colorScheme.outline.copy(alpha = 0.72f),
-                                RoundedCornerShape(12.dp),
+                                RoundedCornerShape(28.dp),
                             )
                     } else {
                         Modifier
@@ -415,7 +399,7 @@ fun MovieSearchScreen(
                     }
                 }
                 .tvFocusBorder(
-                    RoundedCornerShape(if (isTv) 12.dp else 28.dp),
+                    RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.primary,
                 ),
             placeholder = {
@@ -428,9 +412,11 @@ fun MovieSearchScreen(
             singleLine = true,
             leadingIcon = {
                 if (isTv) {
-                    IconButton(onClick = ::startVoiceSearch) {
-                        Icon(Icons.Default.Mic, contentDescription = "Voice search")
-                    }
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 } else {
                     Icon(
                         Icons.Default.Search,
@@ -451,10 +437,18 @@ fun MovieSearchScreen(
             keyboardActions = KeyboardActions(
                 onSearch = { submitSearch(query) },
             ),
-            shape = RoundedCornerShape(if (isTv) 12.dp else 28.dp),
+            shape = RoundedCornerShape(28.dp),
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = if (isTv) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
-                unfocusedContainerColor = if (isTv) Color.Transparent else MaterialTheme.colorScheme.surface,
+                focusedContainerColor = if (isTv) {
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+                unfocusedContainerColor = if (isTv) {
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f)
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent,
                 disabledIndicatorColor = Color.Transparent,
@@ -512,60 +506,101 @@ fun MovieSearchScreen(
                         .fillMaxSize()
                         .padding(padding),
                 ) {
-                    val keyboardPanelWidth = (maxWidth * 0.36f).coerceIn(250.dp, 390.dp)
-                    val keyHeight = ((maxHeight - 250.dp) / 6f).coerceIn(28.dp, 38.dp)
+                    val keyboardPanelWidth = (maxWidth * 0.35f).coerceIn(270.dp, 410.dp)
+                    val keyHeight = ((maxHeight - 340.dp) / 6f).coerceIn(30.dp, 44.dp)
                     Box(Modifier.fillMaxSize()) {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                                .padding(horizontal = 24.dp, vertical = 18.dp),
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(58.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(18.dp),
                             ) {
-                                Box(Modifier.weight(1f)) {
+                                Box(Modifier.width(keyboardPanelWidth)) {
                                     searchField(Modifier.fillMaxWidth())
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .horizontalScroll(rememberScrollState()),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    TvSearchCategoryChip(
+                                        label = "All",
+                                        icon = Icons.Default.Category,
+                                        selected = selectedType == TvSearchType.All,
+                                        onClick = { selectedType = TvSearchType.All },
+                                    )
+                                    TvSearchCategoryChip(
+                                        label = "Movies",
+                                        icon = Icons.Default.Movie,
+                                        selected = selectedType == TvSearchType.Movies,
+                                        onClick = { selectedType = TvSearchType.Movies },
+                                    )
+                                    TvSearchCategoryChip(
+                                        label = "TV Shows",
+                                        icon = Icons.Default.Tv,
+                                        selected = selectedType == TvSearchType.Series,
+                                        onClick = { selectedType = TvSearchType.Series },
+                                    )
+                                    TvSearchCategoryChip(
+                                        label = "Live TV",
+                                        icon = Icons.Default.LiveTv,
+                                        selected = false,
+                                        onClick = onOpenLiveTv,
+                                    )
+                                    TvSearchCategoryChip(
+                                        label = "Radio",
+                                        icon = Icons.Default.Radio,
+                                        selected = false,
+                                        onClick = onOpenRadio,
+                                    )
                                 }
                                 IconButton(
                                     onClick = { showFilterPanel = !showFilterPanel },
                                     modifier = Modifier
-                                        .size(54.dp)
+                                        .size(44.dp)
                                         .focusRequester(filterButtonFocusRequester)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(RoundedCornerShape(50))
                                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                                        .tvFocusBorder(RoundedCornerShape(10.dp)),
+                                        .tvFocusBorder(RoundedCornerShape(50)),
                                 ) {
                                     Icon(Icons.Default.Tune, contentDescription = "Filters")
                                 }
                                 IconButton(
                                     onClick = { onOpenAi(displayedQuery) },
                                     modifier = Modifier
-                                        .size(54.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(MaterialTheme.colorScheme.primary)
-                                        .tvFocusBorder(RoundedCornerShape(10.dp)),
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                        .tvFocusBorder(RoundedCornerShape(50)),
                                 ) {
-                                    Text(
-                                        "AI",
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontWeight = FontWeight.Bold,
-                                        ),
+                                    Icon(
+                                        Icons.Default.AutoAwesome,
+                                        contentDescription = "AI search",
+                                        tint = MaterialTheme.colorScheme.primary,
                                     )
                                 }
                             }
-                            TvSearchActiveFilters(
-                                selectedType = selectedType,
-                                selectedLanguage = selectedLanguage,
-                                selectedGenres = selectedGenres,
-                                onClearType = { selectedType = TvSearchType.All },
-                                onClearLanguage = { selectedLanguage = null },
-                                onClearGenre = { id ->
-                                    selectedGenres = selectedGenres - id
-                                },
-                            )
+                            if (selectedLanguage != null || selectedGenres.isNotEmpty()) {
+                                TvSearchActiveFilters(
+                                    selectedType = selectedType,
+                                    selectedLanguage = selectedLanguage,
+                                    selectedGenres = selectedGenres,
+                                    onClearType = { selectedType = TvSearchType.All },
+                                    onClearLanguage = { selectedLanguage = null },
+                                    onClearGenre = { id ->
+                                        selectedGenres = selectedGenres - id
+                                    },
+                                )
+                            }
                             Row(
                                 modifier = Modifier
                                     .weight(1f)
@@ -578,18 +613,13 @@ fun MovieSearchScreen(
                                     onCharacter = appendTvSearchText,
                                     onBackspace = deleteTvSearchCharacter,
                                     onClear = clearSearch,
+                                    onVoiceSearch = ::startVoiceSearch,
                                 )
                                 Column(
                                     modifier = Modifier
                                         .weight(1f)
                                         .fillMaxHeight(),
                                 ) {
-                                    TvSearchSuggestions(
-                                        query = displayedQuery,
-                                        suggestions = tvSuggestions,
-                                        isLoading = searchIsLoading,
-                                        onSelect = { submitSearch(it) },
-                                    )
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
@@ -605,7 +635,7 @@ fun MovieSearchScreen(
                                                 onClearAll = { vm.clearSearchHistory() },
                                             )
                                         } else {
-                                            TvCombinedResultsGrid(
+                                            TvCombinedResultsRails(
                                                 state = filteredState,
                                                 query = displayedQuery,
                                                 watchedTmdbIds = watchedTmdbIds,
@@ -614,10 +644,30 @@ fun MovieSearchScreen(
                                                 keyboardFocusRequester = firstKeyboardKeyFocusRequester,
                                                 onMovieClick = onMovieClick,
                                                 onTvClick = onTvClick,
-                                                onLoadMoreMovies = vm::loadMoreMovies,
-                                                onLoadMoreTv = vm::loadMoreTv,
                                                 onOpenCsItem = onOpenCsItem,
                                                 onOpenStremio = onOpenStremio,
+                                                onSeeAll = {
+                                                    when (selectedType) {
+                                                        TvSearchType.Movies -> {
+                                                            if (filteredState.moviePagination.canLoad) {
+                                                                vm.loadMoreMovies()
+                                                            }
+                                                        }
+                                                        TvSearchType.Series -> {
+                                                            if (filteredState.tvPagination.canLoad) {
+                                                                vm.loadMoreTv()
+                                                            }
+                                                        }
+                                                        TvSearchType.All -> {
+                                                            if (filteredState.moviePagination.canLoad) {
+                                                                vm.loadMoreMovies()
+                                                            }
+                                                            if (filteredState.tvPagination.canLoad) {
+                                                                vm.loadMoreTv()
+                                                            }
+                                                        }
+                                                    }
+                                                },
                                             )
                                         }
                                     }
@@ -995,6 +1045,57 @@ private fun TvSearchFilterPanel(
 }
 
 @Composable
+private fun TvSearchCategoryChip(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+            )
+            .border(
+                1.dp,
+                if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.outline.copy(alpha = 0.48f),
+                shape,
+            )
+            .tvFocusBorder(
+                shape,
+                borderWidth = 2.dp,
+                color = MaterialTheme.colorScheme.primary,
+                showOutline = false,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(17.dp),
+            tint = if (selected) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = label,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            ),
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
 private fun TvSearchSidebar(
     panelWidth: Dp,
     keyHeight: Dp,
@@ -1002,33 +1103,39 @@ private fun TvSearchSidebar(
     onCharacter: (String) -> Unit,
     onBackspace: () -> Unit,
     onClear: () -> Unit,
+    onVoiceSearch: () -> Unit,
 ) {
     val keyboardRows = remember {
-        listOf("abcdefghi", "jklmnopqr", "stuvwxyz0", "123456789")
+        listOf("abcdefghij", "klmnopqrst", "uvwxyz0123", "456789-_")
             .map { row -> row.map { it.toString() } }
     }
     Column(
         modifier = Modifier
             .width(panelWidth)
             .fillMaxHeight()
-            .padding(start = 8.dp, end = 14.dp, top = 10.dp, bottom = 8.dp),
+            .padding(start = 8.dp, end = 14.dp, top = 14.dp, bottom = 8.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+            .border(
+                1.dp,
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.28f),
+                RoundedCornerShape(18.dp),
+            )
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.Start,
     ) {
         Text(
-            text = "ON-SCREEN KEYBOARD",
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.3.sp,
-            ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = "On-Screen Keyboard",
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(10.dp))
         keyboardRows.forEachIndexed { rowIndex, row ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 row.forEachIndexed { columnIndex, key ->
                     val firstKey = rowIndex == 0 && columnIndex == 0
@@ -1040,33 +1147,65 @@ private fun TvSearchSidebar(
                         onClick = { onCharacter(key) },
                     )
                 }
+                if (rowIndex == keyboardRows.lastIndex) {
+                    TvSearchKey(
+                        label = "⌫",
+                        modifier = Modifier.weight(1.15f),
+                        height = keyHeight,
+                        onClick = onBackspace,
+                    )
+                }
             }
-            if (rowIndex != keyboardRows.lastIndex) Spacer(Modifier.height(2.dp))
+            if (rowIndex != keyboardRows.lastIndex) Spacer(Modifier.height(5.dp))
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(10.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            TvSearchKey(
-                label = "⌫",
-                modifier = Modifier.weight(1.15f),
+            TvSearchVoiceButton(
+                modifier = Modifier.weight(1.7f),
                 height = keyHeight,
-                onClick = onBackspace,
+                onClick = onVoiceSearch,
             )
             TvSearchKey(
                 label = "Space",
-                modifier = Modifier.weight(2.8f),
+                modifier = Modifier.weight(3.4f),
                 height = keyHeight,
                 onClick = { onCharacter(" ") },
             )
             TvSearchKey(
                 label = "Clear",
-                modifier = Modifier.weight(1.3f),
+                modifier = Modifier.weight(2f),
                 height = keyHeight,
                 onClick = onClear,
             )
         }
+    }
+}
+
+@Composable
+private fun TvSearchVoiceButton(
+    modifier: Modifier = Modifier,
+    height: Dp,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier = modifier
+            .height(height)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f))
+            .tvFocusBorder(shape, borderWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Default.Mic,
+            contentDescription = "Voice search",
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
@@ -1168,7 +1307,7 @@ private fun TvSearchKey(
             .clip(shape)
             .background(
                 if (focused) MaterialTheme.colorScheme.primary
-                else Color.Transparent,
+                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f),
             )
             .onFocusChanged { focused = it.isFocused }
             .tvFocusBorder(
@@ -1344,8 +1483,6 @@ private fun TvCombinedResultsGrid(
     keyboardFocusRequester: FocusRequester,
     onMovieClick: (Long) -> Unit,
     onTvClick: (Long) -> Unit,
-    onLoadMoreMovies: () -> Unit,
-    onLoadMoreTv: () -> Unit,
     onOpenCsItem: (pluginInternalName: String, url: String, name: String, poster: String?) -> Unit,
     onOpenStremio: (addonId: String, type: String, metaId: String, title: String, poster: String?) -> Unit,
 ) {
@@ -1606,6 +1743,391 @@ private fun TvCombinedResultsGrid(
     }
 }
 
+private data class TvSearchPosterData(
+    val key: String,
+    val imageUrl: String?,
+    val title: String,
+    val fallbackImageUrl: String? = null,
+    val isWatched: Boolean = false,
+    val isContinueWatching: Boolean = false,
+    val onClick: () -> Unit,
+)
+
+@Composable
+private fun TvCombinedResultsRails(
+    state: com.streamcloud.app.ui.viewmodel.MoviesState,
+    query: String,
+    watchedTmdbIds: Set<Long>,
+    onContinueWatchingClick: (WatchProgressEntity) -> Unit,
+    firstResultFocusRequester: FocusRequester,
+    keyboardFocusRequester: FocusRequester,
+    onMovieClick: (Long) -> Unit,
+    onTvClick: (Long) -> Unit,
+    onOpenCsItem: (pluginInternalName: String, url: String, name: String, poster: String?) -> Unit,
+    onOpenStremio: (addonId: String, type: String, metaId: String, title: String, poster: String?) -> Unit,
+    onSeeAll: () -> Unit,
+) {
+    val csGrouped = remember(state.csSearchResults) {
+        state.csSearchResults.groupBy { it.pluginName }
+    }
+    val stremioGrouped = remember(state.stremioSearchResults) {
+        state.stremioSearchResults.groupBy { it.addonName }
+    }
+    val tmdbPosters = buildList {
+        state.tvSearchResults.forEach { movie ->
+            val continueWatchingEntry = continueWatchingEntryForSearchResult(
+                state.continueWatching,
+                movie.id,
+                "tv",
+            )
+            add(
+                TvSearchPosterData(
+                    key = "series-${movie.id}",
+                    imageUrl = movie.posterUrl,
+                    title = movie.displayTitle,
+                    fallbackImageUrl = movie.backdropUrl,
+                    isWatched = movie.id in watchedTmdbIds,
+                    isContinueWatching = continueWatchingEntry != null,
+                    onClick = {
+                        if (continueWatchingEntry != null) {
+                            onContinueWatchingClick(continueWatchingEntry)
+                        } else {
+                            onTvClick(movie.id)
+                        }
+                    },
+                ),
+            )
+        }
+        state.searchResults.forEach { movie ->
+            val continueWatchingEntry = continueWatchingEntryForSearchResult(
+                state.continueWatching,
+                movie.id,
+                "movie",
+            )
+            add(
+                TvSearchPosterData(
+                    key = "movie-${movie.id}",
+                    imageUrl = movie.posterUrl,
+                    title = movie.displayTitle,
+                    fallbackImageUrl = movie.backdropUrl,
+                    isWatched = movie.id in watchedTmdbIds,
+                    isContinueWatching = continueWatchingEntry != null,
+                    onClick = {
+                        if (continueWatchingEntry != null) {
+                            onContinueWatchingClick(continueWatchingEntry)
+                        } else {
+                            onMovieClick(movie.id)
+                        }
+                    },
+                ),
+            )
+        }
+    }
+    val topPosters = tmdbPosters.take(5)
+    val morePosters = tmdbPosters.drop(5)
+    val firstCsResult = csGrouped.values.firstOrNull()?.firstOrNull()
+    val firstStremioResult = stremioGrouped.values.firstOrNull()?.firstOrNull()
+    val firstAddonPosterKey = when {
+        firstCsResult != null ->
+            "cs-${firstCsResult.pluginName}-${firstCsResult.item.url}"
+        firstStremioResult != null ->
+            "stremio-${firstStremioResult.addonName}-${firstStremioResult.item.id}"
+        else -> null
+    }
+    val firstPosterKey = tmdbPosters.firstOrNull()?.key ?: firstAddonPosterKey
+    val anyLoading = state.moviesLoading || state.seriesLoading || state.csLoading || state.stremioLoading
+    val hasAnyResults = tmdbPosters.isNotEmpty() ||
+        state.csSearchResults.isNotEmpty() ||
+        state.stremioSearchResults.isNotEmpty()
+    val canLoadMore = state.moviePagination.canLoad || state.tvPagination.canLoad
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .tvFocusGroup(),
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 18.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        state.searchCorrection?.let { correctedQuery ->
+            item(key = "search-correction") {
+                Text(
+                    "Showing results for \"$correctedQuery\"",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+            }
+        }
+
+        if (topPosters.isNotEmpty() || anyLoading) {
+            item(key = "top-results-header") {
+                TvResultsGridHeader(
+                    title = "Top results for “$query”",
+                    loading = anyLoading && tmdbPosters.isEmpty(),
+                )
+            }
+            item(key = "top-results-rail") {
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .tvFocusGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(end = 12.dp, top = 4.dp, bottom = 8.dp),
+                ) {
+                    items(topPosters, key = { it.key }) { poster ->
+                        TvSearchPosterCard(
+                            poster = poster,
+                            focusRequester = if (poster.key == firstPosterKey) {
+                                firstResultFocusRequester
+                            } else {
+                                null
+                            },
+                            returnToKeyboardFocusRequester = if (poster.key == firstPosterKey) {
+                                keyboardFocusRequester
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
+        if (morePosters.isNotEmpty()) {
+            item(key = "more-results-header") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        "More results",
+                        color = MaterialTheme.colorScheme.onBackground,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    )
+                    TextButton(
+                        enabled = canLoadMore,
+                        onClick = onSeeAll,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            "See All (${tmdbPosters.size})",
+                            color = if (canLoadMore) MaterialTheme.colorScheme.onSurface
+                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                        Spacer(Modifier.width(2.dp))
+                        Icon(
+                            imageVector = Icons.Default.ChevronRight,
+                            contentDescription = null,
+                            modifier = Modifier.size(17.dp),
+                        )
+                    }
+                }
+            }
+            item(key = "more-results-rail") {
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .tvFocusGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(end = 12.dp, top = 4.dp, bottom = 8.dp),
+                ) {
+                    items(morePosters, key = { it.key }) { poster ->
+                        TvSearchPosterCard(
+                            poster = poster,
+                            focusRequester = if (poster.key == firstPosterKey) {
+                                firstResultFocusRequester
+                            } else {
+                                null
+                            },
+                            returnToKeyboardFocusRequester = if (poster.key == firstPosterKey) {
+                                keyboardFocusRequester
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
+        if (!anyLoading && !hasAnyResults) {
+            item(key = "no-search-results") {
+                Text(
+                    "No results for \"$query\"",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
+
+        csGrouped.forEach { (pluginName, results) ->
+            item(key = "cs-$pluginName-header") {
+                TvResultsGridHeader(title = "$pluginName · Search", loading = false)
+            }
+            item(key = "cs-$pluginName-rail") {
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .tvFocusGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(end = 12.dp, top = 4.dp, bottom = 8.dp),
+                ) {
+                    items(results, key = { "cs-$pluginName-${it.item.url}" }) { result ->
+                        val continueWatchingEntry = continueWatchingEntryForCloudStreamSearch(
+                            state.continueWatching,
+                            result.pluginInternalName,
+                            result.item.url,
+                        )
+                        val key = "cs-${result.pluginName}-${result.item.url}"
+                        TvSearchPosterCard(
+                            poster = TvSearchPosterData(
+                                key = key,
+                                imageUrl = result.item.posterUrl,
+                                title = result.item.name,
+                                isContinueWatching = continueWatchingEntry != null,
+                                onClick = {
+                                    if (continueWatchingEntry != null) {
+                                        onContinueWatchingClick(continueWatchingEntry)
+                                    } else {
+                                        onOpenCsItem(
+                                            result.pluginInternalName,
+                                            result.item.url,
+                                            result.item.name,
+                                            result.item.posterUrl,
+                                        )
+                                    }
+                                },
+                            ),
+                            focusRequester = if (key == firstPosterKey) firstResultFocusRequester else null,
+                            returnToKeyboardFocusRequester = if (key == firstPosterKey) {
+                                keyboardFocusRequester
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        if (state.csLoading && csGrouped.isEmpty()) {
+            item(key = "cs-loading") {
+                TvResultsGridHeader(title = "CloudStream · Search", loading = true)
+            }
+        }
+
+        stremioGrouped.forEach { (addonName, results) ->
+            item(key = "stremio-$addonName-header") {
+                TvResultsGridHeader(title = "$addonName · Search", loading = false)
+            }
+            item(key = "stremio-$addonName-rail") {
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .tvFocusGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(end = 12.dp, top = 4.dp, bottom = 8.dp),
+                ) {
+                    items(results, key = { "stremio-$addonName-${it.item.id}" }) { result ->
+                        val key = "stremio-${result.addonName}-${result.item.id}"
+                        TvSearchPosterCard(
+                            poster = TvSearchPosterData(
+                                key = key,
+                                imageUrl = result.item.poster,
+                                title = result.item.name,
+                                onClick = {
+                                    onOpenStremio(
+                                        result.addonId,
+                                        result.item.type,
+                                        result.item.id,
+                                        result.item.name,
+                                        result.item.poster,
+                                    )
+                                },
+                            ),
+                            focusRequester = if (key == firstPosterKey) firstResultFocusRequester else null,
+                            returnToKeyboardFocusRequester = if (key == firstPosterKey) {
+                                keyboardFocusRequester
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        if (state.stremioLoading && stremioGrouped.isEmpty()) {
+            item(key = "stremio-loading") {
+                TvResultsGridHeader(title = "Stremio · Search", loading = true)
+            }
+        }
+
+        if (!anyLoading && !hasAnyResults && state.moviePagination.error != null) {
+            item(key = "movie-search-error") {
+                Text(state.moviePagination.error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+        if (!anyLoading && !hasAnyResults && state.tvPagination.error != null) {
+            item(key = "tv-search-error") {
+                Text(state.tvPagination.error, color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+
+}
+
+@Composable
+private fun TvSearchPosterCard(
+    poster: TvSearchPosterData,
+    focusRequester: FocusRequester?,
+    returnToKeyboardFocusRequester: FocusRequester?,
+) {
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier = Modifier
+            .width(124.dp)
+            .aspectRatio(2f / 3f)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
+            .onPreviewKeyEvent { event ->
+                if (
+                    returnToKeyboardFocusRequester != null &&
+                    event.type == KeyEventType.KeyDown &&
+                    event.key == Key.DirectionLeft
+                ) {
+                    runCatching { returnToKeyboardFocusRequester.requestFocus() }.isSuccess
+                } else {
+                    false
+                }
+            }
+            .tvFocusBorder(
+                shape,
+                borderWidth = 4.dp,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            .clickable(onClick = poster.onClick),
+    ) {
+        MovieArtwork(
+            primaryUrl = poster.imageUrl,
+            fallbackUrl = poster.fallbackImageUrl,
+            contentDescription = poster.title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+        if (poster.isWatched) {
+            WatchedPosterBadge(Modifier.align(Alignment.TopEnd).padding(6.dp))
+        }
+        if (poster.isContinueWatching) {
+            ContinueWatchingPosterBadge(Modifier.align(Alignment.TopStart).padding(6.dp))
+        }
+    }
+}
+
 @Composable
 private fun TvResultsGridHeader(title: String, loading: Boolean) {
     Row(
@@ -1616,7 +2138,7 @@ private fun TvResultsGridHeader(title: String, loading: Boolean) {
         Text(
             title,
             color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

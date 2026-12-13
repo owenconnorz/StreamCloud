@@ -1559,6 +1559,8 @@ fun StreamCloudApp(
                             val encoded = URLEncoder.encode(prompt, "UTF-8")
                             nav.navigate("ai-search?q=$encoded")
                         },
+                        onOpenLiveTv = { navigateToTab(nav, Tab.LiveTv.route) },
+                        onOpenRadio = { navigateToTab(nav, Tab.Music.route) },
                     )
                 }
                 composable(
