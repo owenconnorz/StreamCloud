@@ -1,3 +1,18 @@
+## Release update — Changes since V2803
+
+### Movie and TV search
+- **Reference-matched Android TV search** — redesigned the TV search screen with an on-screen keyboard, category filters, top results, and additional results.
+- **Quick access to other sections** — added direct routes from search to Live TV and Radio.
+- **Reliable result pagination** — fixed loading more movies and shows in combined TV search results.
+
+### Music playback
+- **More reliable next-track prefetch** — rejected signed stream URLs are refreshed, and transient range failures are retried.
+
+### Validation
+- Mobile release build and unit tests passed.
+- Android TV release build passed.
+- Wear OS release build passed.
+
 ## Release update — Changes since V2801
 
 ### Android TV details fix

@@ -1,10 +1,14 @@
 # What's new in StreamCloud
 
-## Android TV details fix
-- Disabled Continue Watching auto-play and automatic source-picker opening when navigating to movie, TV, and CloudStream details on Android TV. Users must choose Play, Resume, or an episode.
-- Fixed episode-card D-pad Select actions by removing duplicate focus targets and guarding playback clicks until the detail screen finishes its entry transition.
+## Movie and TV search
+- Redesigned Android TV search to match the supplied reference, with an on-screen keyboard, category filters, top results, and additional results.
+- Added quick routes from search to Live TV and Radio.
+- Fixed pagination in combined TV search results so loading more movies and shows works reliably.
+
+## Music playback
+- Improved next-track audio prefetch recovery by refreshing rejected signed stream URLs and retrying transient range failures.
 
 ## Validation
-- Mobile and Android TV release builds passed.
-- Mobile unit tests passed.
+- Mobile release build and unit tests passed.
+- Android TV release build passed.
 - Wear OS release build passed.
