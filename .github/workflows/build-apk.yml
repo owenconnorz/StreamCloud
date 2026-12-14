@@ -103,6 +103,7 @@ jobs:
       }}
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         include: >-
           ${{ fromJSON(
@@ -190,7 +191,8 @@ jobs:
       - name: Build mobile release APK + unit tests
         if: matrix.flavor == 'mobile'
         run: >-
-          ./gradlew ${{ matrix.assemble_task }} ${{ matrix.test_task }}
+          bash ../.github/scripts/gradle-retry.sh
+          ${{ matrix.assemble_task }} ${{ matrix.test_task }}
           --tests 'com.streamcloud.app.data.api.PornhubRepositoryTest'
           --tests 'com.streamcloud.app.ui.viewmodel.TmdbSearchPaginationTest'
           --tests 'com.streamcloud.app.ui.components.MovieArtworkTest'
@@ -216,13 +218,13 @@ jobs:
       - name: Build TV release APK
         if: matrix.flavor == 'tv'
         run: >-
-          ./gradlew ${{ matrix.assemble_task }}
+          bash ../.github/scripts/gradle-retry.sh ${{ matrix.assemble_task }}
           --no-daemon --stacktrace --no-build-cache
 
       - name: Build Wear OS release APK
         if: matrix.flavor == 'wear'
         run: >-
-          ./gradlew ${{ matrix.assemble_task }}
+          bash ../.github/scripts/gradle-retry.sh ${{ matrix.assemble_task }}
           --no-daemon --stacktrace --no-build-cache
 
       - name: Collect APK artifacts
