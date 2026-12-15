@@ -7,8 +7,8 @@ import org.junit.Test
 
 class NextEpisodePromptPolicyTest {
     @Test
-    fun autoplayCountdownIsTenSeconds() {
-        assertEquals(10, NEXT_EPISODE_AUTOPLAY_COUNTDOWN_SECONDS)
+    fun autoplayCountdownIsFiveSeconds() {
+        assertEquals(5, NEXT_EPISODE_AUTOPLAY_COUNTDOWN_SECONDS)
     }
 
     @Test
@@ -67,21 +67,15 @@ class NextEpisodePromptPolicyTest {
     }
 
     @Test
-    fun countdownUsesPlaybackPositionAndUnknownDurationCanUseEndFallback() {
-        assertEquals(10, nextEpisodeCountdownSeconds(990_000L, 1_000_000L))
-        assertEquals(1, nextEpisodeCountdownSeconds(999_500L, 1_000_000L))
-        assertEquals(0, nextEpisodeCountdownSeconds(1_000_000L, 1_000_000L))
-        assertEquals(null, nextEpisodeCountdownSeconds(10_000L, 0L))
-        assertEquals(10, nextEpisodeCountdownTotalSeconds(1_000_000L))
-        assertEquals(1, nextEpisodeCountdownTotalSeconds(10_000L))
-        assertEquals(10, nextEpisodeCountdownTotalSeconds(0L))
-        assertEquals(
-            100,
-            nextEpisodeCountdownTotalSeconds(
-                1_000_000L,
-                listOf(SkipInterval(startMs = 900_000L, endMs = 995_000L, type = "outro")),
-            ),
-        )
+    fun countdownRunsForFiveSecondsAfterThePromptAppears() {
+        assertEquals(5, NEXT_EPISODE_AUTOPLAY_COUNTDOWN_SECONDS)
+        var secondsRemaining = NEXT_EPISODE_AUTOPLAY_COUNTDOWN_SECONDS
+        val observedCountdown = mutableListOf<Int>()
+        repeat(NEXT_EPISODE_AUTOPLAY_COUNTDOWN_SECONDS) {
+            secondsRemaining = nextEpisodeCountdownAfterTick(secondsRemaining)
+            observedCountdown += secondsRemaining
+        }
+        assertEquals(listOf(4, 3, 2, 1, 0), observedCountdown)
     }
 
     @Test

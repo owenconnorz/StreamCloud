@@ -1,6 +1,6 @@
 package com.streamcloud.app.player
 
-internal const val NEXT_EPISODE_AUTOPLAY_COUNTDOWN_SECONDS = 10
+internal const val NEXT_EPISODE_AUTOPLAY_COUNTDOWN_SECONDS = 5
 internal const val NEXT_EPISODE_PROMPT_THRESHOLD_PERCENT = 99.0
 
 private val NEXT_EPISODE_OUTRO_TYPES = setOf("outro", "ed", "mixed-ed", "credits")
@@ -61,21 +61,5 @@ internal fun nextEpisodePromptPositionMs(
     }
 }
 
-internal fun nextEpisodeCountdownSeconds(positionMs: Long, durationMs: Long): Int? {
-    if (durationMs <= 0L) return null
-    val remainingMs = (durationMs - positionMs).coerceAtLeast(0L)
-    return ((remainingMs + 999L) / 1_000L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-}
-
-internal fun nextEpisodeCountdownTotalSeconds(
-    durationMs: Long,
-    skipIntervals: List<SkipInterval> = emptyList(),
-): Int {
-    val promptPositionMs = nextEpisodePromptPositionMs(durationMs, skipIntervals)
-        ?: return NEXT_EPISODE_AUTOPLAY_COUNTDOWN_SECONDS
-    val remainingMs = (durationMs - promptPositionMs).coerceAtLeast(0L)
-    return ((remainingMs + 999L) / 1_000L)
-        .coerceAtLeast(1L)
-        .coerceAtMost(Int.MAX_VALUE.toLong())
-        .toInt()
-}
+internal fun nextEpisodeCountdownAfterTick(secondsRemaining: Int): Int =
+    (secondsRemaining - 1).coerceAtLeast(0)

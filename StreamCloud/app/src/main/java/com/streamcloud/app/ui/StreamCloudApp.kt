@@ -1321,18 +1321,19 @@ fun StreamCloudApp(
                         },
                     ),
                 ) { entry ->
+                    val autoPlayResume = entry.arguments?.getBoolean("autoPlayResume") == true
                     MovieDetailScreen(
                         movieId = entry.arguments!!.getLong("id"),
                         mediaType = "tv",
                         tvNavDownFocusHandoffVersion = tvNavDownFocusHandoffVersion,
                         openSourcePickerOnStart =
-                            entry.arguments?.getBoolean("openSources") == true && !isTvFormFactor,
+                            entry.arguments?.getBoolean("openSources") == true &&
+                                (!isTvFormFactor || autoPlayResume),
                         initialPickerSeason =
                             entry.arguments?.getString("season")?.toIntOrNull(),
                         initialPickerEpisode =
                             entry.arguments?.getString("episode")?.toIntOrNull(),
-                        autoPlayResumeOnStart =
-                            entry.arguments?.getBoolean("autoPlayResume") == true && !isTvFormFactor,
+                        autoPlayResumeOnStart = autoPlayResume,
                         onBack = { nav.popBackStack() },
                         onPlay = {
                             initialUrl, title, sources, progressKey, bingeEpisodes, currentBingeIndex,
@@ -2573,9 +2574,11 @@ fun StreamCloudApp(
                         bingeEpisodes     = bingeEpisodes,
                         currentBingeIndex = com.streamcloud.app.player.MoviePlayerSession.currentBingeIndex,
                         onPlayBingeEpisode = { ep ->
+                            val autoPlayQuery = if (isTvFormFactor) "&autoPlayResume=true" else ""
                             val route =
                                 "tv/${ep.tmdbId}?openSources=true" +
-                                    "&season=${ep.seasonNumber}&episode=${ep.episodeNumber}"
+                                    "&season=${ep.seasonNumber}&episode=${ep.episodeNumber}" +
+                                    autoPlayQuery
                             val currentPlayerDestinationId = nav.currentDestination?.id
                             nav.navigate(route) {
                                 currentPlayerDestinationId?.let { destinationId ->

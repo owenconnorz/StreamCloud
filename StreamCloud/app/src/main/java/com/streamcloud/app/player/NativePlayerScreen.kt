@@ -1128,11 +1128,10 @@ fun NativePlayerScreen(
     )
     val nextEpisodePromptCountdown = when {
         !autoplayNextEnabled -> null
-        durationMs > 0L -> nextEpisodeCountdownSeconds(positionMs, durationMs)
-        playbackEnded -> nextEpisodeCountdown
+        showNextEpisodeDialog -> nextEpisodeCountdown
         else -> null
     }
-    val nextEpisodePromptCountdownTotal = nextEpisodeCountdownTotalSeconds(durationMs, allSkipIntervals)
+    val nextEpisodePromptCountdownTotal = NEXT_EPISODE_AUTOPLAY_COUNTDOWN_SECONDS
     fun playNextBingeEpisode() {
         val episode = nextBingeEpisode ?: return
         val play = onPlayBingeEpisode ?: return
@@ -1144,22 +1143,18 @@ fun NativePlayerScreen(
         showNextEpisodeDialog,
         autoplayNextEnabled,
         nextBingeEpisode,
-        playbackEnded,
         nextEpisodeDismissed,
-        durationMs,
+        streamUrl,
+        restartKey,
     ) {
-        if (!showNextEpisodeDialog || !autoplayNextEnabled || !playbackEnded || nextEpisodeDismissed) {
-            return@LaunchedEffect
-        }
-        if (durationMs > 0L) {
-            playNextBingeEpisode()
+        if (!showNextEpisodeDialog || !autoplayNextEnabled || nextEpisodeDismissed) {
             return@LaunchedEffect
         }
         nextEpisodeCountdown = NEXT_EPISODE_AUTOPLAY_COUNTDOWN_SECONDS
         var secondsRemaining = NEXT_EPISODE_AUTOPLAY_COUNTDOWN_SECONDS
         while (secondsRemaining > 0) {
             delay(1_000)
-            secondsRemaining--
+            secondsRemaining = nextEpisodeCountdownAfterTick(secondsRemaining)
             nextEpisodeCountdown = secondsRemaining
         }
         if (!nextEpisodeDismissed) playNextBingeEpisode()
