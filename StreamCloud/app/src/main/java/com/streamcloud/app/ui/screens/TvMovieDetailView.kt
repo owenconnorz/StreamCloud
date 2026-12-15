@@ -47,6 +47,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,6 +82,7 @@ import com.streamcloud.app.data.api.TmdbTvSeasonSummary
 import com.streamcloud.app.data.api.TmdbVideo
 import com.streamcloud.app.data.library.WatchProgressEntity
 import com.streamcloud.app.ui.icons.AppIcons as Icons
+import com.streamcloud.app.ui.theme.rememberBannerPalette
 import com.streamcloud.app.ui.theme.tvFocusGroup
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -90,6 +93,8 @@ private val DetailGold = Color(0xFFF5C518)
 private val DetailBg = Color(0xFF090B11)
 private val DetailCardBg = Color(0xFF141824)
 private val DetailGlassBg = Color(0xC01A1E2B)
+private val LocalTvDetailAccent = compositionLocalOf { DetailGold }
+private val LocalTvDetailOnAccent = compositionLocalOf { Color(0xFF0A0C12) }
 
 internal enum class TvDetailTab(val label: String) {
     SEASONS("Seasons"),
@@ -140,6 +145,16 @@ internal fun TvMovieDetailView(
     backdropOverrideUrl: String? = null,
 ) {
     val context = LocalContext.current
+    val artworkPalette = rememberBannerPalette(
+        imageUrl = movie?.posterUrl?.takeIf { it.isNotBlank() }
+            ?: backdropOverrideUrl?.takeIf { it.isNotBlank() }
+            ?: movie?.backdropUrl,
+        fallbackAccent = MaterialTheme.colorScheme.primary,
+        fallbackOnAccent = MaterialTheme.colorScheme.onPrimary,
+        fallbackBackground = DetailBg,
+        fallbackSurface = DetailCardBg,
+    )
+    val detailAccent = artworkPalette.accent
     val scrollState = rememberScrollState()
     val episodesRowState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -186,17 +201,21 @@ internal fun TvMovieDetailView(
         videos.filter { it.site.equals("YouTube", ignoreCase = true) }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(DetailBg),
+    CompositionLocalProvider(
+        LocalTvDetailAccent provides detailAccent,
+        LocalTvDetailOnAccent provides artworkPalette.onAccent,
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(DetailBg),
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState),
         ) {
-            // ── Top Cinematic Hero ────────────────────────────────────────
+            // ââ Top Cinematic Hero ââââââââââââââââââââââââââââââââââââââââ
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -358,7 +377,7 @@ internal fun TvMovieDetailView(
                                     .width(5.dp)
                                     .height(40.dp)
                                     .clip(CircleShape)
-                                    .background(DetailGold),
+                                    .background(detailAccent),
                             )
                             Text(
                                 text = movie?.displayTitle.orEmpty(),
@@ -374,7 +393,7 @@ internal fun TvMovieDetailView(
 
                     Spacer(Modifier.height(12.dp))
 
-                    // Metadata row: ★ 8.5 | TV-14 | 2018 | 9 Seasons | Crime • Drama • Comedy
+                    // Metadata row: â 8.5 | TV-14 | 2018 | 9 Seasons | Crime â¢ Drama â¢ Comedy
                     movie?.let { m ->
                         val year = (m.releaseDate ?: m.firstAirDate)?.substringBefore('-')?.takeIf { it.length == 4 }
                         val seasonOrRuntime = if (mediaType == "tv") {
@@ -383,7 +402,7 @@ internal fun TvMovieDetailView(
                         } else {
                             m.displayRuntime()
                         }
-                        val genresText = m.genres.map { it.name }.filter(String::isNotBlank).take(3).joinToString(" • ")
+                        val genresText = m.genres.map { it.name }.filter(String::isNotBlank).take(3).joinToString(" â¢ ")
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -397,12 +416,12 @@ internal fun TvMovieDetailView(
                                     Icon(
                                         imageVector = Icons.Default.Star,
                                         contentDescription = null,
-                                        tint = DetailGold,
+                                        tint = detailAccent,
                                         modifier = Modifier.size(16.dp),
                                     )
                                     Text(
                                         text = String.format(Locale.US, "%.1f", m.voteAverage),
-                                        color = DetailGold,
+                                        color = detailAccent,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                     )
@@ -457,7 +476,7 @@ internal fun TvMovieDetailView(
                             ) {
                                 Text(
                                     text = if (overviewExpanded) "Show Less" else "Show More",
-                                    color = DetailGold,
+                                    color = detailAccent,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                 )
@@ -468,7 +487,7 @@ internal fun TvMovieDetailView(
                                         Icons.Default.KeyboardArrowDown
                                     },
                                     contentDescription = null,
-                                    tint = DetailGold,
+                                    tint = detailAccent,
                                     modifier = Modifier.size(16.dp),
                                 )
                             }
@@ -527,7 +546,7 @@ internal fun TvMovieDetailView(
                                     Spacer(Modifier.width(12.dp))
                                     Text(
                                         text = "$resumeMinutesLeft min left",
-                                        color = DetailGold,
+                                        color = detailAccent,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Medium,
                                     )
@@ -546,7 +565,7 @@ internal fun TvMovieDetailView(
                                         .fillMaxWidth(resumeProgressFraction.coerceIn(0.04f, 1f))
                                         .height(6.dp)
                                         .clip(CircleShape)
-                                        .background(DetailGold),
+                                        .background(detailAccent),
                                 )
                             }
                         }
@@ -559,7 +578,7 @@ internal fun TvMovieDetailView(
                 }
             }
 
-            // ── Pill Tab Bar ──────────────────────────────────────────────
+            // ââ Pill Tab Bar ââââââââââââââââââââââââââââââââââââââââââââââ
             Box(
                 modifier = Modifier
                     .padding(horizontal = 42.dp, vertical = 6.dp)
@@ -581,14 +600,14 @@ internal fun TvMovieDetailView(
                                 .clip(CircleShape)
                                 .background(
                                     when {
-                                        active -> DetailGold
+                                        active -> detailAccent
                                         focused -> Color.White.copy(alpha = 0.16f)
                                         else -> Color.Transparent
                                     },
                                 )
                                 .border(
                                     width = if (focused && !active) 1.5.dp else 0.dp,
-                                    color = if (focused && !active) DetailGold else Color.Transparent,
+                                    color = if (focused && !active) detailAccent else Color.Transparent,
                                     shape = CircleShape,
                                 )
                                 .onFocusChanged { focused = it.isFocused }
@@ -616,7 +635,7 @@ internal fun TvMovieDetailView(
                 }
             }
 
-            // ── Seasons Rail (visible immediately at bottom of first screen!) ──
+            // ââ Seasons Rail (visible immediately at bottom of first screen!) ââ
             if (mediaType == "tv" && tvSeasons.isNotEmpty()) {
                 Spacer(Modifier.height(14.dp))
                 Text(
@@ -644,7 +663,7 @@ internal fun TvMovieDetailView(
                     }
                 }
 
-                // ── Selected Season Episodes Row ──────────────────────────
+                // ââ Selected Season Episodes Row ââââââââââââââââââââââââââ
                 Spacer(Modifier.height(26.dp))
                 val activeSeasonNumber = selectedSeason ?: tvSeasons.firstOrNull()?.seasonNumber ?: 1
                 Row(
@@ -660,10 +679,10 @@ internal fun TvMovieDetailView(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (viewAllFocused) DetailGold else DetailGlassBg)
+                                .background(if (viewAllFocused) detailAccent else DetailGlassBg)
                                 .border(
                                     width = 1.dp,
-                                    color = if (viewAllFocused) DetailGold else Color.White.copy(alpha = 0.24f),
+                                    color = if (viewAllFocused) detailAccent else Color.White.copy(alpha = 0.24f),
                                     shape = RoundedCornerShape(10.dp),
                                 )
                                 .onFocusChanged { viewAllFocused = it.isFocused }
@@ -671,7 +690,7 @@ internal fun TvMovieDetailView(
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                         ) {
                             Text(
-                                text = if (showAllEpisodesGrid) "Collapse Episodes" else "View All Episodes →",
+                                text = if (showAllEpisodesGrid) "Collapse Episodes" else "View All Episodes â",
                                 color = if (viewAllFocused) Color(0xFF0A0C12) else Color.White,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -683,7 +702,7 @@ internal fun TvMovieDetailView(
                 Spacer(Modifier.height(14.dp))
                 if (loadingEpisodes && tvEpisodes.isEmpty()) {
                     Text(
-                        text = "Loading episodes…",
+                        text = "Loading episodesâ¦",
                         color = Color.White.copy(alpha = 0.65f),
                         fontSize = 14.sp,
                         modifier = Modifier.padding(horizontal = 42.dp, vertical = 20.dp),
@@ -786,7 +805,7 @@ internal fun TvMovieDetailView(
                 }
             }
 
-            // ── Networks + More Like This (Side-by-Side like Image 2!) ───
+            // ââ Networks + More Like This (Side-by-Side like Image 2!) âââ
             if (networkLogos.isNotEmpty() || similar.isNotEmpty()) {
                 Spacer(Modifier.height(30.dp))
                 Row(
@@ -812,7 +831,7 @@ internal fun TvMovieDetailView(
                                             val pad = 4.dp.toPx()
                                             val r = 17.dp.toPx()
                                             drawRoundRect(
-                                                color = DetailGold.copy(alpha = 0.42f),
+                                                color = detailAccent.copy(alpha = 0.42f),
                                                 topLeft = Offset(-pad, -pad),
                                                 size = Size(size.width + pad * 2, size.height + pad * 2),
                                                 cornerRadius = CornerRadius(r, r),
@@ -827,7 +846,7 @@ internal fun TvMovieDetailView(
                                     )
                                     .border(
                                         width = if (netFocused) 2.5.dp else 1.dp,
-                                        color = if (netFocused) DetailGold else Color.White.copy(alpha = 0.25f),
+                                        color = if (netFocused) detailAccent else Color.White.copy(alpha = 0.25f),
                                         shape = netShape,
                                     )
                                     .onFocusChanged { netFocused = it.isFocused }
@@ -881,7 +900,7 @@ internal fun TvMovieDetailView(
                 }
             }
 
-            // ── Cast & Crew ──────────────────────────────────────────────
+            // ââ Cast & Crew ââââââââââââââââââââââââââââââââââââââââââââââ
             if (cast.isNotEmpty()) {
                 Spacer(Modifier.height(30.dp))
                 Box(Modifier.padding(horizontal = 42.dp)) {
@@ -904,7 +923,7 @@ internal fun TvMovieDetailView(
                 }
             }
 
-            // ── Trailers ─────────────────────────────────────────────────
+            // ââ Trailers âââââââââââââââââââââââââââââââââââââââââââââââââ
             if (youtubeVideos.isNotEmpty()) {
                 Spacer(Modifier.height(30.dp))
                 Box(Modifier.padding(horizontal = 42.dp)) {
@@ -943,11 +962,13 @@ internal fun TvMovieDetailView(
 
             Spacer(Modifier.height(48.dp))
         }
+        }
     }
 }
 
 @Composable
 private fun TvGoldSectionHeading(title: String) {
+    val detailAccent = LocalTvDetailAccent.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -957,7 +978,7 @@ private fun TvGoldSectionHeading(title: String) {
                 .width(4.dp)
                 .height(22.dp)
                 .clip(CircleShape)
-                .background(DetailGold),
+                .background(detailAccent),
         )
         Text(
             text = title,
@@ -977,6 +998,7 @@ private fun TvDetailCircleIconButton(
     focusRequester: FocusRequester? = null,
     onClick: () -> Unit,
 ) {
+    val detailAccent = LocalTvDetailAccent.current
     var focused by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
@@ -987,7 +1009,7 @@ private fun TvDetailCircleIconButton(
                     val glowRadius = size.minDimension * 0.72f
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(DetailGold.copy(alpha = 0.45f), Color.Transparent),
+                            colors = listOf(detailAccent.copy(alpha = 0.45f), Color.Transparent),
                             center = center,
                             radius = glowRadius,
                         ),
@@ -1001,8 +1023,8 @@ private fun TvDetailCircleIconButton(
             .border(
                 width = if (focused) 2.dp else 1.dp,
                 color = when {
-                    focused -> DetailGold
-                    active -> DetailGold.copy(alpha = 0.7f)
+                    focused -> detailAccent
+                    active -> detailAccent.copy(alpha = 0.7f)
                     else -> Color.White.copy(alpha = 0.22f)
                 },
                 shape = CircleShape,
@@ -1014,7 +1036,7 @@ private fun TvDetailCircleIconButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = if (active) DetailGold else Color.White,
+            tint = if (active) detailAccent else Color.White,
             modifier = Modifier.size(20.dp),
         )
     }
@@ -1028,6 +1050,8 @@ private fun TvDetailPrimaryGoldButton(
     onFocusChanged: (Boolean) -> Unit,
     onClick: () -> Unit,
 ) {
+    val detailAccent = LocalTvDetailAccent.current
+    val onAccent = LocalTvDetailOnAccent.current
     var focused by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
@@ -1039,7 +1063,7 @@ private fun TvDetailPrimaryGoldButton(
                     val pad = 4.dp.toPx()
                     val r = (size.height + pad * 2) / 2f
                     drawRoundRect(
-                        color = DetailGold.copy(alpha = 0.48f),
+                        color = detailAccent.copy(alpha = 0.48f),
                         topLeft = Offset(-pad, -pad),
                         size = Size(size.width + pad * 2, size.height + pad * 2),
                         cornerRadius = CornerRadius(r, r),
@@ -1047,7 +1071,7 @@ private fun TvDetailPrimaryGoldButton(
                 }
             }
             .clip(CircleShape)
-            .background(if (enabled) DetailGold else DetailGold.copy(alpha = 0.45f))
+            .background(if (enabled) detailAccent else detailAccent.copy(alpha = 0.45f))
             .border(
                 width = if (focused) 2.5.dp else 0.dp,
                 color = if (focused) Color.White else Color.Transparent,
@@ -1068,12 +1092,12 @@ private fun TvDetailPrimaryGoldButton(
             Icon(
                 imageVector = Icons.Default.PlayArrow,
                 contentDescription = null,
-                tint = Color(0xFF0A0C12),
+                tint = onAccent,
                 modifier = Modifier.size(22.dp),
             )
             Text(
                 text = label,
-                color = Color(0xFF0A0C12),
+                color = onAccent,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -1089,6 +1113,7 @@ private fun TvDetailGlassPillButton(
     active: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val detailAccent = LocalTvDetailAccent.current
     var focused by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
@@ -1098,7 +1123,7 @@ private fun TvDetailGlassPillButton(
                     val pad = 3.dp.toPx()
                     val r = (size.height + pad * 2) / 2f
                     drawRoundRect(
-                        color = DetailGold.copy(alpha = 0.36f),
+                        color = detailAccent.copy(alpha = 0.36f),
                         topLeft = Offset(-pad, -pad),
                         size = Size(size.width + pad * 2, size.height + pad * 2),
                         cornerRadius = CornerRadius(r, r),
@@ -1110,8 +1135,8 @@ private fun TvDetailGlassPillButton(
             .border(
                 width = if (focused) 2.dp else 1.dp,
                 color = when {
-                    focused -> DetailGold
-                    active -> DetailGold.copy(alpha = 0.72f)
+                    focused -> detailAccent
+                    active -> detailAccent.copy(alpha = 0.72f)
                     else -> Color.White.copy(alpha = 0.28f)
                 },
                 shape = CircleShape,
@@ -1128,7 +1153,7 @@ private fun TvDetailGlassPillButton(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (active) DetailGold else Color.White,
+                tint = if (active) detailAccent else Color.White,
                 modifier = Modifier.size(18.dp),
             )
             Text(
@@ -1149,6 +1174,8 @@ private fun TvSeasonBannerCard(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val detailAccent = LocalTvDetailAccent.current
+    val onAccent = LocalTvDetailOnAccent.current
     var focused by remember(season.seasonNumber) { mutableStateOf(false) }
     val highlighted = focused || selected
     val shape = RoundedCornerShape(12.dp)
@@ -1161,7 +1188,7 @@ private fun TvSeasonBannerCard(
                     val pad = if (focused) 4.dp.toPx() else 2.dp.toPx()
                     val r = 15.dp.toPx()
                     drawRoundRect(
-                        color = DetailGold.copy(alpha = if (focused) 0.45f else 0.26f),
+                        color = detailAccent.copy(alpha = if (focused) 0.45f else 0.26f),
                         topLeft = Offset(-pad, -pad),
                         size = Size(size.width + pad * 2, size.height + pad * 2),
                         cornerRadius = CornerRadius(r, r),
@@ -1179,8 +1206,8 @@ private fun TvSeasonBannerCard(
                     else -> 1.dp
                 },
                 color = when {
-                    focused -> DetailGold
-                    selected -> DetailGold.copy(alpha = 0.85f)
+                    focused -> detailAccent
+                    selected -> detailAccent.copy(alpha = 0.85f)
                     else -> Color.White.copy(alpha = 0.20f)
                 },
                 shape = shape,
@@ -1204,7 +1231,9 @@ private fun TvSeasonBannerCard(
                 .height(if (highlighted) 32.dp else 38.dp)
                 .background(
                     if (highlighted) {
-                        Brush.verticalGradient(listOf(Color(0xE8F7E396), Color(0xFFF5C518)))
+                        Brush.verticalGradient(
+                            listOf(detailAccent.copy(alpha = 0.88f), detailAccent),
+                        )
                     } else {
                         Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD090B11)))
                     },
@@ -1213,7 +1242,7 @@ private fun TvSeasonBannerCard(
         ) {
             Text(
                 text = "Season ${season.seasonNumber}",
-                color = if (highlighted) Color(0xFF0A0C12) else Color.White,
+                color = if (highlighted) onAccent else Color.White,
                 fontSize = 13.sp,
                 fontWeight = if (highlighted) FontWeight.Bold else FontWeight.SemiBold,
                 maxLines = 1,
@@ -1230,6 +1259,8 @@ private fun TvEpisodeShowcaseCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val detailAccent = LocalTvDetailAccent.current
+    val onAccent = LocalTvDetailOnAccent.current
     var focused by remember(episode.seasonNumber, episode.episodeNumber) { mutableStateOf(false) }
     val shape = RoundedCornerShape(14.dp)
     val formattedDate = remember(episode.airDate) { formatEpisodeAirDate(episode.airDate) }
@@ -1241,7 +1272,7 @@ private fun TvEpisodeShowcaseCard(
                     val pad = 4.dp.toPx()
                     val r = 17.dp.toPx()
                     drawRoundRect(
-                        color = DetailGold.copy(alpha = 0.44f),
+                        color = detailAccent.copy(alpha = 0.44f),
                         topLeft = Offset(-pad, -pad),
                         size = Size(size.width + pad * 2, size.height + pad * 2),
                         cornerRadius = CornerRadius(r, r),
@@ -1254,7 +1285,7 @@ private fun TvEpisodeShowcaseCard(
             .clickable(onClick = onClick)
             .border(
                 width = if (focused) 2.5.dp else 1.dp,
-                color = if (focused) DetailGold else Color.White.copy(alpha = 0.16f),
+                color = if (focused) detailAccent else Color.White.copy(alpha = 0.16f),
                 shape = shape,
             ),
     ) {
@@ -1308,13 +1339,13 @@ private fun TvEpisodeShowcaseCard(
                         .padding(10.dp)
                         .size(24.dp)
                         .clip(CircleShape)
-                        .background(DetailGold),
+                        .background(detailAccent),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = "Watched",
-                        tint = Color(0xFF0A0C12),
+                        tint = onAccent,
                         modifier = Modifier.size(15.dp),
                     )
                 }
@@ -1326,10 +1357,10 @@ private fun TvEpisodeShowcaseCard(
                     .padding(end = 12.dp, bottom = 6.dp)
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(if (focused) DetailGold else Color(0xB80A0C12))
+                    .background(if (focused) detailAccent else Color(0xB80A0C12))
                     .border(
                         width = 1.5.dp,
-                        color = if (focused) DetailGold else Color.White.copy(alpha = 0.72f),
+                        color = if (focused) detailAccent else Color.White.copy(alpha = 0.72f),
                         shape = CircleShape,
                     ),
                 contentAlignment = Alignment.Center,
@@ -1384,12 +1415,12 @@ private fun TvEpisodeShowcaseCard(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(4.dp))
-                                    .background(DetailGold)
+                                    .background(detailAccent)
                                     .padding(horizontal = 5.dp, vertical = 1.dp),
                             ) {
                                 Text(
                                     text = "IMDb",
-                                    color = Color(0xFF0A0C12),
+                                    color = onAccent,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                 )
@@ -1429,6 +1460,7 @@ private fun TvMoreLikeThisCard(
     item: TmdbMovie,
     onClick: () -> Unit,
 ) {
+    val detailAccent = LocalTvDetailAccent.current
     var focused by remember(item.id) { mutableStateOf(false) }
     val shape = RoundedCornerShape(14.dp)
     Box(
@@ -1440,7 +1472,7 @@ private fun TvMoreLikeThisCard(
                     val pad = 4.dp.toPx()
                     val r = 17.dp.toPx()
                     drawRoundRect(
-                        color = DetailGold.copy(alpha = 0.42f),
+                        color = detailAccent.copy(alpha = 0.42f),
                         topLeft = Offset(-pad, -pad),
                         size = Size(size.width + pad * 2, size.height + pad * 2),
                         cornerRadius = CornerRadius(r, r),
@@ -1453,7 +1485,7 @@ private fun TvMoreLikeThisCard(
             .clickable(onClick = onClick)
             .border(
                 width = if (focused) 2.5.dp else 1.dp,
-                color = if (focused) DetailGold else Color.White.copy(alpha = 0.18f),
+                color = if (focused) detailAccent else Color.White.copy(alpha = 0.18f),
                 shape = shape,
             ),
     ) {
@@ -1494,6 +1526,7 @@ private fun TvCastCircleItem(
     member: TmdbCastMember,
     onClick: () -> Unit,
 ) {
+    val detailAccent = LocalTvDetailAccent.current
     var focused by remember(member.id) { mutableStateOf(false) }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1509,7 +1542,7 @@ private fun TvCastCircleItem(
                 .background(DetailCardBg)
                 .border(
                     width = if (focused) 2.5.dp else 1.dp,
-                    color = if (focused) DetailGold else Color.White.copy(alpha = 0.18f),
+                    color = if (focused) detailAccent else Color.White.copy(alpha = 0.18f),
                     shape = CircleShape,
                 ),
             contentAlignment = Alignment.Center,
@@ -1533,7 +1566,7 @@ private fun TvCastCircleItem(
         Spacer(Modifier.height(6.dp))
         Text(
             text = member.name,
-            color = if (focused) DetailGold else Color.White,
+            color = if (focused) detailAccent else Color.White,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
@@ -1558,6 +1591,8 @@ private fun TvTrailerShowcaseCard(
     video: TmdbVideo,
     onClick: () -> Unit,
 ) {
+    val detailAccent = LocalTvDetailAccent.current
+    val onAccent = LocalTvDetailOnAccent.current
     var focused by remember(video.key) { mutableStateOf(false) }
     val shape = RoundedCornerShape(14.dp)
     Box(
@@ -1570,7 +1605,7 @@ private fun TvTrailerShowcaseCard(
             .clickable(onClick = onClick)
             .border(
                 width = if (focused) 2.5.dp else 1.dp,
-                color = if (focused) DetailGold else Color.White.copy(alpha = 0.18f),
+                color = if (focused) detailAccent else Color.White.copy(alpha = 0.18f),
                 shape = shape,
             ),
     ) {
@@ -1592,14 +1627,14 @@ private fun TvTrailerShowcaseCard(
                 .align(Alignment.Center)
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(if (focused) DetailGold else Color(0xB80A0C12))
-                .border(1.5.dp, if (focused) DetailGold else Color.White, CircleShape),
+                .background(if (focused) detailAccent else Color(0xB80A0C12))
+                .border(1.5.dp, if (focused) detailAccent else Color.White, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Default.PlayArrow,
                 contentDescription = "Play trailer",
-                tint = if (focused) Color(0xFF0A0C12) else Color.White,
+                tint = if (focused) onAccent else Color.White,
                 modifier = Modifier.size(22.dp),
             )
         }
