@@ -1,14 +1,9 @@
 # What's new in StreamCloud
 
-## Movie and TV search
-- Redesigned Android TV search to match the supplied reference, with an on-screen keyboard, category filters, top results, and additional results.
-- Added quick routes from search to Live TV and Radio.
-- Fixed pagination in combined TV search results so loading more movies and shows works reliably.
+## Playback stability
+- Reduced video-buffer and thumbnail-cache memory use on TV and low-memory devices to help prevent out-of-memory crashes.
+- Improved provider autoplay by trying a ready fallback while the preferred extractor is still resolving.
+- Kept provider-link memory tied to the link you select manually, so autoplay does not replace your choice.
 
-## Music playback
-- Improved next-track audio prefetch recovery by refreshing rejected signed stream URLs and retrying transient range failures.
-
-## Validation
-- Mobile release build and unit tests passed.
-- Android TV release build passed.
-- Wear OS release build passed.
+## TV details
+- Fixed a crash caused by duplicate episode entries with the same season and episode number.

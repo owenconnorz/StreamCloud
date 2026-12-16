@@ -1,3 +1,13 @@
+## Release update — Changes since V2809
+
+### Playback stability
+- **Lower memory use during playback** — reduced the video-buffer budget on TV and low-RAM devices, and lowered the thumbnail-cache budget on devices with a 256 MiB heap to help prevent out-of-memory crashes.
+- **Faster provider autoplay fallback** — a ready alternate link can be used while the preferred extractor is still resolving.
+- **Keep the chosen provider link** — autoplay no longer overwrites the link preference you selected manually.
+
+### TV details
+- **Prevent duplicate episode-key crashes** — repeated entries for the same season and episode are removed before the episode carousel and grid render.
+
 ## Release update — Changes since V2803
 
 ### Movie and TV search
