@@ -197,8 +197,12 @@ fun NativePlayerScreen(
         (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
             ?.isLowRamDevice == true
     }
-    val playbackMemoryPolicy = remember(isTv, isLowRamDevice) {
-        moviePlaybackMemoryPolicy(isTv, isLowRamDevice)
+    val memoryClassMiB = remember(context) {
+        (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
+            ?.memoryClass ?: 256
+    }
+    val playbackMemoryPolicy = remember(isTv, isLowRamDevice, memoryClassMiB) {
+        moviePlaybackMemoryPolicy(isTv, isLowRamDevice, memoryClassMiB)
     }
     val playbackLoadControl = remember(playbackMemoryPolicy) {
         DefaultLoadControl.Builder()
