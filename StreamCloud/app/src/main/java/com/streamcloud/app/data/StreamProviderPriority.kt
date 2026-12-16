@@ -40,6 +40,20 @@ fun orderStreamProviderEntries(
         .map { it.value }
 }
 
+fun orderSelectedStreamProvidersFirst(
+    entries: List<StreamProviderPriorityEntry>,
+    selectedOrder: List<String>,
+    fallbackOrder: List<String>,
+): List<String> {
+    val selectedKeys = orderStreamProviderEntries(
+        entries.filter { it.key in selectedOrder },
+        selectedOrder,
+    ).map { it.key }
+    val selectedSet = selectedKeys.toSet()
+    val fallbackKeys = orderStreamProviderEntries(entries, fallbackOrder).map { it.key }
+    return selectedKeys + fallbackKeys.filterNot { it in selectedSet }
+}
+
 fun providerScanStartDelayMs(
     providerKey: String,
     providerOrder: List<String>,

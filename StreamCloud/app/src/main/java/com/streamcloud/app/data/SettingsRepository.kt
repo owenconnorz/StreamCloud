@@ -231,6 +231,7 @@ object SettingsKeys {
     val RESUME_PLAYBACK            = booleanPreferencesKey("resume_playback")
     val AUTOPLAY_BEST_STREAM       = booleanPreferencesKey("autoplay_best_stream")
     val STREAM_PROVIDER_PRIORITY_ORDER = stringPreferencesKey("stream_provider_priority_order")
+    val STREAM_PROVIDER_PRIORITY_SELECTED_ORDER = stringPreferencesKey("stream_provider_priority_selected_order")
 
     // Trakt
     val TRAKT_USERNAME  = stringPreferencesKey("trakt_username")
@@ -1212,6 +1213,17 @@ class SettingsRepository(private val context: Context) {
             ?.toList()
             .orEmpty()
     }
+    val streamProviderPrioritySelectedOrder: Flow<List<String>> = context.dataStore.data.map { preferences ->
+        preferences[SettingsKeys.STREAM_PROVIDER_PRIORITY_SELECTED_ORDER]
+            ?.lineSequence()
+            ?.mapNotNull { encoded ->
+                runCatching { URLDecoder.decode(encoded, "UTF-8") }
+                    .getOrNull()
+                    ?.takeIf { it.isNotBlank() }
+            }
+            ?.toList()
+            .orEmpty()
+    }
 
     suspend fun setSeekIncrementSeconds(s: String)       = context.dataStore.edit { it[SettingsKeys.SEEK_INCREMENT_SECONDS]     = s }
     suspend fun setDefaultPlaybackSpeed(s: String)       = context.dataStore.edit { it[SettingsKeys.DEFAULT_PLAYBACK_SPEED]     = s }
@@ -1228,6 +1240,15 @@ class SettingsRepository(private val context: Context) {
     suspend fun setAutoplayBestStream(b: Boolean)        = context.dataStore.edit { it[SettingsKeys.AUTOPLAY_BEST_STREAM]       = b }
     suspend fun setStreamProviderPriorityOrder(keys: List<String>) = context.dataStore.edit {
         it[SettingsKeys.STREAM_PROVIDER_PRIORITY_ORDER] = keys.distinct()
+            .joinToString("\n") { key -> URLEncoder.encode(key, "UTF-8") }
+    }
+    suspend fun setStreamProviderPrioritySelection(
+        selectedKeys: List<String>,
+        playbackOrder: List<String>,
+    ) = context.dataStore.edit {
+        it[SettingsKeys.STREAM_PROVIDER_PRIORITY_SELECTED_ORDER] = selectedKeys.distinct()
+            .joinToString("\n") { key -> URLEncoder.encode(key, "UTF-8") }
+        it[SettingsKeys.STREAM_PROVIDER_PRIORITY_ORDER] = playbackOrder.distinct()
             .joinToString("\n") { key -> URLEncoder.encode(key, "UTF-8") }
     }
 

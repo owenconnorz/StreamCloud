@@ -37,6 +37,25 @@ class StreamProviderPriorityTest {
     }
 
     @Test
+    fun selectedProvidersMoveAheadOfFallbacksAndKeepTheirSelectedOrder() {
+        val entries = listOf(
+            StreamProviderPriorityEntry("stremio:catalog", "Catalog", "Stremio add-on"),
+            StreamProviderPriorityEntry("nuvio:play", "Play", "Nuvio provider"),
+            StreamProviderPriorityEntry("cs:lime", "Lime", "CloudStream plugin"),
+            StreamProviderPriorityEntry("cs:new", "New", "CloudStream plugin"),
+        )
+
+        assertEquals(
+            listOf("cs:new", "cs:lime", "nuvio:play", "stremio:catalog"),
+            orderSelectedStreamProvidersFirst(
+                entries = entries,
+                selectedOrder = listOf("cs:new", "cs:lime"),
+                fallbackOrder = listOf("nuvio:play", "stremio:catalog", "cs:lime"),
+            ),
+        )
+    }
+
+    @Test
     fun providerScansStartInSavedPriorityOrder() {
         val order = listOf("cs:streamplay", "nuvio:backup", "stremio:catalog")
 

@@ -1,25 +1,33 @@
 package com.streamcloud.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import com.streamcloud.app.ui.icons.AppIcons as Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -37,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.data.buildStreamProviderPriorityEntries
+import com.streamcloud.app.data.orderSelectedStreamProvidersFirst
 import com.streamcloud.app.data.orderStreamProviderEntries
 import com.streamcloud.app.data.StreamProviderPriorityEntry
 import com.streamcloud.app.ui.theme.tvFocusBorder
@@ -57,37 +66,46 @@ fun ProviderPriorityContent() {
     ) {
         serviceLocator.settings.streamProviderPriorityOrder.collect { value = it }
     }
+    val savedSelectedOrder by produceState<List<String>?>(
+        initialValue = null,
+        serviceLocator.settings.streamProviderPrioritySelectedOrder,
+    ) {
+        serviceLocator.settings.streamProviderPrioritySelectedOrder.collect { value = it }
+    }
     val autoPlay by serviceLocator.settings.autoplayBestStream.collectAsState(initial = false)
+    var showAddDialog by remember { mutableStateOf(false) }
 
     val entries = remember(addons, nuvioProviders, plugins) {
         buildStreamProviderPriorityEntries(addons, nuvioProviders, plugins)
     }
-    val storedEntries = remember(entries, savedOrder) {
-        orderStreamProviderEntries(entries, savedOrder.orEmpty())
+    var draftOrder by remember(entries, savedSelectedOrder) {
+        mutableStateOf(savedSelectedOrder.orEmpty().filter { key -> entries.any { it.key == key } })
     }
-    var draftOrder by remember(entries, savedOrder) {
-        mutableStateOf(storedEntries.map { it.key })
-    }
+    val canEditOrder = savedOrder != null && savedSelectedOrder != null
     val orderedEntries = remember(entries, draftOrder) {
-        orderStreamProviderEntries(entries, draftOrder)
+        orderStreamProviderEntries(entries.filter { it.key in draftOrder }, draftOrder)
+    }
+    val availableEntries = remember(entries, draftOrder) {
+        entries.filterNot { it.key in draftOrder }
     }
 
-    fun moveProvider(index: Int, offset: Int) {
-        if (savedOrder == null) return
-        val targetIndex = index + offset
-        if (targetIndex !in orderedEntries.indices) return
-        val nextOrder = orderedEntries.map { it.key }.toMutableList()
-        val moved = nextOrder.removeAt(index)
-        nextOrder.add(targetIndex, moved)
-        draftOrder = nextOrder
+    fun saveSelectedOrder(nextOrder: List<String>) {
+        if (!canEditOrder) return
+        val normalizedOrder = nextOrder.distinct().filter { key -> entries.any { it.key == key } }
+        val playbackOrder = orderSelectedStreamProvidersFirst(
+            entries = entries,
+            selectedOrder = normalizedOrder,
+            fallbackOrder = savedOrder.orEmpty(),
+        )
+        draftOrder = normalizedOrder
         scope.launch {
-            serviceLocator.settings.setStreamProviderPriorityOrder(nextOrder)
+            serviceLocator.settings.setStreamProviderPrioritySelection(normalizedOrder, playbackOrder)
         }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            "Move your preferred providers to the top. StreamCloud tries higher entries first and keeps the remaining results as playback fallbacks.",
+            "Add only the providers you want to prioritize. Other installed sources remain available as fallbacks.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -124,12 +142,25 @@ fun ProviderPriorityContent() {
             }
         }
 
-        Text(
-            "PRIORITY ORDER",
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 4.dp, top = 4.dp),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                "PRIORITY ORDER",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary,
+            )
+            TextButton(
+                onClick = { showAddDialog = true },
+                enabled = canEditOrder && availableEntries.isNotEmpty(),
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(Modifier.size(4.dp))
+                Text("Add")
+            }
+        }
 
         if (orderedEntries.isEmpty()) {
             Surface(
@@ -137,7 +168,15 @@ fun ProviderPriorityContent() {
                 color = MaterialTheme.colorScheme.surface,
             ) {
                 Text(
-                    "No stream providers are installed yet. Add a Stremio add-on, Nuvio provider, or CloudStream plugin first.",
+                    if (canEditOrder) {
+                        if (entries.isEmpty()) {
+                            "No installed providers yet. Install a Stremio add-on, Nuvio provider, or CloudStream plugin first."
+                        } else {
+                            "No providers added yet. Select Add to choose which installed sources to prioritize."
+                        }
+                    } else {
+                        "Loading installed providers…"
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp),
@@ -148,13 +187,90 @@ fun ProviderPriorityContent() {
                 StreamProviderPriorityRow(
                     entry = entry,
                     position = index + 1,
-                    canMoveUp = savedOrder != null && index > 0,
-                    canMoveDown = savedOrder != null && index < orderedEntries.lastIndex,
-                    onMoveUp = { moveProvider(index, -1) },
-                    onMoveDown = { moveProvider(index, 1) },
+                    canMoveUp = canEditOrder && index > 0,
+                    canMoveDown = canEditOrder && index < orderedEntries.lastIndex,
+                    onMoveUp = {
+                        val nextOrder = orderedEntries.map { it.key }.toMutableList()
+                        if (index > 0) {
+                            val moved = nextOrder.removeAt(index)
+                            nextOrder.add(index - 1, moved)
+                            saveSelectedOrder(nextOrder)
+                        }
+                    },
+                    onMoveDown = {
+                        val nextOrder = orderedEntries.map { it.key }.toMutableList()
+                        if (index < nextOrder.lastIndex) {
+                            val moved = nextOrder.removeAt(index)
+                            nextOrder.add(index + 1, moved)
+                            saveSelectedOrder(nextOrder)
+                        }
+                    },
+                    onRemove = {
+                        saveSelectedOrder(orderedEntries.map { it.key }.filterNot { it == entry.key })
+                    },
                 )
             }
         }
+    }
+
+    if (showAddDialog) {
+        AlertDialog(
+            onDismissRequest = { showAddDialog = false },
+            title = { Text("Add stream providers") },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        "Choose installed sources to add to your priority order.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (availableEntries.isEmpty()) {
+                        Text(
+                            "All installed providers have been added.",
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    } else {
+                        availableEntries.forEach { entry ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { saveSelectedOrder(draftOrder + entry.key) }
+                                    .tvFocusBorder(RoundedCornerShape(12.dp))
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        entry.name,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    )
+                                    Text(
+                                        entry.kindLabel,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Icon(
+                                    Icons.Default.Add,
+                                    contentDescription = "Add ${entry.name}",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAddDialog = false }) { Text("Done") }
+            },
+        )
     }
 }
 
@@ -166,6 +282,7 @@ private fun StreamProviderPriorityRow(
     canMoveDown: Boolean,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
+    onRemove: () -> Unit,
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
@@ -224,6 +341,16 @@ private fun StreamProviderPriorityRow(
                     Icons.Default.ArrowDownward,
                     contentDescription = "Move ${entry.name} down",
                     tint = if (canMoveDown) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(
+                onClick = onRemove,
+                modifier = Modifier.tvFocusBorder(CircleShape),
+            ) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = "Remove ${entry.name} from priority order",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
