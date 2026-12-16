@@ -166,7 +166,7 @@ private val ColourSystem     = Color(0xFF8E9CBE)
 private val ColourSonos      = Color(0xFF56C8D8)
 
 private enum class SettingsPage {
-    SystemUpdate, SystemUpdateDetails, Appearance, Playback, PlayerAudio, MovieSettings, MusicSettings, StreamPriority, Account,
+    SystemUpdate, SystemUpdateDetails, Appearance, Playback, PlayerAudio, MusicSettings, Account,
     ListenTogether, WatchParty, Content, Privacy, Adult,
     Storage, BackupRestore, About, Logs, HomeLayout, AndroidAuto
 }
@@ -188,7 +188,7 @@ private val tvSettingsNavEntries = listOf(
     TvSettingsNavEntry("appearance", "Appearance", Icons.Default.Palette, SettingsPage.Appearance),
     TvSettingsNavEntry("layout", "Layout", Icons.Default.Dashboard, SettingsPage.HomeLayout),
     TvSettingsNavEntry("content", "Content & discovery", Icons.Default.Movie, SettingsPage.Content),
-    TvSettingsNavEntry("playback", "Playback", Icons.Default.PlayArrow, SettingsPage.Playback),
+    TvSettingsNavEntry("playback", "Player settings", Icons.Default.PlayArrow, SettingsPage.Playback),
     TvSettingsNavEntry("integrations", "Integrations", Icons.Default.Extension, SettingsPage.Account),
     TvSettingsNavEntry("plugins", "Plugins & Addons", Icons.Default.Extension, opensPlugins = true),
     TvSettingsNavEntry("tracking", "Tracking", Icons.Default.History, SettingsPage.Privacy),
@@ -497,18 +497,14 @@ fun SettingsHubScreen(
     }
     var handledSystemUpdateRequest by remember { mutableStateOf(0) }
     var tvSelectedNavKey by remember(isTv) { mutableStateOf("account") }
-    var streamPriorityReturnPage by remember { mutableStateOf<SettingsPage?>(null) }
     var handledBackRequest by remember { mutableStateOf(backRequest) }
 
     fun returnFromSettingsPage() {
         currentPage = when {
-            currentPage == SettingsPage.StreamPriority ->
-                streamPriorityReturnPage ?: if (isTv) SettingsPage.Account else null
             currentPage == SettingsPage.SystemUpdateDetails && !isTv -> SettingsPage.SystemUpdate
             isTv -> SettingsPage.Account
             else -> null
         }
-        streamPriorityReturnPage = null
     }
     LaunchedEffect(openSystemUpdateRequest) {
         if (openSystemUpdateRequest == 0) {
@@ -566,7 +562,6 @@ fun SettingsHubScreen(
                     onOpenPlugins()
                 } else {
                     entry.page?.let { destination ->
-                        streamPriorityReturnPage = null
                         currentPage = destination
                     }
                 }
@@ -589,7 +584,6 @@ fun SettingsHubScreen(
 
             null -> SettingsHubList(
                 onNavigate          = { page ->
-                    streamPriorityReturnPage = null
                     currentPage = page
                 },
                 onOpenPlugins       = onOpenPlugins,
@@ -600,7 +594,7 @@ fun SettingsHubScreen(
             )
 
             SettingsPage.Playback -> SubPageScaffold(
-                title = "Player & playback",
+                title = "Player settings",
                 onBack = { currentPage = null },
             ) {
                 SettingsGroup {
@@ -646,17 +640,6 @@ fun SettingsHubScreen(
                         subtitle = "Continue with the next song or episode automatically",
                         checked = autoplay,
                         onChange = { autoplay = it; scope.launch { sl.settings.setAutoplayNext(it) } },
-                    )
-                    SettingDivider()
-                    SettingNav(
-                        icon = Icons.Default.Reorder, tint = ColourPlayer,
-                        title = "Stream provider order",
-                        subtitle = "Choose provider priority and automatic playback",
-                        value = if (autoplayBestStream) "Auto-play" else "Picker",
-                        onClick = {
-                            streamPriorityReturnPage = SettingsPage.Playback
-                            currentPage = SettingsPage.StreamPriority
-                        },
                     )
                     SettingDivider()
                     SettingToggle(
@@ -783,26 +766,11 @@ fun SettingsHubScreen(
                         onClick = { showSubtitleLangDialog = true },
                     )
                 }
-            }
-
-            SettingsPage.StreamPriority -> SubPageScaffold(
-                title = "Stream provider order",
-                onBack = {
-                    currentPage = streamPriorityReturnPage
-                    streamPriorityReturnPage = null
-                },
-            ) {
-                ProviderPriorityContent()
-            }
-
-            SettingsPage.MovieSettings -> SubPageScaffold(
-                title = "Movie settings",
-                onBack = { currentPage = null },
-            ) {
+                Spacer(Modifier.height(16.dp))
                 SettingsGroup {
-                    SubSectionLabel("Movie defaults")
+                    SubSectionLabel("Movies & TV")
                     SettingNav(
-                        icon = Icons.Default.Translate, tint = ColourContent,
+                        icon = Icons.Default.Translate, tint = ColourPlayer,
                         title = "Content language",
                         subtitle = "Preferred language for movie and show metadata",
                         value = contentLanguage.uppercase(),
@@ -810,7 +778,7 @@ fun SettingsHubScreen(
                     )
                     SettingDivider()
                     SettingNav(
-                        icon = Icons.Default.Public, tint = ColourContent,
+                        icon = Icons.Default.Public, tint = ColourPlayer,
                         title = "Content country",
                         subtitle = "Region used for movie availability and metadata",
                         value = contentCountry.uppercase(),
@@ -818,7 +786,7 @@ fun SettingsHubScreen(
                     )
                     SettingDivider()
                     SettingToggle(
-                        icon = Icons.Default.Subtitles, tint = ColourContent,
+                        icon = Icons.Default.Subtitles, tint = ColourPlayer,
                         title = "Subtitles",
                         subtitle = "Show subtitles when available",
                         checked = subs,
@@ -826,7 +794,7 @@ fun SettingsHubScreen(
                     )
                     SettingDivider()
                     SettingNav(
-                        icon = Icons.Default.Subtitles, tint = ColourContent,
+                        icon = Icons.Default.Subtitles, tint = ColourPlayer,
                         title = "Subtitle source preference",
                         value = when (subtitleSource) {
                             "internal" -> "Internal only"
@@ -838,16 +806,16 @@ fun SettingsHubScreen(
                 }
                 Spacer(Modifier.height(16.dp))
                 SettingsGroup {
-                    SubSectionLabel("Movie metadata and safety")
+                    SubSectionLabel("Movie metadata & safety")
                     SettingNav(
-                        icon = Icons.Default.Speed, tint = ColourContent,
+                        icon = Icons.Default.Speed, tint = ColourPlayer,
                         title = "IntroDB API key",
                         subtitle = if (introDbApiKey.isBlank()) "Optional — increases rate limits" else "Key saved",
                         onClick = { showIntroKeyDialog = true },
                     )
                     SettingDivider()
                     SettingToggle(
-                        icon = Icons.Default.VisibilityOff, tint = ColourContent,
+                        icon = Icons.Default.VisibilityOff, tint = ColourPlayer,
                         title = "Parental guide overlay",
                         subtitle = "Show content warnings for ~6 s at video start",
                         checked = parentalGuideOn,
@@ -856,9 +824,9 @@ fun SettingsHubScreen(
                 }
                 Spacer(Modifier.height(16.dp))
                 SettingsGroup {
-                    SubSectionLabel("Movie player")
+                    SubSectionLabel("Movie playback")
                     SettingToggle(
-                        icon = Icons.Default.Speed, tint = ColourContent,
+                        icon = Icons.Default.Speed, tint = ColourPlayer,
                         title = "Hold-to-Speed",
                         subtitle = "Hold a button in the player to temporarily boost speed",
                         checked = holdToSpeedOn,
@@ -867,7 +835,7 @@ fun SettingsHubScreen(
                     if (holdToSpeedOn) {
                         SettingDivider()
                         SettingNav(
-                            icon = Icons.Default.Speed, tint = ColourContent,
+                            icon = Icons.Default.Speed, tint = ColourPlayer,
                             title = "Hold speed",
                             value = "${holdToSpeedVal}x",
                             onClick = { showHoldSpeedDialog = true },
@@ -875,7 +843,7 @@ fun SettingsHubScreen(
                     }
                     SettingDivider()
                     SettingNav(
-                        icon = Icons.Default.VolumeUp, tint = ColourContent,
+                        icon = Icons.Default.VolumeUp, tint = ColourPlayer,
                         title = "Preferred Dolby audio",
                         subtitle = "Prefer Dolby tracks when a movie provides them",
                         value = MovieAudioPreferences.summary(movieAudioFormats),
@@ -910,6 +878,11 @@ fun SettingsHubScreen(
                                 }
                         }
                     }
+                }
+                Spacer(Modifier.height(16.dp))
+                SettingsGroup {
+                    SubSectionLabel("Stream providers")
+                    ProviderPriorityContent()
                 }
             }
 
@@ -3666,14 +3639,14 @@ private fun SettingsHubList(onNavigate: (SettingsPage) -> Unit, onOpenPlugins: (
         HubSection("MUSIC", listOf(
             HubItem(Icons.Default.MusicNote, "Music settings", "Audio quality, equaliser, lyrics and queue", ColourPlayer, onClick = { onNavigate(SettingsPage.MusicSettings) }),
             HubItem(Icons.Default.Dashboard, "Android Auto", "Configure music browsing and quick-add in your car", ColourPlayer, onClick = { onNavigate(SettingsPage.AndroidAuto) }),
-            HubItem(Icons.Default.PlayArrow, "Player & playback", "Video quality, controls and playback behaviour", ColourPlayer, onClick = { onNavigate(SettingsPage.Playback) }),
             HubItem(Icons.Default.Group,     "Watch Party", "Watch films and episodes with friends", ColourContent, onClick = { onNavigate(SettingsPage.WatchParty) }),
             HubItem(Icons.Default.Group,     "Listen Together",  "Sync playback with friends",               ColourSonos,  onClick = { onNavigate(SettingsPage.ListenTogether) }),
         )),
+        HubSection("PLAYER", listOf(
+            HubItem(Icons.Default.PlayArrow, "Player settings", "Playback, movie and TV options, and stream sources", ColourPlayer, onClick = { onNavigate(SettingsPage.Playback) }),
+        )),
         HubSection("MOVIES", listOf(
-            HubItem(Icons.Default.Movie,      "Movie settings",  "Movie defaults, subtitles, metadata and appearance", ColourContent, onClick = { onNavigate(SettingsPage.MovieSettings) }),
             HubItem(Icons.Default.Extension,  "Plugins & Addons", "Manage stream sources and addons",        ColourAi,      onClick = onOpenPlugins),
-            HubItem(Icons.Default.Reorder, "Stream provider order", "Choose what tries first and auto-play", ColourAi, onClick = { onNavigate(SettingsPage.StreamPriority) }),
             HubItem(Icons.Default.Dashboard,  "Home Layout",        "Reorder and toggle home screen rows",     ColourContent, onClick = { onNavigate(SettingsPage.HomeLayout) }),
             HubItem(Icons.Default.Layers,     "Collections",       "Manage collections and folders",          ColourSystem,  onClick = onOpenCollections),
             HubItem(Icons.Default.Download,   "Downloads",         "Manage downloaded movies and episodes",   ColourStorage, onClick = onOpenDownloads),
@@ -4041,7 +4014,7 @@ private fun SubPageScaffold(
             "appearance" -> "Make StreamCloud feel like yours"
             "layout" -> "Choose what appears on your home screen"
             "content" -> "Manage sources, addons and discovery"
-            "playback" -> "Set your playback defaults and controls"
+            "playback" -> "Set player defaults, movie options and stream sources"
             "tracking" -> "Control history and content preferences"
             "advanced" -> "Storage, cache and app maintenance"
             "about" -> "App information, updates and legal links"
