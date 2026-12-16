@@ -18,7 +18,8 @@ import java.io.File
  * Features
  * ────────
  * • 200 MB persistent disk cache in <cache>/music_thumbnails
- * • Memory cache capped at 8 % on TV/low-RAM devices and 20 % elsewhere
+ * • Memory cache capped at 8 % on TV/low-RAM devices, 10 % on 256 MB heaps,
+ *   and 14 % on larger heaps
  * • GIF / animated-WebP decoding support
  * • URL normalisation helpers so different quality variants of the same
  *   YouTube thumbnail share a single on-disk entry
@@ -88,8 +89,15 @@ object ThumbnailCache {
         synchronized(this) { _loader?.memoryCache?.clear() }
     }
 
-    internal fun memoryCachePercent(isTvBuild: Boolean, isLowRamDevice: Boolean): Double =
-        if (isTvBuild || isLowRamDevice) 0.08 else 0.20
+    internal fun memoryCachePercent(
+        isTvBuild: Boolean,
+        isLowRamDevice: Boolean,
+        memoryClassMiB: Int,
+    ): Double = when {
+        isTvBuild || isLowRamDevice -> 0.08
+        memoryClassMiB <= 256 -> 0.10
+        else -> 0.14
+    }
 
     fun cacheDir(context: Context): File =
         File(context.cacheDir, CACHE_DIR_NAME)
@@ -149,6 +157,9 @@ object ThumbnailCache {
                         isLowRamDevice =
                             (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
                                 ?.isLowRamDevice == true,
+                        memoryClassMiB =
+                            (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
+                                ?.memoryClass ?: 256,
                     ),
                 )
                 .build()

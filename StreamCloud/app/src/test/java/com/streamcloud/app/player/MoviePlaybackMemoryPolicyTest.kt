@@ -1,7 +1,6 @@
 package com.streamcloud.app.player
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class MoviePlaybackMemoryPolicyTest {
@@ -9,22 +8,23 @@ class MoviePlaybackMemoryPolicyTest {
     fun tvUsesBoundedMediaBuffer() {
         val policy = moviePlaybackMemoryPolicy(isTv = true, isLowRamDevice = false)
 
-        assertEquals(24 * 1024 * 1024, policy.targetBufferBytes)
-        assertEquals(45_000, policy.maxBufferMs)
+        assertEquals(16 * 1024 * 1024, policy.targetBufferBytes)
+        assertEquals(30_000, policy.maxBufferMs)
     }
 
     @Test
     fun lowRamMobileAlsoUsesBoundedMediaBuffer() {
         val policy = moviePlaybackMemoryPolicy(isTv = false, isLowRamDevice = true)
 
-        assertEquals(24 * 1024 * 1024, policy.targetBufferBytes)
+        assertEquals(8 * 1024 * 1024, policy.targetBufferBytes)
+        assertEquals(20_000, policy.maxBufferMs)
     }
 
     @Test
-    fun regularMobileKeepsMedia3DefaultBufferBudget() {
+    fun regularMobileAlsoUsesBoundedMediaBuffer() {
         val policy = moviePlaybackMemoryPolicy(isTv = false, isLowRamDevice = false)
 
-        assertNull(policy.targetBufferBytes)
-        assertNull(policy.maxBufferMs)
+        assertEquals(16 * 1024 * 1024, policy.targetBufferBytes)
+        assertEquals(30_000, policy.maxBufferMs)
     }
 }

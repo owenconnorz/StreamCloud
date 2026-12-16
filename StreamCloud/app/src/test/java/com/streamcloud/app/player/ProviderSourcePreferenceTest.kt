@@ -51,7 +51,7 @@ class ProviderSourcePreferenceTest {
     }
 
     @Test
-    fun waitsForPreferredSourceBeforeUsingPartialProviderFallbacks() {
+    fun usesAvailableFallbackWhileRememberedSourceIsStillResolving() {
         val providerKey = "nuvio:provider"
         val preferred = source(providerKey, "VidLink", "vidlink")
         val fallback = source(providerKey, "Vidsrc", "vidsrc")
@@ -59,7 +59,7 @@ class ProviderSourcePreferenceTest {
         val preferences = mapOf(providerKey to "VidLink")
 
         assertEquals(
-            null,
+            fallback,
             firstReadyProviderSource(
                 providerOrder = listOf(providerKey),
                 sourcesByProvider = partialSources,
@@ -73,6 +73,15 @@ class ProviderSourcePreferenceTest {
                 providerOrder = listOf(providerKey),
                 sourcesByProvider = partialSources,
                 loadingProviders = emptySet(),
+                preferredSourceNames = preferences,
+            ),
+        )
+        assertEquals(
+            null,
+            firstReadyProviderSource(
+                providerOrder = listOf(providerKey),
+                sourcesByProvider = emptyMap(),
+                loadingProviders = setOf(providerKey),
                 preferredSourceNames = preferences,
             ),
         )

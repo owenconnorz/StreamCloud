@@ -943,7 +943,9 @@ object PluginRuntime {
         val diagnostics = CopyOnWriteArrayList<String>()
         val fetchCounter = AtomicInteger(0)
         val extractors = loaded.extractors
-        val resolutionPermits = if (prioritizeFirstLink) 1 else 4
+        // Keep the first-emitted link favored, but allow one alternate to resolve in
+        // parallel so a slow extractor does not hold autoplay behind a single request.
+        val resolutionPermits = if (prioritizeFirstLink) 2 else 4
         val extractorResolutionLimit = Semaphore(resolutionPermits)
         val loadScope = this
         lastErrors.remove(filePath)

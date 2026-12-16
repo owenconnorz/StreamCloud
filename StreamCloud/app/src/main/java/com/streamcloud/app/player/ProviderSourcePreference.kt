@@ -54,7 +54,6 @@ internal fun firstReadyProviderSource(
                     ?.takeIf { it.isNotBlank() }
                     ?.let(::normalizeSourceName) == preferred
             }?.let { return it }
-            if (providerKey in loadingProviders) return null
         }
         sources.firstOrNull()?.let { return it }
         if (providerKey in loadingProviders) return null

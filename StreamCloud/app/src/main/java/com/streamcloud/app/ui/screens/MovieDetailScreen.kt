@@ -2200,7 +2200,7 @@ fun MovieDetailScreen(
                 autoPlayResumePending = false
                 restartFromBeginning = false
             },
-            onPlay = { url, sources, continueSourceDiscovery ->
+            onPlay = { url, sources, continueSourceDiscovery, rememberSourceChoice ->
                 if (pickerForDownload) {
                     val selected = sources.firstOrNull { it.url == url }
                     if (selected == null) {
@@ -2220,15 +2220,17 @@ fun MovieDetailScreen(
                         pickerEpTitle?.takeIf { it.isNotBlank() }?.let { append(" · $it") }
                     }
                     val selectedSource = sources.firstOrNull { it.url == url }
-                    selectedSource?.providerKey?.let { providerKey ->
-                        selectedSource.sourceName?.takeIf { it.isNotBlank() }?.let { sourceName ->
-                            scope.launch {
-                                sl.settings.setProviderLastSourceName(
-                                    tmdbId = movieId,
-                                    mediaType = mediaType,
-                                    providerKey = providerKey,
-                                    sourceName = sourceName,
-                                )
+                    if (rememberSourceChoice) {
+                        selectedSource?.providerKey?.let { providerKey ->
+                            selectedSource.sourceName?.takeIf { it.isNotBlank() }?.let { sourceName ->
+                                scope.launch {
+                                    sl.settings.setProviderLastSourceName(
+                                        tmdbId = movieId,
+                                        mediaType = mediaType,
+                                        providerKey = providerKey,
+                                        sourceName = sourceName,
+                                    )
+                                }
                             }
                         }
                     }

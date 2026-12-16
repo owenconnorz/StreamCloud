@@ -6,12 +6,49 @@ import org.junit.Test
 class ThumbnailCacheMemoryPolicyTest {
     @Test
     fun tvAndLowRamDevicesUseSmallerDecodedImageCache() {
-        assertEquals(0.08, ThumbnailCache.memoryCachePercent(isTvBuild = true, isLowRamDevice = false), 0.0)
-        assertEquals(0.08, ThumbnailCache.memoryCachePercent(isTvBuild = false, isLowRamDevice = true), 0.0)
+        assertEquals(
+            0.08,
+            ThumbnailCache.memoryCachePercent(
+                isTvBuild = true,
+                isLowRamDevice = false,
+                memoryClassMiB = 512,
+            ),
+            0.0,
+        )
+        assertEquals(
+            0.08,
+            ThumbnailCache.memoryCachePercent(
+                isTvBuild = false,
+                isLowRamDevice = true,
+                memoryClassMiB = 512,
+            ),
+            0.0,
+        )
     }
 
     @Test
-    fun regularMobileKeepsExistingCacheBudget() {
-        assertEquals(0.20, ThumbnailCache.memoryCachePercent(isTvBuild = false, isLowRamDevice = false), 0.0)
+    fun mobileWith256MiBHeapUsesSmallerDecodedImageCache() {
+        assertEquals(
+            0.10,
+            ThumbnailCache.memoryCachePercent(
+                isTvBuild = false,
+                isLowRamDevice = false,
+                memoryClassMiB = 256,
+            ),
+            0.0,
+        )
+    }
+
+    @Test
+    fun mobileWithLargerHeapUsesModerateDecodedImageCache() {
+        assertEquals(
+            0.14,
+            ThumbnailCache.memoryCachePercent(
+                isTvBuild = false,
+                isLowRamDevice = false,
+                memoryClassMiB = 512,
+            ),
+            0.0,
+        )
     }
 }

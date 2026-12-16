@@ -117,7 +117,12 @@ fun StreamPickerOverlay(
     installedCsPlugins: List<InstalledPlugin>,
     autoPlayBest: Boolean = false,
     onBack: () -> Unit,
-    onPlay: (url: String, sources: List<PlayerSource>, continueSourceDiscovery: Boolean) -> Unit,
+    onPlay: (
+        url: String,
+        sources: List<PlayerSource>,
+        continueSourceDiscovery: Boolean,
+        rememberSourceChoice: Boolean,
+    ) -> Unit,
     onDownload: ((source: PlayerSource) -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -479,7 +484,12 @@ fun StreamPickerOverlay(
           val firstPreferredSource = firstReadyPreferredSource
           if (firstPreferredSource != null) {
               hasAutoPlayed = true
-              onPlay(firstPreferredSource.url, allSources, autoPlayBest && isAnyLoading)
+              onPlay(
+                  firstPreferredSource.url,
+                  allSources,
+                  autoPlayBest && isAnyLoading,
+                  false,
+              )
           }
       }
 
@@ -761,7 +771,7 @@ fun StreamPickerOverlay(
                             itemsIndexed(sectionStreams, key = { idx, src -> "s:$key:${src.id}:$idx" }) { _, src ->
                                 PickerStreamCard(
                                     source = src,
-                                    onClick = { onPlay(src.url, allSources, false) },
+                                    onClick = { onPlay(src.url, allSources, false, true) },
                                     onDownload = onDownload?.let { cb ->
                                         if (src.isMagnet || pickerIsDirectStream(src.url)) {
                                             { cb(src) }
