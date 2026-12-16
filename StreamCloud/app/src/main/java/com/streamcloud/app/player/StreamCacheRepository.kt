@@ -40,6 +40,8 @@ object StreamCacheRepository {
                     qualityTag = s.optString("qualityTag").takeIf { it.isNotEmpty() },
                     isMagnet = s.optBoolean("isMagnet", false),
                     headers = headers,
+                    providerKey = s.optString("providerKey").takeIf { it.isNotEmpty() },
+                    sourceName = s.optString("sourceName").takeIf { it.isNotEmpty() },
                 )
             }.ifEmpty { null }
         } catch (_: Exception) {
@@ -56,6 +58,8 @@ object StreamCacheRepository {
             s.put("url", src.url)
             s.put("label", src.label)
             s.put("addonName", src.addonName)
+            src.providerKey?.let { s.put("providerKey", it) }
+            src.sourceName?.let { s.put("sourceName", it) }
             src.qualityTag?.let { s.put("qualityTag", it) }
             s.put("isMagnet", src.isMagnet)
             if (src.headers.isNotEmpty()) {

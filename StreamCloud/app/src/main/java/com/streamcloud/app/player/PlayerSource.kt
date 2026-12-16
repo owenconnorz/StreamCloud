@@ -11,6 +11,8 @@ data class PlayerSource(
     val qualityTag: String? = null,
     val isMagnet: Boolean = false,
     val headers: Map<String, String> = emptyMap(),
+    val providerKey: String? = null,
+    val sourceName: String? = null,
     // ── New fields ────────────────────────────────────────────────────────
     val fileSizeBytes: Long? = null,
     val debridHost: String? = null,
@@ -59,6 +61,10 @@ fun NuvioStream.toPlayerSource(provider: InstalledNuvioProvider): PlayerSource {
         qualityTag = normaliseNuvioQuality(quality),
         isMagnet = url.startsWith("magnet:"),
         headers = headers ?: emptyMap(),
+        providerKey = "nuvio:${provider.id}",
+        sourceName = this.provider?.takeIf { it.isNotBlank() }
+            ?: name?.takeIf { it.isNotBlank() }
+            ?: title?.takeIf { it.isNotBlank() },
         debridHost = PlayerSource.detectDebridHost(url),
         subtitleTracks = toAddonSubtitles(provider.name),
         languageTag = language,

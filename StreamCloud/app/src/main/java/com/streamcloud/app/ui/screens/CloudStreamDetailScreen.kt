@@ -241,7 +241,10 @@ fun CloudStreamDetailScreen(
                     snackbarHostState.showSnackbar(msg, duration = SnackbarDuration.Long)
                     return@launch
                 }
-                val sources = links.toPlayerSources(pluginDisplayName ?: pluginInternalName)
+                val sources = links.toPlayerSources(
+                    pluginDisplayName = pluginDisplayName ?: pluginInternalName,
+                    pluginInternalName = pluginInternalName,
+                )
                 val sorted = if (
                     shouldPreserveFirstCloudStreamLinkOrder(
                         "cs:$pluginInternalName",
@@ -944,7 +947,10 @@ private fun Episode.displayLabel(): String {
     return parts.joinToString(" · ")
 }
 
-private fun List<ExtractorLink>.toPlayerSources(pluginDisplayName: String): List<PlayerSource> =
+private fun List<ExtractorLink>.toPlayerSources(
+    pluginDisplayName: String,
+    pluginInternalName: String,
+): List<PlayerSource> =
     this.mapIndexedNotNull { idx, link ->
         if (link.url.isBlank()) return@mapIndexedNotNull null
         // link.source = individual extractor name (e.g. "4KHDHub", "Vidcloud").
@@ -962,6 +968,8 @@ private fun List<ExtractorLink>.toPlayerSources(pluginDisplayName: String): List
             url = link.url,
             label = label,
             addonName = extractorName,
+            providerKey = "cs:$pluginInternalName",
+            sourceName = extractorName,
             qualityTag = qualityLabel(link.quality),
             isMagnet = link.url.startsWith("magnet:"),
             headers = buildMap {

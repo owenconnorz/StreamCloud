@@ -250,6 +250,9 @@ fun NativePlayerScreen(
     val latestSelectedSourceId by rememberUpdatedState(selectedSourceId)
     val latestOnRetryCloudStreamSource by rememberUpdatedState(onRetryCloudStreamSource)
     val latestOnSwitchSource by rememberUpdatedState(onSwitchSource)
+    var lastRememberedProviderSource by remember(progressKey?.tmdbId, restartKey) {
+        mutableStateOf<String?>(null)
+    }
     val effectiveUrl     = activeAutoSource?.url ?: streamUrl
     val effectiveHeaders = activeAutoSource?.headers?.takeIf { it.isNotEmpty() } ?: headers
     val playbackDataSourceFactory = remember(context, effectiveHeaders, addonSubtitles) {
@@ -775,7 +778,27 @@ fun NativePlayerScreen(
     LaunchedEffect(ex, progressKey, completionTarget, completionHandled) {
         ex ?: return@LaunchedEffect
         val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(p: Boolean) { isPlaying = p }
+            override fun onIsPlayingChanged(p: Boolean) {
+                isPlaying = p
+                if (!p) return
+                val activeSource = latestActiveAutoSource
+                    ?: latestSources.firstOrNull { it.id == latestSelectedSourceId }
+                    ?: latestSources.firstOrNull { it.url == streamUrl }
+                    ?: return
+                val providerKey = activeSource.providerKey?.takeIf { it.isNotBlank() } ?: return
+                val sourceName = activeSource.sourceName?.takeIf { it.isNotBlank() } ?: return
+                val key = progressKey ?: return
+                if (key.tmdbId <= 0L || lastRememberedProviderSource == "$providerKey|$sourceName") return
+                lastRememberedProviderSource = "$providerKey|$sourceName"
+                scope.launch {
+                    sl.settings.setProviderLastSourceName(
+                        tmdbId = key.tmdbId,
+                        mediaType = key.mediaType,
+                        providerKey = providerKey,
+                        sourceName = sourceName,
+                    )
+                }
+            }
             override fun onPlaybackStateChanged(state: Int) {
                 durationMs = ex.duration.coerceAtLeast(0L)
                 playbackEnded = state == Player.STATE_ENDED

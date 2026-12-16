@@ -2048,10 +2048,27 @@ fun MovieDetailScreen(
                                         episodeNumber = pickerEpisode,
                                         showTitle = m?.displayTitle,
                                         episodeTitle = pickerEpTitle)
-                                    val ps = csPickerSources.toCsPlayerSources(pickerPlugin.name)
+                                    val ps = csPickerSources.toCsPlayerSources(
+                                        pluginDisplayName = pickerPlugin.name,
+                                        pluginInternalName = pickerPlugin.internalName,
+                                        resultUrl = csPickerDetailUrl,
+                                        resultName = displayTitle,
+                                    )
                                     val selIdx = csPickerSources.indexOf(selLink)
                                     val selPs = ps.find { it.url == selLink.url }
                                         ?: if (selIdx >= 0 && selIdx < ps.size) ps[selIdx] else ps.firstOrNull() ?: return@Button
+                                    selPs.providerKey?.let { providerKey ->
+                                        selPs.sourceName?.takeIf { it.isNotBlank() }?.let { sourceName ->
+                                            scope.launch {
+                                                sl.settings.setProviderLastSourceName(
+                                                    tmdbId = movieId,
+                                                    mediaType = mediaType,
+                                                    providerKey = providerKey,
+                                                    sourceName = sourceName,
+                                                )
+                                            }
+                                        }
+                                    }
                                     val reordered = listOf(selPs) + ps.filter { it.url != selPs.url }
                                     csPickerPlugin = null
                                     val bingeSelection = bingePlaybackSelection(progressKey)
@@ -2203,8 +2220,23 @@ fun MovieDetailScreen(
                         pickerEpTitle?.takeIf { it.isNotBlank() }?.let { append(" · $it") }
                     }
                     val selectedSource = sources.firstOrNull { it.url == url }
+                    selectedSource?.providerKey?.let { providerKey ->
+                        selectedSource.sourceName?.takeIf { it.isNotBlank() }?.let { sourceName ->
+                            scope.launch {
+                                sl.settings.setProviderLastSourceName(
+                                    tmdbId = movieId,
+                                    mediaType = mediaType,
+                                    providerKey = providerKey,
+                                    sourceName = sourceName,
+                                )
+                            }
+                        }
+                    }
                     val sourceRoute = selectedSource?.sourceRoute?.takeIf { it.isNotBlank() }
                         ?: sourceSelectionRoute(mediaType, pickerSeason, pickerEpisode)
+                    val playbackSources = selectedSource?.let { selected ->
+                        com.streamcloud.app.player.prioritizeSelectedProviderSource(sources, selected)
+                    } ?: sources
                     val progressKey = WatchProgressKey(tmdbId = movieId, title = displayTitle,
                         posterUrl = m?.posterUrl ?: m?.backdropUrl, mediaType = mediaType,
                         sourceRoute = sourceRoute,
@@ -2217,7 +2249,7 @@ fun MovieDetailScreen(
                         onPlay(
                             url,
                             displayTitle,
-                            sources,
+                            playbackSources,
                             progressKey,
                             bingeSelection.episodes,
                             bingeSelection.currentIndex,
@@ -2943,7 +2975,11 @@ private fun StremioStream.toPlayerSource(addon: InstalledStremioAddon): PlayerSo
     val label = title?.takeIf { it.isNotBlank() } ?: name ?: description ?: "Stream"
     return PlayerSource(
         id = addon.id + "::" + (infoHash ?: ytId ?: url ?: "").take(64) + "::" + label.hashCode(),
-        url = playable, label = label, addonName = addon.name, qualityTag = qualityTag(), isMagnet = isMagnet,
+        url = playable, label = label, addonName = addon.name,
+        providerKey = "stremio:${addon.id}",
+        sourceName = title?.takeIf { it.isNotBlank() }
+            ?: name?.takeIf { it.isNotBlank() },
+        qualityTag = qualityTag(), isMagnet = isMagnet,
         headers = stremioProxyRequestHeaders(),
     )
 }
@@ -3009,6 +3045,10 @@ private fun NuvioStream.toPlayerSource(provider: InstalledNuvioProvider): Player
     return PlayerSource(
         id = "nuvio::${provider.id}::${url.hashCode()}::${label.hashCode()}",
         url = url, label = label, addonName = provider.name,
+        providerKey = "nuvio:${provider.id}",
+        sourceName = this.provider?.takeIf { it.isNotBlank() }
+            ?: cleanName
+            ?: title?.takeIf { it.isNotBlank() },
         qualityTag = normaliseNuvioQuality(qualityHint), isMagnet = url.startsWith("magnet:"),
         headers = headers ?: emptyMap(),
         subtitleTracks = toAddonSubtitles(provider.name),
@@ -3047,7 +3087,12 @@ private suspend fun resolveCsPluginForMovie(
     }
     val data = dataStr ?: return emptyList()
     val (links, _) = runCatching { PluginRuntime.loadLinks(context, plugin.filePath, data, isCasting = false) }.getOrElse { return emptyList() }
-    links.toCsPlayerSources(plugin.name)
+    links.toCsPlayerSources(
+        pluginDisplayName = plugin.name,
+        pluginInternalName = plugin.internalName,
+        resultUrl = best.url,
+        resultName = best.name,
+    )
 } catch (_: Throwable) { emptyList() }
 
 private fun pickBestMatch(results: List<SearchResponse>, title: String, year: Int?): SearchResponse? {
@@ -3068,7 +3113,12 @@ private fun pickBestMatch(results: List<SearchResponse>, title: String, year: In
 
 private fun String.normalizedTitle(): String = lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
 
-private fun List<ExtractorLink>.toCsPlayerSources(pluginDisplayName: String): List<PlayerSource> =
+private fun List<ExtractorLink>.toCsPlayerSources(
+    pluginDisplayName: String,
+    pluginInternalName: String? = null,
+    resultUrl: String? = null,
+    resultName: String = pluginDisplayName,
+): List<PlayerSource> =
     this.mapIndexedNotNull { idx, link ->
         if (link.url.isBlank()) return@mapIndexedNotNull null
         val extractorName = link.source.takeIf { it.isNotBlank() } ?: pluginDisplayName
@@ -3078,8 +3128,14 @@ private fun List<ExtractorLink>.toCsPlayerSources(pluginDisplayName: String): Li
             else -> link.name
         }
         PlayerSource(id = "cs::$pluginDisplayName::${link.url.hashCode()}::$idx", url = link.url,
-            label = label, addonName = extractorName, qualityTag = csQualityLabel(link.quality),
+            label = label, addonName = extractorName,
+            providerKey = "cs:$pluginInternalName",
+            sourceName = extractorName,
+            qualityTag = csQualityLabel(link.quality),
             isMagnet = link.url.startsWith("magnet:"),
+            sourceRoute = pluginInternalName?.takeIf { !resultUrl.isNullOrBlank() }?.let {
+                "cs:$it|||$resultUrl|||$resultName|||"
+            },
             headers = buildMap { if (link.referer.isNotBlank()) put("Referer", link.referer); putAll(link.headers) })
     }
 

@@ -102,6 +102,10 @@ object MoviePlayerSession {
         _addonSubtitles.value = subtitles
     }
 
+    fun prioritizeSource(source: PlayerSource) {
+        _sources.value = prioritizeSelectedProviderSource(_sources.value, source)
+    }
+
     fun mergeSources(additionalSources: List<PlayerSource>) {
         if (additionalSources.isEmpty()) return
         val existing = _sources.value

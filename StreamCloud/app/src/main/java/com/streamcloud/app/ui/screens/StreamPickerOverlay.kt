@@ -36,7 +36,6 @@ import com.lagradost.cloudstream3.MovieLoadResponse
 import com.lagradost.cloudstream3.TvSeriesLoadResponse
 import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.data.buildStreamProviderPriorityEntries
-import com.streamcloud.app.data.firstReadyProviderItem
 import com.streamcloud.app.data.orderStreamProviderEntries
 import com.streamcloud.app.data.prioritizeStreamPickerTabs
 import com.streamcloud.app.data.providerScanStartDelayMs
@@ -67,6 +66,8 @@ import com.streamcloud.app.data.plugins.supportsPickerContent
 import com.streamcloud.app.data.stremio.InstalledStremioAddon
 import com.streamcloud.app.data.stremio.StremioStream
 import com.streamcloud.app.player.PlayerSource
+import com.streamcloud.app.player.firstReadyProviderSource
+import com.streamcloud.app.player.prioritizeProviderSource
 import com.streamcloud.app.player.SourceLanguageFilter
 import com.streamcloud.app.player.SourceQualityFilter
 import com.streamcloud.app.player.toAddonSubtitles
@@ -152,9 +153,24 @@ fun StreamPickerOverlay(
     val eligibleCs = remember(installedCsPlugins, contentKind) {
         installedCsPlugins.filter { it.supportsPickerContent(contentKind) }
     }
-
     val providerEntries = remember(installedAddons, installedNuvio, eligibleCs) {
         buildStreamProviderPriorityEntries(installedAddons, installedNuvio, eligibleCs)
+    }
+    val providerKeys = remember(providerEntries) { providerEntries.map { it.key } }
+    var preferredSourceNames by remember(tmdbId, mediaType, providerKeys) {
+        mutableStateOf<Map<String, String>>(emptyMap())
+    }
+    var providerPreferencesLoaded by remember(tmdbId, mediaType, providerKeys) {
+        mutableStateOf(providerKeys.isEmpty())
+    }
+    LaunchedEffect(tmdbId, mediaType, providerKeys) {
+        providerPreferencesLoaded = false
+        preferredSourceNames = sl.settings.providerLastSourceNames(
+            tmdbId = tmdbId,
+            mediaType = mediaType,
+            providerKeys = providerKeys,
+        )
+        providerPreferencesLoaded = true
     }
     val groupOrder: List<Pair<String, String>> = remember(providerEntries, savedProviderOrder) {
         orderStreamProviderEntries(providerEntries, savedProviderOrder.orEmpty())
@@ -193,7 +209,12 @@ fun StreamPickerOverlay(
     fun updatePartialGroupStreams(key: String, streams: List<PlayerSource>) {
         groups = groups.toMutableMap().apply {
             val existing = get(key) ?: return
-            put(key, existing.copy(streams = streams))
+            put(
+                key,
+                existing.copy(
+                    streams = streams,
+                ),
+            )
         }
     }
 
@@ -201,6 +222,7 @@ fun StreamPickerOverlay(
         revision,
         providerKeySet,
         providerOrderIsLoaded,
+        providerPreferencesLoaded,
         groupOrder,
         installedAddons,
         installedNuvio,
@@ -213,7 +235,7 @@ fun StreamPickerOverlay(
         csTitle,
         csYear,
     ) {
-        if (!providerOrderIsLoaded) return@LaunchedEffect
+        if (!providerOrderIsLoaded || !providerPreferencesLoaded) return@LaunchedEffect
         groups = groupOrder.associate { (key, name) -> key to PickerGroupState(name) }
         selectedTabKey = "all"
 
@@ -373,10 +395,10 @@ fun StreamPickerOverlay(
     val isAnyLoading = groups.values.any { it.isLoading }
     val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
     val firstPickerFocus = remember { FocusRequester() }
-    val sourcesByProvider = remember(groups, groupOrder) {
+      val sourcesByProvider = remember(groups, groupOrder, preferredSourceNames) {
         groupOrder.associate { (key, name) ->
             val streams = groups[key]?.streams.orEmpty()
-            key to if (shouldPreserveFirstCloudStreamLinkOrder(key, name)) {
+              val defaultOrder = if (shouldPreserveFirstCloudStreamLinkOrder(key, name)) {
                 streams
             } else {
                 streams.sortedWith(
@@ -384,6 +406,7 @@ fun StreamPickerOverlay(
                         .thenByDescending { pickerQualityRank(it.qualityTag) },
                 )
             }
+              key to prioritizeProviderSource(defaultOrder, preferredSourceNames[key])
         }
     }
       val filteredSourcesByProvider = remember(
@@ -416,11 +439,17 @@ fun StreamPickerOverlay(
               filteredSourcesByProvider[key].orEmpty()
           }
       }
-      val firstReadyPreferredSource = remember(groups, groupOrder, filteredSourcesByProvider) {
-          firstReadyProviderItem(
+      val firstReadyPreferredSource = remember(
+          groups,
+          groupOrder,
+          filteredSourcesByProvider,
+          preferredSourceNames,
+      ) {
+          firstReadyProviderSource(
               providerOrder = groupOrder.map { it.first },
-              itemsByProvider = filteredSourcesByProvider,
+              sourcesByProvider = filteredSourcesByProvider,
               loadingProviders = groups.filterValues { it.isLoading }.keys,
+              preferredSourceNames = preferredSourceNames,
           )
       }
         val showAutoPlayProgress = shouldShowAutoPlayResolvingState(
@@ -434,11 +463,17 @@ fun StreamPickerOverlay(
         }
     }
 
-    // Preserve provider priority, but start as soon as the preferred provider emits a
-    // playable link. CloudStream can continue resolving other extractors in the background.
+    // Preserve provider priority while trying a remembered link before that provider's
+    // remaining options. The selected provider can continue resolving sources in parallel.
       var hasAutoPlayed by remember { mutableStateOf(false) }
-      LaunchedEffect(autoPlayBest, firstReadyPreferredSource, allSources, providerOrderIsLoaded) {
-          if (!providerOrderIsLoaded || !autoPlayBest || hasAutoPlayed) {
+      LaunchedEffect(
+          autoPlayBest,
+          firstReadyPreferredSource,
+          allSources,
+          providerOrderIsLoaded,
+          providerPreferencesLoaded,
+      ) {
+          if (!providerOrderIsLoaded || !providerPreferencesLoaded || !autoPlayBest || hasAutoPlayed) {
               return@LaunchedEffect
           }
           val firstPreferredSource = firstReadyPreferredSource
@@ -928,6 +963,9 @@ internal fun StremioStream.pickerToPlayerSource(addon: InstalledStremioAddon): P
         url = playable,
         label = label,
         addonName = addon.name,
+        providerKey = "stremio:${addon.id}",
+        sourceName = title?.takeIf { it.isNotBlank() }
+            ?: name?.takeIf { it.isNotBlank() },
         qualityTag = quality,
         isMagnet = isMagnet,
         headers = stremioProxyRequestHeaders(),
@@ -990,6 +1028,10 @@ internal fun NuvioStream.pickerToPlayerSource(provider: InstalledNuvioProvider):
         url = url,
         label = label,
         addonName = provider.name,
+        providerKey = "nuvio:${provider.id}",
+        sourceName = this.provider?.takeIf { it.isNotBlank() }
+            ?: cleanName
+            ?: title?.takeIf { it.isNotBlank() },
         qualityTag = pickerNormaliseQuality(qualityHint),
         isMagnet = url.startsWith("magnet:"),
         headers = headers ?: emptyMap(),
@@ -1188,7 +1230,11 @@ internal suspend fun resolveCsForPicker(
                 prioritizeFirstLink = prioritizeFirstLink,
                 onResolvedLink = { link ->
                     val source = listOf(link)
-        .pickerToCsSources(plugin.name, sourceRoute)
+                        .pickerToCsSources(
+                            pluginDisplayName = plugin.name,
+                            pluginInternalName = plugin.internalName,
+                            sourceRoute = sourceRoute,
+                        )
                         .firstOrNull()
                     if (source != null && seenPartialUrls.add(source.url)) {
                         partialSources += source
@@ -1204,7 +1250,11 @@ internal suspend fun resolveCsForPicker(
                 "Could not load streams from ${plugin.name}: ${e.message ?: "unknown error"}",
             )
         }
-        val sources = links.pickerToCsSources(plugin.name, sourceRoute).distinctBy { it.url }
+        val sources = links.pickerToCsSources(
+            pluginDisplayName = plugin.name,
+            pluginInternalName = plugin.internalName,
+            sourceRoute = sourceRoute,
+        ).distinctBy { it.url }
         val error = if (sources.isEmpty()) {
             PluginRuntime.lastErrorFor(plugin.filePath)
                 ?: "No streams were returned by ${plugin.name}."
@@ -1292,15 +1342,16 @@ private fun CloudStreamContentKind.pickerLabel(): String = when (this) {
 }
 
 private fun List<ExtractorLink>.pickerToCsSources(
-    pluginName: String,
+    pluginDisplayName: String,
+    pluginInternalName: String,
     sourceRoute: String,
 ): List<PlayerSource> =
     mapNotNull { link ->
         if (link.url.isBlank()) return@mapNotNull null
-        val extractorName = link.source.takeIf { it.isNotBlank() } ?: pluginName
+        val extractorName = link.source.takeIf { it.isNotBlank() } ?: pluginDisplayName
         val label = when {
             link.name.isBlank() -> extractorName
-            link.name.trim().equals(pluginName.trim(), ignoreCase = true) -> extractorName
+            link.name.trim().equals(pluginDisplayName.trim(), ignoreCase = true) -> extractorName
             else -> link.name
         }
         val quality: String? = when {
@@ -1313,11 +1364,13 @@ private fun List<ExtractorLink>.pickerToCsSources(
             else -> null
         }
         PlayerSource(
-            id = "cs::$pluginName::${link.url.hashCode()}::${label.hashCode()}",
+            id = "cs::$pluginDisplayName::${link.url.hashCode()}::${label.hashCode()}",
             url = link.url,
             label = label,
-            addonName = streamPickerTabLabel("cs:${pluginName}", pluginName),
+            addonName = streamPickerTabLabel("cs:${pluginInternalName}", pluginDisplayName),
             qualityTag = quality,
+            providerKey = "cs:$pluginInternalName",
+            sourceName = extractorName,
             isMagnet = link.url.startsWith("magnet:"),
             sourceRoute = sourceRoute,
             headers = buildMap {
