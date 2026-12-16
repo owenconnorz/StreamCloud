@@ -144,6 +144,10 @@ internal fun TvMovieDetailView(
     onTvClick: (Long) -> Unit,
     backdropOverrideUrl: String? = null,
 ) {
+    val displayedEpisodes = remember(tvEpisodes) {
+        distinctTvEpisodesByNumber(tvEpisodes)
+    }
+
     val context = LocalContext.current
     val artworkPalette = rememberBannerPalette(
         imageUrl = movie?.posterUrl?.takeIf { it.isNotBlank() }
@@ -674,7 +678,7 @@ internal fun TvMovieDetailView(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TvGoldSectionHeading("Season $activeSeasonNumber")
-                    if (tvEpisodes.size > 4) {
+                    if (displayedEpisodes.size > 4) {
                         var viewAllFocused by remember { mutableStateOf(false) }
                         Box(
                             modifier = Modifier
@@ -700,7 +704,7 @@ internal fun TvMovieDetailView(
                 }
 
                 Spacer(Modifier.height(14.dp))
-                if (loadingEpisodes && tvEpisodes.isEmpty()) {
+                if (loadingEpisodes && displayedEpisodes.isEmpty()) {
                     Text(
                         text = "Loading episodesâ¦",
                         color = Color.White.copy(alpha = 0.65f),
@@ -714,7 +718,7 @@ internal fun TvMovieDetailView(
                             .padding(horizontal = 42.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        tvEpisodes.chunked(4).forEach { rowEps ->
+                        displayedEpisodes.chunked(4).forEach { rowEps ->
                             Row(
                                 modifier = Modifier.fillMaxWidth().tvFocusGroup(),
                                 horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -744,7 +748,7 @@ internal fun TvMovieDetailView(
                             contentPadding = PaddingValues(horizontal = 42.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            items(tvEpisodes, key = { "${it.seasonNumber}:${it.episodeNumber}" }) { ep ->
+                            items(displayedEpisodes, key = { "${it.seasonNumber}:${it.episodeNumber}" }) { ep ->
                                 TvEpisodeShowcaseCard(
                                     episode = ep,
                                     fallbackBackdropUrl = backdropOverrideUrl ?: movie?.backdropUrl,
@@ -788,7 +792,7 @@ internal fun TvMovieDetailView(
                                     .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
                                     .clickable {
                                         val target = (episodesRowState.firstVisibleItemIndex + 2)
-                                            .coerceAtMost((tvEpisodes.size - 1).coerceAtLeast(0))
+                                            .coerceAtMost((displayedEpisodes.size - 1).coerceAtLeast(0))
                                         scope.launch { episodesRowState.animateScrollToItem(target) }
                                     },
                                 contentAlignment = Alignment.Center,
