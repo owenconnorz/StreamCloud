@@ -135,6 +135,7 @@ private val extraCategories = listOf("Gaming", "Technology", "News")
 fun YouTubeMobileScreen(
     onPlayVideo: (YtTrack) -> Unit,
     onAccountClick: () -> Unit,
+    onOpenPlugins: () -> Unit = onAccountClick,
     onOpenMusic: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenPlaylist: (String, String, String?) -> Unit,
@@ -871,6 +872,7 @@ fun YouTubeMobileScreen(
                     }
                 },
                 onOpenSettings = onAccountClick,
+                onOpenPlugins = onOpenPlugins,
             )
         }
     }

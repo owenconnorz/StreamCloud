@@ -34,6 +34,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ChatBubbleOutline
@@ -89,6 +91,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.awaitPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -131,6 +134,7 @@ import com.streamcloud.app.data.ytmusic.YtPlayerUtils
 import com.streamcloud.app.ui.icons.AppIcons
 import com.streamcloud.app.ui.theme.LocalUiFormFactor
 import com.streamcloud.app.ui.theme.UiFormFactor
+import kotlin.math.hypot
 import com.streamcloud.app.ui.theme.tvFocusBorder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -212,6 +216,9 @@ internal fun YouTubeWatchPage(
     var controlsVisible by remember(watchUrl) { mutableStateOf(true) }
     var controlsRevision by remember(watchUrl) { mutableStateOf(0) }
     var isFullscreen by remember(watchUrl) { mutableStateOf(false) }
+    var isVideoZoomed by remember(watchUrl) { mutableStateOf(false) }
+    var touchSeekDirection by remember(watchUrl) { mutableStateOf(0) }
+    var touchSeekFeedbackRevision by remember(watchUrl) { mutableStateOf(0) }
     val originalOrientation = remember(activity) { activity?.requestedOrientation }
     LaunchedEffect(activity, isFullscreen) {
         activity?.requestedOrientation = if (isFullscreen) {
@@ -219,6 +226,12 @@ internal fun YouTubeWatchPage(
         } else {
             originalOrientation ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
+        if (!isFullscreen) isVideoZoomed = false
+    }
+    LaunchedEffect(touchSeekFeedbackRevision) {
+        if (touchSeekFeedbackRevision == 0) return@LaunchedEffect
+        delay(650)
+        touchSeekDirection = 0
     }
     DisposableEffect(activity) {
         onDispose {
@@ -697,7 +710,7 @@ internal fun YouTubeWatchPage(
             } else {
                 Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)
             }).pointerInput(allowMiniPlayer, isFullscreen, playerSession) {
-                if (!allowMiniPlayer) return@pointerInput
+                if (!allowMiniPlayer || isFullscreen) return@pointerInput
                 var downwardDistance = 0f
                 detectVerticalDragGestures(
                     onVerticalDrag = { change, dragAmount ->
@@ -727,16 +740,100 @@ internal fun YouTubeWatchPage(
                                 setBackgroundColor(android.graphics.Color.BLACK)
                             }
                         },
-                        update = { it.player = player },
+                        update = {
+                            it.player = player
+                            it.resizeMode = if (isFullscreen && isVideoZoomed) {
+                                AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            } else {
+                                AspectRatioFrameLayout.RESIZE_MODE_FIT
+                            }
+                        },
                         onRelease = { it.player = null },
                     )
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .clickable {
-                                if (controlsVisible) controlsVisible = false else revealControls()
+                            .pointerInput(controlsVisible, playerSession) {
+                                detectTapGestures(
+                                    onTap = {
+                                        if (controlsVisible) controlsVisible = false else revealControls()
+                                    },
+                                    onDoubleTap = { position ->
+                                        val seekDelta = youtubeDoubleTapSeekDelta(
+                                            tapX = position.x,
+                                            videoWidth = size.width.toFloat(),
+                                        )
+                                        if (seekDelta == null) {
+                                            revealControls()
+                                        } else {
+                                            seekBy(seekDelta)
+                                            touchSeekDirection = if (seekDelta < 0L) -1 else 1
+                                            touchSeekFeedbackRevision += 1
+                                        }
+                                    },
+                                )
+                            }
+                            .pointerInput(isFullscreen) {
+                                if (!isFullscreen) return@pointerInput
+                                awaitEachGesture {
+                                    var gestureScale = 1f
+                                    do {
+                                        val event = awaitPointerEvent()
+                                        val pointers = event.changes.filter { it.pressed }
+                                        if (pointers.size >= 2) {
+                                            val first = pointers[0]
+                                            val second = pointers[1]
+                                            val previousDistance = hypot(
+                                                (first.previousPosition.x - second.previousPosition.x).toDouble(),
+                                                (first.previousPosition.y - second.previousPosition.y).toDouble(),
+                                            ).toFloat()
+                                            val currentDistance = hypot(
+                                                (first.position.x - second.position.x).toDouble(),
+                                                (first.position.y - second.position.y).toDouble(),
+                                            ).toFloat()
+                                            if (previousDistance > 0f) {
+                                                gestureScale *= currentDistance / previousDistance
+                                                isVideoZoomed = youtubeZoomedForScale(
+                                                    currentlyZoomed = isVideoZoomed,
+                                                    gestureScale = gestureScale,
+                                                )
+                                            }
+                                            event.changes.forEach { it.consume() }
+                                        }
+                                    } while (event.changes.any { it.pressed })
+                                }
                             },
                     )
+                    if (touchSeekDirection != 0) {
+                        Row(
+                            modifier = Modifier
+                                .align(
+                                    if (touchSeekDirection < 0) {
+                                        Alignment.CenterStart
+                                    } else {
+                                        Alignment.CenterEnd
+                                    },
+                                )
+                                .padding(horizontal = 28.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.72f))
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (touchSeekDirection < 0) {
+                                    AppIcons.Filled.Replay10
+                                } else {
+                                    AppIcons.Filled.Forward10
+                                },
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(24.dp),
+                            )
+                            Text("10 sec", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
                     if (controlsVisible) {
                         Box(Modifier.fillMaxSize()) {
                             Box(
@@ -932,14 +1029,7 @@ internal fun YouTubeWatchPage(
                             Row(
                                 modifier = Modifier.align(Alignment.Center),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(22.dp),
                             ) {
-                                PlayerSeekButton(
-                                    image = AppIcons.Filled.Replay10,
-                                    label = "5",
-                                    description = "Back 5 seconds",
-                                    onClick = { seekBy(-5_000L) },
-                                )
                                 PlayerControlIconButton(
                                     image = if (playerIsPlaying) AppIcons.Filled.Pause else AppIcons.Filled.PlayArrow,
                                     description = if (playerIsPlaying) "Pause" else "Play",
@@ -949,12 +1039,6 @@ internal fun YouTubeWatchPage(
                                         if (playerIsPlaying) player.pause() else player.play()
                                         revealControls()
                                     },
-                                )
-                                PlayerSeekButton(
-                                    image = AppIcons.Filled.Forward10,
-                                    label = "15",
-                                    description = "Forward 15 seconds",
-                                    onClick = { seekBy(15_000L) },
                                 )
                             }
                             Column(
@@ -2142,33 +2226,6 @@ private fun PlayerControlIconButton(
         colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White),
     ) {
         Icon(image, description, modifier = Modifier.size(iconSize))
-    }
-}
-
-@Composable
-private fun PlayerSeekButton(
-    image: ImageVector,
-    label: String,
-    description: String,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.34f))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(image, description, modifier = Modifier.size(31.dp), tint = Color.White)
-        Text(
-            label,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp),
-            color = Color.White,
-            style = MaterialTheme.typography.labelSmall,
-            fontSize = 9.sp,
-            fontWeight = FontWeight.Bold,
-        )
     }
 }
 

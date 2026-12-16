@@ -71,6 +71,7 @@ fun YtMusicAccountSheet(
     onSelectAccount: (String) -> Unit,
     onSignOut: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenPlugins: () -> Unit = onOpenSettings,
 ) {
     val albumArtAccent by AlbumArtThemeBus.accent.collectAsState()
     val albumArtNavBackground by AlbumArtThemeBus.navPillBg.collectAsState()
@@ -235,7 +236,7 @@ fun YtMusicAccountSheet(
                     accent = accent,
                     onClick = {
                         onDismiss()
-                        onOpenSettings()
+                        onOpenPlugins()
                     },
                 )
                 AccountActionRow(

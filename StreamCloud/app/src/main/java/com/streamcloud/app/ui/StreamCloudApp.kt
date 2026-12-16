@@ -1419,6 +1419,7 @@ fun StreamCloudApp(
                 composable(Tab.Music.route)    {
                     MusicScreen(
                         tvNavFocusRequester = tvNavHeroFocus,
+                        onOpenPlugins = { nav.navigate("plugins") },
                         onOpenLibrary = {
                             librarySectionMode = "Music"
                             navigateToTab(nav, Tab.Library.route)
@@ -1496,6 +1497,7 @@ fun StreamCloudApp(
                     com.streamcloud.app.ui.screens.YouTubeVideosScreen(
                         tvNavFocusRequester = tvNavHeroFocus,
                         onAccountClick = { navigateToTab(nav, Tab.Settings.route) },
+                        onOpenPlugins = { nav.navigate("plugins") },
                         onOpenMusic = { navigateToTab(nav, Tab.Music.route) },
                         onOpenDownloads = { navigateToTab(nav, Tab.Library.route) },
                         onOpenMovies = { navigateToTab(nav, Tab.Movies.route) },
@@ -2929,6 +2931,7 @@ fun StreamCloudApp(
                                                         navAccentColor = navAccentColor,
                                                         musicNavAccentColor = musicNavAccentColor,
                                                         navPillVPad = navPillVPad,
+                                                        onOpenPlugins = { nav.navigate("plugins") },
                                                         onTabSelected = { route ->
                                                             navigateToTab(nav, route)
                                                         },
@@ -2952,6 +2955,7 @@ fun StreamCloudApp(
                                                         navAccentColor = navAccentColor,
                                                         musicNavAccentColor = musicNavAccentColor,
                                                         navPillVPad = navPillVPad,
+                                                        onOpenPlugins = { nav.navigate("plugins") },
                                                         onTabSelected = { route ->
                                                             navigateToTab(nav, route)
                                                         },
@@ -4732,6 +4736,7 @@ private fun MobileNavTabScroller(
     navAccentColor: Color,
     musicNavAccentColor: Color,
     navPillVPad: androidx.compose.ui.unit.Dp,
+    onOpenPlugins: () -> Unit,
     onTabSelected: (String) -> Unit,
 ) {
     val hapticView = LocalView.current
@@ -4797,6 +4802,7 @@ private fun MobileNavTabScroller(
                                 showLabel = showLabel,
                                 accentColor = tabAccentColor,
                                 modifier = Modifier.width(expandedItemWidth),
+                                onOpenPlugins = onOpenPlugins,
                                 onClick = {
                                     hapticView.performSystemClickHaptic()
                                     onTabSelected(tab.route)
@@ -4993,6 +4999,7 @@ private fun ProfileNavItem(
     accentColor: Color = MaterialTheme.colorScheme.primary,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    onOpenPlugins: () -> Unit = onClick,
 ) {
     val context = LocalContext.current
     val sl = remember(context) { ServiceLocator.get(context) }
@@ -5115,6 +5122,10 @@ private fun ProfileNavItem(
             onOpenSettings = {
                 showAccountMenu = false
                 onClick()
+            },
+            onOpenPlugins = {
+                showAccountMenu = false
+                onOpenPlugins()
             },
         )
     }

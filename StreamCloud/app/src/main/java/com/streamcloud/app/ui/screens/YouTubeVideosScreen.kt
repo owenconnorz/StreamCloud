@@ -129,6 +129,7 @@ fun YouTubeVideosScreen(
     onPlayVideo: (YtTrack) -> Unit,
     tvNavFocusRequester: androidx.compose.ui.focus.FocusRequester? = null,
     onAccountClick: () -> Unit = {},
+    onOpenPlugins: () -> Unit = onAccountClick,
     onOpenMusic: () -> Unit = {},
     onOpenDownloads: () -> Unit = {},
     onOpenPlaylist: (String, String, String?) -> Unit = { _, _, _ -> },
@@ -138,6 +139,7 @@ fun YouTubeVideosScreen(
         YouTubeMobileScreen(
             onPlayVideo = onPlayVideo,
             onAccountClick = onAccountClick,
+            onOpenPlugins = onOpenPlugins,
             onOpenMusic = onOpenMusic,
             onOpenDownloads = onOpenDownloads,
             onOpenPlaylist = onOpenPlaylist,

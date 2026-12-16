@@ -284,6 +284,7 @@ fun YouTubeMusicHome(
     onArtistClick: (url: String, thumbnail: String?) -> Unit = { _, _ -> },
     onOpenPlaylist: (id: String, title: String, thumbnail: String?) -> Unit = { _, _, _ -> },
     onProfileClick: () -> Unit = {},
+    onOpenPlugins: () -> Unit = onProfileClick,
     onSearchClick: () -> Unit = {},
     onSearchWithQuery: (String) -> Unit = {},
     onOpenLibrary: () -> Unit = {},
@@ -1408,6 +1409,7 @@ fun YouTubeMusicHome(
                     }
                 },
                 onOpenSettings = onProfileClick,
+                onOpenPlugins = onOpenPlugins,
             )
         }
     }
