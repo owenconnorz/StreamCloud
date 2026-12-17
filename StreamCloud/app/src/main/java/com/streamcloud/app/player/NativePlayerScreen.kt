@@ -123,6 +123,8 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -627,6 +629,50 @@ fun NativePlayerScreen(
     val completionHandled = remember(ex, progressKey, seasonNumber, episodeNumber) {
         java.util.concurrent.atomic.AtomicBoolean(false)
     }
+    val progressSnapshotMutex = remember(progressKey) { Mutex() }
+
+    suspend fun persistWatchProgressSnapshot(currentPlayer: Player?) {
+        val key = progressKey ?: return
+        val player = currentPlayer ?: return
+        progressSnapshotMutex.withLock {
+            val positionMs = player.currentPosition.coerceAtLeast(0L)
+            val durationMs = player.duration.coerceAtLeast(0L)
+            val playbackEnded = player.playbackState == Player.STATE_ENDED
+            if (
+                !shouldPersistWatchProgress(
+                    positionMs = positionMs,
+                    durationMs = durationMs,
+                    playbackEnded = playbackEnded,
+                    completionHandled = completionHandled.get(),
+                )
+            ) {
+                return@withLock
+            }
+
+            val progressDao = LibraryDb.get(playerAppContext).watchProgress()
+            val existing = progressDao.byKey(
+                key.tmdbId,
+                key.mediaType,
+                key.seasonNumber ?: 0,
+                key.episodeNumber ?: 0,
+            )
+            progressDao.upsert(
+                com.streamcloud.app.data.library.WatchProgressEntity(
+                    tmdbId = key.tmdbId,
+                    title = key.title,
+                    posterUrl = key.posterUrl,
+                    mediaType = key.mediaType,
+                    positionMs = positionMs,
+                    durationMs = durationMs.takeIf { it > 0L } ?: existing?.durationMs ?: 0L,
+                    updatedAt = System.currentTimeMillis(),
+                    sourceRoute = key.sourceRoute,
+                    seasonNumber = key.seasonNumber ?: 0,
+                    episodeNumber = key.episodeNumber ?: 0,
+                ),
+            )
+            com.streamcloud.app.data.nuvio.NuvioAutoSync.requestProgress(playerAppContext)
+        }
+    }
     val completionTarget = remember(progressKey, seasonNumber, episodeNumber) {
         completedWatchTarget(progressKey, seasonNumber, episodeNumber)
     }
@@ -781,6 +827,34 @@ fun NativePlayerScreen(
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(p: Boolean) {
                 isPlaying = p
+                if (!p && progressKey != null) {
+                    scope.launch(Dispatchers.IO) {
+                        try {
+                            persistWatchProgressSnapshot(ex)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Throwable) {
+                            Log.w("NativePlayerScreen", "Could not save paused watch progress", error)
+                        }
+                    }
+                }
+            }
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo,
+                newPosition: Player.PositionInfo,
+                reason: Int,
+            ) {
+                if (reason == Player.DISCONTINUITY_REASON_SEEK && progressKey != null) {
+                    scope.launch(Dispatchers.IO) {
+                        try {
+                            persistWatchProgressSnapshot(ex)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Throwable) {
+                            Log.w("NativePlayerScreen", "Could not save seeked watch progress", error)
+                        }
+                    }
+                }
             }
             override fun onPlaybackStateChanged(state: Int) {
                 durationMs = ex.duration.coerceAtLeast(0L)
@@ -904,41 +978,24 @@ fun NativePlayerScreen(
     var showCastDialog by remember { mutableStateOf(false) }
     // Watch progress persistence
     if (progressKey != null) {
-        val appContext = playerAppContext
         LaunchedEffect(ex, progressKey, completionTarget, completionHandled) {
-            ex ?: return@LaunchedEffect
+            val currentPlayer = ex ?: return@LaunchedEffect
             while (true) {
-                delay(10_000)
-                val pos = ex.currentPosition.coerceAtLeast(0L)
-                val dur = ex.duration.coerceAtLeast(0L)
-                val ended = ex.playbackState == Player.STATE_ENDED
-                if (playbackReachedWatchCompletion(pos, dur, ended)) {
+                delay(5_000)
+                val positionMs = currentPlayer.currentPosition.coerceAtLeast(0L)
+                val durationMs = currentPlayer.duration.coerceAtLeast(0L)
+                val playbackEnded = currentPlayer.playbackState == Player.STATE_ENDED
+                if (playbackReachedWatchCompletion(positionMs, durationMs, playbackEnded)) {
                     markCompletedPlayback(completionTarget)
                 }
-                if (pos > 0L && !ended && !completionHandled.get()) {
-                    runCatching {
-                        val progressDao = com.streamcloud.app.data.library.LibraryDb
-                            .get(appContext)
-                            .watchProgress()
-                        val existing = progressDao.byKey(
-                            progressKey.tmdbId,
-                            progressKey.mediaType,
-                            progressKey.seasonNumber ?: 0,
-                            progressKey.episodeNumber ?: 0,
-                        )
-                        progressDao.upsert(
-                                com.streamcloud.app.data.library.WatchProgressEntity(
-                                    tmdbId = progressKey.tmdbId, title = progressKey.title,
-                                    posterUrl = progressKey.posterUrl, mediaType = progressKey.mediaType,
-                                    positionMs = pos,
-                                    durationMs = dur.takeIf { it > 0L } ?: existing?.durationMs ?: 0L,
-                                    updatedAt = System.currentTimeMillis(), sourceRoute = progressKey.sourceRoute,
-                                     seasonNumber = progressKey.seasonNumber ?: 0,
-                                     episodeNumber = progressKey.episodeNumber ?: 0,
-                                )
-                            )
-                        com.streamcloud.app.data.nuvio.NuvioAutoSync.requestProgress(appContext)
+                try {
+                    withContext(Dispatchers.IO) {
+                        persistWatchProgressSnapshot(currentPlayer)
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Throwable) {
+                    Log.w("NativePlayerScreen", "Could not persist watch progress", error)
                 }
             }
         }
@@ -946,39 +1003,15 @@ fun NativePlayerScreen(
             onDispose {
                 val cur = ex
                 if (cur != null) {
-                    val pos = cur.currentPosition.coerceAtLeast(0L)
-                    val dur = cur.duration.coerceAtLeast(0L)
-                    if (pos > 0L &&
-                        cur.playbackState != Player.STATE_ENDED &&
-                        !completionHandled.get()
-                    ) {
-                        Thread {
-                            runCatching {
-                                com.streamcloud.app.data.library.LibraryDb.get(appContext).watchProgress().let { dao ->
-                                    kotlinx.coroutines.runBlocking {
-                                        val existing = dao.byKey(
-                                            progressKey.tmdbId,
-                                            progressKey.mediaType,
-                                            progressKey.seasonNumber ?: 0,
-                                            progressKey.episodeNumber ?: 0,
-                                        )
-                                        dao.upsert(com.streamcloud.app.data.library.WatchProgressEntity(
-                                            tmdbId = progressKey.tmdbId, title = progressKey.title,
-                                            posterUrl = progressKey.posterUrl, mediaType = progressKey.mediaType,
-                                            positionMs = pos,
-                                            durationMs = dur.takeIf { it > 0L } ?: existing?.durationMs ?: 0L,
-                                            updatedAt = System.currentTimeMillis(), sourceRoute = progressKey.sourceRoute,
-                                            seasonNumber = progressKey.seasonNumber ?: 0,
-                                            episodeNumber = progressKey.episodeNumber ?: 0,
-                                        ))
-                                        // This is the final position snapshot for this playback session.
-                                        // Queue a guaranteed follow-up if a periodic sync is already running.
-                                        com.streamcloud.app.data.nuvio.NuvioAutoSync.request(appContext)
-                                    }
-                                }
+                    Thread {
+                        runCatching {
+                            kotlinx.coroutines.runBlocking {
+                                persistWatchProgressSnapshot(cur)
                             }
-                        }.start()
-                    }
+                        }.onFailure { error ->
+                            Log.w("NativePlayerScreen", "Could not save final watch progress", error)
+                        }
+                    }.start()
                 }
             }
         }

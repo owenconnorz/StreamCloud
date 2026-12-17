@@ -24,22 +24,21 @@ internal fun chooseEpisodePlaybackTarget(
     val availableSeasons = seasons
         .filter { it.seasonNumber > 0 && it.episodeCount > 0 }
         .sortedBy { it.seasonNumber }
-    if (availableSeasons.isEmpty()) return null
 
     val watchedKeys = watchedEpisodes
         .filter { it.seasonNumber > 0 && it.episodeNumber > 0 }
         .mapTo(mutableSetOf<Pair<Int, Int>>()) { it.seasonNumber to it.episodeNumber }
 
     inProgressEpisode
-        ?.takeIf {
-            it.mediaType.equals("tv", ignoreCase = true) &&
-                it.seasonNumber > 0 &&
-                it.episodeNumber > 0 &&
-                (it.seasonNumber to it.episodeNumber) !in watchedKeys &&
-                availableSeasons.any { season ->
-                    season.seasonNumber == it.seasonNumber &&
-                        it.episodeNumber <= season.episodeCount
-                }
+        ?.takeIf { progress ->
+            val season = availableSeasons.firstOrNull {
+                it.seasonNumber == progress.seasonNumber
+            }
+            progress.mediaType.equals("tv", ignoreCase = true) &&
+                progress.seasonNumber > 0 &&
+                progress.episodeNumber > 0 &&
+                (progress.seasonNumber to progress.episodeNumber) !in watchedKeys &&
+                (season == null || progress.episodeNumber <= season.episodeCount)
         }
         ?.let { progress ->
             return EpisodePlaybackTarget(
@@ -49,6 +48,8 @@ internal fun chooseEpisodePlaybackTarget(
                 episodeTitle = episodeTitleFromProgress(progress),
             )
         }
+
+    if (availableSeasons.isEmpty()) return null
 
     val latestWatched = watchedEpisodes
         .filter { it.seasonNumber > 0 && it.episodeNumber > 0 }

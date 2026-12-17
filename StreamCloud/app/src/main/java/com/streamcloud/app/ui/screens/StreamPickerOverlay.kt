@@ -66,6 +66,7 @@ import com.streamcloud.app.data.plugins.supportsPickerContent
 import com.streamcloud.app.data.stremio.InstalledStremioAddon
 import com.streamcloud.app.data.stremio.StremioStream
 import com.streamcloud.app.player.PlayerSource
+import com.streamcloud.app.player.firstAvailableProviderSource
 import com.streamcloud.app.player.firstReadyProviderSource
 import com.streamcloud.app.player.prioritizeProviderSource
 import com.streamcloud.app.player.SourceLanguageFilter
@@ -116,6 +117,7 @@ fun StreamPickerOverlay(
     installedNuvio: List<InstalledNuvioProvider>,
     installedCsPlugins: List<InstalledPlugin>,
     autoPlayBest: Boolean = false,
+    resumeFastStart: Boolean = false,
     onBack: () -> Unit,
     onPlay: (
         url: String,
@@ -444,19 +446,28 @@ fun StreamPickerOverlay(
               filteredSourcesByProvider[key].orEmpty()
           }
       }
-      val firstReadyPreferredSource = remember(
-          groups,
-          groupOrder,
-          filteredSourcesByProvider,
-          preferredSourceNames,
-      ) {
-          firstReadyProviderSource(
-              providerOrder = groupOrder.map { it.first },
-              sourcesByProvider = filteredSourcesByProvider,
-              loadingProviders = groups.filterValues { it.isLoading }.keys,
-              preferredSourceNames = preferredSourceNames,
-          )
-      }
+    val firstAutoPlaySource = remember(
+        groups,
+        groupOrder,
+        filteredSourcesByProvider,
+        preferredSourceNames,
+        resumeFastStart,
+    ) {
+        if (resumeFastStart) {
+            firstAvailableProviderSource(
+                providerOrder = groupOrder.map { it.first },
+                sourcesByProvider = filteredSourcesByProvider,
+                preferredSourceNames = preferredSourceNames,
+            )
+        } else {
+            firstReadyProviderSource(
+                providerOrder = groupOrder.map { it.first },
+                sourcesByProvider = filteredSourcesByProvider,
+                loadingProviders = groups.filterValues { it.isLoading }.keys,
+                preferredSourceNames = preferredSourceNames,
+            )
+        }
+    }
         val showAutoPlayProgress = shouldShowAutoPlayResolvingState(
         autoPlayEnabled = autoPlayBest,
         isLoading = isAnyLoading,
@@ -468,12 +479,13 @@ fun StreamPickerOverlay(
         }
     }
 
-    // Preserve provider priority while trying a remembered link before that provider's
-    // remaining options. The selected provider can continue resolving sources in parallel.
+    // Resume starts from the highest-priority provider with a ready link; other scans continue
+    // in parallel. Normal autoplay still waits for earlier providers to finish.
       var hasAutoPlayed by remember { mutableStateOf(false) }
       LaunchedEffect(
           autoPlayBest,
-          firstReadyPreferredSource,
+          resumeFastStart,
+          firstAutoPlaySource,
           allSources,
           providerOrderIsLoaded,
           providerPreferencesLoaded,
@@ -481,7 +493,7 @@ fun StreamPickerOverlay(
           if (!providerOrderIsLoaded || !providerPreferencesLoaded || !autoPlayBest || hasAutoPlayed) {
               return@LaunchedEffect
           }
-          val firstPreferredSource = firstReadyPreferredSource
+          val firstPreferredSource = firstAutoPlaySource
           if (firstPreferredSource != null) {
               hasAutoPlayed = true
               onPlay(

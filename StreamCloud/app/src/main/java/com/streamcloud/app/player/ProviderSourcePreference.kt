@@ -61,5 +61,28 @@ internal fun firstReadyProviderSource(
     return null
 }
 
+internal fun firstAvailableProviderSource(
+    providerOrder: List<String>,
+    sourcesByProvider: Map<String, List<PlayerSource>>,
+    preferredSourceNames: Map<String, String>,
+): PlayerSource? {
+    for (providerKey in providerOrder) {
+        val sources = sourcesByProvider[providerKey].orEmpty()
+        val preferred = preferredSourceNames[providerKey]
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let(::normalizeSourceName)
+        if (preferred != null) {
+            sources.firstOrNull { source ->
+                source.sourceName
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let(::normalizeSourceName) == preferred
+            }?.let { return it }
+        }
+        sources.firstOrNull()?.let { return it }
+    }
+    return null
+}
+
 private fun normalizeSourceName(name: String): String =
     name.filter(Char::isLetterOrDigit).lowercase()

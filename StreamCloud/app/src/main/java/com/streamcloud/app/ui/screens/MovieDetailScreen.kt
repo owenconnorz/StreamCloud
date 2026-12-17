@@ -505,26 +505,32 @@ fun MovieDetailScreen(
         }
     }
 
-    fun playMovie(restart: Boolean = false) {
+    fun playMovie(restart: Boolean = false, autoPlayResume: Boolean = false) {
         imdbId ?: run { resolverMessage = "Loading IMDB id… try again in a second."; return }
         if (installedAddons.isEmpty() && installedNuvio.isEmpty() && installedCsPlugins.isEmpty()) {
             resolverMessage = "No Stremio addons, Nuvio providers or CloudStream plugins installed."
             return
         }
-        autoPlayResumePending = false
+        autoPlayResumePending = autoPlayResume && !restart
         restartFromBeginning = restart
         resolverMessage = null; pickerForDownload = false
         pickerSeason = null; pickerEpisode = null; pickerEpTitle = null
         showStreamPicker = true
     }
 
-    fun playEpisode(seasonNum: Int, episodeNum: Int, episodeTitle: String?, restart: Boolean = false) {
+    fun playEpisode(
+        seasonNum: Int,
+        episodeNum: Int,
+        episodeTitle: String?,
+        restart: Boolean = false,
+        autoPlayResume: Boolean = false,
+    ) {
         imdbId ?: run { resolverMessage = "Loading IMDB id… try again in a second."; return }
         if (installedAddons.isEmpty() && installedNuvio.isEmpty() && installedCsPlugins.isEmpty()) {
             resolverMessage = "No Stremio addons, Nuvio providers or CloudStream plugins installed."
             return
         }
-        autoPlayResumePending = false
+        autoPlayResumePending = autoPlayResume && !restart
         restartFromBeginning = restart
         pickerForDownload = false
         pickerSeason = seasonNum; pickerEpisode = episodeNum; pickerEpTitle = episodeTitle
@@ -813,7 +819,12 @@ fun MovieDetailScreen(
                                             it.episodeNumber == target.episodeNumber
                                     }
                                     ?.name
-                                playEpisode(target.seasonNumber, target.episodeNumber, episodeTitle)
+                                playEpisode(
+                                    target.seasonNumber,
+                                    target.episodeNumber,
+                                    episodeTitle,
+                                    autoPlayResume = target.isContinue,
+                                )
                             }
                         },
                         isTv = true,
@@ -900,7 +911,12 @@ fun MovieDetailScreen(
                                         it.episodeNumber == target.episodeNumber
                                 }
                                 ?.name
-                            playEpisode(target.seasonNumber, target.episodeNumber, episodeTitle)
+                            playEpisode(
+                                target.seasonNumber,
+                                target.episodeNumber,
+                                episodeTitle,
+                                autoPlayResume = target.isContinue,
+                            )
                         } ?: run { resolverMessage = "Episodes are not available yet." }
                     },
                     enabled = playEnabled && episodePlaybackTarget != null,
@@ -1205,10 +1221,15 @@ fun MovieDetailScreen(
                         val epTitle = target.episodeTitle ?: tvEpisodes.firstOrNull {
                             it.seasonNumber == target.seasonNumber && it.episodeNumber == target.episodeNumber
                         }?.name
-                        playEpisode(target.seasonNumber, target.episodeNumber, epTitle)
+                        playEpisode(
+                            target.seasonNumber,
+                            target.episodeNumber,
+                            epTitle,
+                            autoPlayResume = target.isContinue,
+                        )
                     }
                 } else {
-                    playMovie()
+                    playMovie(autoPlayResume = hasRestartPoint)
                 }
             },
             onRestart = {
@@ -2193,6 +2214,7 @@ fun MovieDetailScreen(
                 autoPlayEnabled = autoplayBestStream || autoPlayResumePending,
                 isDownloadRequest = pickerForDownload,
             ),
+            resumeFastStart = autoPlayResumePending,
             onBack = {
                 showStreamPicker = false
                 pickerForDownload = false

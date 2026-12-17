@@ -34,6 +34,23 @@ class EpisodePlaybackTargetTest {
     }
 
     @Test
+    fun resumesSavedEpisodeBeforeSeasonMetadataLoads() {
+        val target = chooseEpisodePlaybackTarget(
+            inProgressEpisode = progress(
+                title = "The Rookie S5E16 · Exposed",
+                seasonNumber = 5,
+                episodeNumber = 16,
+            ),
+            watchedEpisodes = emptyList(),
+            seasons = emptyList(),
+            selectedSeason = null,
+            seasonSelectedByUser = false,
+        )
+
+        assertEquals(EpisodePlaybackTarget(5, 16, true, "Exposed"), target)
+    }
+
+    @Test
     fun playsTheEpisodeAfterTheMostRecentlyWatchedEpisode() {
         val target = chooseEpisodePlaybackTarget(
             inProgressEpisode = null,

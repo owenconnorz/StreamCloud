@@ -96,6 +96,38 @@ class ProviderSourcePreferenceTest {
         )
     }
 
+    @Test
+    fun fastResumeSkipsHigherPriorityProvidersThatHaveNotReturnedLinksYet() {
+        val slowPreferredProvider = "cs:streamplay"
+        val readyFallbackProvider = "nuvio:backup"
+        val readySource = source(readyFallbackProvider, "VidLink", "ready")
+
+        assertEquals(
+            readySource,
+            firstAvailableProviderSource(
+                providerOrder = listOf(slowPreferredProvider, readyFallbackProvider),
+                sourcesByProvider = mapOf(readyFallbackProvider to listOf(readySource)),
+                preferredSourceNames = mapOf(slowPreferredProvider to "StreamPlay default"),
+            ),
+        )
+    }
+
+    @Test
+    fun fastResumeKeepsRememberedSourcePriorityWithinTheReadyProvider() {
+        val providerKey = "nuvio:provider"
+        val fallback = source(providerKey, "Vidsrc", "fallback")
+        val preferred = source(providerKey, "VidLink", "preferred")
+
+        assertEquals(
+            preferred,
+            firstAvailableProviderSource(
+                providerOrder = listOf(providerKey),
+                sourcesByProvider = mapOf(providerKey to listOf(fallback, preferred)),
+                preferredSourceNames = mapOf(providerKey to "VidLink"),
+            ),
+        )
+    }
+
     private fun source(providerKey: String, sourceName: String, url: String) = PlayerSource(
         id = "$providerKey::$url",
         url = url,
