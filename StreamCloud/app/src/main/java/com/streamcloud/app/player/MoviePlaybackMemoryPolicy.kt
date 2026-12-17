@@ -16,19 +16,19 @@ internal fun moviePlaybackMemoryPolicy(
     val mebibyte = 1024 * 1024
     val targetBufferBytes = when {
         isLowRamDevice -> 12 * mebibyte
-        memoryClassMiB <= 256 -> 20 * mebibyte
+        memoryClassMiB <= 256 -> 12 * mebibyte
         isTv -> 24 * mebibyte
         else -> 32 * mebibyte
     }
     val minBufferMs = when {
         isLowRamDevice -> 12_000
-        memoryClassMiB <= 256 -> 18_000
+        memoryClassMiB <= 256 -> 12_000
         isTv -> 18_000
         else -> 20_000
     }
     val maxBufferMs = when {
         isLowRamDevice -> 30_000
-        memoryClassMiB <= 256 -> 45_000
+        memoryClassMiB <= 256 -> 30_000
         isTv -> 50_000
         else -> 60_000
     }

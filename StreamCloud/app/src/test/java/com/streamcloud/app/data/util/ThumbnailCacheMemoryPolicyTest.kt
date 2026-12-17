@@ -29,7 +29,7 @@ class ThumbnailCacheMemoryPolicyTest {
     @Test
     fun mobileWith256MiBHeapUsesSmallerDecodedImageCache() {
         assertEquals(
-            0.10,
+            0.06,
             ThumbnailCache.memoryCachePercent(
                 isTvBuild = false,
                 isLowRamDevice = false,

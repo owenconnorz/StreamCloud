@@ -18,7 +18,7 @@ import java.io.File
  * Features
  * ────────
  * • 200 MB persistent disk cache in <cache>/music_thumbnails
- * • Memory cache capped at 8 % on TV/low-RAM devices, 10 % on 256 MB heaps,
+ * • Memory cache capped at 8 % on TV/low-RAM devices, 6 % on 256 MB heaps,
  *   and 14 % on larger heaps
  * • GIF / animated-WebP decoding support
  * • URL normalisation helpers so different quality variants of the same
@@ -95,7 +95,7 @@ object ThumbnailCache {
         memoryClassMiB: Int,
     ): Double = when {
         isTvBuild || isLowRamDevice -> 0.08
-        memoryClassMiB <= 256 -> 0.10
+        memoryClassMiB <= 256 -> 0.06
         else -> 0.14
     }
 

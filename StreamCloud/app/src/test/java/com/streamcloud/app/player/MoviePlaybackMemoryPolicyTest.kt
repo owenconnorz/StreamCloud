@@ -18,15 +18,16 @@ class MoviePlaybackMemoryPolicyTest {
     }
 
     @Test
-    fun devicesWith256MiBHeapGetAModerateBuffer() {
+    fun devicesWith256MiBHeapGetAConservativeBuffer() {
         val policy = moviePlaybackMemoryPolicy(
             isTv = false,
             isLowRamDevice = false,
             memoryClassMiB = 256,
         )
 
-        assertEquals(20 * 1024 * 1024, policy.targetBufferBytes)
-        assertEquals(45_000, policy.maxBufferMs)
+        assertEquals(12 * 1024 * 1024, policy.targetBufferBytes)
+        assertEquals(12_000, policy.minBufferMs)
+        assertEquals(30_000, policy.maxBufferMs)
         assertEquals(3_500, policy.bufferForPlaybackAfterRebufferMs)
     }
 
