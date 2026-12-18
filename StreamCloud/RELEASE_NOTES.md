@@ -1,9 +1,11 @@
 # What's new in StreamCloud
 
 ## Playback stability
-- Reduced video-buffer and thumbnail-cache memory use on TV and low-memory devices to help prevent out-of-memory crashes.
-- Improved provider autoplay by trying a ready fallback while the preferred extractor is still resolving.
-- Kept provider-link memory tied to the link you select manually, so autoplay does not replace your choice.
+- Adaptive movie and TV buffering with a smaller artwork cache on 256 MiB heaps helps reduce rebuffering and out-of-memory crashes.
 
-## TV details
-- Fixed a crash caused by duplicate episode entries with the same season and episode number.
+## YouTube player
+- Double-tap either side of the video to seek 10 seconds; pinch to zoom and pinch out to restore the full view.
+- The Integrations shortcut now opens Plugins & Add-ons.
+
+## Continue Watching
+- Playback progress stays current, and saved TV episodes can resume before season details finish loading.

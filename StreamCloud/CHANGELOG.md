@@ -1,4 +1,21 @@
-## Release update — Changes since V2809
+## Release update — Changes since V2818
+
+### Playback stability
+- **Adaptive movie and TV buffering** — adjust video buffering to device memory and use a smaller decoded-artwork cache on 256 MiB heaps to balance rebuffering and out-of-memory risk.
+
+### YouTube player
+- **Double-tap to seek and pinch to zoom** — double-tap the left or right side to seek 10 seconds; pinch in to zoom and pinch out to restore the full view.
+- **Open add-ons from Integrations** — the shortcut now opens Plugins & Add-ons.
+
+### Continue Watching
+- **More reliable progress and resume** — refresh playback progress while watching and resume saved episodes before season metadata finishes loading.
+
+### Validation
+- Mobile release build and unit tests passed.
+- Android TV release build passed.
+- Wear OS release build passed.
+
+## Previously released in V2818 — Changes since V2809
 
 ### Playback stability
 - **Lower memory use during playback** — reduced the video-buffer budget on TV and low-RAM devices, and lowered the thumbnail-cache budget on devices with a 256 MiB heap to help prevent out-of-memory crashes.
