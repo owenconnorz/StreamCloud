@@ -1933,7 +1933,7 @@ class NuvioAccountService(private val context: Context) {
         return localProfiles.size
     }
 
-    suspend fun deleteWatchedItems(
+    internal suspend fun deleteWatchedItems(
         accessToken: String,
         keys: Collection<NuvioWatchedItemDeleteKey>,
         userId: String? = null,
