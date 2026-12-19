@@ -20,6 +20,7 @@ data class PlayerSource(
     val sourceRoute: String? = null,
     val subtitleTracks: List<AddonSubtitle> = emptyList(),
     val languageTag: String? = null,
+    val isCachedPlaybackLink: Boolean = false,
 ) {
     companion object {
         private val KNOWN_DEBRID_HOSTS = setOf(

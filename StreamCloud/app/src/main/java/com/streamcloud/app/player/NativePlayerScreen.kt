@@ -129,6 +129,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 private val playerClockTimeFormatter = SimpleDateFormat("HH:mm", Locale.getDefault())
 private val playerClockDateFormatter = SimpleDateFormat("EEE, d MMM", Locale.getDefault())
@@ -241,6 +242,9 @@ fun NativePlayerScreen(
 
     val failedSourceUrls = remember(streamUrl, restartKey) { mutableStateOf<Set<String>>(emptySet()) }
     val autoSwitchIdx    = remember(streamUrl, restartKey) { mutableStateOf(-1) }
+    val savedPlaybackCacheSourceId = remember(streamUrl, restartKey) {
+        AtomicReference<String?>(null)
+    }
     val retryingTorrentUrl = remember(streamUrl, restartKey) { mutableStateOf<String?>(null) }
     val retriedTorrentUrls = remember(streamUrl, restartKey) { mutableStateOf<Set<String>>(emptySet()) }
     var autoSwitchBanner by remember { mutableStateOf<String?>(null) }
@@ -822,6 +826,16 @@ fun NativePlayerScreen(
         }
     }
 
+    LaunchedEffect(sources, playbackError, failedSourceUrls.value) {
+        if (playbackError == null) return@LaunchedEffect
+        val nextIdx = sources.indexOfFirst { it.url !in failedSourceUrls.value }
+        if (nextIdx >= 0) {
+            playbackError = null
+            autoSwitchBanner = "Source failed · trying ${sources[nextIdx].label}…"
+            autoSwitchIdx.value = nextIdx
+        }
+    }
+
     LaunchedEffect(ex, progressKey, completionTarget, completionHandled) {
         ex ?: return@LaunchedEffect
         val listener = object : Player.Listener {
@@ -859,6 +873,28 @@ fun NativePlayerScreen(
             override fun onPlaybackStateChanged(state: Int) {
                 durationMs = ex.duration.coerceAtLeast(0L)
                 playbackEnded = state == Player.STATE_ENDED
+                if (state == Player.STATE_READY && progressKey != null) {
+                    val readySource = latestSources.firstOrNull {
+                        it.id == latestSelectedSourceId && it.url == effectiveUrl
+                    } ?: latestActiveAutoSource?.takeIf { it.url == effectiveUrl }
+                        ?: latestSources.firstOrNull { it.url == effectiveUrl }
+                    if (readySource != null) {
+                        val previousSourceId = savedPlaybackCacheSourceId.getAndSet(readySource.id)
+                        if (previousSourceId != readySource.id) {
+                            scope.launch(Dispatchers.IO) {
+                                if (LastPlaybackSourceCache.canCache(readySource)) {
+                                    LastPlaybackSourceCache.save(
+                                        playerAppContext,
+                                        progressKey,
+                                        readySource.copy(isCachedPlaybackLink = false),
+                                    )
+                                } else {
+                                    LastPlaybackSourceCache.clear(playerAppContext, progressKey)
+                                }
+                            }
+                        }
+                    }
+                }
                 if (state == Player.STATE_ENDED) markCompletedPlayback(completionTarget)
             }
             override fun onPlayerError(error: PlaybackException) {
@@ -894,6 +930,14 @@ fun NativePlayerScreen(
                                 resolvedUrl = retryUrl
                                 playbackAttempt += 1
                             } else {
+                                val failedSource = latestActiveAutoSource
+                                    ?: latestSources.firstOrNull { it.id == latestSelectedSourceId }
+                                    ?: latestSources.firstOrNull { it.url == failedUrl }
+                                if (failedSource?.isCachedPlaybackLink == true && progressKey != null) {
+                                    withContext(Dispatchers.IO) {
+                                        LastPlaybackSourceCache.clear(playerAppContext, progressKey)
+                                    }
+                                }
                                 advanceAfterSourceFailure(failedUrl)
                             }
                         }
@@ -902,15 +946,20 @@ fun NativePlayerScreen(
                 }
 
                 val failedUrls = failedSourceUrls.value + failedUrl
+                val failedSource = latestActiveAutoSource
+                    ?: latestSources.firstOrNull { it.id == latestSelectedSourceId }
+                    ?: latestSources.firstOrNull { it.url == failedUrl }
+                if (failedSource?.isCachedPlaybackLink == true && progressKey != null) {
+                    scope.launch(Dispatchers.IO) {
+                        LastPlaybackSourceCache.clear(playerAppContext, progressKey)
+                    }
+                }
                 val hasUntriedSource = latestSources.any { it.url !in failedUrls }
                 if (hasUntriedSource) {
                     advanceAfterSourceFailure(failedUrl, failureDetail)
                     return
                 }
 
-                val failedSource = latestActiveAutoSource
-                    ?: latestSources.firstOrNull { it.id == latestSelectedSourceId }
-                    ?: latestSources.firstOrNull { it.url == failedUrl }
                 val retryCloudStreamSource = latestOnRetryCloudStreamSource
                 val switchSource = latestOnSwitchSource
                 if (

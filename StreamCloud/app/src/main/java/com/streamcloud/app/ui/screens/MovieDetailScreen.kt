@@ -102,6 +102,7 @@ import com.streamcloud.app.data.stremio.StremioStream
 import com.streamcloud.app.player.BingeEpisode
 import com.streamcloud.app.player.PlayerPauseOverlayMetadata
 import com.streamcloud.app.player.buildBingeEpisodeQueue
+import com.streamcloud.app.player.LastPlaybackSourceCache
 import com.streamcloud.app.player.PlayerSource
 import com.streamcloud.app.player.toAddonSubtitles
 import com.streamcloud.app.player.StreamCacheRepository
@@ -119,6 +120,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -386,19 +388,6 @@ fun MovieDetailScreen(
         loadingEpisodes = false
     }
 
-    LaunchedEffect(movie, openInitialSourcePicker) {
-        if (movie != null && openInitialSourcePicker) {
-            // Consume this route argument before opening the picker. Returning from
-            // playback should restore details, not re-run the same auto-play request.
-            openInitialSourcePicker = false
-            pickerSeason = initialPickerSeason
-            pickerEpisode = initialPickerEpisode
-            pickerEpTitle = null
-            pickerForDownload = false
-            showStreamPicker = true
-        }
-    }
-
     val watchedDao = remember { LibraryDb.get(context.applicationContext).watchedMovies() }
     val isWatched by watchedDao.isWatched(movieId).collectAsState(initial = false)
     val watchedEpisodeDao = remember { LibraryDb.get(context.applicationContext).watchedEpisodes() }
@@ -505,38 +494,6 @@ fun MovieDetailScreen(
         }
     }
 
-    fun playMovie(restart: Boolean = false, autoPlayResume: Boolean = false) {
-        imdbId ?: run { resolverMessage = "Loading IMDB id… try again in a second."; return }
-        if (installedAddons.isEmpty() && installedNuvio.isEmpty() && installedCsPlugins.isEmpty()) {
-            resolverMessage = "No Stremio addons, Nuvio providers or CloudStream plugins installed."
-            return
-        }
-        autoPlayResumePending = autoPlayResume && !restart
-        restartFromBeginning = restart
-        resolverMessage = null; pickerForDownload = false
-        pickerSeason = null; pickerEpisode = null; pickerEpTitle = null
-        showStreamPicker = true
-    }
-
-    fun playEpisode(
-        seasonNum: Int,
-        episodeNum: Int,
-        episodeTitle: String?,
-        restart: Boolean = false,
-        autoPlayResume: Boolean = false,
-    ) {
-        imdbId ?: run { resolverMessage = "Loading IMDB id… try again in a second."; return }
-        if (installedAddons.isEmpty() && installedNuvio.isEmpty() && installedCsPlugins.isEmpty()) {
-            resolverMessage = "No Stremio addons, Nuvio providers or CloudStream plugins installed."
-            return
-        }
-        autoPlayResumePending = autoPlayResume && !restart
-        restartFromBeginning = restart
-        pickerForDownload = false
-        pickerSeason = seasonNum; pickerEpisode = episodeNum; pickerEpTitle = episodeTitle
-        showStreamPicker = true
-    }
-
     suspend fun resetSavedResumePosition(progressKey: WatchProgressKey) {
         val saved = watchProgressDao.byKey(
             progressKey.tmdbId,
@@ -583,6 +540,133 @@ fun MovieDetailScreen(
             titleLogoUrl = titleLogoUrl,
             episodeStillUrl = episode?.stillUrl,
         )
+    }
+
+    suspend fun tryResumeCachedSource(
+        season: Int?,
+        episode: Int?,
+        episodeTitle: String?,
+    ): Boolean {
+        val loadedMovie = movie ?: return false
+        val resumeTitle = buildString {
+            append(loadedMovie.displayTitle)
+            if (mediaType == "tv" && season != null && episode != null) {
+                append(" S${season}E${episode}")
+                episodeTitle?.takeIf { it.isNotBlank() }?.let { append(" · $it") }
+            }
+        }
+        val baseProgressKey = WatchProgressKey(
+            tmdbId = movieId,
+            title = resumeTitle,
+            posterUrl = loadedMovie.posterUrl ?: loadedMovie.backdropUrl,
+            mediaType = mediaType,
+            sourceRoute = sourceSelectionRoute(mediaType, season, episode),
+            seasonNumber = season,
+            episodeNumber = episode,
+            showTitle = loadedMovie.displayTitle.takeIf { mediaType == "tv" },
+            episodeTitle = episodeTitle,
+        )
+        val cachedSource = withContext(Dispatchers.IO) {
+            runCatching {
+                LastPlaybackSourceCache.get(context.applicationContext, baseProgressKey)
+            }.getOrNull()
+        } ?: return false
+
+        val progressKey = baseProgressKey.copy(
+            sourceRoute = cachedSource.sourceRoute ?: baseProgressKey.sourceRoute,
+        )
+        val bingeSelection = bingePlaybackSelection(progressKey)
+        autoPlayResumePending = false
+        showStreamPicker = false
+        onPlay(
+            cachedSource.url,
+            resumeTitle,
+            listOf(cachedSource),
+            progressKey,
+            bingeSelection.episodes,
+            bingeSelection.currentIndex,
+            pauseOverlayMetadataFor(progressKey),
+            true,
+        )
+        return true
+    }
+
+    fun playMovie(restart: Boolean = false, autoPlayResume: Boolean = false) {
+        imdbId ?: run { resolverMessage = "Loading IMDB id… try again in a second."; return }
+        if (installedAddons.isEmpty() && installedNuvio.isEmpty() && installedCsPlugins.isEmpty()) {
+            resolverMessage = "No Stremio addons, Nuvio providers or CloudStream plugins installed."
+            return
+        }
+        autoPlayResumePending = autoPlayResume && !restart
+        restartFromBeginning = restart
+        resolverMessage = null
+        pickerForDownload = false
+        pickerSeason = null
+        pickerEpisode = null
+        pickerEpTitle = null
+        if (autoPlayResumePending) {
+            showStreamPicker = false
+            scope.launch {
+                if (!tryResumeCachedSource(null, null, null) && autoPlayResumePending) {
+                    showStreamPicker = true
+                }
+            }
+        } else {
+            showStreamPicker = true
+        }
+    }
+
+    fun playEpisode(
+        seasonNum: Int,
+        episodeNum: Int,
+        episodeTitle: String?,
+        restart: Boolean = false,
+        autoPlayResume: Boolean = false,
+    ) {
+        imdbId ?: run { resolverMessage = "Loading IMDB id… try again in a second."; return }
+        if (installedAddons.isEmpty() && installedNuvio.isEmpty() && installedCsPlugins.isEmpty()) {
+            resolverMessage = "No Stremio addons, Nuvio providers or CloudStream plugins installed."
+            return
+        }
+        autoPlayResumePending = autoPlayResume && !restart
+        restartFromBeginning = restart
+        pickerForDownload = false
+        pickerSeason = seasonNum
+        pickerEpisode = episodeNum
+        pickerEpTitle = episodeTitle
+        if (autoPlayResumePending) {
+            showStreamPicker = false
+            scope.launch {
+                if (
+                    !tryResumeCachedSource(seasonNum, episodeNum, episodeTitle) &&
+                    autoPlayResumePending
+                ) {
+                    showStreamPicker = true
+                }
+            }
+        } else {
+            showStreamPicker = true
+        }
+    }
+
+    LaunchedEffect(movieId, mediaType, movie, autoPlayResumeOnStart) {
+        if (movie == null || !openInitialSourcePicker) return@LaunchedEffect
+
+        // Consume this route argument before starting playback. Returning from the player
+        // should restore details without repeating the same Continue Watching request.
+        openInitialSourcePicker = false
+        pickerSeason = initialPickerSeason
+        pickerEpisode = initialPickerEpisode
+        pickerEpTitle = null
+        pickerForDownload = false
+
+        if (
+            autoPlayResumeOnStart &&
+            tryResumeCachedSource(initialPickerSeason, initialPickerEpisode, null)
+        ) {
+            return@LaunchedEffect
+        }
+        showStreamPicker = true
     }
 
     fun toggleWatched() {
@@ -2078,18 +2162,6 @@ fun MovieDetailScreen(
                                     val selIdx = csPickerSources.indexOf(selLink)
                                     val selPs = ps.find { it.url == selLink.url }
                                         ?: if (selIdx >= 0 && selIdx < ps.size) ps[selIdx] else ps.firstOrNull() ?: return@Button
-                                    selPs.providerKey?.let { providerKey ->
-                                        selPs.sourceName?.takeIf { it.isNotBlank() }?.let { sourceName ->
-                                            scope.launch {
-                                                sl.settings.setProviderLastSourceName(
-                                                    tmdbId = movieId,
-                                                    mediaType = mediaType,
-                                                    providerKey = providerKey,
-                                                    sourceName = sourceName,
-                                                )
-                                            }
-                                        }
-                                    }
                                     val reordered = listOf(selPs) + ps.filter { it.url != selPs.url }
                                     csPickerPlugin = null
                                     val bingeSelection = bingePlaybackSelection(progressKey)
@@ -2222,7 +2294,7 @@ fun MovieDetailScreen(
                 autoPlayResumePending = false
                 restartFromBeginning = false
             },
-            onPlay = { url, sources, continueSourceDiscovery, rememberSourceChoice ->
+            onPlay = { url, sources, continueSourceDiscovery ->
                 if (pickerForDownload) {
                     val selected = sources.firstOrNull { it.url == url }
                     if (selected == null) {
@@ -2242,20 +2314,6 @@ fun MovieDetailScreen(
                         pickerEpTitle?.takeIf { it.isNotBlank() }?.let { append(" · $it") }
                     }
                     val selectedSource = sources.firstOrNull { it.url == url }
-                    if (rememberSourceChoice) {
-                        selectedSource?.providerKey?.let { providerKey ->
-                            selectedSource.sourceName?.takeIf { it.isNotBlank() }?.let { sourceName ->
-                                scope.launch {
-                                    sl.settings.setProviderLastSourceName(
-                                        tmdbId = movieId,
-                                        mediaType = mediaType,
-                                        providerKey = providerKey,
-                                        sourceName = sourceName,
-                                    )
-                                }
-                            }
-                        }
-                    }
                     val sourceRoute = selectedSource?.sourceRoute?.takeIf { it.isNotBlank() }
                         ?: sourceSelectionRoute(mediaType, pickerSeason, pickerEpisode)
                     val playbackSources = selectedSource?.let { selected ->

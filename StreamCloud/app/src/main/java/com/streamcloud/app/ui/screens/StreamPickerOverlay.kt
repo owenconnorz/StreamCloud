@@ -68,7 +68,6 @@ import com.streamcloud.app.data.stremio.StremioStream
 import com.streamcloud.app.player.PlayerSource
 import com.streamcloud.app.player.firstAvailableProviderSource
 import com.streamcloud.app.player.firstReadyProviderSource
-import com.streamcloud.app.player.prioritizeProviderSource
 import com.streamcloud.app.player.SourceLanguageFilter
 import com.streamcloud.app.player.SourceQualityFilter
 import com.streamcloud.app.player.toAddonSubtitles
@@ -123,7 +122,6 @@ fun StreamPickerOverlay(
         url: String,
         sources: List<PlayerSource>,
         continueSourceDiscovery: Boolean,
-        rememberSourceChoice: Boolean,
     ) -> Unit,
     onDownload: ((source: PlayerSource) -> Unit)? = null,
 ) {
@@ -164,21 +162,6 @@ fun StreamPickerOverlay(
         buildStreamProviderPriorityEntries(installedAddons, installedNuvio, eligibleCs)
     }
     val providerKeys = remember(providerEntries) { providerEntries.map { it.key } }
-    var preferredSourceNames by remember(tmdbId, mediaType, providerKeys) {
-        mutableStateOf<Map<String, String>>(emptyMap())
-    }
-    var providerPreferencesLoaded by remember(tmdbId, mediaType, providerKeys) {
-        mutableStateOf(providerKeys.isEmpty())
-    }
-    LaunchedEffect(tmdbId, mediaType, providerKeys) {
-        providerPreferencesLoaded = false
-        preferredSourceNames = sl.settings.providerLastSourceNames(
-            tmdbId = tmdbId,
-            mediaType = mediaType,
-            providerKeys = providerKeys,
-        )
-        providerPreferencesLoaded = true
-    }
     val groupOrder: List<Pair<String, String>> = remember(providerEntries, savedProviderOrder) {
         orderStreamProviderEntries(providerEntries, savedProviderOrder.orEmpty())
             .map { it.key to it.name }
@@ -229,7 +212,6 @@ fun StreamPickerOverlay(
         revision,
         providerKeySet,
         providerOrderIsLoaded,
-        providerPreferencesLoaded,
         groupOrder,
         installedAddons,
         installedNuvio,
@@ -242,7 +224,7 @@ fun StreamPickerOverlay(
         csTitle,
         csYear,
     ) {
-        if (!providerOrderIsLoaded || !providerPreferencesLoaded) return@LaunchedEffect
+        if (!providerOrderIsLoaded) return@LaunchedEffect
         groups = groupOrder.associate { (key, name) -> key to PickerGroupState(name) }
         selectedTabKey = "all"
 
@@ -402,7 +384,7 @@ fun StreamPickerOverlay(
     val isAnyLoading = groups.values.any { it.isLoading }
     val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
     val firstPickerFocus = remember { FocusRequester() }
-      val sourcesByProvider = remember(groups, groupOrder, preferredSourceNames) {
+      val sourcesByProvider = remember(groups, groupOrder) {
         groupOrder.associate { (key, name) ->
             val streams = groups[key]?.streams.orEmpty()
               val defaultOrder = if (shouldPreserveFirstCloudStreamLinkOrder(key, name)) {
@@ -413,7 +395,7 @@ fun StreamPickerOverlay(
                         .thenByDescending { pickerQualityRank(it.qualityTag) },
                 )
             }
-              key to prioritizeProviderSource(defaultOrder, preferredSourceNames[key])
+              key to defaultOrder
         }
     }
       val filteredSourcesByProvider = remember(
@@ -450,21 +432,18 @@ fun StreamPickerOverlay(
         groups,
         groupOrder,
         filteredSourcesByProvider,
-        preferredSourceNames,
         resumeFastStart,
     ) {
         if (resumeFastStart) {
             firstAvailableProviderSource(
                 providerOrder = groupOrder.map { it.first },
                 sourcesByProvider = filteredSourcesByProvider,
-                preferredSourceNames = preferredSourceNames,
             )
         } else {
             firstReadyProviderSource(
                 providerOrder = groupOrder.map { it.first },
                 sourcesByProvider = filteredSourcesByProvider,
                 loadingProviders = groups.filterValues { it.isLoading }.keys,
-                preferredSourceNames = preferredSourceNames,
             )
         }
     }
@@ -488,9 +467,8 @@ fun StreamPickerOverlay(
           firstAutoPlaySource,
           allSources,
           providerOrderIsLoaded,
-          providerPreferencesLoaded,
       ) {
-          if (!providerOrderIsLoaded || !providerPreferencesLoaded || !autoPlayBest || hasAutoPlayed) {
+          if (!providerOrderIsLoaded || !autoPlayBest || hasAutoPlayed) {
               return@LaunchedEffect
           }
           val firstPreferredSource = firstAutoPlaySource
@@ -500,7 +478,6 @@ fun StreamPickerOverlay(
                   firstPreferredSource.url,
                   allSources,
                   autoPlayBest && isAnyLoading,
-                  false,
               )
           }
       }
@@ -783,7 +760,7 @@ fun StreamPickerOverlay(
                             itemsIndexed(sectionStreams, key = { idx, src -> "s:$key:${src.id}:$idx" }) { _, src ->
                                 PickerStreamCard(
                                     source = src,
-                                    onClick = { onPlay(src.url, allSources, false, true) },
+                                    onClick = { onPlay(src.url, allSources, false) },
                                     onDownload = onDownload?.let { cb ->
                                         if (src.isMagnet || pickerIsDirectStream(src.url)) {
                                             { cb(src) }

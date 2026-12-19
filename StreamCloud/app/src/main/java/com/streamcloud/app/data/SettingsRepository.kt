@@ -288,48 +288,6 @@ object SettingsKeys {
 }
 
 class SettingsRepository(private val context: Context) {
-    private fun providerSourcePreferenceKey(
-        tmdbId: Long,
-        mediaType: String,
-        providerKey: String,
-    ) = stringPreferencesKey(
-        "last_source_${mediaType.lowercase()}_${tmdbId}_" +
-            URLEncoder.encode(providerKey.trim().lowercase(), "UTF-8"),
-    )
-
-    suspend fun providerLastSourceNames(
-        tmdbId: Long,
-        mediaType: String,
-        providerKeys: List<String>,
-    ): Map<String, String> {
-        val keys = providerKeys.distinct().associateWith { providerKey ->
-            providerSourcePreferenceKey(tmdbId, mediaType, providerKey)
-        }
-        val preferences = context.dataStore.data.first()
-        return keys.mapNotNull { (providerKey, preferenceKey) ->
-            preferences[preferenceKey]
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
-                ?.let { providerKey to it }
-        }.toMap()
-    }
-
-    suspend fun setProviderLastSourceName(
-        tmdbId: Long,
-        mediaType: String,
-        providerKey: String,
-        sourceName: String,
-    ) {
-        val normalizedSourceName = sourceName.trim()
-        if (providerKey.isBlank() || normalizedSourceName.isEmpty()) return
-        val key = providerSourcePreferenceKey(tmdbId, mediaType, providerKey)
-        context.dataStore.edit { preferences ->
-            if (!preferences[key].equals(normalizedSourceName, ignoreCase = true)) {
-                preferences[key] = normalizedSourceName
-            }
-        }
-    }
-
     private val musicProviderKey = stringPreferencesKey("music_home_provider")
     private val musicProviderOrderKey = stringPreferencesKey("music_home_provider_order")
     private val spotifyLibraryGridViewKey = booleanPreferencesKey("spotify_library_grid_view")

@@ -5,35 +5,6 @@ import org.junit.Test
 
 class ProviderSourcePreferenceTest {
     @Test
-    fun preferredSourceMovesAheadAndPreservesFallbackOrder() {
-        val sources = listOf(
-            source("cs:streamplay", "VidLink", "vidlink-1"),
-            source("cs:streamplay", "Vidsrc", "vidsrc"),
-            source("cs:streamplay", "VIDLINK", "vidlink-2"),
-        )
-
-        val ordered = prioritizeProviderSource(sources, "VidLink")
-
-        assertEquals(
-            listOf("vidlink-1", "vidlink-2", "vidsrc"),
-            ordered.map { it.url },
-        )
-    }
-
-    @Test
-    fun unavailablePreferenceLeavesFallbackOrderUnchanged() {
-        val sources = listOf(
-            source("stremio:addon", "Vidsrc", "vidsrc"),
-            source("stremio:addon", "VidLink", "vidlink"),
-        )
-
-        assertEquals(
-            sources,
-            prioritizeProviderSource(sources, "Not Available"),
-        )
-    }
-
-    @Test
     fun selectedLinkTriesItsProviderAlternativesBeforeOtherProviders() {
         val selected = source("nuvio:chosen", "Preferred host", "selected")
         val sameProviderFallback = source("nuvio:chosen", "Backup host", "same-provider")
@@ -51,12 +22,10 @@ class ProviderSourcePreferenceTest {
     }
 
     @Test
-    fun usesAvailableFallbackWhileRememberedSourceIsStillResolving() {
+    fun autoplaySelectsTheFirstReadyProviderWithoutLoadingThePreferenceStore() {
         val providerKey = "nuvio:provider"
-        val preferred = source(providerKey, "VidLink", "vidlink")
         val fallback = source(providerKey, "Vidsrc", "vidsrc")
         val partialSources = mapOf(providerKey to listOf(fallback))
-        val preferences = mapOf(providerKey to "VidLink")
 
         assertEquals(
             fallback,
@@ -64,7 +33,6 @@ class ProviderSourcePreferenceTest {
                 providerOrder = listOf(providerKey),
                 sourcesByProvider = partialSources,
                 loadingProviders = setOf(providerKey),
-                preferredSourceNames = preferences,
             ),
         )
         assertEquals(
@@ -73,7 +41,6 @@ class ProviderSourcePreferenceTest {
                 providerOrder = listOf(providerKey),
                 sourcesByProvider = partialSources,
                 loadingProviders = emptySet(),
-                preferredSourceNames = preferences,
             ),
         )
         assertEquals(
@@ -82,16 +49,6 @@ class ProviderSourcePreferenceTest {
                 providerOrder = listOf(providerKey),
                 sourcesByProvider = emptyMap(),
                 loadingProviders = setOf(providerKey),
-                preferredSourceNames = preferences,
-            ),
-        )
-        assertEquals(
-            preferred,
-            firstReadyProviderSource(
-                providerOrder = listOf(providerKey),
-                sourcesByProvider = mapOf(providerKey to listOf(fallback, preferred)),
-                loadingProviders = setOf(providerKey),
-                preferredSourceNames = preferences,
             ),
         )
     }
@@ -107,23 +64,90 @@ class ProviderSourcePreferenceTest {
             firstAvailableProviderSource(
                 providerOrder = listOf(slowPreferredProvider, readyFallbackProvider),
                 sourcesByProvider = mapOf(readyFallbackProvider to listOf(readySource)),
-                preferredSourceNames = mapOf(slowPreferredProvider to "StreamPlay default"),
             ),
         )
     }
 
     @Test
-    fun fastResumeKeepsRememberedSourcePriorityWithinTheReadyProvider() {
-        val providerKey = "nuvio:provider"
-        val fallback = source(providerKey, "Vidsrc", "fallback")
-        val preferred = source(providerKey, "VidLink", "preferred")
+    fun cacheKeySeparatesShowEpisodes() {
+        val scope = com.streamcloud.app.data.nuvio.NuvioStorageScope(
+            userId = "test-user",
+            localProfileId = "profile-a",
+        )
+        val otherProfile = scope.copy(localProfileId = "profile-b")
+        val firstEpisode = WatchProgressKey(
+            tmdbId = 42L,
+            title = "Series S1E1",
+            posterUrl = null,
+            mediaType = "tv",
+            seasonNumber = 1,
+            episodeNumber = 1,
+        )
+        val secondEpisode = firstEpisode.copy(
+            title = "Series S1E2",
+            episodeNumber = 2,
+        )
 
         assertEquals(
-            preferred,
+            "source_${scope.storageKey}_tv_42_1_1",
+            LastPlaybackSourceCache.cacheKey(firstEpisode, scope),
+        )
+        assertEquals(
+            "source_${scope.storageKey}_tv_42_1_2",
+            LastPlaybackSourceCache.cacheKey(secondEpisode, scope),
+        )
+        assertEquals(
+            false,
+            LastPlaybackSourceCache.cacheKey(firstEpisode, scope) ==
+                LastPlaybackSourceCache.cacheKey(firstEpisode, otherProfile),
+        )
+    }
+
+    @Test
+    fun expiredOrFutureDatedSourcesAreNotReused() {
+        assertEquals(true, LastPlaybackSourceCache.isFresh(1_000L, 2_000L, maxAgeMs = 1_000L))
+        assertEquals(false, LastPlaybackSourceCache.isFresh(1_000L, 2_001L, maxAgeMs = 1_000L))
+        assertEquals(false, LastPlaybackSourceCache.isFresh(2_001L, 2_000L, maxAgeMs = 1_000L))
+    }
+
+    @Test
+    fun cacheSupportsHttpAndTorrentLinksButRejectsOtherSchemes() {
+        assertEquals(true, LastPlaybackSourceCache.canCache(source("nuvio:test", "VidLink", "https://example.com/movie.m3u8")))
+        assertEquals(
+            true,
+            LastPlaybackSourceCache.canCache(
+                source("nuvio:test", "Torrent", "magnet:?xt=urn:btih:test").copy(isMagnet = true),
+            ),
+        )
+        assertEquals(false, LastPlaybackSourceCache.canCache(source("nuvio:test", "Other", "file:///movie.mp4")))
+    }
+
+    @Test
+    fun noCacheKeyIsCreatedForUnknownContentIdentity() {
+        assertEquals(
+            null,
+            LastPlaybackSourceCache.cacheKey(
+                WatchProgressKey(
+                    tmdbId = 0L,
+                    title = "Playback",
+                    posterUrl = null,
+                    mediaType = "movie",
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun fastResumeUsesFirstAvailableProviderSource() {
+        val providerKey = "nuvio:provider"
+        val first = source(providerKey, "Vidsrc", "first")
+        val second = source(providerKey, "VidLink", "second")
+
+        assertEquals(
+            first,
             firstAvailableProviderSource(
                 providerOrder = listOf(providerKey),
-                sourcesByProvider = mapOf(providerKey to listOf(fallback, preferred)),
-                preferredSourceNames = mapOf(providerKey to "VidLink"),
+                sourcesByProvider = mapOf(providerKey to listOf(first, second)),
             ),
         )
     }

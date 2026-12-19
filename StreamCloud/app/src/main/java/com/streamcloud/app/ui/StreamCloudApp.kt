@@ -2567,23 +2567,6 @@ fun StreamCloudApp(
                             currentUrl = src.url
                             currentId = src.id
                             switchKey++
-                            val progressKey = com.streamcloud.app.player.MoviePlayerSession.progressKey
-                            val providerKey = src.providerKey
-                            val sourceName = src.sourceName
-                            if (
-                                progressKey != null &&
-                                !providerKey.isNullOrBlank() &&
-                                !sourceName.isNullOrBlank()
-                            ) {
-                                refreshScope.launch {
-                                    sl.settings.setProviderLastSourceName(
-                                        tmdbId = progressKey.tmdbId,
-                                        mediaType = progressKey.mediaType,
-                                        providerKey = providerKey,
-                                        sourceName = sourceName,
-                                    )
-                                }
-                            }
                         },
                         progressKey = com.streamcloud.app.player.MoviePlayerSession.progressKey,
                         onBack = { nav.popBackStack() },
