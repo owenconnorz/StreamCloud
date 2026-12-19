@@ -1,5 +1,8 @@
 # What's new in StreamCloud
 
+## Movies & TV
+- Watched status now syncs from movie and series detail pages using the active account and profile.
+
 ## Playback stability
 - Adaptive movie and TV buffering with a smaller artwork cache on 256 MiB heaps helps reduce rebuffering and out-of-memory crashes.
 

@@ -1,3 +1,11 @@
+## Release update — Changes since V2825
+
+### Movies & TV
+- **Sync watched status from details pages** — movies and TV series now read and write watched state in the active account/profile library, so detail-page changes are included in that profile's Nuvio sync.
+
+### Validation
+- Mobile and unit tests, Android TV, and Wear OS builds passed for the watched-state fix.
+
 ## Release update — Changes since V2818
 
 ### Playback stability
