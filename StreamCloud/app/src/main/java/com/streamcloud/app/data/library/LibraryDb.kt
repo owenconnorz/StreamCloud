@@ -172,6 +172,11 @@ interface WatchProgressDao {
             "AND watched.season_number = watch_progress.season_number " +
             "AND watched.episode_number = watch_progress.episode_number" +
             ") " +
+            "AND NOT EXISTS (" +
+            "SELECT 1 FROM watched_movies AS watched_title " +
+            "WHERE watched_title.tmdb_id = watch_progress.tmdb_id " +
+            "AND watched_title.media_type = watch_progress.media_type" +
+            ") " +
             "ORDER BY updated_at DESC, season_number DESC, episode_number DESC LIMIT 30",
     )
     fun continueWatching(): Flow<List<WatchProgressEntity>>
@@ -188,6 +193,11 @@ interface WatchProgressDao {
             "WHERE watched.tmdb_show_id = watch_progress.tmdb_id " +
             "AND watched.season_number = watch_progress.season_number " +
             "AND watched.episode_number = watch_progress.episode_number" +
+            ") " +
+            "AND NOT EXISTS (" +
+            "SELECT 1 FROM watched_movies AS watched_title " +
+            "WHERE watched_title.tmdb_id = watch_progress.tmdb_id " +
+            "AND watched_title.media_type = watch_progress.media_type" +
             ") " +
             "ORDER BY updated_at DESC, season_number DESC, episode_number DESC LIMIT 1",
     )

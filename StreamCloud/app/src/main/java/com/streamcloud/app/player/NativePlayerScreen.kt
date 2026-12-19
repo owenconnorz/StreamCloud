@@ -693,6 +693,14 @@ fun NativePlayerScreen(
             runCatching {
                 val libraryDb = LibraryDb.get(playerAppContext)
                 kotlinx.coroutines.runBlocking {
+                    val watchedSeason = (target as? CompletedWatchTarget.Episode)?.seasonNumber ?: 0
+                    val watchedEpisode = (target as? CompletedWatchTarget.Episode)?.episodeNumber ?: 0
+                    com.streamcloud.app.data.nuvio.NuvioAutoSync.recordWatchedItemAddition(
+                        context = playerAppContext,
+                        tmdbId = target.tmdbId,
+                        seasonNumber = watchedSeason,
+                        episodeNumber = watchedEpisode,
+                    )
                     when (target) {
                         is CompletedWatchTarget.Episode -> {
                             libraryDb.watchedEpisodes().mark(

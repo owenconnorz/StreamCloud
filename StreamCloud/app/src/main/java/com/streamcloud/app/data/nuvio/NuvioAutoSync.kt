@@ -38,6 +38,7 @@ object NuvioAutoSync {
     private const val PENDING_LIBRARY_DELETES = "pending_library_deletes"
     private const val PENDING_ADDON_DELETES = "pending_addon_deletes"
     private const val PENDING_WATCH_PROGRESS_DELETES = "pending_watch_progress_deletes"
+    private const val PENDING_WATCHED_ITEM_DELETES = "pending_watched_item_deletes"
     private const val WATCH_PROGRESS_REMOTE_IDENTITIES = "watch_progress_remote_identities"
     private const val REMOTE_PROGRESS_SNAPSHOT = "remote_progress_snapshot"
     private const val PLAYBACK_PROGRESS_SYNC_MIN_INTERVAL_MS = 60_000L
@@ -312,6 +313,80 @@ object NuvioAutoSync {
         }
     }
 
+    suspend fun recordWatchedItemDelete(
+        context: Context,
+        tmdbId: Long,
+        seasonNumber: Int = 0,
+        episodeNumber: Int = 0,
+        userId: String? = null,
+        localProfileId: String? = null,
+    ) {
+        updateWatchedItemDelete(
+            context = context,
+            tmdbId = tmdbId,
+            seasonNumber = seasonNumber,
+            episodeNumber = episodeNumber,
+            userId = userId,
+            localProfileId = localProfileId,
+            delete = true,
+        )
+    }
+
+    suspend fun recordWatchedItemAddition(
+        context: Context,
+        tmdbId: Long,
+        seasonNumber: Int = 0,
+        episodeNumber: Int = 0,
+        userId: String? = null,
+        localProfileId: String? = null,
+    ) {
+        updateWatchedItemDelete(
+            context = context,
+            tmdbId = tmdbId,
+            seasonNumber = seasonNumber,
+            episodeNumber = episodeNumber,
+            userId = userId,
+            localProfileId = localProfileId,
+            delete = false,
+        )
+    }
+
+    private suspend fun updateWatchedItemDelete(
+        context: Context,
+        tmdbId: Long,
+        seasonNumber: Int,
+        episodeNumber: Int,
+        userId: String?,
+        localProfileId: String?,
+        delete: Boolean,
+    ) {
+        if (tmdbId <= 0L || (seasonNumber == 0) != (episodeNumber == 0)) return
+        val appContext = context.applicationContext
+        val services = ServiceLocator.get(appContext)
+        val targetUserId = userId?.trim()?.takeIf { it.isNotBlank() }
+            ?: services.settings.nuvioUserId.first().trim()
+        if (targetUserId.isBlank()) return
+        NuvioAccountScopeStore.setCurrentUserId(appContext, targetUserId)
+        val targetProfileId = localProfileId?.takeIf { it.isNotBlank() }
+            ?: services.profiles.currentActiveId()?.takeIf { it.isNotBlank() }
+            ?: services.profiles.currentProfiles().firstOrNull()?.id
+            ?: "default"
+        val tombstone = NuvioWatchedItemDeleteKey(
+            tmdbId = tmdbId,
+            seasonNumber = seasonNumber.coerceAtLeast(0),
+            episodeNumber = episodeNumber.coerceAtLeast(0),
+        ).serialize()
+        val prefs = appContext.getSharedPreferences(SYNC_PREFS, Context.MODE_PRIVATE)
+        val key = watchedItemDeletePreferenceKey(targetUserId, targetProfileId)
+        val pending = prefs.getStringSet(key, emptySet()).orEmpty().toMutableSet()
+        val changed = if (delete) pending.add(tombstone) else pending.remove(tombstone)
+        if (changed) {
+            check(prefs.edit().putStringSet(key, pending).commit()) {
+                "Could not persist the Nuvio watched-item deletion request"
+            }
+        }
+    }
+
     internal fun watchProgressRemoteIdentities(
         context: Context,
         userId: String,
@@ -436,6 +511,30 @@ object NuvioAutoSync {
         }
     }
 
+    internal fun pendingWatchedItemDeleteKeys(
+        context: Context,
+        userId: String,
+        localProfileId: String,
+    ): List<NuvioWatchedItemDeleteKey> =
+        pendingWatchedItemDeletes(context.applicationContext, userId, localProfileId)
+
+    internal fun clearConfirmedWatchedItemDeletes(
+        context: Context,
+        userId: String,
+        localProfileId: String,
+        deletes: Collection<NuvioWatchedItemDeleteKey>,
+    ) {
+        if (deletes.isEmpty()) return
+        val prefs = context.applicationContext.getSharedPreferences(SYNC_PREFS, Context.MODE_PRIVATE)
+        val key = watchedItemDeletePreferenceKey(userId, localProfileId)
+        val pending = prefs.getStringSet(key, emptySet()).orEmpty().toMutableSet()
+        if (pending.removeAll(deletes.map(NuvioWatchedItemDeleteKey::serialize).toSet())) {
+            check(prefs.edit().putStringSet(key, pending).commit()) {
+                "Could not clear confirmed Nuvio watched-item deletions"
+            }
+        }
+    }
+
     internal suspend fun pushPendingWatchProgressDeletes(
         context: Context,
         accessToken: String,
@@ -483,6 +582,24 @@ object NuvioAutoSync {
                 }
             }
         }
+    }
+
+    internal suspend fun pushPendingWatchedItemDeletes(
+        context: Context,
+        accessToken: String,
+        userId: String,
+        localProfileId: String,
+    ): List<NuvioWatchedItemDeleteKey> {
+        val pending = pendingWatchedItemDeletes(context.applicationContext, userId, localProfileId)
+        if (pending.isEmpty()) return emptyList()
+        NuvioAccountService.get(context.applicationContext).deleteWatchedItems(
+            accessToken = accessToken,
+            keys = pending,
+            userId = userId,
+            localProfileId = localProfileId,
+        )
+        // Keep tombstones until a complete pull confirms those rows are absent.
+        return pending
     }
 
     suspend fun pushPendingLibraryDeletes(
@@ -803,6 +920,9 @@ object NuvioAutoSync {
     private fun watchProgressDeletePreferenceKey(userId: String, localProfileId: String): String =
         "${PENDING_WATCH_PROGRESS_DELETES}_${stableKey("$userId:$localProfileId").take(16)}"
 
+    private fun watchedItemDeletePreferenceKey(userId: String, localProfileId: String): String =
+        "${PENDING_WATCHED_ITEM_DELETES}_${stableKey("$userId:$localProfileId").take(16)}"
+
     private fun watchProgressRemoteIdentityPreferenceKey(
         userId: String,
         localProfileId: String,
@@ -820,6 +940,17 @@ object NuvioAutoSync {
         val key = watchProgressDeletePreferenceKey(userId, localProfileId)
         return prefs.getStringSet(key, emptySet()).orEmpty()
             .mapNotNull(NuvioWatchProgressDeleteKey::deserialize)
+    }
+
+    private fun pendingWatchedItemDeletes(
+        context: Context,
+        userId: String,
+        localProfileId: String,
+    ): List<NuvioWatchedItemDeleteKey> {
+        val prefs = context.getSharedPreferences(SYNC_PREFS, Context.MODE_PRIVATE)
+        val key = watchedItemDeletePreferenceKey(userId, localProfileId)
+        return prefs.getStringSet(key, emptySet()).orEmpty()
+            .mapNotNull(NuvioWatchedItemDeleteKey::deserialize)
     }
 
     private fun pendingLibraryDeletes(

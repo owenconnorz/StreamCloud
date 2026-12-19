@@ -14,6 +14,28 @@ import org.junit.Test
 // The APK workflow selects this class; inherit the shared interoperability regressions too.
 class NuvioSyncContractTest : NuvioProgressInteropTest() {
     @Test
+    fun watchedItemDeleteIdentitySeparatesSeriesFromEpisodeAndSurvivesPersistence() {
+        val episode = NuvioWatchedItemDeleteKey(123L, 2, 5)
+        assertEquals(episode, NuvioWatchedItemDeleteKey.deserialize(episode.serialize()))
+        assertTrue(episode.matchesRemote(123L, "tt1234567", 2, 5))
+        assertFalse(episode.matchesRemote(123L, "tmdb:123", 0, 0))
+
+        val series = NuvioWatchedItemDeleteKey(123L, 0, 0)
+        assertTrue(series.matchesRemote(123L, "tt1234567", null, null))
+        assertFalse(series.matchesRemote(123L, "tmdb:123", 2, 5))
+    }
+
+    @Test
+    fun watchedItemTimestampsNormalizeCompactAndSecondBasedValues() {
+        assertEquals(
+            java.time.Instant.parse("2026-04-25T10:02:00Z").toEpochMilli(),
+            normalizeNuvioWatchedAt(20260425100200L),
+        )
+        assertEquals(1_700_000_000_000L, normalizeNuvioWatchedAt(1_700_000_000L))
+        assertEquals(1_778_060_222_000L, normalizeNuvioWatchedAt(1_778_060_222_000L))
+    }
+
+    @Test
     fun officialMillisecondRowsNeverGuessSecondsFromSmallNumbers() {
         val timestamp = 1_700_000_000_000L
         // One second into a long episode, and a short clip/unknown-duration row.

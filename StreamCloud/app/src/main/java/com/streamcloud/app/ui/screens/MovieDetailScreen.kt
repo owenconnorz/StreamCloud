@@ -692,14 +692,45 @@ fun MovieDetailScreen(
         val m = movie ?: return
         scope.launch {
             if (isWatched) {
+                com.streamcloud.app.data.nuvio.NuvioAutoSync.recordWatchedItemDelete(
+                    context = context.applicationContext,
+                    tmdbId = movieId,
+                    userId = nuvioUserId,
+                    localProfileId = profileId,
+                )
                 watchedDao.unmark(movieId)
             } else {
+                com.streamcloud.app.data.nuvio.NuvioAutoSync.recordWatchedItemAddition(
+                    context = context.applicationContext,
+                    tmdbId = movieId,
+                    userId = nuvioUserId,
+                    localProfileId = profileId,
+                )
                 watchedDao.mark(
                     WatchedMovieEntity(
                         tmdbId = movieId, title = m.displayTitle,
                         posterUrl = m.posterUrl, mediaType = mediaType,
                     ),
                 )
+                watchProgressDao.getAllEntries()
+                    .filter { it.tmdbId == movieId && it.mediaType == mediaType }
+                    .forEach { entry ->
+                        com.streamcloud.app.data.nuvio.NuvioAutoSync.recordWatchProgressDelete(
+                            context = context.applicationContext,
+                            tmdbId = entry.tmdbId,
+                            mediaType = entry.mediaType,
+                            seasonNumber = entry.seasonNumber,
+                            episodeNumber = entry.episodeNumber,
+                            userId = nuvioUserId,
+                            localProfileId = profileId,
+                        )
+                        watchProgressDao.removeKey(
+                            entry.tmdbId,
+                            entry.mediaType,
+                            entry.seasonNumber,
+                            entry.episodeNumber,
+                        )
+                    }
             }
             com.streamcloud.app.data.nuvio.NuvioAutoSync.request(context.applicationContext)
         }

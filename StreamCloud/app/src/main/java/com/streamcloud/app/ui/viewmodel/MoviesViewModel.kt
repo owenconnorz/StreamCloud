@@ -1954,6 +1954,10 @@ class MoviesViewModel(
         viewModelScope.launch {
             if (tmdbId <= 0L || (mediaType != "movie" && mediaType != "tv")) return@launch
             val db = activeLibraryDb()
+            com.streamcloud.app.data.nuvio.NuvioAutoSync.recordWatchedItemAddition(
+                context = appContext,
+                tmdbId = tmdbId,
+            )
             db.watchedMovies().mark(
                 com.streamcloud.app.data.library.WatchedMovieEntity(
                     tmdbId = tmdbId,
@@ -1963,7 +1967,7 @@ class MoviesViewModel(
                 )
             )
             db.watchProgress().getAllEntries()
-                .filter { it.tmdbId == tmdbId }
+                .filter { it.tmdbId == tmdbId && it.mediaType == mediaType }
                 .forEach { entry ->
                     com.streamcloud.app.data.nuvio.NuvioAutoSync.recordWatchProgressDelete(
                         appContext,
@@ -1972,8 +1976,13 @@ class MoviesViewModel(
                         entry.seasonNumber,
                         entry.episodeNumber,
                     )
+                    db.watchProgress().removeKey(
+                        entry.tmdbId,
+                        entry.mediaType,
+                        entry.seasonNumber,
+                        entry.episodeNumber,
+                    )
                 }
-            db.watchProgress().remove(tmdbId)
             com.streamcloud.app.data.nuvio.NuvioAutoSync.request(appContext)
         }
     }

@@ -718,6 +718,22 @@ class NuvioAccountService(private val context: Context) {
             userId = syncUserId,
             localProfileId = syncLocalProfileId,
         )
+        val pendingWatchedItemDeletes = NuvioAutoSync.pendingWatchedItemDeleteKeys(
+            context = context,
+            userId = syncUserId,
+            localProfileId = syncLocalProfileId,
+        )
+        runCatching {
+            NuvioAutoSync.pushPendingWatchedItemDeletes(
+                context = context,
+                accessToken = accessToken,
+                userId = syncUserId,
+                localProfileId = syncLocalProfileId,
+            )
+        }.onFailure {
+            errors += "watched items delete: ${it.message ?: "unknown error"}"
+            Log.w(TAG, "delete watched items: ${it.message}")
+        }
         Log.i(
             TAG,
             "Pulling Nuvio data for profile_index=$profileIndex active_profile_id=$syncLocalProfileId",
@@ -1169,14 +1185,21 @@ class NuvioAccountService(private val context: Context) {
         }
 
         runCatching {
-            pullWatchedItems(
+            val stillPresentDeletes = pullWatchedItems(
                 accessToken = accessToken,
                 db = db,
                 profileIndex = profileIndex,
+                pendingDeletes = pendingWatchedItemDeletes,
                 resolveTmdbId = { contentId, contentType ->
                     resolveTmdbId(contentId, contentType)
                 },
             ) { pulledWatched++ }
+            NuvioAutoSync.clearConfirmedWatchedItemDeletes(
+                context = context,
+                userId = syncUserId,
+                localProfileId = syncLocalProfileId,
+                deletes = pendingWatchedItemDeletes.filterNot { it in stillPresentDeletes },
+            )
         }.onFailure {
             errors += "watched items pull: ${it.message ?: "unknown error"}"
             Log.w(TAG, "pull watched items: ${it.message}")
@@ -1910,6 +1933,44 @@ class NuvioAccountService(private val context: Context) {
         return localProfiles.size
     }
 
+    suspend fun deleteWatchedItems(
+        accessToken: String,
+        keys: Collection<NuvioWatchedItemDeleteKey>,
+        userId: String? = null,
+        localProfileId: String? = null,
+    ) = withContext(Dispatchers.IO) {
+        if (keys.isEmpty()) return@withContext
+        val services = ServiceLocator.get(context)
+        val syncUserId = userId?.trim()?.takeIf { it.isNotBlank() }
+            ?: services.settings.nuvioUserId.first().trim()
+        val syncLocalProfileId = localProfileId?.takeIf { it.isNotBlank() }
+            ?: services.profiles.currentActiveId()
+                ?.takeIf { it.isNotBlank() }
+            ?: services.profiles.currentProfiles().firstOrNull()?.id
+            ?: "default"
+        if (syncUserId.isBlank()) error("No Nuvio account is signed in")
+        val profileIndex = activeCloudProfileIndex(syncUserId, syncLocalProfileId)
+            ?: error("The selected StreamCloud profile is not linked to a Nuvio profile")
+        val payload = buildJsonArray {
+            keys.distinct().forEach { key ->
+                addJsonObject {
+                    put("content_id", key.contentId)
+                    key.seasonNumber.takeIf { it > 0 }?.let { put("season", it) }
+                    key.episodeNumber.takeIf { it > 0 }?.let { put("episode", it) }
+                }
+            }
+        }
+        rpc(
+            "sync_delete_watched_items",
+            buildJsonObject {
+                put("p_keys", payload)
+                put("p_profile_id", profileIndex)
+                put("p_origin_client_id", syncOriginClientId(syncUserId, profileIndex))
+            },
+            accessToken,
+        ).getOrThrow()
+    }
+
     private suspend fun pushWatchedItems(
         accessToken: String,
         db: LibraryDb,
@@ -1925,7 +1986,7 @@ class NuvioAccountService(private val context: Context) {
                     put("content_id", "tmdb:${item.tmdbId}")
                     put("content_type", if (item.mediaType == "tv") "series" else "movie")
                     put("title", item.title)
-                    put("watched_at", item.watchedAt)
+                    put("watched_at", normalizeNuvioWatchedAt(item.watchedAt))
                 }
             }
             episodes.forEach { item ->
@@ -1937,7 +1998,7 @@ class NuvioAccountService(private val context: Context) {
                     put("episode", item.episodeNumber)
                     put("season_number", item.seasonNumber)
                     put("episode_number", item.episodeNumber)
-                    put("watched_at", item.watchedAt)
+                    put("watched_at", normalizeNuvioWatchedAt(item.watchedAt))
                 }
             }
         }
@@ -1957,10 +2018,12 @@ class NuvioAccountService(private val context: Context) {
         accessToken: String,
         db: LibraryDb,
         profileIndex: Int,
+        pendingDeletes: Collection<NuvioWatchedItemDeleteKey>,
         resolveTmdbId: suspend (String, String) -> Long?,
         onItemPulled: () -> Unit,
-    ) {
+    ): Set<NuvioWatchedItemDeleteKey> {
         val watchedDao = db.watchedMovies()
+        val stillPresentDeletes = mutableSetOf<NuvioWatchedItemDeleteKey>()
         val pageSize = 200
         var page = 1
         do {
@@ -2003,9 +2066,22 @@ class NuvioAccountService(private val context: Context) {
                     normalizedContentId,
                     if (isSeries) "series" else item.content_type,
                 )
-                    ?: return@forEach
-                val watchedAt = item.watched_at.takeIf { it > 0 }
-                    ?: System.currentTimeMillis()
+                val matchingDeletes = pendingDeletes.filter { delete ->
+                    delete.matchesRemote(
+                        tmdbId = tmdbId,
+                        contentId = item.content_id,
+                        seasonNumber = validSeason,
+                        episodeNumber = validEpisode,
+                    )
+                }
+                if (matchingDeletes.isNotEmpty()) {
+                    stillPresentDeletes += matchingDeletes
+                    return@forEach
+                }
+                if (tmdbId == null) return@forEach
+                val watchedAt = normalizeNuvioWatchedAt(
+                    item.watched_at.takeIf { it > 0 } ?: System.currentTimeMillis(),
+                )
 
                 if (isEpisode) {
                     db.watchedEpisodes().mark(
@@ -2032,6 +2108,7 @@ class NuvioAccountService(private val context: Context) {
             }
             page++
         } while (items.size == pageSize)
+        return stillPresentDeletes
     }
 
     private fun parseTmdbId(contentId: String): Long? {
