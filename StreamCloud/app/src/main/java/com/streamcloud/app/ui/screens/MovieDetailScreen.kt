@@ -155,6 +155,17 @@ fun MovieDetailScreen(
     val context = LocalContext.current
     val sl = remember { ServiceLocator.get(context) }
     val scope = rememberCoroutineScope()
+    val activeProfile by sl.profiles.activeProfile.collectAsState(initial = null)
+    val nuvioUserId by sl.settings.nuvioUserId.collectAsState(initial = "")
+    val profileId = activeProfile?.id ?: "default"
+    val storageScopeKey = "$nuvioUserId:$profileId"
+    val libraryDb = remember(storageScopeKey) {
+        LibraryDb.getForProfile(
+            context.applicationContext,
+            profileId,
+            nuvioUserId,
+        )
+    }
     val appColorPalette by sl.settings.colorPalette.collectAsState(initial = "modern_blue")
     val autoplayBestStream by sl.settings.autoplayBestStream.collectAsState(initial = false)
 
@@ -176,8 +187,8 @@ fun MovieDetailScreen(
     val savedProviderOrder by produceState<List<String>?>(null, sl.settings.streamProviderPriorityOrder) {
         sl.settings.streamProviderPriorityOrder.collect { value = it }
     }
-    val watchlistDao = remember { LibraryDb.get(context.applicationContext).watchlist() }
-    val isWatchlisted by remember(movieId) {
+    val watchlistDao = remember(storageScopeKey, libraryDb) { libraryDb.watchlist() }
+    val isWatchlisted by remember(movieId, storageScopeKey) {
         watchlistDao.isWatchlisted(movieId)
     }.collectAsState(initial = false)
     var resolving by remember { mutableStateOf(false) }
@@ -388,19 +399,27 @@ fun MovieDetailScreen(
         loadingEpisodes = false
     }
 
-    val watchedDao = remember { LibraryDb.get(context.applicationContext).watchedMovies() }
-    val isWatched by watchedDao.isWatched(movieId).collectAsState(initial = false)
-    val watchedEpisodeDao = remember { LibraryDb.get(context.applicationContext).watchedEpisodes() }
-    val watchedEpisodes by watchedEpisodeDao.forShow(movieId).collectAsState(initial = emptyList())
+    val watchedDao = remember(storageScopeKey, libraryDb) { libraryDb.watchedMovies() }
+    val isWatched by remember(movieId, storageScopeKey) {
+        watchedDao.isWatched(movieId)
+    }.collectAsState(initial = false)
+    val watchedEpisodeDao = remember(storageScopeKey, libraryDb) {
+        libraryDb.watchedEpisodes()
+    }
+    val watchedEpisodes by remember(movieId, storageScopeKey) {
+        watchedEpisodeDao.forShow(movieId)
+    }.collectAsState(initial = emptyList())
     val watchedEpisodeKeys = remember(watchedEpisodes) {
         watchedEpisodes.map { it.seasonNumber to it.episodeNumber }.toSet()
     }
-    val watchProgressDao = remember { LibraryDb.get(context.applicationContext).watchProgress() }
-    val inProgressEpisode by watchProgressDao
-        .latestInProgressEpisode(movieId, mediaType)
+    val watchProgressDao = remember(storageScopeKey, libraryDb) { libraryDb.watchProgress() }
+    val inProgressEpisode by remember(movieId, mediaType, storageScopeKey) {
+        watchProgressDao.latestInProgressEpisode(movieId, mediaType)
+    }
         .collectAsState(initial = null)
-    val inProgressMovie by watchProgressDao
-        .observeByKey(movieId, mediaType, seasonNumber = 0, episodeNumber = 0)
+    val inProgressMovie by remember(movieId, mediaType, storageScopeKey) {
+        watchProgressDao.observeByKey(movieId, mediaType, seasonNumber = 0, episodeNumber = 0)
+    }
         .collectAsState(initial = null)
     val hasRestartPoint = if (mediaType == "tv") {
         inProgressEpisode != null
@@ -734,7 +753,7 @@ fun MovieDetailScreen(
     var actionsExpanded by remember { mutableStateOf(false) }
     var magnetSource by remember { mutableStateOf<PlayerSource?>(null) }
     var downloadError by remember { mutableStateOf<String?>(null) }
-    val downloadDao = remember { LibraryDb.get(context.applicationContext).movieDownloads() }
+    val downloadDao = remember(storageScopeKey, libraryDb) { libraryDb.movieDownloads() }
     val downloadEntry by downloadDao.watchById(movieId).collectAsState(initial = null)
     val downloadProgressMap by MovieDownloader.progressFlow.collectAsState(initial = emptyMap())
     val downloadProgress = downloadProgressMap[movieId]
