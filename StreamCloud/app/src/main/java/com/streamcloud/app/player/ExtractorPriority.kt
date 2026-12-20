@@ -1,0 +1,52 @@
+package com.streamcloud.app.player
+
+internal fun normalizeExtractorPriorityName(name: String?): String =
+    name.orEmpty().filter { it.isLetterOrDigit() }.lowercase()
+
+internal fun extractorPriorityRank(
+    name: String?,
+    priorityOrder: List<String>,
+): Int? {
+    val normalizedName = normalizeExtractorPriorityName(name)
+    if (normalizedName.isBlank()) return null
+    return priorityOrder.indexOfFirst {
+        normalizeExtractorPriorityName(it) == normalizedName
+    }.takeIf { it >= 0 }
+}
+
+internal fun <T> prioritizeExtractorItems(
+    items: List<T>,
+    priorityOrder: List<String>,
+    extractorName: (T) -> String?,
+): List<T> {
+    if (items.size < 2 || priorityOrder.isEmpty()) return items
+    return items.withIndex()
+        .sortedWith(
+            compareBy<IndexedValue<T>> {
+                extractorPriorityRank(extractorName(it.value), priorityOrder) ?: Int.MAX_VALUE
+            }.thenBy { it.index },
+        )
+        .map { it.value }
+}
+
+internal fun prioritizeExtractorSources(
+    sources: List<PlayerSource>,
+    priorityOrder: List<String>,
+): List<PlayerSource> = prioritizeExtractorItems(sources, priorityOrder) {
+    it.sourceName ?: it.label
+}
+
+internal fun prioritizeExtractorSourcesWithinProviders(
+    sources: List<PlayerSource>,
+    priorityOrder: List<String>,
+): List<PlayerSource> {
+    if (sources.size < 2 || priorityOrder.isEmpty()) return sources
+    val byProvider = linkedMapOf<String, MutableList<PlayerSource>>()
+    sources.forEachIndexed { index, source ->
+        val groupKey = source.providerKey ?: "unscoped:$index"
+        byProvider.getOrPut(groupKey) { mutableListOf() }.add(source)
+    }
+    return byProvider.values.flatMap { providerSources ->
+        prioritizeExtractorSources(providerSources, priorityOrder)
+    }
+}

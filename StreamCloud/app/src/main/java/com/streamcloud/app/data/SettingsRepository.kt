@@ -233,6 +233,7 @@ object SettingsKeys {
     val AUTOPLAY_FASTEST_FIRST     = booleanPreferencesKey("autoplay_fastest_first")
     val STREAM_PROVIDER_PRIORITY_ORDER = stringPreferencesKey("stream_provider_priority_order")
     val STREAM_PROVIDER_PRIORITY_SELECTED_ORDER = stringPreferencesKey("stream_provider_priority_selected_order")
+    val STREAM_EXTRACTOR_PRIORITY_ORDER = stringPreferencesKey("stream_extractor_priority_order")
 
     // Trakt
     val TRAKT_USERNAME  = stringPreferencesKey("trakt_username")
@@ -1226,6 +1227,19 @@ class SettingsRepository(private val context: Context) {
             ?.toList()
             .orEmpty()
     }
+    val streamExtractorPriorityOrder: Flow<List<String>> = context.dataStore.data.map { preferences ->
+        preferences[SettingsKeys.STREAM_EXTRACTOR_PRIORITY_ORDER]
+            ?.lineSequence()
+            ?.mapNotNull { encoded ->
+                runCatching { URLDecoder.decode(encoded, "UTF-8") }
+                    .getOrNull()
+                    ?.trim()
+                    ?.takeIf { it.isNotBlank() }
+            }
+            ?.distinctBy { it.filter { character -> character.isLetterOrDigit() }.lowercase() }
+            ?.toList()
+            .orEmpty()
+    }
 
     suspend fun setSeekIncrementSeconds(s: String)       = context.dataStore.edit { it[SettingsKeys.SEEK_INCREMENT_SECONDS]     = s }
     suspend fun setDefaultPlaybackSpeed(s: String)       = context.dataStore.edit { it[SettingsKeys.DEFAULT_PLAYBACK_SPEED]     = s }
@@ -1253,6 +1267,13 @@ class SettingsRepository(private val context: Context) {
             .joinToString("\n") { key -> URLEncoder.encode(key, "UTF-8") }
         it[SettingsKeys.STREAM_PROVIDER_PRIORITY_ORDER] = playbackOrder.distinct()
             .joinToString("\n") { key -> URLEncoder.encode(key, "UTF-8") }
+    }
+    suspend fun setStreamExtractorPriorityOrder(names: List<String>) = context.dataStore.edit {
+        it[SettingsKeys.STREAM_EXTRACTOR_PRIORITY_ORDER] = names
+            .map(String::trim)
+            .filter(String::isNotBlank)
+            .distinctBy { name -> name.filter { character -> character.isLetterOrDigit() }.lowercase() }
+            .joinToString("\n") { name -> URLEncoder.encode(name, "UTF-8") }
     }
 
     // ── Trakt ───────────────────────────────────────────────────────────────

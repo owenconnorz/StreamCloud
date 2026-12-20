@@ -2430,6 +2430,7 @@ fun StreamCloudApp(
                     val sourceErrors by com.streamcloud.app.player.MoviePlayerSession.sourceErrorsFlow.collectAsState()
                     val addonSubtitles by com.streamcloud.app.player.MoviePlayerSession.addonSubtitlesFlow.collectAsState()
                     val bingeEpisodes by com.streamcloud.app.player.MoviePlayerSession.bingeEpisodesFlow.collectAsState()
+                    val extractorPriorityOrder by sl.settings.streamExtractorPriorityOrder.collectAsState(initial = emptyList())
                     var currentUrl by remember(initial) { mutableStateOf(initial) }
                     var currentId by remember(initial) {
                         mutableStateOf(sources.firstOrNull { it.url == initial }?.id)
@@ -2474,7 +2475,10 @@ fun StreamCloudApp(
                                         withContext(Dispatchers.Main.immediate) {
                                             if (streams.isNotEmpty()) {
                                                 com.streamcloud.app.player.MoviePlayerSession.clearSourceError(providerName)
-                                                com.streamcloud.app.player.MoviePlayerSession.mergeSources(streams)
+                                                com.streamcloud.app.player.MoviePlayerSession.mergeSources(
+                                                    streams,
+                                                    extractorPriorityOrder,
+                                                )
                                             } else if (!error.isNullOrBlank()) {
                                                 com.streamcloud.app.player.MoviePlayerSession.setSourceError(
                                                     providerName,
@@ -2492,7 +2496,10 @@ fun StreamCloudApp(
                                     },
                                     onPartialCloudStreamSources = { partial ->
                                         withContext(Dispatchers.Main.immediate) {
-                                            com.streamcloud.app.player.MoviePlayerSession.mergeSources(partial)
+                                            com.streamcloud.app.player.MoviePlayerSession.mergeSources(
+                                                partial,
+                                                extractorPriorityOrder,
+                                            )
                                         }
                                     },
                                     preferredSourceRoute = sessionKey?.sourceRoute,
@@ -2595,7 +2602,10 @@ fun StreamCloudApp(
                                 )
                             }
                             refreshedSource?.let {
-                                com.streamcloud.app.player.MoviePlayerSession.mergeSources(listOf(it))
+                                com.streamcloud.app.player.MoviePlayerSession.mergeSources(
+                                    listOf(it),
+                                    extractorPriorityOrder,
+                                )
                             }
                             refreshedSource
                         },

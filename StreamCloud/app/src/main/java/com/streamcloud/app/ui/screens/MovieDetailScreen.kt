@@ -108,6 +108,7 @@ import com.streamcloud.app.player.toAddonSubtitles
 import com.streamcloud.app.player.StreamCacheRepository
 import com.streamcloud.app.player.WatchProgressKey
 import com.streamcloud.app.player.sourceSelectionRoute
+import com.streamcloud.app.player.prioritizeExtractorItems
 import com.streamcloud.app.ui.theme.LocalUiFormFactor
 import com.streamcloud.app.ui.theme.MoviesThemeWrapper
 import com.streamcloud.app.ui.theme.UiFormFactor
@@ -187,6 +188,7 @@ fun MovieDetailScreen(
     val savedProviderOrder by produceState<List<String>?>(null, sl.settings.streamProviderPriorityOrder) {
         sl.settings.streamProviderPriorityOrder.collect { value = it }
     }
+    val savedExtractorPriorityOrder by sl.settings.streamExtractorPriorityOrder.collectAsState(initial = emptyList())
     val watchlistDao = remember(storageScopeKey, libraryDb) { libraryDb.watchlist() }
     val isWatchlisted by remember(movieId, storageScopeKey) {
         watchlistDao.isWatchlisted(movieId)
@@ -770,7 +772,11 @@ fun MovieDetailScreen(
                 }
                     .getOrElse { emptyList<ExtractorLink>() to emptyList<SubtitleFile>() }
                 if (links.isEmpty()) { csPickerError = "No streams found for \"$title\" in ${plugin.name}."; return@launch }
-                csPickerSources = if (prioritizeFirstLink) links else links.sortedByDescending { it.quality }
+                val qualityOrderedLinks = if (prioritizeFirstLink) links else links.sortedByDescending { it.quality }
+                csPickerSources = prioritizeExtractorItems(
+                    qualityOrderedLinks,
+                    savedExtractorPriorityOrder,
+                ) { it.source }
                 csPickerSubs = subs
                 csPickerSelSource = csPickerSources.first()
             } catch (e: Throwable) {

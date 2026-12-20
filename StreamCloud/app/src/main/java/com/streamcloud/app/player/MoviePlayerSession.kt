@@ -106,15 +106,22 @@ object MoviePlayerSession {
         _sources.value = prioritizeSelectedProviderSource(_sources.value, source)
     }
 
-    fun mergeSources(additionalSources: List<PlayerSource>) {
+    fun mergeSources(
+        additionalSources: List<PlayerSource>,
+        extractorPriorityOrder: List<String> = emptyList(),
+    ) {
         if (additionalSources.isEmpty()) return
         val existing = _sources.value
         val existingIds = existing.mapTo(HashSet()) { it.id }
         val genuinelyNew = additionalSources.filter { it.id !in existingIds }
         if (genuinelyNew.isEmpty()) return
         // Existing sources are already ordered by provider priority; quality-sorting the
-        // merged list here would silently undo that order for playback-error fallbacks.
-        _sources.value = existing + genuinelyNew
+        // merged list here would silently undo that order for playback-error fallbacks. Only
+        // reorder links within each provider so late preferred extractors precede their backups.
+        _sources.value = prioritizeExtractorSourcesWithinProviders(
+            existing + genuinelyNew,
+            extractorPriorityOrder,
+        )
     }
 
     fun clear() {

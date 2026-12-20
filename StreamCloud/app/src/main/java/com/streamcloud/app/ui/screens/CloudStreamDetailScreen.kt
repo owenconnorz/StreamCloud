@@ -56,6 +56,7 @@ import com.streamcloud.app.data.plugins.PluginRuntime
 import com.streamcloud.app.data.shouldPreserveFirstCloudStreamLinkOrder
 import com.streamcloud.app.player.PlayerSource
 import com.streamcloud.app.player.WatchProgressKey
+import com.streamcloud.app.player.prioritizeExtractorSources
 import com.lagradost.cloudstream3.Episode
 import com.lagradost.cloudstream3.AnimeLoadResponse
 import com.lagradost.cloudstream3.utils.ExtractorLink
@@ -123,6 +124,7 @@ fun CloudStreamDetailScreen(
     val context = LocalContext.current
     val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
     val sl = remember { ServiceLocator.get(context.applicationContext) }
+    val extractorPriorityOrder by sl.settings.streamExtractorPriorityOrder.collectAsState(initial = emptyList())
     val repo = remember { PluginRepository(context.applicationContext) }
     val scope = rememberCoroutineScope()
     val libraryDb = remember { LibraryDb.get(context.applicationContext) }
@@ -245,7 +247,7 @@ fun CloudStreamDetailScreen(
                     pluginDisplayName = pluginDisplayName ?: pluginInternalName,
                     pluginInternalName = pluginInternalName,
                 )
-                val sorted = if (
+                val qualityOrdered = if (
                     shouldPreserveFirstCloudStreamLinkOrder(
                         "cs:$pluginInternalName",
                         pluginDisplayName.orEmpty(),
@@ -255,6 +257,7 @@ fun CloudStreamDetailScreen(
                 } else {
                     sources.sortedByDescending { it.qualityScoreCs() }
                 }
+                val sorted = prioritizeExtractorSources(qualityOrdered, extractorPriorityOrder)
                 val displayTitle = listOfNotNull(initialTitle, episodeTitle).joinToString(" · ")
                 val response = (state as? CsDetailState.Ready)?.response
                 val poster = response?.posterUrl ?: initialPoster
