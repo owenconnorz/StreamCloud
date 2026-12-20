@@ -84,7 +84,8 @@ fun shouldKeepStreamPickerTab(
     isLoading: Boolean,
     hasStreams: Boolean,
     emptyResultConfirmed: Boolean,
-): Boolean = isLoading || hasStreams || !emptyResultConfirmed
+    showEmptyProviders: Boolean = false,
+): Boolean = isLoading || hasStreams || !emptyResultConfirmed || showEmptyProviders
 
 fun streamPickerTabLabel(key: String, name: String): String =
     if (key.startsWith("cs:")) "CloudStream · $name" else name

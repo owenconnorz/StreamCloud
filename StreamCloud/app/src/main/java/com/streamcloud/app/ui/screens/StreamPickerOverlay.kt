@@ -242,7 +242,7 @@ fun StreamPickerOverlay(
                 )
                 launch {
                     if (scanDelayMs > 0L) delay(scanDelayMs)
-                    val sources = withContext(Dispatchers.IO) {
+                    val (sources, error) = withContext(Dispatchers.IO) {
                         scanSemaphore.withPermit {
                             try {
                                 val ids = buildList {
@@ -250,21 +250,27 @@ fun StreamPickerOverlay(
                                     if (!tt.startsWith("tmdb:")) add("tmdb:$tmdbId")
                                 }
                                 val seen = mutableSetOf<String>()
-                                ids.flatMap { id ->
+                                val found = ids.flatMap { id ->
                                     withTimeoutOrNull(20_000L) {
                                         sl.stremio.fetchStreams(addon, stremioType, id)
                                             .mapNotNull { it.pickerToPlayerSource(addon) }
                                     } ?: emptyList()
                                 }.filter { seen.add(it.url) }
+                                found to if (found.isEmpty()) {
+                                    "No streams returned by ${addon.name}."
+                                } else {
+                                    null
+                                }
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Throwable) {
                                 Log.d("StreamPicker", "Stremio ${addon.name}: ${e.message}")
-                                emptyList()
+                                emptyList<PlayerSource>() to
+                                    "Search failed: ${e.message ?: e::class.simpleName ?: "unknown error"}"
                             }
                         }
                     }
-                    updateGroup("stremio:${addon.id}", streams = sources)
+                    updateGroup("stremio:${addon.id}", streams = sources, error = error)
                 }
             }
 
@@ -276,6 +282,7 @@ fun StreamPickerOverlay(
                 )
                 launch {
                     if (scanDelayMs > 0L) delay(scanDelayMs)
+                    var providerFailure: String? = null
                     val streams = withContext(Dispatchers.IO) {
                         scanSemaphore.withPermit {
                             withTimeoutOrNull(30_000L) {
@@ -294,12 +301,23 @@ fun StreamPickerOverlay(
                                     throw e
                                 } catch (e: Throwable) {
                                     Log.d("StreamPicker", "Nuvio ${provider.name}: ${e.message}")
+                                    providerFailure =
+                                        "Search failed: ${e.message ?: e::class.simpleName ?: "unknown error"}"
                                     emptyList()
                                 }
-                            } ?: emptyList()
+                            } ?: run {
+                                providerFailure = "Search timed out after 30 seconds."
+                                emptyList()
+                            }
                         }
                     }
-                    val err = if (streams.isEmpty()) NuvioRuntime.lastError(provider.id) else null
+                    val err = if (streams.isEmpty()) {
+                        providerFailure
+                            ?: NuvioRuntime.lastError(provider.id)
+                            ?: "No streams returned by ${provider.name}."
+                    } else {
+                        null
+                    }
                     updateGroup("nuvio:${provider.id}", streams = streams, error = err)
                 }
             }
@@ -428,6 +446,7 @@ fun StreamPickerOverlay(
               filteredSourcesByProvider[key].orEmpty()
           }
       }
+    val showEmptyProviderGroups = !isAnyLoading && unfilteredSources.isEmpty()
     val firstAutoPlaySource = remember(
         groups,
         groupOrder,
@@ -491,6 +510,7 @@ fun StreamPickerOverlay(
                         isLoading = group.isLoading,
                         hasStreams = group.streams.isNotEmpty(),
                         emptyResultConfirmed = group.emptyResultConfirmed,
+                        showEmptyProviders = showEmptyProviderGroups,
                     )
                 ) {
                     key to name
@@ -523,6 +543,7 @@ fun StreamPickerOverlay(
                         isLoading = g.isLoading,
                         hasStreams = g.streams.isNotEmpty(),
                         emptyResultConfirmed = g.emptyResultConfirmed,
+                        showEmptyProviders = showEmptyProviderGroups,
                     )
                 ) return@mapNotNull null
                 Triple(key, streamPickerTabLabel(key, name), g)

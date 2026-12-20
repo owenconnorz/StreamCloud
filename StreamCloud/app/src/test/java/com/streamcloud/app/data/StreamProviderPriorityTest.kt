@@ -102,7 +102,7 @@ class StreamProviderPriorityTest {
     }
 
     @Test
-    fun sourcePickerKeepsLoadingAndFailedProvidersButHidesConfirmedEmptyOnes() {
+    fun sourcePickerShowsConfirmedEmptyProvidersOnlyWhenEveryProviderIsEmpty() {
         assertTrue(
             shouldKeepStreamPickerTab(
                 isLoading = true,
@@ -129,6 +129,14 @@ class StreamProviderPriorityTest {
                 isLoading = false,
                 hasStreams = false,
                 emptyResultConfirmed = true,
+            ),
+        )
+        assertTrue(
+            shouldKeepStreamPickerTab(
+                isLoading = false,
+                hasStreams = false,
+                emptyResultConfirmed = true,
+                showEmptyProviders = true,
             ),
         )
     }
