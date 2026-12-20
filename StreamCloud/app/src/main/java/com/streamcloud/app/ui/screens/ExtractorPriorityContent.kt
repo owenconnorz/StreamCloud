@@ -10,24 +10,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import com.streamcloud.app.ui.icons.AppIcons as Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -42,8 +43,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import com.streamcloud.app.data.ServiceLocator
+import com.streamcloud.app.data.plugins.InstalledPlugin
+import com.streamcloud.app.data.plugins.PluginRuntime
+import com.streamcloud.app.player.availableExtractorPriorityOptions
 import com.streamcloud.app.player.normalizeExtractorPriorityName
 import com.streamcloud.app.ui.theme.tvFocusBorder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
@@ -55,14 +60,40 @@ fun ExtractorPriorityContent() {
     val savedOrder by produceState<List<String>?>(null, serviceLocator.settings.streamExtractorPriorityOrder) {
         serviceLocator.settings.streamExtractorPriorityOrder.collect { value = it }
     }
-    var showAddDialog by remember { mutableStateOf(false) }
-    var extractorName by remember { mutableStateOf("") }
+    val installedPlugins by produceState<List<InstalledPlugin>?>(null, serviceLocator.plugins.installed) {
+        serviceLocator.plugins.installed.collect { value = it }
+    }
     var draftOrder by remember(savedOrder) { mutableStateOf(savedOrder.orEmpty()) }
+    var availableNames by remember { mutableStateOf<List<String>?>(null) }
+    var availableNamesLoading by remember { mutableStateOf(true) }
+    var availableNamesError by remember { mutableStateOf<String?>(null) }
+    var refreshGeneration by remember { mutableStateOf(0) }
+    var scanGeneration by remember { mutableStateOf(0) }
+
+    LaunchedEffect(installedPlugins, refreshGeneration) {
+        val installed = installedPlugins ?: return@LaunchedEffect
+        val currentScan = scanGeneration + 1
+        scanGeneration = currentScan
+        availableNamesLoading = true
+        availableNamesError = null
+        availableNames = null
+        try {
+            availableNames = PluginRuntime.availableExtractorNames(context, installed)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            availableNamesError =
+                "Could not load extractor choices: ${failure.message ?: failure::class.simpleName}"
+        } finally {
+            if (scanGeneration == currentScan) availableNamesLoading = false
+        }
+    }
 
     val canEdit = savedOrder != null
-    val normalizedInput = normalizeExtractorPriorityName(extractorName)
-    val isDuplicate = normalizedInput.isNotBlank() &&
-        draftOrder.any { normalizeExtractorPriorityName(it) == normalizedInput }
+    val availableOptions = availableExtractorPriorityOptions(
+        availableNames.orEmpty(),
+        draftOrder,
+    )
 
     fun saveOrder(nextOrder: List<String>) {
         if (!canEdit) return
@@ -76,7 +107,7 @@ fun ExtractorPriorityContent() {
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            "Add extractor names one at a time, such as VidLink. Within each provider, matching links are tried in this order; other links remain as fallbacks.",
+            "Select available extractors to prioritize. Matching links are tried in this order within each provider; other links remain as fallbacks.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -91,18 +122,6 @@ fun ExtractorPriorityContent() {
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.primary,
             )
-            TextButton(
-                onClick = {
-                    extractorName = ""
-                    showAddDialog = true
-                },
-                enabled = canEdit,
-                modifier = Modifier.tvFocusBorder(RoundedCornerShape(10.dp)),
-            ) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Spacer(Modifier.size(4.dp))
-                Text("Add extractor")
-            }
         }
 
         if (draftOrder.isEmpty()) {
@@ -112,7 +131,7 @@ fun ExtractorPriorityContent() {
             ) {
                 Text(
                     if (canEdit) {
-                        "No extractors prioritized yet. Add a name shown on a source card."
+                        "No extractors prioritized yet. Select one from the available list below."
                     } else {
                         "Loading extractor priorities…"
                     },
@@ -144,54 +163,101 @@ fun ExtractorPriorityContent() {
                 )
             }
         }
-    }
 
-    if (showAddDialog) {
-        AlertDialog(
-            onDismissRequest = { showAddDialog = false },
-            title = { Text("Add extractor") },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .heightIn(max = 420.dp)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                "AVAILABLE EXTRACTORS",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary,
+            )
+            TextButton(
+                onClick = { refreshGeneration += 1 },
+                enabled = installedPlugins != null && !availableNamesLoading,
+                modifier = Modifier.tvFocusBorder(RoundedCornerShape(10.dp)),
+            ) {
+                Text("Refresh")
+            }
+        }
+
+        when {
+            availableNamesLoading -> Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                Text(
+                    "Loading installed extractors…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            availableNamesError != null -> Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+            ) {
+                Column(Modifier.padding(12.dp)) {
                     Text(
-                        "Enter the extractor name shown on a source card.",
-                        style = MaterialTheme.typography.bodySmall,
+                        availableNamesError.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    OutlinedTextField(
-                        value = extractorName,
-                        onValueChange = { extractorName = it },
-                        label = { Text("Extractor name") },
-                        placeholder = { Text("VidLink") },
-                        singleLine = true,
-                        isError = isDuplicate,
-                        supportingText = if (isDuplicate) {
-                            { Text("This extractor is already in the list.") }
-                        } else {
-                            null
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    TextButton(onClick = { refreshGeneration += 1 }) {
+                        Text("Retry")
+                    }
                 }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = canEdit && normalizedInput.isNotBlank() && !isDuplicate,
-                    onClick = {
-                        saveOrder(draftOrder + extractorName.trim())
-                        showAddDialog = false
-                    },
-                ) { Text("Add") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) { Text("Cancel") }
-            },
-        )
+            }
+            availableNames.isNullOrEmpty() -> Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+            ) {
+                Text(
+                    "No extractors were found in the installed plugins.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+            availableOptions.isEmpty() -> Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+            ) {
+                Text(
+                    "All available extractors are already prioritized.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+            else -> LazyColumn(
+                modifier = Modifier.heightIn(max = 420.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                items(availableOptions, key = { it }) { name ->
+                    TextButton(
+                        onClick = { saveOrder(draftOrder + name) },
+                        enabled = canEdit,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .tvFocusBorder(RoundedCornerShape(12.dp)),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(name, modifier = Modifier.weight(1f))
+                            Icon(Icons.Default.Add, contentDescription = "Prioritize $name")
+                        }
+                    }
+                }
+            }
+        }
     }
+
 }
 
 @Composable

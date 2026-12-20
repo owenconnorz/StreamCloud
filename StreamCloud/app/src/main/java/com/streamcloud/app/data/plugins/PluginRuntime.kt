@@ -113,6 +113,7 @@ object PluginRuntime {
     private val lastErrors = ConcurrentHashMap<String, String>()
     private val lastLogs = ConcurrentHashMap<String, String>()
     private val fetchCountByPlugin = ConcurrentHashMap<String, AtomicInteger>()
+    private val extractorRegistryLock = Any()
     private data class CachedSearch(
         val createdAtMs: Long,
         val results: List<CloudStreamSearchMatch>,
@@ -129,6 +130,29 @@ object PluginRuntime {
     fun lastErrorFor(filePath: String): String? = lastErrors[filePath]
     fun lastLogFor(filePath: String): String? = lastLogs[filePath]
     fun fetchCountFor(filePath: String): Int = fetchCountByPlugin[filePath]?.get() ?: 0
+
+    suspend fun availableExtractorNames(
+        context: Context,
+        installedPlugins: List<InstalledPlugin>,
+    ): List<String> = withContext(Dispatchers.IO) {
+        val appContext = context.applicationContext
+        CloudStreamExtractorBootstrap.awaitReady(appContext)
+        installedPlugins.forEach { installed ->
+            coroutineContext.ensureActive()
+            load(appContext, installed.filePath)
+        }
+
+        val installedPaths = installedPlugins.mapTo(mutableSetOf()) { it.filePath }
+        synchronized(extractorRegistryLock) {
+            extractorApis.asSequence()
+                .filter { it.sourcePlugin.isNullOrBlank() || it.sourcePlugin in installedPaths }
+                .map { it.name.trim() }
+                .filter(String::isNotBlank)
+                .distinctBy { it.filter(Char::isLetterOrDigit).lowercase() }
+                .sortedWith(String.CASE_INSENSITIVE_ORDER)
+                .toList()
+        }
+    }
 
     suspend fun load(context: Context, filePath: String): List<MainAPI> = withContext(Dispatchers.IO) {
         CloudStreamExtractorBootstrap.awaitReady(context.applicationContext)
@@ -395,14 +419,16 @@ object PluginRuntime {
             instance.afterLoad()
             val apis = instance.apis.toList().onEach { it.sourcePlugin = filePath }
             val pluginExtractors = instance.extractors.toList().onEach { it.sourcePlugin = filePath }
-            pluginExtractors.forEach { extractor ->
-                val alreadyRegistered = extractorApis.any {
-                    it === extractor ||
-                        (it.sourcePlugin == filePath &&
-                            it.name == extractor.name &&
-                            it.mainUrl == extractor.mainUrl)
+            synchronized(extractorRegistryLock) {
+                pluginExtractors.forEach { extractor ->
+                    val alreadyRegistered = extractorApis.any {
+                        it === extractor ||
+                            (it.sourcePlugin == filePath &&
+                                it.name == extractor.name &&
+                                it.mainUrl == extractor.mainUrl)
+                    }
+                    if (!alreadyRegistered) extractorApis.add(extractor)
                 }
-                if (!alreadyRegistered) extractorApis.add(extractor)
             }
             val loaded = LoadedPlugin(instance, apis, pluginExtractors)
             cache[filePath] = loaded
@@ -1157,7 +1183,9 @@ object PluginRuntime {
         lastErrors.remove(filePath)
         lastLogs.remove(filePath)
         fetchCountByPlugin.remove(filePath)
-        extractorApis.removeAll { it.sourcePlugin == filePath }
+        synchronized(extractorRegistryLock) {
+            extractorApis.removeAll { it.sourcePlugin == filePath }
+        }
     }
 
     fun clearLastError(filePath: String) {

@@ -3,6 +3,22 @@ package com.streamcloud.app.player
 internal fun normalizeExtractorPriorityName(name: String?): String =
     name.orEmpty().filter { it.isLetterOrDigit() }.lowercase()
 
+internal fun availableExtractorPriorityOptions(
+    availableNames: List<String>,
+    prioritizedNames: List<String>,
+): List<String> {
+    val prioritized = prioritizedNames
+        .map(::normalizeExtractorPriorityName)
+        .filter(String::isNotBlank)
+        .toSet()
+    return availableNames
+        .map(String::trim)
+        .filter(String::isNotBlank)
+        .distinctBy(::normalizeExtractorPriorityName)
+        .filterNot { normalizeExtractorPriorityName(it) in prioritized }
+        .sortedWith(String.CASE_INSENSITIVE_ORDER)
+}
+
 internal fun extractorPriorityRank(
     name: String?,
     priorityOrder: List<String>,
