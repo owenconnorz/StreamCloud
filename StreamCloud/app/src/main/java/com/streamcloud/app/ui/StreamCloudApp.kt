@@ -2740,7 +2740,8 @@ fun StreamCloudApp(
                     }
                     if (
                         currentRoute != "movie-search" &&
-                        !isMovieDetailRoute &&
+                        currentRoute?.startsWith("movie/") != true &&
+                        currentRoute?.startsWith("tv/") != true &&
                         currentRoute?.startsWith("cs-detail/") != true &&
                         currentRoute?.startsWith("stremio-detail/") != true
                     ) TvPeacockTopNav(
