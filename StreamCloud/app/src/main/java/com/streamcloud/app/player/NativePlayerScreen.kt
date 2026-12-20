@@ -3271,7 +3271,7 @@ private fun SourcesPickerSheet(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color(0xFF06091A)),
+                .background(colors.background),
         ) {
             if (backdropModel != null) {
                 AsyncImage(
@@ -3289,9 +3289,9 @@ private fun SourcesPickerSheet(
                     .fillMaxSize()
                     .background(
                         Brush.horizontalGradient(
-                            0.00f to Color(0xD8050A1F),
-                            0.42f to Color(0xE8070B22),
-                            1.00f to Color(0xF5050819),
+                            0.00f to colors.background.copy(alpha = 0.88f),
+                            0.42f to colors.background.copy(alpha = 0.94f),
+                            1.00f to colors.background.copy(alpha = 0.98f),
                         ),
                     ),
             )
@@ -3313,7 +3313,7 @@ private fun SourcesPickerSheet(
                         horizontalArrangement = Arrangement.spacedBy(18.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        // Neon purple-blue vertical accent bar
+                        // Match the selected Appearance palette.
                         Box(
                             Modifier
                                 .width(3.dp)
@@ -3322,9 +3322,9 @@ private fun SourcesPickerSheet(
                                 .background(
                                     Brush.verticalGradient(
                                         listOf(
-                                            Color(0xFF6B8CFF),
-                                            Color(0xFF8C56FF),
-                                            Color(0xFF5330E6),
+                                            colors.primary,
+                                            colors.secondary,
+                                            colors.primaryContainer,
                                         ),
                                     ),
                                 ),
@@ -3335,7 +3335,7 @@ private fun SourcesPickerSheet(
                         ) {
                             Text(
                                 text = "YOU'RE WATCHING",
-                                color = Color(0xFFB39DFF),
+                                color = colors.primary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 letterSpacing = 1.6.sp,
@@ -3407,7 +3407,7 @@ private fun SourcesPickerSheet(
                         Spacer(Modifier.width(14.dp))
                         Text(
                             text = "Sources",
-                            color = Color.White,
+                            color = colors.onSurface,
                             fontSize = 26.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f),
@@ -3415,7 +3415,7 @@ private fun SourcesPickerSheet(
                         if (sourceScanning) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
-                                color = Color(0xFF9E77FF),
+                                color = colors.primary,
                                 strokeWidth = 2.dp,
                             )
                             Spacer(Modifier.width(12.dp))
@@ -3675,6 +3675,7 @@ private fun TvSourceFilterChip(
 ) {
     var focused by remember { mutableStateOf(false) }
     val active = focused || selected
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .let { if (focusRequester != null) it.focusRequester(focusRequester) else it }
@@ -3683,7 +3684,7 @@ private fun TvSourceFilterChip(
                     val pad = if (focused) 3.dp.toPx() else 2.dp.toPx()
                     val r = (size.height + pad * 2) / 2f
                     drawRoundRect(
-                        color = Color(0xFF8B5CF6).copy(alpha = if (focused) 0.45f else 0.28f),
+                        color = colors.primary.copy(alpha = if (focused) 0.45f else 0.28f),
                         topLeft = Offset(-pad, -pad),
                         size = Size(size.width + pad * 2, size.height + pad * 2),
                         cornerRadius = CornerRadius(r, r),
@@ -3693,16 +3694,18 @@ private fun TvSourceFilterChip(
             .clip(CircleShape)
             .background(
                 when {
-                    active -> Brush.horizontalGradient(listOf(Color(0xFF8B5CF6), Color(0xFF5A32EA)))
+                    active -> Brush.horizontalGradient(listOf(colors.primary, colors.secondary))
                     hasError -> Brush.horizontalGradient(listOf(Color(0x994A1824), Color(0x9935111B)))
-                    else -> Brush.horizontalGradient(listOf(Color(0xAA131A38), Color(0xAA0E142D)))
+                    else -> Brush.horizontalGradient(
+                        listOf(colors.surface.copy(alpha = 0.88f), colors.surfaceVariant.copy(alpha = 0.78f)),
+                    )
                 },
             )
             .border(
                 width = if (active) 2.dp else 1.dp,
                 color = when {
-                    focused -> Color(0xFFF2E6FF)
-                    selected -> Color(0xFFD5BAFF)
+                    focused -> colors.onPrimary
+                    selected -> colors.onPrimary.copy(alpha = 0.78f)
                     hasError -> Color(0x88F87171)
                     else -> Color.White.copy(alpha = 0.20f)
                 },
@@ -3719,7 +3722,7 @@ private fun TvSourceFilterChip(
         ) {
             Text(
                 text = label,
-                color = Color.White,
+                color = if (active) colors.onPrimary else colors.onSurface,
                 fontSize = 13.sp,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
@@ -3746,6 +3749,7 @@ private fun TvStreamPickerCard(
 ) {
     var focused by remember { mutableStateOf(false) }
     val highlighted = focused || selected
+    val colors = MaterialTheme.colorScheme
     val cardShape = RoundedCornerShape(14.dp)
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -3757,7 +3761,7 @@ private fun TvStreamPickerCard(
                     val pad = if (focused) 3.dp.toPx() else 2.dp.toPx()
                     val r = 16.dp.toPx()
                     drawRoundRect(
-                        color = Color(0xFF9362FF).copy(alpha = if (focused) 0.42f else 0.22f),
+                        color = colors.primary.copy(alpha = if (focused) 0.42f else 0.22f),
                         topLeft = Offset(-pad, -pad),
                         size = Size(size.width + pad * 2, size.height + pad * 2),
                         cornerRadius = CornerRadius(r, r),
@@ -3768,11 +3772,11 @@ private fun TvStreamPickerCard(
             .background(
                 if (highlighted) {
                     Brush.horizontalGradient(
-                        listOf(Color(0xD835227D), Color(0xD81E1754)),
+                        listOf(colors.primary.copy(alpha = 0.76f), colors.primaryContainer.copy(alpha = 0.78f)),
                     )
                 } else {
                     Brush.horizontalGradient(
-                        listOf(Color(0xB8111836), Color(0xB80C122B)),
+                        listOf(colors.surface.copy(alpha = 0.88f), colors.surfaceVariant.copy(alpha = 0.72f)),
                     )
                 },
             )
@@ -3783,8 +3787,8 @@ private fun TvStreamPickerCard(
                     else -> 1.dp
                 },
                 color = when {
-                    focused -> Color(0xFFECDCFF)
-                    selected -> Color(0xFFBFA0FF)
+                    focused -> colors.onPrimary
+                    selected -> colors.primary
                     else -> Color.White.copy(alpha = 0.14f)
                 },
                 shape = cardShape,
@@ -3797,14 +3801,14 @@ private fun TvStreamPickerCard(
         Icon(
             imageVector = if (src.isMagnet) Icons.Default.Bolt else Icons.Default.PlayArrow,
             contentDescription = null,
-            tint = Color.White,
+            tint = if (highlighted) colors.onPrimary else colors.onSurface,
             modifier = Modifier.size(22.dp),
         )
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = src.label,
-                color = Color.White,
+                color = if (highlighted) colors.onPrimary else colors.onSurface,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
@@ -3814,7 +3818,7 @@ private fun TvStreamPickerCard(
             Text(
                 text = "${src.addonName} · ${if (src.isMagnet) "Torrent" else "Direct"}" +
                     (src.qualityTag?.let { " · $it" } ?: ""),
-                color = Color.White.copy(alpha = 0.72f),
+                color = if (highlighted) colors.onPrimary.copy(alpha = 0.78f) else colors.onSurfaceVariant,
                 fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -3853,7 +3857,7 @@ private fun TvStreamPickerCard(
             }
             src.qualityTag?.let { q ->
                 val badgeBg = when (q) {
-                    "4K", "2160p" -> Color(0xFF7C3AED)
+                    "4K", "2160p" -> colors.primary
                     "1440p" -> Color(0xFF2563EB)
                     "1080p" -> Color(0xFF1D84F5)
                     "720p" -> Color(0xFF16A34A)
@@ -3954,7 +3958,7 @@ private fun StreamPickerRow(
             }
             src.qualityTag?.let { q ->
                 StreamBadge(q, when (q) {
-                    "4K" -> Color(0xFF6200EE); "1440p" -> Color(0xFF0057B7)
+                    "4K" -> MaterialTheme.colorScheme.primary; "1440p" -> Color(0xFF0057B7)
                     "1080p" -> Color(0xFF1976D2); "720p" -> Color(0xFF388E3C); else -> Color.White.copy(alpha = 0.15f)
                 })
             }
@@ -4025,6 +4029,7 @@ private fun TvGlowingSeekBar(
     modifier: Modifier = Modifier,
 ) {
     val clamped = fraction.coerceIn(0f, 1f)
+    val colors = MaterialTheme.colorScheme
     Canvas(
         modifier = modifier.pointerInput(Unit) {
             detectTapGestures { offset ->
@@ -4055,17 +4060,17 @@ private fun TvGlowingSeekBar(
             style = Stroke(width = 1.dp.toPx()),
         )
 
-        // Active glowing purple gradient track
+        // Active track follows the selected Appearance palette.
         if (thumbX > 0f) {
             drawRoundRect(
-                color = Color(0xFF9366FF).copy(alpha = if (focused) 0.42f else 0.28f),
+                color = colors.primary.copy(alpha = if (focused) 0.42f else 0.28f),
                 topLeft = Offset(0f, trackTop - 3.dp.toPx()),
                 size = Size(thumbX, trackHeight + 6.dp.toPx()),
                 cornerRadius = CornerRadius((trackHeight + 6.dp.toPx()) / 2f, (trackHeight + 6.dp.toPx()) / 2f),
             )
             drawRoundRect(
                 brush = Brush.horizontalGradient(
-                    colors = listOf(Color(0xFFB58BFF), Color(0xFF8455FF), Color(0xFF6B3DF5)),
+                    colors = listOf(colors.primary, colors.secondary, colors.primaryContainer),
                     startX = 0f,
                     endX = thumbX.coerceAtLeast(1f),
                 ),
@@ -4079,17 +4084,17 @@ private fun TvGlowingSeekBar(
         val outerGlowRadius = if (focused) 18.dp.toPx() else 15.dp.toPx()
         val thumbRadius = if (focused) 12.5.dp.toPx() else 11.dp.toPx()
         drawCircle(
-            color = Color(0xFF976AFF).copy(alpha = if (focused) 0.55f else 0.36f),
+            color = colors.primary.copy(alpha = if (focused) 0.55f else 0.36f),
             radius = outerGlowRadius,
             center = Offset(thumbX, centerY),
         )
         drawCircle(
-            color = Color(0xFF8154FF),
+            color = colors.primary,
             radius = thumbRadius,
             center = Offset(thumbX, centerY),
         )
         drawCircle(
-            color = Color(0xFFF2E6FF),
+            color = colors.onPrimary,
             radius = thumbRadius,
             center = Offset(thumbX, centerY),
             style = Stroke(width = if (focused) 3.dp.toPx() else 2.2.dp.toPx()),
@@ -4237,6 +4242,7 @@ private fun TvPrimaryPlaybackButton(
     focusRequester: FocusRequester?,
     onClick: () -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     val icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow
     val label = if (isPlaying) "Pause" else "Play"
     var focused by remember { mutableStateOf(false) }
@@ -4251,7 +4257,7 @@ private fun TvPrimaryPlaybackButton(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            Color(0xFF9362FF).copy(alpha = if (focused) 0.50f else 0.28f),
+                            colors.primary.copy(alpha = if (focused) 0.50f else 0.28f),
                             Color.Transparent,
                         ),
                         center = center,
@@ -4264,12 +4270,12 @@ private fun TvPrimaryPlaybackButton(
             .clip(CircleShape)
             .background(
                 Brush.linearGradient(
-                    listOf(Color(0xFF966BFF), Color(0xFF5632E8)),
+                    listOf(colors.primary, colors.secondary),
                 ),
             )
             .border(
                 width = if (focused) 3.dp else 1.5.dp,
-                color = if (focused) Color(0xFFF3E6FF) else Color(0xC0D2B8FF),
+                color = if (focused) colors.onPrimary else colors.onPrimary.copy(alpha = 0.75f),
                 shape = CircleShape,
             )
             .onFocusChanged { focused = it.isFocused }
@@ -4277,7 +4283,7 @@ private fun TvPrimaryPlaybackButton(
             .focusable(),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(30.dp))
+        Icon(icon, contentDescription = label, tint = colors.onPrimary, modifier = Modifier.size(30.dp))
     }
 }
 
@@ -4291,8 +4297,10 @@ private fun TvGlassIconButton(
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
     val shape = if (circular) CircleShape else RoundedCornerShape(14.dp)
-    val tint = if (enabled) Color.White else Color.White.copy(alpha = 0.35f)
+    val activeTint = if (focused) colors.onPrimary else colors.onSurface
+    val tint = if (enabled) activeTint else activeTint.copy(alpha = 0.35f)
     Box(
         modifier = Modifier
             .size(46.dp)
@@ -4303,7 +4311,7 @@ private fun TvGlassIconButton(
                         val glowRadius = size.minDimension * if (focused) 0.72f else 0.66f
                         drawCircle(
                             brush = Brush.radialGradient(
-                                colors = listOf(Color(0xFF9362FF).copy(alpha = alpha), Color.Transparent),
+                                colors = listOf(colors.primary.copy(alpha = alpha), Color.Transparent),
                                 center = center,
                                 radius = glowRadius,
                             ),
@@ -4314,7 +4322,7 @@ private fun TvGlassIconButton(
                         val pad = 3.dp.toPx()
                         val r = 16.dp.toPx()
                         drawRoundRect(
-                            color = Color(0xFF9362FF).copy(alpha = alpha),
+                            color = colors.primary.copy(alpha = alpha),
                             topLeft = Offset(-pad, -pad),
                             size = Size(size.width + pad * 2, size.height + pad * 2),
                             cornerRadius = CornerRadius(r, r),
@@ -4325,9 +4333,9 @@ private fun TvGlassIconButton(
             .clip(shape)
             .background(
                 when {
-                    focused -> Color(0xCC5E3AE8)
-                    accentRing -> Color(0xB8181E42)
-                    else -> Color(0x88171E3E)
+                    focused -> colors.primary.copy(alpha = 0.88f)
+                    accentRing -> colors.surfaceVariant.copy(alpha = 0.72f)
+                    else -> colors.surface.copy(alpha = 0.56f)
                 },
             )
             .border(
@@ -4337,8 +4345,8 @@ private fun TvGlassIconButton(
                     else -> 1.dp
                 },
                 color = when {
-                    focused -> Color(0xFFF0E2FF)
-                    accentRing -> Color(0xFFD6B9FF)
+                    focused -> colors.onPrimary
+                    accentRing -> colors.primary
                     else -> Color.White.copy(alpha = 0.16f)
                 },
                 shape = shape,

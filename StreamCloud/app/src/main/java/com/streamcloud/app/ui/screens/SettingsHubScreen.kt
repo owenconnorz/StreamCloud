@@ -137,6 +137,7 @@ import com.streamcloud.app.ui.theme.tvFocusBorder
 import com.streamcloud.app.ui.theme.tvFocusGroup
 import com.streamcloud.app.ui.theme.LocalUiFormFactor
 import com.streamcloud.app.ui.theme.UiFormFactor
+import com.streamcloud.app.ui.theme.SelectedAppPaletteTheme
 import kotlinx.coroutines.flow.first
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -1031,12 +1032,14 @@ fun SettingsHubScreen(
 
 
             SettingsPage.SystemUpdate -> if (isTv) {
-                SubPageScaffold(
-                    title = "System update",
-                    onBack = { returnFromSettingsPage() },
-                ) {
-                    SettingsGroup {
-                        TvUpdaterRow(autoCheckOnStart = true)
+                SelectedAppPaletteTheme {
+                    SubPageScaffold(
+                        title = "System update",
+                        onBack = { returnFromSettingsPage() },
+                    ) {
+                        SettingsGroup {
+                            TvUpdaterRow(autoCheckOnStart = true)
+                        }
                     }
                 }
             } else {
@@ -1052,12 +1055,14 @@ fun SettingsHubScreen(
             }
 
             SettingsPage.SystemUpdateDetails -> if (isTv) {
-                SubPageScaffold(
-                    title = "System update",
-                    onBack = { returnFromSettingsPage() },
-                ) {
-                    SettingsGroup {
-                        TvUpdaterRow(autoCheckOnStart = true)
+                SelectedAppPaletteTheme {
+                    SubPageScaffold(
+                        title = "System update",
+                        onBack = { returnFromSettingsPage() },
+                    ) {
+                        SettingsGroup {
+                            TvUpdaterRow(autoCheckOnStart = true)
+                        }
                     }
                 }
             } else {
@@ -4161,6 +4166,13 @@ private fun TvAboutBrandCard() {
 
 @Composable
 private fun TvUpdaterRow(autoCheckOnStart: Boolean = false) {
+    SelectedAppPaletteTheme {
+        TvUpdaterRowContent(autoCheckOnStart)
+    }
+}
+
+@Composable
+private fun TvUpdaterRowContent(autoCheckOnStart: Boolean) {
     val context     = LocalContext.current
     val scope       = rememberCoroutineScope()
     val checker     = remember { UpdateChecker(context.applicationContext) }
@@ -4201,7 +4213,7 @@ private fun TvUpdaterRow(autoCheckOnStart: Boolean = false) {
             .clickable(enabled = !checking && !downloading) { checkNow() }
             .padding(horizontal = 14.dp, vertical = 13.dp),
     ) {
-        IconBox(Icons.Default.SystemUpdate, ColourSystem)
+        IconBox(Icons.Default.SystemUpdate, MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
