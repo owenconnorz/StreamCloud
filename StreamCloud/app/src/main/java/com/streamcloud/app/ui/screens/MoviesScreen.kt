@@ -66,6 +66,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.withFrameNanos
 import com.streamcloud.app.ui.theme.tvFocusBorder
+import com.streamcloud.app.ui.theme.LocalTvFocusColor
 import kotlinx.coroutines.launch
 import com.streamcloud.app.ui.theme.tvFocusGroup
 import com.streamcloud.app.ui.theme.TvVerticalRepeatGateMs
@@ -4587,7 +4588,7 @@ private fun CsHomePosterCard(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .border(4.dp, Color(0xFF62D8FF), posterShape),
+                        .border(3.dp, tvHomeFocusBorderColor(), posterShape),
                 )
             }
         }
@@ -4691,8 +4692,8 @@ private fun MidPoster(
                 .then(
                     if (isTv && isFocused) {
                         Modifier.border(
-                            4.dp,
-                            Color(0xFF62D8FF),
+                            3.dp,
+                            tvHomeFocusBorderColor(),
                             RoundedCornerShape(12.dp),
                         )
                     } else {
@@ -4849,7 +4850,7 @@ private fun StremioPoster(
                 .clip(posterShape)
                 .background(MaterialTheme.colorScheme.surface)
                 .then(
-                    if (isTv && isFocused) Modifier.border(4.dp, Color(0xFF62D8FF), posterShape)
+                    if (isTv && isFocused) Modifier.border(3.dp, tvHomeFocusBorderColor(), posterShape)
                     else Modifier,
                 ),
         ) {
@@ -5199,6 +5200,11 @@ private fun PosterOptionsSheet(
         )
     }
 }
+
+@Composable
+private fun tvHomeFocusBorderColor(): Color =
+    LocalTvFocusColor.current.takeUnless { it == Color.White }
+        ?: MaterialTheme.colorScheme.primary
 
 @Composable
 private fun CollectionFolderTile(
