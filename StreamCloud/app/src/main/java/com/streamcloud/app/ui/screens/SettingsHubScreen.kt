@@ -362,6 +362,7 @@ fun SettingsHubScreen(
     var gestureBrightness      by remember { mutableStateOf(true) }
     var resumePlayback         by remember { mutableStateOf(true) }
     var autoplayBestStream     by remember { mutableStateOf(false) }
+    var autoplayFastestFirst   by remember { mutableStateOf(true) }
     var androidAutoVisibleSections by remember { mutableStateOf<List<String>>(emptyList()) }
     var androidAutoSectionOrder by remember {
         mutableStateOf(listOf(
@@ -478,6 +479,7 @@ fun SettingsHubScreen(
         gestureBrightness     = sl.settings.gestureBrightnessEnabled.first()
         resumePlayback        = sl.settings.resumePlayback.first()
         autoplayBestStream    = sl.settings.autoplayBestStream.first()
+        autoplayFastestFirst  = sl.settings.autoplayFastestFirst.first()
         androidAutoVisibleSections = sl.settings.androidAutoVisibleSections.first()
         androidAutoSectionOrder = sl.settings.androidAutoSectionOrder.first()
         androidAutoQuickAddDestination = sl.settings.androidAutoQuickAddDestination.first()
@@ -1308,9 +1310,20 @@ fun SettingsHubScreen(
                     SettingToggle(
                         icon = Icons.Default.Bolt, tint = ColourPlayer,
                         title = "Auto-play best stream",
-                        subtitle = "Skip the source picker — instantly play the highest quality stream found",
+                        subtitle = "Skip the source picker and start playback automatically",
                         checked = autoplayBestStream,
                         onChange = { autoplayBestStream = it; scope.launch { sl.settings.setAutoplayBestStream(it) } },
+                    )
+                    SettingDivider()
+                    SettingToggle(
+                        icon = Icons.Default.Bolt, tint = ColourPlayer,
+                        title = "Fastest source first",
+                        subtitle = "Start with the first usable result and keep searching for backups. Off keeps provider order.",
+                        checked = autoplayFastestFirst,
+                        onChange = {
+                            autoplayFastestFirst = it
+                            scope.launch { sl.settings.setAutoplayFastestFirst(it) }
+                        },
                     )
                     SettingDivider()
                     SettingToggle(

@@ -65,6 +65,32 @@ class StreamProviderPriorityTest {
     }
 
     @Test
+    fun fastestFirstStartsProviderScansWithoutPriorityStagger() {
+        val order = listOf("cs:streamplay", "nuvio:backup", "stremio:catalog")
+
+        assertEquals(
+            0L,
+            providerScanDelayForAutoplay(
+                providerKey = "stremio:catalog",
+                providerOrder = order,
+                staggerMs = 60L,
+                autoPlayEnabled = true,
+                fastestFirst = true,
+            ),
+        )
+        assertEquals(
+            120L,
+            providerScanDelayForAutoplay(
+                providerKey = "stremio:catalog",
+                providerOrder = order,
+                staggerMs = 60L,
+                autoPlayEnabled = true,
+                fastestFirst = false,
+            ),
+        )
+    }
+
+    @Test
     fun streamPlayKeepsFirstExtractorLinkOrderWithoutChangingOtherProviders() {
         assertTrue(
             shouldPreserveFirstCloudStreamLinkOrder(

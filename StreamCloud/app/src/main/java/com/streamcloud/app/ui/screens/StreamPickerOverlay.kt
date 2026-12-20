@@ -38,7 +38,7 @@ import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.data.buildStreamProviderPriorityEntries
 import com.streamcloud.app.data.orderStreamProviderEntries
 import com.streamcloud.app.data.prioritizeStreamPickerTabs
-import com.streamcloud.app.data.providerScanStartDelayMs
+import com.streamcloud.app.data.providerScanDelayForAutoplay
 import com.streamcloud.app.data.shouldShowAutoPlayResolvingState
 import com.streamcloud.app.data.shouldKeepStreamPickerTab
 import com.streamcloud.app.data.shouldPreserveFirstCloudStreamLinkOrder
@@ -67,6 +67,7 @@ import com.streamcloud.app.data.stremio.InstalledStremioAddon
 import com.streamcloud.app.data.stremio.StremioStream
 import com.streamcloud.app.player.PlayerSource
 import com.streamcloud.app.player.firstAvailableProviderSource
+import com.streamcloud.app.player.firstArrivedProviderSource
 import com.streamcloud.app.player.firstReadyProviderSource
 import com.streamcloud.app.player.SourceLanguageFilter
 import com.streamcloud.app.player.SourceQualityFilter
@@ -136,6 +137,12 @@ fun StreamPickerOverlay(
     val selectedLanguages by sl.settings.sourceLanguageFilterLanguages.collectAsState(
         initial = SourceLanguageFilter.defaultSelected,
     )
+    val fastestFirstAutoplay by produceState<Boolean?>(
+        initialValue = null,
+        sl.settings.autoplayFastestFirst,
+    ) {
+        sl.settings.autoplayFastestFirst.collect { value = it }
+    }
     val savedProviderOrder by produceState<List<String>?>(
         initialValue = null,
         sl.settings.streamProviderPriorityOrder,
@@ -173,8 +180,15 @@ fun StreamPickerOverlay(
     var groups by remember(providerKeySet) {
         mutableStateOf(groupOrder.associate { (key, name) -> key to PickerGroupState(name) })
     }
+    var sourceArrivalOrder by remember(providerKeySet) { mutableStateOf(emptyList<String>()) }
     var selectedTabKey by remember { mutableStateOf("all") }
     var revision by remember { mutableStateOf(0) }
+
+    fun recordSourceArrival(key: String, streams: List<PlayerSource>) {
+        if (streams.isNotEmpty() && key !in sourceArrivalOrder) {
+            sourceArrivalOrder = sourceArrivalOrder + key
+        }
+    }
 
     fun updateGroup(
         key: String,
@@ -182,6 +196,7 @@ fun StreamPickerOverlay(
         error: String? = null,
         emptyResultConfirmed: Boolean = streams.isEmpty(),
     ) {
+        recordSourceArrival(key, streams)
         groups = groups.toMutableMap().apply {
             val existing = get(key) ?: return
             put(
@@ -197,6 +212,7 @@ fun StreamPickerOverlay(
     }
 
     fun updatePartialGroupStreams(key: String, streams: List<PlayerSource>) {
+        recordSourceArrival(key, streams)
         groups = groups.toMutableMap().apply {
             val existing = get(key) ?: return
             put(
@@ -212,6 +228,8 @@ fun StreamPickerOverlay(
         revision,
         providerKeySet,
         providerOrderIsLoaded,
+        fastestFirstAutoplay,
+        autoPlayBest,
         groupOrder,
         installedAddons,
         installedNuvio,
@@ -224,8 +242,9 @@ fun StreamPickerOverlay(
         csTitle,
         csYear,
     ) {
-        if (!providerOrderIsLoaded) return@LaunchedEffect
+        if (!providerOrderIsLoaded || fastestFirstAutoplay == null) return@LaunchedEffect
         groups = groupOrder.associate { (key, name) -> key to PickerGroupState(name) }
+        sourceArrivalOrder = emptyList()
         selectedTabKey = "all"
 
         val stremioType = if (mediaType == "tv") "series" else "movie"
@@ -235,10 +254,12 @@ fun StreamPickerOverlay(
             val scanSemaphore = Semaphore(permits = MAX_CONCURRENT_PROVIDER_SCANS)
             val orderedProviderKeys = groupOrder.map { it.first }
             installedAddons.forEach { addon ->
-                val scanDelayMs = providerScanStartDelayMs(
-                    "stremio:${addon.id}",
-                    orderedProviderKeys,
-                    PROVIDER_SCAN_START_STAGGER_MS,
+                val scanDelayMs = providerScanDelayForAutoplay(
+                    providerKey = "stremio:${addon.id}",
+                    providerOrder = orderedProviderKeys,
+                    staggerMs = PROVIDER_SCAN_START_STAGGER_MS,
+                    autoPlayEnabled = autoPlayBest,
+                    fastestFirst = fastestFirstAutoplay == true,
                 )
                 launch {
                     if (scanDelayMs > 0L) delay(scanDelayMs)
@@ -275,10 +296,12 @@ fun StreamPickerOverlay(
             }
 
             installedNuvio.forEach { provider ->
-                val scanDelayMs = providerScanStartDelayMs(
-                    "nuvio:${provider.id}",
-                    orderedProviderKeys,
-                    PROVIDER_SCAN_START_STAGGER_MS,
+                val scanDelayMs = providerScanDelayForAutoplay(
+                    providerKey = "nuvio:${provider.id}",
+                    providerOrder = orderedProviderKeys,
+                    staggerMs = PROVIDER_SCAN_START_STAGGER_MS,
+                    autoPlayEnabled = autoPlayBest,
+                    fastestFirst = fastestFirstAutoplay == true,
                 )
                 launch {
                     if (scanDelayMs > 0L) delay(scanDelayMs)
@@ -324,10 +347,12 @@ fun StreamPickerOverlay(
 
             eligibleCs.forEach { plugin ->
                 val providerKey = "cs:${plugin.internalName}"
-                val scanDelayMs = providerScanStartDelayMs(
-                    providerKey,
-                    orderedProviderKeys,
-                    PROVIDER_SCAN_START_STAGGER_MS,
+                val scanDelayMs = providerScanDelayForAutoplay(
+                    providerKey = providerKey,
+                    providerOrder = orderedProviderKeys,
+                    staggerMs = PROVIDER_SCAN_START_STAGGER_MS,
+                    autoPlayEnabled = autoPlayBest,
+                    fastestFirst = fastestFirstAutoplay == true,
                 )
                 launch {
                     if (scanDelayMs > 0L) delay(scanDelayMs)
@@ -452,8 +477,15 @@ fun StreamPickerOverlay(
         groupOrder,
         filteredSourcesByProvider,
         resumeFastStart,
+        fastestFirstAutoplay,
+        sourceArrivalOrder,
     ) {
-        if (resumeFastStart) {
+        if (fastestFirstAutoplay == true) {
+            firstArrivedProviderSource(
+                arrivalOrder = sourceArrivalOrder,
+                sourcesByProvider = filteredSourcesByProvider,
+            )
+        } else if (resumeFastStart) {
             firstAvailableProviderSource(
                 providerOrder = groupOrder.map { it.first },
                 sourcesByProvider = filteredSourcesByProvider,
@@ -477,8 +509,8 @@ fun StreamPickerOverlay(
         }
     }
 
-    // Resume starts from the highest-priority provider with a ready link; other scans continue
-    // in parallel. Normal autoplay still waits for earlier providers to finish.
+    // Fastest-first starts on the first provider to return a usable link; other scans continue
+    // in parallel so the player can discover backup sources after playback starts.
       var hasAutoPlayed by remember { mutableStateOf(false) }
       LaunchedEffect(
           autoPlayBest,

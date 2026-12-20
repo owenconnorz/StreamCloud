@@ -230,6 +230,7 @@ object SettingsKeys {
     val GESTURE_BRIGHTNESS_ENABLED = booleanPreferencesKey("gesture_brightness_enabled")
     val RESUME_PLAYBACK            = booleanPreferencesKey("resume_playback")
     val AUTOPLAY_BEST_STREAM       = booleanPreferencesKey("autoplay_best_stream")
+    val AUTOPLAY_FASTEST_FIRST     = booleanPreferencesKey("autoplay_fastest_first")
     val STREAM_PROVIDER_PRIORITY_ORDER = stringPreferencesKey("stream_provider_priority_order")
     val STREAM_PROVIDER_PRIORITY_SELECTED_ORDER = stringPreferencesKey("stream_provider_priority_selected_order")
 
@@ -1202,6 +1203,7 @@ class SettingsRepository(private val context: Context) {
     val gestureBrightnessEnabled: Flow<Boolean> = context.dataStore.data.map { it[SettingsKeys.GESTURE_BRIGHTNESS_ENABLED] ?: true }
     val resumePlayback: Flow<Boolean>          = context.dataStore.data.map { it[SettingsKeys.RESUME_PLAYBACK]            ?: true }
     val autoplayBestStream: Flow<Boolean>      = context.dataStore.data.map { it[SettingsKeys.AUTOPLAY_BEST_STREAM]       ?: false }
+    val autoplayFastestFirst: Flow<Boolean>    = context.dataStore.data.map { it[SettingsKeys.AUTOPLAY_FASTEST_FIRST]     ?: true }
     val streamProviderPriorityOrder: Flow<List<String>> = context.dataStore.data.map { preferences ->
         preferences[SettingsKeys.STREAM_PROVIDER_PRIORITY_ORDER]
             ?.lineSequence()
@@ -1238,6 +1240,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setGestureBrightnessEnabled(b: Boolean)  = context.dataStore.edit { it[SettingsKeys.GESTURE_BRIGHTNESS_ENABLED] = b }
     suspend fun setResumePlayback(b: Boolean)            = context.dataStore.edit { it[SettingsKeys.RESUME_PLAYBACK]            = b }
     suspend fun setAutoplayBestStream(b: Boolean)        = context.dataStore.edit { it[SettingsKeys.AUTOPLAY_BEST_STREAM]       = b }
+    suspend fun setAutoplayFastestFirst(b: Boolean)      = context.dataStore.edit { it[SettingsKeys.AUTOPLAY_FASTEST_FIRST]     = b }
     suspend fun setStreamProviderPriorityOrder(keys: List<String>) = context.dataStore.edit {
         it[SettingsKeys.STREAM_PROVIDER_PRIORITY_ORDER] = keys.distinct()
             .joinToString("\n") { key -> URLEncoder.encode(key, "UTF-8") }

@@ -152,6 +152,37 @@ class ProviderSourcePreferenceTest {
         )
     }
 
+    @Test
+    fun fastestFirstUsesArrivalOrderInsteadOfSavedProviderPriority() {
+        val preferred = source("cs:streamplay", "StreamPlay", "slow-preferred")
+        val firstReturned = source("nuvio:backup", "VidLink", "first-returned")
+        val sources = mapOf(
+            "cs:streamplay" to listOf(preferred),
+            "nuvio:backup" to listOf(firstReturned),
+        )
+
+        assertEquals(
+            firstReturned,
+            firstArrivedProviderSource(
+                arrivalOrder = listOf("nuvio:backup", "cs:streamplay"),
+                sourcesByProvider = sources,
+            ),
+        )
+    }
+
+    @Test
+    fun fastestFirstSkipsProvidersWithoutFilteredSources() {
+        val usable = source("nuvio:backup", "VidLink", "usable")
+
+        assertEquals(
+            usable,
+            firstArrivedProviderSource(
+                arrivalOrder = listOf("cs:streamplay", "nuvio:backup"),
+                sourcesByProvider = mapOf("nuvio:backup" to listOf(usable)),
+            ),
+        )
+    }
+
     private fun source(providerKey: String, sourceName: String, url: String) = PlayerSource(
         id = "$providerKey::$url",
         url = url,

@@ -73,6 +73,7 @@ fun ProviderPriorityContent() {
         serviceLocator.settings.streamProviderPrioritySelectedOrder.collect { value = it }
     }
     val autoPlay by serviceLocator.settings.autoplayBestStream.collectAsState(initial = false)
+    val fastestFirst by serviceLocator.settings.autoplayFastestFirst.collectAsState(initial = true)
     var showAddDialog by remember { mutableStateOf(false) }
 
     val entries = remember(addons, nuvioProviders, plugins) {
@@ -128,7 +129,11 @@ fun ProviderPriorityContent() {
                     )
                     Spacer(Modifier.size(3.dp))
                     Text(
-                        "Skip the source picker and start with the first provider that returns a stream.",
+                        if (fastestFirst) {
+                            "Start from the first usable result, then keep searching for backups."
+                        } else {
+                            "Start from the first provider in your priority order that returns a stream."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

@@ -63,6 +63,18 @@ fun providerScanStartDelayMs(
     return rank.toLong() * staggerMs.coerceAtLeast(0L)
 }
 
+fun providerScanDelayForAutoplay(
+    providerKey: String,
+    providerOrder: List<String>,
+    staggerMs: Long,
+    autoPlayEnabled: Boolean,
+    fastestFirst: Boolean,
+): Long = if (autoPlayEnabled && fastestFirst) {
+    0L
+} else {
+    providerScanStartDelayMs(providerKey, providerOrder, staggerMs)
+}
+
 fun shouldPreserveFirstCloudStreamLinkOrder(
     providerKey: String,
     providerName: String,

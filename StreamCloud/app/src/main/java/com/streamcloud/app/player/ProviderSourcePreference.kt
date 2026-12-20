@@ -41,3 +41,10 @@ internal fun firstAvailableProviderSource(
     }
     return null
 }
+
+internal fun firstArrivedProviderSource(
+    arrivalOrder: List<String>,
+    sourcesByProvider: Map<String, List<PlayerSource>>,
+): PlayerSource? = arrivalOrder.firstNotNullOfOrNull { providerKey ->
+    sourcesByProvider[providerKey]?.firstOrNull()
+}
