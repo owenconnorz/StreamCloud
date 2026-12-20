@@ -3220,11 +3220,8 @@ private fun TvHeroBackdrop(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        val heroBackdropHeight = (maxHeight - rowsViewportHeight).coerceAtLeast(0.dp)
         Box(
-            Modifier
-                .fillMaxWidth()
-                .height(heroBackdropHeight),
+            Modifier.fillMaxSize(),
         ) {
             Crossfade(
                 targetState = focusedItem ?: items.getOrNull(currentPage),
