@@ -75,19 +75,12 @@ fun SelectedAppPaletteTheme(
         else -> true
     }
     val normalizedPaletteId = normalizeAppColorPaletteId(paletteId)
-    val paletteLight = !useDark ||
-        (normalizedPaletteId == "light_clean" && themeMode != "black")
+    val paletteLight = !useDark
     val paletteColors = appColorScheme(normalizedPaletteId, light = paletteLight)
-    val selectedColors = if (themeMode == "black") {
-        paletteColors.copy(
-            background = Color.Black,
-            surface = Color(0xFF0D0D0D),
-            surfaceVariant = Color(0xFF121212),
-            surfaceContainerHigh = Color(0xFF1A1A1A),
-        )
-    } else {
-        paletteColors
-    }
+    val selectedColors = paletteColors.withNeutralPaletteSurfaces(
+        light = paletteLight,
+        pureBlack = themeMode == "black",
+    )
     val colors = if (enabled) selectedColors else inheritedColors
     val focusColor = if (enabled) colors.primary else inheritedFocusColor
 
@@ -186,8 +179,8 @@ fun StreamCloudTheme(content: @Composable () -> Unit) {
     val themeMode       by sl.settings.theme.collectAsState(initial = "dark")
     val colorPaletteId  by sl.settings.colorPalette.collectAsState(initial = "modern_blue")
     val appPaletteId = normalizeAppColorPaletteId(colorPaletteId)
-    // Black & White stays scoped to opted-in screens; other routes retain the
-    // app's default base palette when that palette is selected.
+    // Keep Music's fallback palette independent when Black & White is selected;
+    // non-music routes opt into the Appearance palette below the app root.
     val inheritedPaletteId = if (appPaletteId == "monochrome") {
         "modern_blue"
     } else {
@@ -231,7 +224,7 @@ fun StreamCloudTheme(content: @Composable () -> Unit) {
         supportsDynamic = supportsDynamic,
     )
 
-    val colors = when {
+    val baseColors = when {
 
         // Album-art extracted palette — highest priority when dynamic theme is ON and artwork exists
         useAlbumArtDynamicTheme -> {
@@ -269,8 +262,7 @@ fun StreamCloudTheme(content: @Composable () -> Unit) {
 
         !useDark -> legacyAppColorScheme(inheritedPaletteId, light = true)
         else -> {
-            val paletteLight = inheritedPaletteId == "light_clean" && themeMode != "black"
-            val scheme = legacyAppColorScheme(inheritedPaletteId, light = paletteLight)
+            val scheme = legacyAppColorScheme(inheritedPaletteId, light = false)
             if (themeMode == "black") scheme.copy(
                 background           = Color.Black,
                 surface              = Color(0xFF0D0D0D),
@@ -279,14 +271,19 @@ fun StreamCloudTheme(content: @Composable () -> Unit) {
             ) else scheme
         }
     }
-    // Movie routes override this with the selected Appearance palette; this
-    // inherited color remains the fallback for routes that do not opt in.
+    // Non-music routes use neutral surfaces; their selected palette remains
+    // available for focus, borders, and highlighted controls.
+    val colors = baseColors.withNeutralPaletteSurfaces(
+        light = !useDark,
+        pureBlack = themeMode == "black",
+    )
     val tvFocusColor = legacyAppColorScheme(inheritedPaletteId, light = false).primary
     val usesLightBars = when {
+        themeMode == "black" -> false
+        !useDark -> true
         useAlbumArtDynamicTheme -> false
         useSystemDynamicTheme -> !useDark
-        themeMode == "black" -> false
-        else -> !useDark || appPaletteId == "light_clean"
+        else -> false
     }
 
     val view = LocalView.current

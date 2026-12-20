@@ -263,29 +263,21 @@ fun StreamCloudApp(
     var libraryMoviePaletteActive by remember(isTvFormFactor) {
         mutableStateOf(isTvFormFactor)
     }
-    val isMovieDetailRoute = currentRoute?.startsWith("movie/") == true ||
-        currentRoute?.startsWith("tv/") == true
-    val isMovieCollectionRoute = currentRoute?.startsWith("collection-folder/") == true ||
-        currentRoute?.startsWith("collection-tabbed/") == true ||
-        currentRoute?.startsWith("catalog/") == true
-    val isMoviePlayerRoute = currentRoute?.startsWith("player/movie/") == true
-    val useCinematicPaletteOnMediaPages =
-        normalizeAppColorPaletteId(appearancePalette) != "monochrome" &&
-            (currentRoute == Tab.LiveTv.route ||
-                currentRoute?.startsWith("person/") == true)
-    val useSelectedAppPalette = currentRoute == Tab.Movies.route ||
-        currentRoute == "movie-search" ||
-        currentRoute?.startsWith("ai-search") == true ||
-        (currentRoute == Tab.Library.route && libraryMoviePaletteActive) ||
-        currentRoute == Tab.Settings.route ||
-        currentRoute?.startsWith("cloudstream") == true ||
-        currentRoute?.startsWith("cs-detail/") == true ||
-        currentRoute?.startsWith("cs-section/") == true ||
-        currentRoute == "plugin-picker" ||
-        isMovieDetailRoute ||
-        isMovieCollectionRoute ||
-        isMoviePlayerRoute ||
-        useCinematicPaletteOnMediaPages
+    val isMusicRoute = remember(currentRoute, librarySectionMode) {
+        val route = currentRoute ?: return@remember false
+        (route == Tab.Library.route && librarySectionMode == "Music") ||
+            route == Tab.Music.route ||
+            route.startsWith("music-section/") ||
+            route.startsWith("music-search") ||
+            route == "spotify-search" ||
+            route.startsWith("spotify-artist/") ||
+            route.startsWith("spotify-album/") ||
+            route.startsWith("spotify-playlist/") ||
+            route.startsWith("yt-playlist/") ||
+            route.startsWith("artist/") ||
+            route.startsWith("artist-section/")
+    }
+    val useSelectedAppPalette = !isMusicRoute
     var adultHomeNavigationVisible by remember { mutableStateOf(false) }
     var settingsHasSubPage by remember { mutableStateOf(false) }
     var settingsBackRequest by remember { mutableStateOf(0) }
@@ -482,20 +474,6 @@ fun StreamCloudApp(
     }
     val hasAlbumArt by AlbumArtThemeBus.hasArtwork.collectAsState()
     val albumArtNavBackground by AlbumArtThemeBus.navPillBg.collectAsState()
-    val isMusicRoute = remember(currentRoute, librarySectionMode) {
-        val r = currentRoute ?: return@remember false
-        (r == Tab.Library.route && librarySectionMode == "Music") ||
-            r == Tab.Music.route ||
-            r.startsWith("music-section/") ||
-            r.startsWith("music-search") ||
-            r == "spotify-search" ||
-            r.startsWith("spotify-artist/") ||
-            r.startsWith("spotify-album/") ||
-            r.startsWith("spotify-playlist/") ||
-            r.startsWith("yt-playlist/") ||
-            r.startsWith("artist/") ||
-            r.startsWith("artist-section/")
-    }
     val navPillColor = when {
         isMusicRoute && hasAlbumArt -> albumArtNavBackground
         isMusicRoute -> MaterialTheme.colorScheme.surfaceContainer
@@ -613,34 +591,38 @@ fun StreamCloudApp(
     }
 
     if (showExitConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showExitConfirmation = false },
-            title = { Text("Exit app") },
-            text = { Text("Do you want to exit the app?") },
-            dismissButton = {
-                TextButton(onClick = { showExitConfirmation = false }) {
-                    Text("No")
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showExitConfirmation = false
-                        (context as? Activity)?.finish()
-                    },
-                ) {
-                    Text("Yes")
-                }
-            },
-        )
+        com.streamcloud.app.ui.theme.SelectedAppPaletteTheme(enabled = useSelectedAppPalette) {
+            AlertDialog(
+                onDismissRequest = { showExitConfirmation = false },
+                title = { Text("Exit app") },
+                text = { Text("Do you want to exit the app?") },
+                dismissButton = {
+                    TextButton(onClick = { showExitConfirmation = false }) {
+                        Text("No")
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showExitConfirmation = false
+                            (context as? Activity)?.finish()
+                        },
+                    ) {
+                        Text("Yes")
+                    }
+                },
+            )
+        }
     }
 
     Box(Modifier.fillMaxSize()) {
     if (showProfilePicker) {
-        ProfilePickerScreen(
-            repo = sl.profiles,
-            onDone = { showProfilePicker = false },
-        )
+        com.streamcloud.app.ui.theme.SelectedAppPaletteTheme {
+            ProfilePickerScreen(
+                repo = sl.profiles,
+                onDone = { showProfilePicker = false },
+            )
+        }
     } else {
     com.streamcloud.app.ui.theme.SelectedAppPaletteTheme(
         enabled = useSelectedAppPalette,

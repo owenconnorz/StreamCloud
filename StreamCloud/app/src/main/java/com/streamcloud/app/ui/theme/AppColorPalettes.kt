@@ -4,6 +4,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 
 internal data class AppColorPalette(
@@ -23,6 +24,16 @@ internal data class AppColorPalette(
     val swatches: List<Color>,
 )
 
+private val PaletteNeutralSwatches = listOf(
+    Color(0xFF0D0D0F),
+    Color(0xFF17191D),
+    Color(0xFF292B2F),
+    Color.White,
+)
+
+private fun paletteSwatches(primary: Color, secondary: Color): List<Color> =
+    PaletteNeutralSwatches + listOf(primary, secondary)
+
 internal val AllAppColorPalettes = listOf(
     AppColorPalette(
         id = "modern_blue",
@@ -38,14 +49,7 @@ internal val AllAppColorPalettes = listOf(
         onSurfaceVariant = Color(0xFFB7CDD8),
         onPrimary = Color(0xFF06202B),
         onPrimaryContainer = Color.White,
-        swatches = listOf(
-            Color(0xFF071522),
-            Color(0xFF0B1E2C),
-            Color(0xFF123247),
-            Color(0xFF13A9D8),
-            Color.White,
-            Color(0xFFB7CDD8),
-        ),
+        swatches = paletteSwatches(Color(0xFF13A9D8), Color(0xFF62D5F2)),
     ),
     AppColorPalette(
         id = "purple_aurora",
@@ -61,14 +65,7 @@ internal val AllAppColorPalettes = listOf(
         onSurfaceVariant = Color(0xFFD4C6F1),
         onPrimary = Color.White,
         onPrimaryContainer = Color.White,
-        swatches = listOf(
-            Color(0xFF2A1F4B),
-            Color(0xFF3B2A6B),
-            Color(0xFF5D3FD3),
-            Color(0xFFA855F7),
-            Color.White,
-            Color(0xFFD4C6F1),
-        ),
+        swatches = paletteSwatches(Color(0xFFA855F7), Color(0xFFA855F7)),
     ),
     AppColorPalette(
         id = "sunset_orange",
@@ -84,14 +81,7 @@ internal val AllAppColorPalettes = listOf(
         onSurfaceVariant = Color(0xFFF3D7B8),
         onPrimary = Color(0xFF3D1E0F),
         onPrimaryContainer = Color.White,
-        swatches = listOf(
-            Color(0xFF3D1E0F),
-            Color(0xFF6B3118),
-            Color(0xFFF97316),
-            Color(0xFFFDBA74),
-            Color.White,
-            Color(0xFFF3D7B8),
-        ),
+        swatches = paletteSwatches(Color(0xFFFDBA74), Color(0xFFFDBA74)),
     ),
     AppColorPalette(
         id = "forest_green",
@@ -107,14 +97,7 @@ internal val AllAppColorPalettes = listOf(
         onSurfaceVariant = Color(0xFFCFE8D9),
         onPrimary = Color(0xFF0F2F2A),
         onPrimaryContainer = Color.White,
-        swatches = listOf(
-            Color(0xFF0F2F2A),
-            Color(0xFF1B4D43),
-            Color(0xFF2DD4BF),
-            Color(0xFF86EFAC),
-            Color.White,
-            Color(0xFFCFE8D9),
-        ),
+        swatches = paletteSwatches(Color(0xFF86EFAC), Color(0xFF86EFAC)),
     ),
     AppColorPalette(
         id = "light_clean",
@@ -130,14 +113,7 @@ internal val AllAppColorPalettes = listOf(
         onSurfaceVariant = Color(0xFF64748B),
         onPrimary = Color(0xFF1E293B),
         onPrimaryContainer = Color(0xFF1E293B),
-        swatches = listOf(
-            Color(0xFFE9EDF2),
-            Color(0xFFD6E4F5),
-            Color(0xFF93C5FD),
-            Color(0xFF3B82F6),
-            Color(0xFF1E293B),
-            Color(0xFF64748B),
-        ),
+        swatches = paletteSwatches(Color(0xFF3B82F6), Color(0xFF3B82F6)),
     ),
     AppColorPalette(
         id = "monochrome",
@@ -153,14 +129,7 @@ internal val AllAppColorPalettes = listOf(
         onSurfaceVariant = Color(0xFFB8B9BC),
         onPrimary = Color(0xFF111214),
         onPrimaryContainer = Color(0xFF111214),
-        swatches = listOf(
-            Color(0xFF08090B),
-            Color(0xFF101113),
-            Color(0xFF292B2F),
-            Color(0xFF77797D),
-            Color(0xFFCACBCD),
-            Color(0xFFF2F2F2),
-        ),
+        swatches = paletteSwatches(Color(0xFFF2F2F2), Color(0xFFC5C6C8)),
     ),
 )
 
@@ -179,6 +148,7 @@ internal fun normalizeAppColorPaletteId(id: String): String = when (id.lowercase
 
 internal fun appColorScheme(paletteId: String, light: Boolean): ColorScheme {
     return buildAppColorScheme(palettes[normalizeAppColorPaletteId(paletteId)]!!, light)
+        .withNeutralPaletteSurfaces(light)
 }
 
 internal fun legacyAppColorScheme(paletteId: String, light: Boolean): ColorScheme {
@@ -217,36 +187,48 @@ internal fun legacyAppColorScheme(paletteId: String, light: Boolean): ColorSchem
     return buildAppColorScheme(
         palette = if (light) legacy.copy(onPrimary = Color.White) else legacy,
         light = light,
+    ).withNeutralPaletteSurfaces(light)
+}
+
+internal fun ColorScheme.withNeutralPaletteSurfaces(
+    light: Boolean,
+    pureBlack: Boolean = false,
+): ColorScheme {
+    val background = when {
+        pureBlack -> Color.Black
+        light -> Color(0xFFF4F5F7)
+        else -> Color(0xFF0D0D0F)
+    }
+    val surface = when {
+        pureBlack -> Color.Black
+        light -> Color.White
+        else -> Color(0xFF17191D)
+    }
+    val raisedSurface = when {
+        pureBlack -> Color.Black
+        light -> Color(0xFFE6E8EB)
+        else -> Color(0xFF23252A)
+    }
+    return copy(
+        background = background,
+        surface = surface,
+        surfaceDim = if (light) raisedSurface else background,
+        surfaceBright = if (light) Color.White else raisedSurface,
+        surfaceContainerLowest = background,
+        surfaceContainerLow = surface,
+        surfaceContainer = surface,
+        surfaceContainerHigh = raisedSurface,
+        surfaceContainerHighest = raisedSurface,
+        surfaceVariant = raisedSurface,
+        outlineVariant = raisedSurface,
     )
 }
 
 private fun buildAppColorScheme(palette: AppColorPalette, light: Boolean): ColorScheme {
     val isMonochrome = palette.id == "monochrome"
-    val background = if (light) {
-        when {
-            palette.id == "light_clean" -> palette.background
-            isMonochrome -> Color(0xFFF6F6F6)
-            palette.id == "modern_blue" -> Color(0xFFF0F7FA)
-            else -> Color(0xFFF4F6FA)
-        }
-    } else {
-        palette.background
-    }
-    val surface = if (light) {
-        if (palette.id == "light_clean") palette.surface else Color.White
-    } else {
-        palette.surface
-    }
-    val surfaceVariant = if (light) {
-        when {
-            palette.id == "light_clean" -> palette.surfaceVariant
-            isMonochrome -> Color(0xFFE4E4E4)
-            palette.id == "modern_blue" -> Color(0xFFDDEEF4)
-            else -> Color(0xFFE5EBF3)
-        }
-    } else {
-        palette.surfaceVariant
-    }
+    val background = if (light) Color(0xFFF4F5F7) else Color(0xFF0D0D0F)
+    val surface = if (light) Color.White else Color(0xFF17191D)
+    val surfaceVariant = if (light) Color(0xFFE6E8EB) else Color(0xFF23252A)
     val primary = when {
         light && isMonochrome -> Color(0xFF151515)
         light && palette.id == "modern_blue" -> Color(0xFF08789D)
@@ -259,23 +241,15 @@ private fun buildAppColorScheme(palette: AppColorPalette, light: Boolean): Color
     val onBackground = if (light) {
         if (isMonochrome) Color(0xFF171717) else Color(0xFF1E293B)
     } else {
-        palette.onBackground
+        Color.White
     }
-    val onSurface = if (light) {
-        if (isMonochrome) Color(0xFF171717) else Color(0xFF1E293B)
+    val onSurface = onBackground
+    val onSurfaceVariant = if (light) {
+        if (isMonochrome) Color(0xFF595A5D) else Color(0xFF475569)
     } else {
-        palette.onSurface
+        Color(0xFFB3B3B3)
     }
-    val onSurfaceVariant = if (light && isMonochrome) {
-        Color(0xFF595A5D)
-    } else if (light && palette.id != "light_clean") {
-        Color(0xFF475569)
-    } else {
-        palette.onSurfaceVariant
-    }
-    val onPrimaryContainer = if (light && isMonochrome) Color(0xFF171717)
-    else if (light) Color(0xFF163444)
-    else palette.onPrimaryContainer
+    val onPrimaryContainer = if (light) Color(0xFF1E293B) else Color.White
     val onSecondary = if (palette.secondary.luminance() > 0.45f) {
         Color(0xFF1E293B)
     } else {
@@ -290,8 +264,7 @@ private fun buildAppColorScheme(palette: AppColorPalette, light: Boolean): Color
         onSurface = onSurface,
         onSurfaceVariant = onSurfaceVariant,
         onPrimary = onPrimary,
-        primaryContainer = if (light && palette.id != "light_clean") surfaceVariant
-        else palette.primaryContainer,
+        primaryContainer = lerp(surfaceVariant, primary, if (light) 0.16f else 0.2f),
         onPrimaryContainer = onPrimaryContainer,
     )
     return if (light) {

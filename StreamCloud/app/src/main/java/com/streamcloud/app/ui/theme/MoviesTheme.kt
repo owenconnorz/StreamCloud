@@ -32,14 +32,15 @@ data class MovieThemeEntry(
 )
 
 val AllMoviesThemes: List<MovieThemeEntry> = AllAppColorPalettes.map { palette ->
+    val colorScheme = appColorScheme(palette.id, light = false)
     MovieThemeEntry(
         id = palette.id,
         label = palette.label,
         primary = palette.primary,
-        container = palette.primaryContainer,
+        container = colorScheme.primaryContainer,
         secondary = palette.secondary,
         onPrimary = palette.onPrimary,
-        onPrimaryContainer = palette.onPrimaryContainer,
+        onPrimaryContainer = colorScheme.onPrimaryContainer,
     )
 }
 
@@ -96,10 +97,10 @@ fun MoviesThemePicker(
                 modifier = Modifier
                     .width(128.dp)
                     .clip(shape)
-                    .background(palette.surface)
+                    .background(MaterialTheme.colorScheme.surface)
                     .border(
                         width = if (isSelected) 2.dp else 1.dp,
-                        color = if (isSelected) palette.primary else palette.surfaceVariant,
+                        color = if (isSelected) palette.primary else MaterialTheme.colorScheme.outlineVariant,
                         shape = shape,
                     )
                     .tvFocusBorder(shape)
@@ -123,7 +124,7 @@ fun MoviesThemePicker(
                                 .size(12.dp)
                                 .clip(CircleShape)
                                 .background(swatch)
-                                .border(0.75.dp, palette.onSurface.copy(alpha = 0.3f), CircleShape),
+                                .border(0.75.dp, Color.White.copy(alpha = 0.35f), CircleShape),
                         )
                     }
                     if (isSelected) {
@@ -140,7 +141,7 @@ fun MoviesThemePicker(
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     ),
-                    color = palette.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                 )
             }

@@ -1125,7 +1125,7 @@ fun SettingsHubScreen(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            "Cinematic palettes apply throughout Movies, Search, Library, TV, actors and Settings.",
+                            "The selected palette accents every screen, including Adult. Music keeps its artwork colors.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp),
@@ -1145,8 +1145,8 @@ fun SettingsHubScreen(
                         SettingToggle(
                             icon = Icons.Default.Palette,
                             tint = MaterialTheme.colorScheme.primary,
-                            title = "Material You",
-                            subtitle = "Use wallpaper and music artwork colors for the app theme",
+                            title = "Dynamic color",
+                            subtitle = "Use artwork colors in Music and the mini-player; other screens use the selected palette.",
                             checked = dynamicColor,
                             onChange = {
                                 dynamicColor = it
