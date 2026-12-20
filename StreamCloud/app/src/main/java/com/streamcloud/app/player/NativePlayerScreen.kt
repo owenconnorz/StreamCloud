@@ -1271,6 +1271,7 @@ fun NativePlayerScreen(
     var seekPreviewLoading by remember { mutableStateOf(false) }
     var seekPreviewUnavailable by remember { mutableStateOf(false) }
     var seekPreviewLoadGeneration by remember { mutableStateOf(0) }
+    var activeSeekPreviewSession by remember { mutableStateOf<String?>(null) }
     val latestSeekPreviewPositionMs = remember { AtomicLong(-1L) }
     var seekPreviewRecommendations by remember { mutableStateOf<List<com.streamcloud.app.data.api.TmdbMovie>>(emptyList()) }
     var seekPreviewRecommendationsLoading by remember { mutableStateOf(false) }
@@ -1278,6 +1279,12 @@ fun NativePlayerScreen(
         mutableStateOf(ex?.readSeekPreviewStats() ?: unavailableSeekPreviewStats)
     }
     val seekPreviewLoader = remember(context) { SeekPreviewLoader(context) }
+    val seekPreviewSession = listOf(
+        progressKey?.toString().orEmpty(),
+        resolvedUrl.orEmpty(),
+        playbackMediaItem?.localConfiguration?.mimeType.orEmpty(),
+        restartKey.toString(),
+    ).joinToString("\n")
     DisposableEffect(seekPreviewLoader) {
         onDispose { seekPreviewLoader.close() }
     }
@@ -1299,7 +1306,7 @@ fun NativePlayerScreen(
         showAudioSheet || showSubtitleStyle
     val seekPreviewPosition = (seekPreviewPositionMs ?: positionMs)
         .coerceIn(0L, (durationMs - 1L).coerceAtLeast(0L))
-    val showSeekPreview = controlsVisible && !locked && !needsWebView &&
+    val showSeekPreview = controlsVisible && !playbackEnded && !locked && !needsWebView &&
         !anyDeviceCasting && !showNextEpisodeDialog && durationMs > 0L &&
         ex?.isCurrentMediaItemSeekable == true &&
         (isTv || seekPreviewExpandedTv || seekPreviewDragging || seekPreviewActive)
@@ -1338,6 +1345,7 @@ fun NativePlayerScreen(
     }
     LaunchedEffect(
         showSeekPreview,
+        seekPreviewSession,
         seekPreviewExpandedTv,
         resolvedUrl,
         effectiveHeaders,
@@ -1345,9 +1353,21 @@ fun NativePlayerScreen(
         ex,
         playbackMediaSourceFactory,
         playbackMediaItem,
+        playbackEnded,
     ) {
+        if (activeSeekPreviewSession != seekPreviewSession) {
+            seekPreviewLoader.clearSession()
+            activeSeekPreviewSession = seekPreviewSession
+            seekPreviewFrames = emptyList()
+            seekPreviewLoading = false
+            seekPreviewUnavailable = false
+        }
         if (!showSeekPreview) {
-            seekPreviewLoader.releaseActiveExtractor()
+            if (playbackEnded) {
+                seekPreviewLoader.clearSession()
+            } else {
+                seekPreviewLoader.releaseActiveExtractor()
+            }
             seekPreviewPositionMs = null
             seekPreviewFrames = emptyList()
             seekPreviewLoading = false
@@ -1550,58 +1570,6 @@ fun NativePlayerScreen(
         if (controlsVisible && !anyDeviceCasting && !showCastDialog && !seekPreviewExpandedTv) {
             delay(5_000)
             if (System.currentTimeMillis() - lastInteractionTs >= 4_900) controlsVisible = false
-        }
-    }
-
-    LaunchedEffect(
-        resolvedUrl,
-        effectiveHeaders,
-        durationMs,
-        ex,
-        playbackMediaSourceFactory,
-        playbackMediaItem,
-        needsWebView,
-        anyDeviceCasting,
-    ) {
-        val sourceUrl = resolvedUrl?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
-        val mediaSourceFactory = playbackMediaSourceFactory ?: return@LaunchedEffect
-        val mediaItem = playbackMediaItem ?: return@LaunchedEffect
-        val currentPlayer = ex ?: return@LaunchedEffect
-        if (
-            needsWebView || anyDeviceCasting || durationMs <= 0L ||
-            !currentPlayer.isCurrentMediaItemSeekable
-        ) {
-            return@LaunchedEffect
-        }
-
-        val warmPositionMs = currentPlayer.currentPosition.coerceIn(
-            0L,
-            (durationMs - 1L).coerceAtLeast(0L),
-        )
-        try {
-            val warmedFrames = withTimeoutOrNull(12_000L) {
-                seekPreviewLoader.prewarmFrame(
-                    sourceUrl = sourceUrl,
-                    mediaSourceFactory = mediaSourceFactory,
-                    mediaItem = mediaItem,
-                    headers = effectiveHeaders,
-                    durationMs = durationMs,
-                    positionMs = warmPositionMs,
-                )
-            }.orEmpty()
-            if (
-                warmedFrames.any { it.bitmap != null } &&
-                seekPreviewFrames.none { it.bitmap != null }
-            ) {
-                seekPreviewFrames = warmedFrames
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            Log.w(
-                "NativePlayerScreen",
-                "Could not prewarm seek preview (${failure.javaClass.simpleName})",
-            )
         }
     }
 

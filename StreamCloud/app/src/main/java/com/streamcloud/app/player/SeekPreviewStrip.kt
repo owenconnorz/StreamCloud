@@ -89,6 +89,8 @@ internal data class SeekPreviewFrame(
     val bitmap: Bitmap?,
 )
 
+internal const val MAX_SEEK_PREVIEW_FRAME_COUNT = 5
+
 internal fun nearestLoadedSeekPreviewFrame(
     frames: List<SeekPreviewFrame>,
     centerPositionMs: Long,
@@ -101,7 +103,7 @@ internal fun seekPreviewPositions(durationMs: Long, centerPositionMs: Long): Lis
     if (durationMs <= 0L) return emptyList()
     val lastFrameMs = (durationMs - 1L).coerceAtLeast(0L)
     val gapMs = (durationMs / 30L).coerceIn(15_000L, 3 * 60_000L)
-    val count = 9
+    val count = MAX_SEEK_PREVIEW_FRAME_COUNT
     val maxStart = (lastFrameMs - (count - 1).toLong() * gapMs).coerceAtLeast(0L)
     val startMs = (centerPositionMs.coerceIn(0L, lastFrameMs) - 4L * gapMs).coerceIn(0L, maxStart)
     return (0 until count)
@@ -128,10 +130,7 @@ internal class SeekPreviewLoader(context: Context) : Closeable {
             Thread(runnable, "StreamCloud-frame-previews").apply { isDaemon = true }
         }.asCoroutineDispatcher()
     private val appContext = context.applicationContext
-    private val cache = object : LruCache<String, Bitmap>(8 * 1024) {
-        override fun sizeOf(key: String, value: Bitmap): Int =
-            (value.allocationByteCount / 1024).coerceAtLeast(1)
-    }
+    private val cache = LruCache<String, Bitmap>(MAX_SEEK_PREVIEW_FRAME_COUNT)
     private val failedFrames = mutableMapOf<String, Long>()
     private val unavailableSources = mutableMapOf<String, Long>()
     private var activeExtractor: FrameExtractor? = null
@@ -257,24 +256,6 @@ internal class SeekPreviewLoader(context: Context) : Closeable {
         }
     }
 
-    suspend fun prewarmFrame(
-        sourceUrl: String,
-        mediaSourceFactory: MediaSource.Factory,
-        mediaItem: MediaItem,
-        headers: Map<String, String>,
-        durationMs: Long,
-        positionMs: Long,
-    ): List<SeekPreviewFrame> = loadFrames(
-        sourceUrl = sourceUrl,
-        mediaSourceFactory = mediaSourceFactory,
-        mediaItem = mediaItem,
-        headers = headers,
-        durationMs = durationMs,
-        centerPositionMs = positionMs,
-        onFramesUpdated = {},
-        requestedPositions = listOf(positionMs),
-    )
-
     fun cachedFrames(
         sourceUrl: String,
         mediaItem: MediaItem,
@@ -335,6 +316,15 @@ internal class SeekPreviewLoader(context: Context) : Closeable {
     suspend fun releaseActiveExtractor() {
         withContext(dispatcher) {
             releaseActiveExtractorOnDispatcher()
+        }
+    }
+
+    suspend fun clearSession() {
+        withContext(dispatcher) {
+            releaseActiveExtractorOnDispatcher()
+            cache.evictAll()
+            failedFrames.clear()
+            unavailableSources.clear()
         }
     }
 
