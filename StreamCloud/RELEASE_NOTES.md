@@ -1,5 +1,9 @@
 # What's new in StreamCloud
 
+## Playback
+- Fastest source first starts playback from the first eligible provider result while keeping discovery running for fallback links. Turn it off to keep provider-priority order.
+- Fixed movie and TV auto-play route detection.
+
 ## Movies & TV
 - Watched status now syncs from movie and series detail pages using the active account and profile.
 
