@@ -204,6 +204,19 @@ internal suspend fun discoverPlayerSources(
     val extractorPriorityOrder = runCatching {
         services.settings.streamExtractorPriorityOrder.first()
     }.getOrDefault(emptyList())
+    fun scheduleObservedExtractorNames(streams: List<PlayerSource>) {
+        val names = streams.observedExtractorNamesForPriorityPicker()
+        if (names.isEmpty()) return
+        launch(Dispatchers.IO) {
+            try {
+                services.settings.rememberObservedStreamExtractorNames(names)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.w("PlayerSourceDiscovery", "Could not save observed extractor names", error)
+            }
+        }
+    }
     suspend fun reportProviderResult(
         providerName: String,
         streams: List<PlayerSource>,
@@ -221,19 +234,6 @@ internal suspend fun discoverPlayerSources(
     suspend fun reportPartialCloudStreamSources(streams: List<PlayerSource>) {
         scheduleObservedExtractorNames(streams)
         onPartialCloudStreamSources(prioritizeExtractorSources(streams, extractorPriorityOrder))
-    }
-    fun scheduleObservedExtractorNames(streams: List<PlayerSource>) {
-        val names = streams.observedExtractorNamesForPriorityPicker()
-        if (names.isEmpty()) return
-        launch(Dispatchers.IO) {
-            try {
-                services.settings.rememberObservedStreamExtractorNames(names)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Log.w("PlayerSourceDiscovery", "Could not save observed extractor names", error)
-            }
-        }
     }
     val preferredRoute = parseCloudStreamPlaybackRoute(preferredSourceRoute)
     val preferredPlugin = preferredRoute?.let { route ->
