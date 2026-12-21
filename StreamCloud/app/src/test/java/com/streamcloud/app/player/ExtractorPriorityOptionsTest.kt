@@ -5,7 +5,7 @@ import org.junit.Test
 
 class ExtractorPriorityOptionsTest {
     @Test
-    fun observedNamesComeFromNuvioAndCloudStreamButNotOtherProviders() {
+    fun observedNamesIncludeNuvioCloudStreamAndStremioLinks() {
         val names = listOf(
             PlayerSource(
                 id = "nuvio",
@@ -37,16 +37,16 @@ class ExtractorPriorityOptionsTest {
                 label = "Stremio source",
                 addonName = "Stremio addon",
                 providerKey = "stremio:addon",
-                sourceName = "Not an extractor",
+                sourceName = "Stremio stream",
             ),
-        ).observedExtractorNamesForPriorityPicker()
+        ).observedSourceNamesForPriorityPicker()
 
-        assertEquals(listOf("NuvioHost", "VidLink", "FileMoon"), names)
+        assertEquals(listOf("NuvioHost", "VidLink", "FileMoon", "Stremio stream"), names)
     }
 
     @Test
     fun newlyObservedNamesAreDeduplicatedAndRetainedMostRecently() {
-        val merged = mergeObservedExtractorNames(
+        val merged = mergeObservedSourceNames(
             existingNames = listOf("FileMoon", "VidLink"),
             newlyObservedNames = listOf("VID-LINK", "DramaCool"),
             maxNames = 3,

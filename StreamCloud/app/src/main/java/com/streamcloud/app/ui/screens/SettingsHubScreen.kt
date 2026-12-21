@@ -889,7 +889,7 @@ fun SettingsHubScreen(
                 }
                 Spacer(Modifier.height(16.dp))
                 SettingsGroup {
-                    SubSectionLabel("Extractor links")
+                    SubSectionLabel("Link priorities")
                     ExtractorPriorityContent()
                 }
             }

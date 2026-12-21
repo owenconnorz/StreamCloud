@@ -107,7 +107,7 @@ import com.streamcloud.app.player.PlayerSource
 import com.streamcloud.app.player.toAddonSubtitles
 import com.streamcloud.app.player.StreamCacheRepository
 import com.streamcloud.app.player.WatchProgressKey
-import com.streamcloud.app.player.observedExtractorNamesForPriorityPicker
+import com.streamcloud.app.player.observedSourceNamesForPriorityPicker
 import com.streamcloud.app.player.sourceSelectionRoute
 import com.streamcloud.app.player.prioritizeExtractorItems
 import com.streamcloud.app.ui.theme.LocalUiFormFactor
@@ -782,10 +782,10 @@ fun MovieDetailScreen(
                         resultUrl = csPickerDetailUrl,
                         resultName = title,
                     )
-                    .observedExtractorNamesForPriorityPicker()
+                    .observedSourceNamesForPriorityPicker()
                 if (observedNames.isNotEmpty()) {
                     try {
-                        sl.settings.rememberObservedStreamExtractorNames(observedNames)
+                        sl.settings.rememberObservedStreamLinkNames(observedNames)
                     } catch (error: CancellationException) {
                         throw error
                     } catch (error: Exception) {

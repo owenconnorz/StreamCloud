@@ -62,11 +62,11 @@ fun ExtractorPriorityContent() {
     val installedPlugins by produceState<List<InstalledPlugin>?>(null, serviceLocator.plugins.installed) {
         serviceLocator.plugins.installed.collect { value = it }
     }
-    val observedExtractorNames by produceState(
+    val observedLinkNames by produceState(
         initialValue = emptyList(),
-        serviceLocator.settings.observedStreamExtractorNames,
+        serviceLocator.settings.observedStreamLinkNames,
     ) {
-        serviceLocator.settings.observedStreamExtractorNames.collect { value = it }
+        serviceLocator.settings.observedStreamLinkNames.collect { value = it }
     }
     var draftOrder by remember(savedOrder) { mutableStateOf(savedOrder.orEmpty()) }
     var availableNames by remember { mutableStateOf<List<String>?>(null) }
@@ -88,7 +88,7 @@ fun ExtractorPriorityContent() {
             throw cancelled
         } catch (failure: Exception) {
             availableNamesError =
-                "Could not load extractor choices: ${failure.message ?: failure::class.simpleName}"
+                "Could not load link choices: ${failure.message ?: failure::class.simpleName}"
         } finally {
             if (scanGeneration == currentScan) availableNamesLoading = false
         }
@@ -96,7 +96,7 @@ fun ExtractorPriorityContent() {
 
     val canEdit = savedOrder != null
     val availableOptions = availableExtractorPriorityOptions(
-        availableNames.orEmpty() + observedExtractorNames,
+        availableNames.orEmpty() + observedLinkNames,
         draftOrder,
     )
 
@@ -112,7 +112,7 @@ fun ExtractorPriorityContent() {
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            "Select available extractors to prioritize. Matching links are tried in this order within each provider; other links remain as fallbacks.",
+            "Prioritize link names returned by any provider. Matching links are tried in this order within that provider; other links remain as fallbacks.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -123,7 +123,7 @@ fun ExtractorPriorityContent() {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                "EXTRACTOR ORDER",
+                "LINK ORDER",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -136,9 +136,9 @@ fun ExtractorPriorityContent() {
             ) {
                 Text(
                     if (canEdit) {
-                        "No extractors prioritized yet. Select one from the available list below."
+                        "No links prioritized yet. Select one from the available list below."
                     } else {
-                        "Loading extractor priorities…"
+                        "Loading link order…"
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -175,7 +175,7 @@ fun ExtractorPriorityContent() {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                "AVAILABLE EXTRACTORS",
+                "AVAILABLE LINKS",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -189,19 +189,19 @@ fun ExtractorPriorityContent() {
         }
 
         when {
-            availableNamesLoading -> Row(
+            availableNamesLoading && observedLinkNames.isEmpty() -> Row(
                 modifier = Modifier.padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 Text(
-                    "Loading installed extractors…",
+                    "Loading available links…",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            availableNamesError != null -> Surface(
+            availableNamesError != null && observedLinkNames.isEmpty() -> Surface(
                 shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surface,
             ) {
@@ -216,12 +216,12 @@ fun ExtractorPriorityContent() {
                     }
                 }
             }
-            availableNames.isNullOrEmpty() -> Surface(
+            availableNames.isNullOrEmpty() && observedLinkNames.isEmpty() -> Surface(
                 shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surface,
             ) {
                 Text(
-                    "No extractors were found in the installed plugins.",
+                    "No link names found yet. Open the source picker to load links from your providers.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp),
@@ -232,7 +232,7 @@ fun ExtractorPriorityContent() {
                 color = MaterialTheme.colorScheme.surface,
             ) {
                 Text(
-                    "All available extractors are already prioritized.",
+                    "All available links are already prioritized.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp),
@@ -332,7 +332,7 @@ private fun ExtractorPriorityRow(
             ) {
                 Icon(
                     Icons.Default.Close,
-                    contentDescription = "Remove $name from extractor priority",
+                    contentDescription = "Remove $name from link priority",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

@@ -13,7 +13,7 @@ import com.streamcloud.app.data.shouldPreserveFirstCloudStreamLinkOrder
 import com.streamcloud.app.player.PlayerSource
 import com.streamcloud.app.player.WatchProgressKey
 import com.streamcloud.app.player.extractorPriorityRank
-import com.streamcloud.app.player.observedExtractorNamesForPriorityPicker
+import com.streamcloud.app.player.observedSourceNamesForPriorityPicker
 import com.streamcloud.app.player.prioritizeExtractorSources
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -205,11 +205,11 @@ internal suspend fun discoverPlayerSources(
         services.settings.streamExtractorPriorityOrder.first()
     }.getOrDefault(emptyList())
     fun scheduleObservedExtractorNames(streams: List<PlayerSource>) {
-        val names = streams.observedExtractorNamesForPriorityPicker()
+        val names = streams.observedSourceNamesForPriorityPicker()
         if (names.isEmpty()) return
         launch(Dispatchers.IO) {
             try {
-                services.settings.rememberObservedStreamExtractorNames(names)
+                services.settings.rememberObservedStreamLinkNames(names)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {

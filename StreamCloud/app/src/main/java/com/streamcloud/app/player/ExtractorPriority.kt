@@ -3,12 +3,8 @@ package com.streamcloud.app.player
 internal fun normalizeExtractorPriorityName(name: String?): String =
     name.orEmpty().filter { it.isLetterOrDigit() }.lowercase()
 
-internal fun List<PlayerSource>.observedExtractorNamesForPriorityPicker(): List<String> =
+internal fun List<PlayerSource>.observedSourceNamesForPriorityPicker(): List<String> =
     asSequence()
-        .filter { source ->
-            source.providerKey?.startsWith("cs:") == true ||
-                source.providerKey?.startsWith("nuvio:") == true
-        }
         .mapNotNull { source ->
             (source.sourceName?.takeIf { it.isNotBlank() } ?: source.label)
                 .trim()
@@ -17,7 +13,7 @@ internal fun List<PlayerSource>.observedExtractorNamesForPriorityPicker(): List<
         .distinctBy(::normalizeExtractorPriorityName)
         .toList()
 
-internal fun mergeObservedExtractorNames(
+internal fun mergeObservedSourceNames(
     existingNames: List<String>,
     newlyObservedNames: List<String>,
     maxNames: Int = 200,

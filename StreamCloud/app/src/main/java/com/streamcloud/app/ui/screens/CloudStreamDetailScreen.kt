@@ -56,6 +56,7 @@ import com.streamcloud.app.data.plugins.PluginRuntime
 import com.streamcloud.app.data.shouldPreserveFirstCloudStreamLinkOrder
 import com.streamcloud.app.player.PlayerSource
 import com.streamcloud.app.player.WatchProgressKey
+import com.streamcloud.app.player.observedSourceNamesForPriorityPicker
 import com.streamcloud.app.player.prioritizeExtractorSources
 import com.lagradost.cloudstream3.Episode
 import com.lagradost.cloudstream3.AnimeLoadResponse
@@ -247,6 +248,20 @@ fun CloudStreamDetailScreen(
                     pluginDisplayName = pluginDisplayName ?: pluginInternalName,
                     pluginInternalName = pluginInternalName,
                 )
+                val observedNames = sources.observedSourceNamesForPriorityPicker()
+                if (observedNames.isNotEmpty()) {
+                    try {
+                        sl.settings.rememberObservedStreamLinkNames(observedNames)
+                    } catch (error: kotlinx.coroutines.CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        android.util.Log.w(
+                            "CloudStreamDetail",
+                            "Could not save observed link names",
+                            error,
+                        )
+                    }
+                }
                 val qualityOrdered = if (
                     shouldPreserveFirstCloudStreamLinkOrder(
                         "cs:$pluginInternalName",

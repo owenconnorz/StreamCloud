@@ -69,7 +69,7 @@ import com.streamcloud.app.player.PlayerSource
 import com.streamcloud.app.player.firstAvailableProviderSource
 import com.streamcloud.app.player.firstArrivedProviderSource
 import com.streamcloud.app.player.firstReadyProviderSource
-import com.streamcloud.app.player.observedExtractorNamesForPriorityPicker
+import com.streamcloud.app.player.observedSourceNamesForPriorityPicker
 import com.streamcloud.app.player.prioritizeExtractorSources
 import com.streamcloud.app.player.SourceLanguageFilter
 import com.streamcloud.app.player.SourceQualityFilter
@@ -130,7 +130,7 @@ fun StreamPickerOverlay(
 ) {
     val context = LocalContext.current
     val sl = remember { ServiceLocator.get(context) }
-    val observedExtractorNamesScope = rememberCoroutineScope()
+    val observedLinkNamesScope = rememberCoroutineScope()
     val appearancePalette by sl.settings.colorPalette.collectAsState(initial = "modern_blue")
     val qualityFilterEnabled by sl.settings.sourceQualityFilterEnabled.collectAsState(initial = false)
     val selectedQualities by sl.settings.sourceQualityFilterQualities.collectAsState(
@@ -188,11 +188,11 @@ fun StreamPickerOverlay(
     val csYear = movie?.pickerYear()
 
     fun rememberObservedNames(streams: List<PlayerSource>) {
-        val names = streams.observedExtractorNamesForPriorityPicker()
+        val names = streams.observedSourceNamesForPriorityPicker()
         if (names.isEmpty()) return
-        observedExtractorNamesScope.launch(Dispatchers.IO) {
+        observedLinkNamesScope.launch(Dispatchers.IO) {
             try {
-                sl.settings.rememberObservedStreamExtractorNames(names)
+                sl.settings.rememberObservedStreamLinkNames(names)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
