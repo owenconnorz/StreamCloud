@@ -67,39 +67,6 @@ class PlayerSourceDiscoveryRouteTest {
     }
 
     @Test
-    fun refreshedCloudStreamLinkUsesConfiguredExtractorBeforeQualityMatch() {
-        val failed = PlayerSource(
-            id = "cs::Plugin::old::0",
-            url = "https://example.test/old.m3u8",
-            label = "Vidsrc",
-            addonName = "Vidsrc",
-            qualityTag = "720p",
-            sourceName = "Vidsrc",
-        )
-        val qualityMatch = failed.copy(
-            id = "cs::Plugin::quality::1",
-            url = "https://example.test/quality.m3u8",
-        )
-        val preferredExtractor = failed.copy(
-            id = "cs::Plugin::vidlink::2",
-            url = "https://example.test/vidlink.m3u8",
-            label = "VidLink",
-            addonName = "VidLink",
-            qualityTag = "480p",
-            sourceName = "VidLink",
-        )
-
-        assertSame(
-            preferredExtractor,
-            selectRefreshedCloudStreamSource(
-                failed,
-                listOf(qualityMatch, preferredExtractor),
-                extractorPriorityOrder = listOf("VidLink", "Vidsrc"),
-            ),
-        )
-    }
-
-    @Test
     fun refreshedCloudStreamLinkDoesNotReuseFailedUrlOrOtherProvider() {
         val failed = PlayerSource(
             id = "cs::StreamPlay::old::0",

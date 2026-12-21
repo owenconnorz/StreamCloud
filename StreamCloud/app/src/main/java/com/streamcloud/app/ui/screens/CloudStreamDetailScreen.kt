@@ -56,8 +56,6 @@ import com.streamcloud.app.data.plugins.PluginRuntime
 import com.streamcloud.app.data.shouldPreserveFirstCloudStreamLinkOrder
 import com.streamcloud.app.player.PlayerSource
 import com.streamcloud.app.player.WatchProgressKey
-import com.streamcloud.app.player.observedSourceNamesForPriorityPicker
-import com.streamcloud.app.player.prioritizeExtractorSources
 import com.lagradost.cloudstream3.Episode
 import com.lagradost.cloudstream3.AnimeLoadResponse
 import com.lagradost.cloudstream3.utils.ExtractorLink
@@ -125,7 +123,6 @@ fun CloudStreamDetailScreen(
     val context = LocalContext.current
     val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
     val sl = remember { ServiceLocator.get(context.applicationContext) }
-    val extractorPriorityOrder by sl.settings.streamExtractorPriorityOrder.collectAsState(initial = emptyList())
     val repo = remember { PluginRepository(context.applicationContext) }
     val scope = rememberCoroutineScope()
     val libraryDb = remember { LibraryDb.get(context.applicationContext) }
@@ -248,20 +245,6 @@ fun CloudStreamDetailScreen(
                     pluginDisplayName = pluginDisplayName ?: pluginInternalName,
                     pluginInternalName = pluginInternalName,
                 )
-                val observedNames = sources.observedSourceNamesForPriorityPicker()
-                if (observedNames.isNotEmpty()) {
-                    try {
-                        sl.settings.rememberObservedStreamLinkNames(observedNames)
-                    } catch (error: kotlinx.coroutines.CancellationException) {
-                        throw error
-                    } catch (error: Exception) {
-                        android.util.Log.w(
-                            "CloudStreamDetail",
-                            "Could not save observed link names",
-                            error,
-                        )
-                    }
-                }
                 val qualityOrdered = if (
                     shouldPreserveFirstCloudStreamLinkOrder(
                         "cs:$pluginInternalName",
@@ -272,7 +255,6 @@ fun CloudStreamDetailScreen(
                 } else {
                     sources.sortedByDescending { it.qualityScoreCs() }
                 }
-                val sorted = prioritizeExtractorSources(qualityOrdered, extractorPriorityOrder)
                 val displayTitle = listOfNotNull(initialTitle, episodeTitle).joinToString(" · ")
                 val response = (state as? CsDetailState.Ready)?.response
                 val poster = response?.posterUrl ?: initialPoster
@@ -300,7 +282,7 @@ fun CloudStreamDetailScreen(
                     },
                     episodeTitle = episodeName?.takeIf { it.isNotBlank() },
                 )
-                onPlay(sorted.first().url, displayTitle, sorted, progressKey)
+                onPlay(qualityOrdered.first().url, displayTitle, qualityOrdered, progressKey)
             } catch (e: Throwable) {
                 val raw = "${e::class.simpleName}: ${e.message}"
                 val msg = friendlyPluginError(raw) ?: "Failed to load streams: $raw"

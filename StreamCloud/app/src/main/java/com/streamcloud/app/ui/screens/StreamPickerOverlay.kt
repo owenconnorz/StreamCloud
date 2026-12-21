@@ -69,8 +69,6 @@ import com.streamcloud.app.player.PlayerSource
 import com.streamcloud.app.player.firstAvailableProviderSource
 import com.streamcloud.app.player.firstArrivedProviderSource
 import com.streamcloud.app.player.firstReadyProviderSource
-import com.streamcloud.app.player.observedSourceNamesForPriorityPicker
-import com.streamcloud.app.player.prioritizeExtractorSources
 import com.streamcloud.app.player.SourceLanguageFilter
 import com.streamcloud.app.player.SourceQualityFilter
 import com.streamcloud.app.player.toAddonSubtitles
@@ -130,7 +128,6 @@ fun StreamPickerOverlay(
 ) {
     val context = LocalContext.current
     val sl = remember { ServiceLocator.get(context) }
-    val observedLinkNamesScope = rememberCoroutineScope()
     val appearancePalette by sl.settings.colorPalette.collectAsState(initial = "modern_blue")
     val qualityFilterEnabled by sl.settings.sourceQualityFilterEnabled.collectAsState(initial = false)
     val selectedQualities by sl.settings.sourceQualityFilterQualities.collectAsState(
@@ -152,14 +149,7 @@ fun StreamPickerOverlay(
     ) {
         sl.settings.streamProviderPriorityOrder.collect { value = it }
     }
-    val savedExtractorPriorityOrder by produceState<List<String>?>(
-        initialValue = null,
-        sl.settings.streamExtractorPriorityOrder,
-    ) {
-        sl.settings.streamExtractorPriorityOrder.collect { value = it }
-    }
     val providerOrderIsLoaded = savedProviderOrder != null
-    val extractorPriorityIsLoaded = savedExtractorPriorityOrder != null
 
     val contentKind = remember(movie, mediaType) {
         detectCloudStreamContentKind(
@@ -187,20 +177,6 @@ fun StreamPickerOverlay(
     val csTitle = movie?.displayTitle.orEmpty()
     val csYear = movie?.pickerYear()
 
-    fun rememberObservedNames(streams: List<PlayerSource>) {
-        val names = streams.observedSourceNamesForPriorityPicker()
-        if (names.isEmpty()) return
-        observedLinkNamesScope.launch(Dispatchers.IO) {
-            try {
-                sl.settings.rememberObservedStreamLinkNames(names)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Log.w("StreamPicker", "Could not save observed extractor names", error)
-            }
-        }
-    }
-
     var groups by remember(providerKeySet) {
         mutableStateOf(groupOrder.associate { (key, name) -> key to PickerGroupState(name) })
     }
@@ -220,15 +196,13 @@ fun StreamPickerOverlay(
         error: String? = null,
         emptyResultConfirmed: Boolean = streams.isEmpty(),
     ) {
-        rememberObservedNames(streams)
-        val prioritizedStreams = prioritizeExtractorSources(streams, savedExtractorPriorityOrder.orEmpty())
-        recordSourceArrival(key, prioritizedStreams)
+        recordSourceArrival(key, streams)
         groups = groups.toMutableMap().apply {
             val existing = get(key) ?: return
             put(
                 key,
                 existing.copy(
-                    streams = prioritizedStreams,
+                    streams = streams,
                     isLoading = false,
                     error = error,
                     emptyResultConfirmed = emptyResultConfirmed,
@@ -238,15 +212,13 @@ fun StreamPickerOverlay(
     }
 
     fun updatePartialGroupStreams(key: String, streams: List<PlayerSource>) {
-        rememberObservedNames(streams)
-        val prioritizedStreams = prioritizeExtractorSources(streams, savedExtractorPriorityOrder.orEmpty())
-        recordSourceArrival(key, prioritizedStreams)
+        recordSourceArrival(key, streams)
         groups = groups.toMutableMap().apply {
             val existing = get(key) ?: return
             put(
                 key,
                 existing.copy(
-                    streams = prioritizedStreams,
+                    streams = streams,
                 ),
             )
         }
@@ -256,8 +228,6 @@ fun StreamPickerOverlay(
         revision,
         providerKeySet,
         providerOrderIsLoaded,
-        extractorPriorityIsLoaded,
-        savedExtractorPriorityOrder,
         fastestFirstAutoplay,
         autoPlayBest,
         groupOrder,
@@ -272,7 +242,7 @@ fun StreamPickerOverlay(
         csTitle,
         csYear,
     ) {
-        if (!providerOrderIsLoaded || !extractorPriorityIsLoaded || fastestFirstAutoplay == null) {
+        if (!providerOrderIsLoaded || fastestFirstAutoplay == null) {
             return@LaunchedEffect
         }
         groups = groupOrder.associate { (key, name) -> key to PickerGroupState(name) }
@@ -516,22 +486,17 @@ fun StreamPickerOverlay(
             firstArrivedProviderSource(
                 arrivalOrder = sourceArrivalOrder,
                 sourcesByProvider = filteredSourcesByProvider,
-                loadingProviders = groups.filterValues { it.isLoading }.keys,
-                extractorPriorityOrder = savedExtractorPriorityOrder.orEmpty(),
             )
         } else if (resumeFastStart) {
             firstAvailableProviderSource(
                 providerOrder = groupOrder.map { it.first },
                 sourcesByProvider = filteredSourcesByProvider,
-                loadingProviders = groups.filterValues { it.isLoading }.keys,
-                extractorPriorityOrder = savedExtractorPriorityOrder.orEmpty(),
             )
         } else {
             firstReadyProviderSource(
                 providerOrder = groupOrder.map { it.first },
                 sourcesByProvider = filteredSourcesByProvider,
                 loadingProviders = groups.filterValues { it.isLoading }.keys,
-                extractorPriorityOrder = savedExtractorPriorityOrder.orEmpty(),
             )
         }
     }

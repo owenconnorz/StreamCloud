@@ -1,7 +1,6 @@
 package com.streamcloud.app.ui.screens
 
 import android.content.Context
-import android.util.Log
 import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.data.buildStreamProviderPriorityEntries
 import com.streamcloud.app.data.orderStreamProviderEntries
@@ -12,16 +11,12 @@ import com.streamcloud.app.data.streamPickerTabLabel
 import com.streamcloud.app.data.shouldPreserveFirstCloudStreamLinkOrder
 import com.streamcloud.app.player.PlayerSource
 import com.streamcloud.app.player.WatchProgressKey
-import com.streamcloud.app.player.extractorPriorityRank
-import com.streamcloud.app.player.observedSourceNamesForPriorityPicker
-import com.streamcloud.app.player.prioritizeExtractorSources
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -56,7 +51,6 @@ internal fun parseCloudStreamPlaybackRoute(sourceRoute: String?): CloudStreamPla
 internal fun selectRefreshedCloudStreamSource(
     failedSource: PlayerSource,
     refreshedSources: List<PlayerSource>,
-    extractorPriorityOrder: List<String> = emptyList(),
 ): PlayerSource? {
     if (!failedSource.id.startsWith("cs::")) return null
 
@@ -64,17 +58,11 @@ internal fun selectRefreshedCloudStreamSource(
         .asSequence()
         .filter { it.id.startsWith("cs::") && it.url.isNotBlank() && it.url != failedSource.url }
         .toList()
-    val prioritizedCandidate = prioritizeExtractorSources(candidates, extractorPriorityOrder)
-        .firstOrNull { candidate ->
-            extractorPriorityRank(candidate.sourceName ?: candidate.label, extractorPriorityOrder) != null
-        }
-    return prioritizedCandidate ?: candidates
-        .asSequence()
-        .maxByOrNull { candidate ->
-            (if (candidate.label.equals(failedSource.label, ignoreCase = true)) 4 else 0) +
-                (if (candidate.qualityTag.equals(failedSource.qualityTag, ignoreCase = true)) 2 else 0) +
-                (if (candidate.addonName.equals(failedSource.addonName, ignoreCase = true)) 1 else 0)
-        }
+    return candidates.maxByOrNull { candidate ->
+        (if (candidate.label.equals(failedSource.label, ignoreCase = true)) 4 else 0) +
+            (if (candidate.qualityTag.equals(failedSource.qualityTag, ignoreCase = true)) 2 else 0) +
+            (if (candidate.addonName.equals(failedSource.addonName, ignoreCase = true)) 1 else 0)
+    }
 }
 
 internal suspend fun refreshCloudStreamPlayerSource(
@@ -114,14 +102,7 @@ internal suspend fun refreshCloudStreamPlayerSource(
         )
     } ?: return null
 
-    val extractorPriorityOrder = runCatching {
-        services.settings.streamExtractorPriorityOrder.first()
-    }.getOrDefault(emptyList())
-    return selectRefreshedCloudStreamSource(
-        failedSource,
-        result.streams,
-        extractorPriorityOrder,
-    )
+    return selectRefreshedCloudStreamSource(failedSource, result.streams)
 }
 
 /**
@@ -201,39 +182,16 @@ internal suspend fun discoverPlayerSources(
     }
 
     val plugins = pluginsTask.await()
-    val extractorPriorityOrder = runCatching {
-        services.settings.streamExtractorPriorityOrder.first()
-    }.getOrDefault(emptyList())
-    fun scheduleObservedExtractorNames(streams: List<PlayerSource>) {
-        val names = streams.observedSourceNamesForPriorityPicker()
-        if (names.isEmpty()) return
-        launch(Dispatchers.IO) {
-            try {
-                services.settings.rememberObservedStreamLinkNames(names)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Log.w("PlayerSourceDiscovery", "Could not save observed extractor names", error)
-            }
-        }
-    }
     suspend fun reportProviderResult(
         providerName: String,
         streams: List<PlayerSource>,
         error: String?,
         removeIfEmpty: Boolean,
     ) {
-        scheduleObservedExtractorNames(streams)
-        onProviderResult(
-            providerName,
-            prioritizeExtractorSources(streams, extractorPriorityOrder),
-            error,
-            removeIfEmpty,
-        )
+        onProviderResult(providerName, streams, error, removeIfEmpty)
     }
     suspend fun reportPartialCloudStreamSources(streams: List<PlayerSource>) {
-        scheduleObservedExtractorNames(streams)
-        onPartialCloudStreamSources(prioritizeExtractorSources(streams, extractorPriorityOrder))
+        onPartialCloudStreamSources(streams)
     }
     val preferredRoute = parseCloudStreamPlaybackRoute(preferredSourceRoute)
     val preferredPlugin = preferredRoute?.let { route ->

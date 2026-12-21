@@ -17,7 +17,6 @@ import com.streamcloud.app.data.plugins.csHomeSectionsJson
 import com.streamcloud.app.data.music.MusicProvider
 import com.streamcloud.app.data.ytmusic.YtmSong
 import com.streamcloud.app.player.SourceLanguageFilter
-import com.streamcloud.app.player.mergeObservedSourceNames
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -234,8 +233,6 @@ object SettingsKeys {
     val AUTOPLAY_FASTEST_FIRST     = booleanPreferencesKey("autoplay_fastest_first")
     val STREAM_PROVIDER_PRIORITY_ORDER = stringPreferencesKey("stream_provider_priority_order")
     val STREAM_PROVIDER_PRIORITY_SELECTED_ORDER = stringPreferencesKey("stream_provider_priority_selected_order")
-    val STREAM_EXTRACTOR_PRIORITY_ORDER = stringPreferencesKey("stream_extractor_priority_order")
-    val STREAM_OBSERVED_LINK_NAMES = stringPreferencesKey("stream_observed_extractor_names")
 
     // Trakt
     val TRAKT_USERNAME  = stringPreferencesKey("trakt_username")
@@ -1229,32 +1226,6 @@ class SettingsRepository(private val context: Context) {
             ?.toList()
             .orEmpty()
     }
-    val streamExtractorPriorityOrder: Flow<List<String>> = context.dataStore.data.map { preferences ->
-        preferences[SettingsKeys.STREAM_EXTRACTOR_PRIORITY_ORDER]
-            ?.lineSequence()
-            ?.mapNotNull { encoded ->
-                runCatching { URLDecoder.decode(encoded, "UTF-8") }
-                    .getOrNull()
-                    ?.trim()
-                    ?.takeIf { it.isNotBlank() }
-            }
-            ?.distinctBy { it.filter { character -> character.isLetterOrDigit() }.lowercase() }
-            ?.toList()
-            .orEmpty()
-    }
-    val observedStreamLinkNames: Flow<List<String>> = context.dataStore.data.map { preferences ->
-        preferences[SettingsKeys.STREAM_OBSERVED_LINK_NAMES]
-            ?.lineSequence()
-            ?.mapNotNull { encoded ->
-                runCatching { URLDecoder.decode(encoded, "UTF-8") }
-                    .getOrNull()
-                    ?.trim()
-                    ?.takeIf { it.isNotBlank() }
-            }
-            ?.toList()
-            .orEmpty()
-    }
-
     suspend fun setSeekIncrementSeconds(s: String)       = context.dataStore.edit { it[SettingsKeys.SEEK_INCREMENT_SECONDS]     = s }
     suspend fun setDefaultPlaybackSpeed(s: String)       = context.dataStore.edit { it[SettingsKeys.DEFAULT_PLAYBACK_SPEED]     = s }
     suspend fun setPreferredAudioLang(s: String)         = context.dataStore.edit { it[SettingsKeys.PREFERRED_AUDIO_LANG]       = s }
@@ -1282,33 +1253,6 @@ class SettingsRepository(private val context: Context) {
         it[SettingsKeys.STREAM_PROVIDER_PRIORITY_ORDER] = playbackOrder.distinct()
             .joinToString("\n") { key -> URLEncoder.encode(key, "UTF-8") }
     }
-    suspend fun setStreamExtractorPriorityOrder(names: List<String>) = context.dataStore.edit {
-        it[SettingsKeys.STREAM_EXTRACTOR_PRIORITY_ORDER] = names
-            .map(String::trim)
-            .filter(String::isNotBlank)
-            .distinctBy { name -> name.filter { character -> character.isLetterOrDigit() }.lowercase() }
-            .joinToString("\n") { name -> URLEncoder.encode(name, "UTF-8") }
-    }
-    suspend fun rememberObservedStreamLinkNames(names: List<String>) {
-        if (names.isEmpty()) return
-        context.dataStore.edit { preferences ->
-            val existing = preferences[SettingsKeys.STREAM_OBSERVED_LINK_NAMES]
-                ?.lineSequence()
-                ?.mapNotNull { encoded ->
-                    runCatching { URLDecoder.decode(encoded, "UTF-8") }
-                        .getOrNull()
-                        ?.takeIf { it.isNotBlank() }
-                }
-                ?.toList()
-                .orEmpty()
-            val merged = mergeObservedSourceNames(existing, names)
-            val encoded = merged.joinToString("\n") { name -> URLEncoder.encode(name, "UTF-8") }
-            if (preferences[SettingsKeys.STREAM_OBSERVED_LINK_NAMES] != encoded) {
-                preferences[SettingsKeys.STREAM_OBSERVED_LINK_NAMES] = encoded
-            }
-        }
-    }
-
     // ── Trakt ───────────────────────────────────────────────────────────────
     val traktUsername: Flow<String> = context.dataStore.data.map { it[SettingsKeys.TRAKT_USERNAME] ?: "" }
     val traktClientId: Flow<String> = context.dataStore.data.map { it[SettingsKeys.TRAKT_CLIENT_ID] ?: "" }

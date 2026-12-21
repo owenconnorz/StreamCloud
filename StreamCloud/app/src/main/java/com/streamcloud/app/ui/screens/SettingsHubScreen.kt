@@ -887,11 +887,6 @@ fun SettingsHubScreen(
                     SubSectionLabel("Stream providers")
                     ProviderPriorityContent()
                 }
-                Spacer(Modifier.height(16.dp))
-                SettingsGroup {
-                    SubSectionLabel("Link priorities")
-                    ExtractorPriorityContent()
-                }
             }
 
             SettingsPage.MusicSettings -> SubPageScaffold(

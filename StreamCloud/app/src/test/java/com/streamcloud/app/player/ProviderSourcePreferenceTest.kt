@@ -153,75 +153,32 @@ class ProviderSourcePreferenceTest {
     }
 
     @Test
-    fun extractorPriorityMovesNamedLinksAheadAndPreservesOtherFallbackOrder() {
+    fun autoplayUsesFirstReturnedLinkWithoutWaitingForLaterLinks() {
         val sources = listOf(
             source("cs:plugin", "Vidsrc", "vidsrc"),
-            source("cs:plugin", "Filemoon", "filemoon"),
             source("cs:plugin", "VidLink", "vidlink"),
-            source("cs:plugin", "Other", "other"),
         )
 
         assertEquals(
-            listOf("vidlink", "vidsrc", "filemoon", "other"),
-            prioritizeExtractorSources(sources, listOf("vidlink", "Vid Src")).map { it.url },
-        )
-    }
-
-    @Test
-    fun lateExtractorLinksMoveAheadOfSameProviderFallbacksWithoutReorderingProviders() {
-        val sources = listOf(
-            source("nuvio:first", "Host", "first-provider"),
-            source("cs:plugin", "Vidsrc", "fallback"),
-            source("nuvio:second", "Host", "second-provider"),
-            source("cs:plugin", "VidLink", "preferred"),
-        )
-
-        assertEquals(
-            listOf("first-provider", "preferred", "fallback", "second-provider"),
-            prioritizeExtractorSourcesWithinProviders(sources, listOf("VidLink", "Vidsrc"))
-                .map { it.url },
-        )
-    }
-
-    @Test
-    fun autoplayWaitsForHigherPriorityExtractorWhileCloudStreamProviderIsLoading() {
-        val provider = "cs:plugin"
-        val fallback = source(provider, "Vidsrc", "fallback")
-        val priority = listOf("VidLink", "Vidsrc")
-
-        assertEquals(
-            null,
-            firstAvailableProviderSource(
-                providerOrder = listOf(provider),
-                sourcesByProvider = mapOf(provider to listOf(fallback)),
-                loadingProviders = setOf(provider),
-                extractorPriorityOrder = priority,
-            ),
-        )
-        assertEquals(
-            fallback,
-            firstAvailableProviderSource(
-                providerOrder = listOf(provider),
-                sourcesByProvider = mapOf(provider to listOf(fallback)),
-                loadingProviders = emptySet(),
-                extractorPriorityOrder = priority,
-            ),
-        )
-    }
-
-    @Test
-    fun autoplayUsesTopRankedExtractorAsSoonAsItAppears() {
-        val provider = "cs:plugin"
-        val fallback = source(provider, "Vidsrc", "fallback")
-        val preferred = source(provider, "VidLink", "preferred")
-
-        assertEquals(
-            preferred,
+            sources.first(),
             firstReadyProviderSource(
-                providerOrder = listOf(provider),
-                sourcesByProvider = mapOf(provider to listOf(fallback, preferred)),
-                loadingProviders = setOf(provider),
-                extractorPriorityOrder = listOf("vidlink", "vidsrc"),
+                providerOrder = listOf("cs:plugin"),
+                sourcesByProvider = mapOf("cs:plugin" to sources),
+                loadingProviders = setOf("cs:plugin"),
+            ),
+        )
+        assertEquals(
+            sources.first(),
+            firstAvailableProviderSource(
+                providerOrder = listOf("cs:plugin"),
+                sourcesByProvider = mapOf("cs:plugin" to sources),
+            ),
+        )
+        assertEquals(
+            sources.first(),
+            firstArrivedProviderSource(
+                arrivalOrder = listOf("cs:plugin"),
+                sourcesByProvider = mapOf("cs:plugin" to sources),
             ),
         )
     }
