@@ -2619,12 +2619,12 @@ fun SettingsHubScreen(
                     SettingNav(
                         icon = Icons.Default.Favorite,
                         tint = Color(0xFFF96854),
-                        title = "Support development",
-                        subtitle = "patreon.com/c/owenconnorstreamcloud",
+                        title = "Buy me a coffee",
+                        subtitle = "buymeacoffee.com/Streamcloudbyowenconnorz",
                         onClick = {
                             context.startActivity(
                                 Intent(Intent.ACTION_VIEW,
-                                    Uri.parse("https://www.patreon.com/c/owenconnorstreamcloud")),
+                                    Uri.parse("https://buymeacoffee.com/Streamcloudbyowenconnorz")),
                             )
                         },
                     )
