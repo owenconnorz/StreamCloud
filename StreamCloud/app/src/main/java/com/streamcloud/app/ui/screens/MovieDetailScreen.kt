@@ -107,6 +107,7 @@ import com.streamcloud.app.player.PlayerSource
 import com.streamcloud.app.player.toAddonSubtitles
 import com.streamcloud.app.player.StreamCacheRepository
 import com.streamcloud.app.player.WatchProgressKey
+import com.streamcloud.app.player.observedExtractorNamesForPriorityPicker
 import com.streamcloud.app.player.sourceSelectionRoute
 import com.streamcloud.app.player.prioritizeExtractorItems
 import com.streamcloud.app.ui.theme.LocalUiFormFactor
@@ -114,6 +115,7 @@ import com.streamcloud.app.ui.theme.MoviesThemeWrapper
 import com.streamcloud.app.ui.theme.UiFormFactor
 import com.streamcloud.app.ui.theme.tvFocusBorder
 import com.streamcloud.app.ui.theme.tvFocusGroup
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -773,6 +775,23 @@ fun MovieDetailScreen(
                     .getOrElse { emptyList<ExtractorLink>() to emptyList<SubtitleFile>() }
                 if (links.isEmpty()) { csPickerError = "No streams found for \"$title\" in ${plugin.name}."; return@launch }
                 val qualityOrderedLinks = if (prioritizeFirstLink) links else links.sortedByDescending { it.quality }
+                val observedNames = qualityOrderedLinks
+                    .toCsPlayerSources(
+                        pluginDisplayName = plugin.name,
+                        pluginInternalName = plugin.internalName,
+                        resultUrl = csPickerDetailUrl,
+                        resultName = title,
+                    )
+                    .observedExtractorNamesForPriorityPicker()
+                if (observedNames.isNotEmpty()) {
+                    try {
+                        sl.settings.rememberObservedStreamExtractorNames(observedNames)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        Log.w("MovieDetailScreen", "Could not save observed extractor names", error)
+                    }
+                }
                 csPickerSources = prioritizeExtractorItems(
                     qualityOrderedLinks,
                     savedExtractorPriorityOrder,

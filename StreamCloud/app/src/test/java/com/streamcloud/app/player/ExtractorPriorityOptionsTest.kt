@@ -13,6 +13,14 @@ class ExtractorPriorityOptionsTest {
                 label = "Title",
                 addonName = "Nuvio provider",
                 providerKey = "nuvio:provider",
+                sourceName = "NuvioHost",
+            ),
+            PlayerSource(
+                id = "streamplay",
+                url = "https://example.test/streamplay",
+                label = "StreamPlay title",
+                addonName = "CloudStream · StreamPlay",
+                providerKey = "cs:streamplay",
                 sourceName = "VidLink",
             ),
             PlayerSource(
@@ -33,7 +41,7 @@ class ExtractorPriorityOptionsTest {
             ),
         ).observedExtractorNamesForPriorityPicker()
 
-        assertEquals(listOf("VidLink", "FileMoon"), names)
+        assertEquals(listOf("NuvioHost", "VidLink", "FileMoon"), names)
     }
 
     @Test
