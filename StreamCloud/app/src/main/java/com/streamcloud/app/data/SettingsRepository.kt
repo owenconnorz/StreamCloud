@@ -17,6 +17,7 @@ import com.streamcloud.app.data.plugins.csHomeSectionsJson
 import com.streamcloud.app.data.music.MusicProvider
 import com.streamcloud.app.data.ytmusic.YtmSong
 import com.streamcloud.app.player.SourceLanguageFilter
+import com.streamcloud.app.player.mergeObservedExtractorNames
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -234,6 +235,7 @@ object SettingsKeys {
     val STREAM_PROVIDER_PRIORITY_ORDER = stringPreferencesKey("stream_provider_priority_order")
     val STREAM_PROVIDER_PRIORITY_SELECTED_ORDER = stringPreferencesKey("stream_provider_priority_selected_order")
     val STREAM_EXTRACTOR_PRIORITY_ORDER = stringPreferencesKey("stream_extractor_priority_order")
+    val STREAM_OBSERVED_EXTRACTOR_NAMES = stringPreferencesKey("stream_observed_extractor_names")
 
     // Trakt
     val TRAKT_USERNAME  = stringPreferencesKey("trakt_username")
@@ -1240,6 +1242,18 @@ class SettingsRepository(private val context: Context) {
             ?.toList()
             .orEmpty()
     }
+    val observedStreamExtractorNames: Flow<List<String>> = context.dataStore.data.map { preferences ->
+        preferences[SettingsKeys.STREAM_OBSERVED_EXTRACTOR_NAMES]
+            ?.lineSequence()
+            ?.mapNotNull { encoded ->
+                runCatching { URLDecoder.decode(encoded, "UTF-8") }
+                    .getOrNull()
+                    ?.trim()
+                    ?.takeIf { it.isNotBlank() }
+            }
+            ?.toList()
+            .orEmpty()
+    }
 
     suspend fun setSeekIncrementSeconds(s: String)       = context.dataStore.edit { it[SettingsKeys.SEEK_INCREMENT_SECONDS]     = s }
     suspend fun setDefaultPlaybackSpeed(s: String)       = context.dataStore.edit { it[SettingsKeys.DEFAULT_PLAYBACK_SPEED]     = s }
@@ -1274,6 +1288,25 @@ class SettingsRepository(private val context: Context) {
             .filter(String::isNotBlank)
             .distinctBy { name -> name.filter { character -> character.isLetterOrDigit() }.lowercase() }
             .joinToString("\n") { name -> URLEncoder.encode(name, "UTF-8") }
+    }
+    suspend fun rememberObservedStreamExtractorNames(names: List<String>) {
+        if (names.isEmpty()) return
+        context.dataStore.edit { preferences ->
+            val existing = preferences[SettingsKeys.STREAM_OBSERVED_EXTRACTOR_NAMES]
+                ?.lineSequence()
+                ?.mapNotNull { encoded ->
+                    runCatching { URLDecoder.decode(encoded, "UTF-8") }
+                        .getOrNull()
+                        ?.takeIf { it.isNotBlank() }
+                }
+                ?.toList()
+                .orEmpty()
+            val merged = mergeObservedExtractorNames(existing, names)
+            val encoded = merged.joinToString("\n") { name -> URLEncoder.encode(name, "UTF-8") }
+            if (preferences[SettingsKeys.STREAM_OBSERVED_EXTRACTOR_NAMES] != encoded) {
+                preferences[SettingsKeys.STREAM_OBSERVED_EXTRACTOR_NAMES] = encoded
+            }
+        }
     }
 
     // ── Trakt ───────────────────────────────────────────────────────────────

@@ -69,6 +69,7 @@ import com.streamcloud.app.player.PlayerSource
 import com.streamcloud.app.player.firstAvailableProviderSource
 import com.streamcloud.app.player.firstArrivedProviderSource
 import com.streamcloud.app.player.firstReadyProviderSource
+import com.streamcloud.app.player.observedExtractorNamesForPriorityPicker
 import com.streamcloud.app.player.prioritizeExtractorSources
 import com.streamcloud.app.player.SourceLanguageFilter
 import com.streamcloud.app.player.SourceQualityFilter
@@ -129,6 +130,7 @@ fun StreamPickerOverlay(
 ) {
     val context = LocalContext.current
     val sl = remember { ServiceLocator.get(context) }
+    val observedExtractorNamesScope = rememberCoroutineScope()
     val appearancePalette by sl.settings.colorPalette.collectAsState(initial = "modern_blue")
     val qualityFilterEnabled by sl.settings.sourceQualityFilterEnabled.collectAsState(initial = false)
     val selectedQualities by sl.settings.sourceQualityFilterQualities.collectAsState(
@@ -185,6 +187,20 @@ fun StreamPickerOverlay(
     val csTitle = movie?.displayTitle.orEmpty()
     val csYear = movie?.pickerYear()
 
+    fun rememberObservedNames(streams: List<PlayerSource>) {
+        val names = streams.observedExtractorNamesForPriorityPicker()
+        if (names.isEmpty()) return
+        observedExtractorNamesScope.launch(Dispatchers.IO) {
+            try {
+                sl.settings.rememberObservedStreamExtractorNames(names)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.w("StreamPicker", "Could not save observed extractor names", error)
+            }
+        }
+    }
+
     var groups by remember(providerKeySet) {
         mutableStateOf(groupOrder.associate { (key, name) -> key to PickerGroupState(name) })
     }
@@ -204,6 +220,7 @@ fun StreamPickerOverlay(
         error: String? = null,
         emptyResultConfirmed: Boolean = streams.isEmpty(),
     ) {
+        rememberObservedNames(streams)
         val prioritizedStreams = prioritizeExtractorSources(streams, savedExtractorPriorityOrder.orEmpty())
         recordSourceArrival(key, prioritizedStreams)
         groups = groups.toMutableMap().apply {
@@ -221,6 +238,7 @@ fun StreamPickerOverlay(
     }
 
     fun updatePartialGroupStreams(key: String, streams: List<PlayerSource>) {
+        rememberObservedNames(streams)
         val prioritizedStreams = prioritizeExtractorSources(streams, savedExtractorPriorityOrder.orEmpty())
         recordSourceArrival(key, prioritizedStreams)
         groups = groups.toMutableMap().apply {

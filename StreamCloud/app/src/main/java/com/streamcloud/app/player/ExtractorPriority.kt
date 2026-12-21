@@ -3,6 +3,38 @@ package com.streamcloud.app.player
 internal fun normalizeExtractorPriorityName(name: String?): String =
     name.orEmpty().filter { it.isLetterOrDigit() }.lowercase()
 
+internal fun List<PlayerSource>.observedExtractorNamesForPriorityPicker(): List<String> =
+    asSequence()
+        .filter { source ->
+            source.providerKey?.startsWith("cs:") == true ||
+                source.providerKey?.startsWith("nuvio:") == true
+        }
+        .mapNotNull { source ->
+            (source.sourceName ?: source.label)
+                .trim()
+                .takeIf { it.isNotBlank() && !it.equals("Stream", ignoreCase = true) }
+        }
+        .distinctBy(::normalizeExtractorPriorityName)
+        .toList()
+
+internal fun mergeObservedExtractorNames(
+    existingNames: List<String>,
+    newlyObservedNames: List<String>,
+    maxNames: Int = 200,
+): List<String> {
+    val observed = newlyObservedNames
+        .map(String::trim)
+        .filter(String::isNotBlank)
+        .distinctBy(::normalizeExtractorPriorityName)
+    val observedKeys = observed.mapTo(mutableSetOf(), ::normalizeExtractorPriorityName)
+    val existing = existingNames
+        .map(String::trim)
+        .filter(String::isNotBlank)
+        .filterNot { normalizeExtractorPriorityName(it) in observedKeys }
+        .distinctBy(::normalizeExtractorPriorityName)
+    return (existing + observed).takeLast(maxNames.coerceAtLeast(0))
+}
+
 internal fun availableExtractorPriorityOptions(
     availableNames: List<String>,
     prioritizedNames: List<String>,

@@ -62,6 +62,12 @@ fun ExtractorPriorityContent() {
     val installedPlugins by produceState<List<InstalledPlugin>?>(null, serviceLocator.plugins.installed) {
         serviceLocator.plugins.installed.collect { value = it }
     }
+    val observedExtractorNames by produceState(
+        initialValue = emptyList(),
+        serviceLocator.settings.observedStreamExtractorNames,
+    ) {
+        serviceLocator.settings.observedStreamExtractorNames.collect { value = it }
+    }
     var draftOrder by remember(savedOrder) { mutableStateOf(savedOrder.orEmpty()) }
     var availableNames by remember { mutableStateOf<List<String>?>(null) }
     var availableNamesLoading by remember { mutableStateOf(true) }
@@ -90,7 +96,7 @@ fun ExtractorPriorityContent() {
 
     val canEdit = savedOrder != null
     val availableOptions = availableExtractorPriorityOptions(
-        availableNames.orEmpty(),
+        availableNames.orEmpty() + observedExtractorNames,
         draftOrder,
     )
 

@@ -1,6 +1,7 @@
 package com.streamcloud.app.ui.screens
 
 import android.content.Context
+import android.util.Log
 import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.data.buildStreamProviderPriorityEntries
 import com.streamcloud.app.data.orderStreamProviderEntries
@@ -12,6 +13,7 @@ import com.streamcloud.app.data.shouldPreserveFirstCloudStreamLinkOrder
 import com.streamcloud.app.player.PlayerSource
 import com.streamcloud.app.player.WatchProgressKey
 import com.streamcloud.app.player.extractorPriorityRank
+import com.streamcloud.app.player.observedExtractorNamesForPriorityPicker
 import com.streamcloud.app.player.prioritizeExtractorSources
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +21,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -207,6 +210,7 @@ internal suspend fun discoverPlayerSources(
         error: String?,
         removeIfEmpty: Boolean,
     ) {
+        scheduleObservedExtractorNames(streams)
         onProviderResult(
             providerName,
             prioritizeExtractorSources(streams, extractorPriorityOrder),
@@ -215,7 +219,21 @@ internal suspend fun discoverPlayerSources(
         )
     }
     suspend fun reportPartialCloudStreamSources(streams: List<PlayerSource>) {
+        scheduleObservedExtractorNames(streams)
         onPartialCloudStreamSources(prioritizeExtractorSources(streams, extractorPriorityOrder))
+    }
+    fun scheduleObservedExtractorNames(streams: List<PlayerSource>) {
+        val names = streams.observedExtractorNamesForPriorityPicker()
+        if (names.isEmpty()) return
+        launch(Dispatchers.IO) {
+            try {
+                services.settings.rememberObservedStreamExtractorNames(names)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.w("PlayerSourceDiscovery", "Could not save observed extractor names", error)
+            }
+        }
     }
     val preferredRoute = parseCloudStreamPlaybackRoute(preferredSourceRoute)
     val preferredPlugin = preferredRoute?.let { route ->
