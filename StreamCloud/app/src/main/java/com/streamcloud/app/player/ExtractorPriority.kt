@@ -10,7 +10,7 @@ internal fun List<PlayerSource>.observedExtractorNamesForPriorityPicker(): List<
                 source.providerKey?.startsWith("nuvio:") == true
         }
         .mapNotNull { source ->
-            (source.sourceName ?: source.label)
+            (source.sourceName?.takeIf { it.isNotBlank() } ?: source.label)
                 .trim()
                 .takeIf { it.isNotBlank() && !it.equals("Stream", ignoreCase = true) }
         }

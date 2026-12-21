@@ -795,7 +795,7 @@ fun MovieDetailScreen(
                 csPickerSources = prioritizeExtractorItems(
                     qualityOrderedLinks,
                     savedExtractorPriorityOrder,
-                ) { it.source }
+                ) { link -> link.source.takeIf { it.isNotBlank() } ?: link.name }
                 csPickerSubs = subs
                 csPickerSelSource = csPickerSources.first()
             } catch (e: Throwable) {
@@ -3278,7 +3278,9 @@ private fun List<ExtractorLink>.toCsPlayerSources(
 ): List<PlayerSource> =
     this.mapIndexedNotNull { idx, link ->
         if (link.url.isBlank()) return@mapIndexedNotNull null
-        val extractorName = link.source.takeIf { it.isNotBlank() } ?: pluginDisplayName
+        val extractorName = link.source.takeIf { it.isNotBlank() }
+            ?: link.name.takeIf { it.isNotBlank() && !it.trim().equals(pluginDisplayName.trim(), ignoreCase = true) }
+            ?: pluginDisplayName
         val label = when {
             link.name.isBlank() -> extractorName
             link.name.trim().equals(pluginDisplayName.trim(), ignoreCase = true) -> extractorName

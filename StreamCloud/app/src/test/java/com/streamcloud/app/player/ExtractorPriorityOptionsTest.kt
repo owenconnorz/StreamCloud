@@ -18,10 +18,10 @@ class ExtractorPriorityOptionsTest {
             PlayerSource(
                 id = "streamplay",
                 url = "https://example.test/streamplay",
-                label = "StreamPlay title",
+                label = "VidLink",
                 addonName = "CloudStream · StreamPlay",
                 providerKey = "cs:streamplay",
-                sourceName = "VidLink",
+                sourceName = "",
             ),
             PlayerSource(
                 id = "cs",
