@@ -67,12 +67,14 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import coil.compose.AsyncImage
 import com.streamcloud.app.data.ServiceLocator
-import com.streamcloud.app.data.newpipe.NewPipeRepository
 import com.streamcloud.app.data.newpipe.YtTrack
 import com.streamcloud.app.data.newpipe.YouTubeVideoSection
 import com.streamcloud.app.data.ytmusic.YouTubeFeedBlock
 import com.streamcloud.app.data.ytmusic.YouTubeFeedPage
-import com.streamcloud.app.data.ytmusic.YouTubeHomeRepository
+import com.streamcloud.app.data.ytmusic.YouTubeVideoPlaylist
+import com.streamcloud.app.data.ytmusic.YouTubeSubscribedChannel
+import com.streamcloud.app.data.youtube.YouTubeSearchFilters
+import com.streamcloud.app.data.youtube.YouTubeVideoApi
 import com.streamcloud.app.ui.account.YtMusicLoginActivity
 import com.streamcloud.app.ui.theme.LocalUiFormFactor
 import com.streamcloud.app.ui.theme.UiFormFactor
@@ -133,6 +135,7 @@ fun YouTubeVideosScreen(
     onOpenMusic: () -> Unit = {},
     onOpenDownloads: () -> Unit = {},
     onOpenPlaylist: (String, String, String?) -> Unit = { _, _, _ -> },
+    onOpenChannel: (String, String, String?) -> Unit = { _, _, _ -> },
     onOpenMovies: () -> Unit = {},
 ) {
     if (LocalUiFormFactor.current == UiFormFactor.Mobile) {
@@ -143,6 +146,7 @@ fun YouTubeVideosScreen(
             onOpenMusic = onOpenMusic,
             onOpenDownloads = onOpenDownloads,
             onOpenPlaylist = onOpenPlaylist,
+            onOpenChannel = onOpenChannel,
         )
     } else {
         YouTubeTvVideosScreen(
@@ -152,6 +156,8 @@ fun YouTubeVideosScreen(
             onOpenMusic = onOpenMusic,
             onOpenDownloads = onOpenDownloads,
             onOpenMovies = onOpenMovies,
+            onOpenPlaylist = onOpenPlaylist,
+            onOpenChannel = onOpenChannel,
         )
     }
 }
@@ -165,6 +171,8 @@ private fun YouTubeTvVideosScreen(
     onOpenMusic: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenMovies: () -> Unit,
+    onOpenPlaylist: (String, String, String?) -> Unit,
+    onOpenChannel: (String, String, String?) -> Unit,
 ) {
     val context = LocalContext.current
     val services = remember(context) { ServiceLocator.get(context) }
@@ -179,39 +187,63 @@ private fun YouTubeTvVideosScreen(
     val searchFocus = remember { FocusRequester() }
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<YtTrack>>(emptyList()) }
+    var searchChannels by remember { mutableStateOf<List<YouTubeSubscribedChannel>>(emptyList()) }
+    var searchPlaylists by remember { mutableStateOf<List<YouTubeVideoPlaylist>>(emptyList()) }
     var browseSections by remember { mutableStateOf<List<YouTubeVideoSection>>(emptyList()) }
+    var youtubePlaylists by remember { mutableStateOf<List<YouTubeVideoPlaylist>>(emptyList()) }
+    var subscriptionChannels by remember { mutableStateOf<List<YouTubeSubscribedChannel>>(emptyList()) }
     var loadingBrowse by remember { mutableStateOf(true) }
     var searching by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var hasSearched by remember { mutableStateOf(false) }
     var selectedDestination by remember(preferredStartPage) {
-        mutableStateOf(if (preferredStartPage == "Subs") "Subscriptions" else "Home")
+        mutableStateOf(
+            when (preferredStartPage) {
+                "Subs" -> "Subscriptions"
+                "Shorts" -> "Shorts"
+                "You" -> "You"
+                else -> "Home"
+            },
+        )
     }
+    var selectedYouTab by remember { mutableStateOf("Recent") }
     var searchMode by remember { mutableStateOf(false) }
     var searchFilter by remember(preferredSearchFilter) { mutableStateOf(preferredSearchFilter) }
+    var searchSelection by remember(preferredSearchFilter) {
+        mutableStateOf(YouTubeSearchFilters.quickFilter(preferredSearchFilter))
+    }
+    var showSearchFilters by remember { mutableStateOf(false) }
     var initialFocusSettled by remember { mutableStateOf(false) }
 
-    fun searchVideos(searchText: String) {
+    fun searchVideos(
+        searchText: String,
+        selection: YouTubeSearchFilters = searchSelection,
+    ) {
         val trimmed = searchText.trim()
         if (trimmed.isEmpty()) return
         query = trimmed
         hasSearched = true
         searching = true
         results = emptyList()
+        searchChannels = emptyList()
+        searchPlaylists = emptyList()
         error = null
         scope.launch {
             try {
                 runCatching { services.settings.addYouTubeSearchHistory(trimmed) }
-                val filter = searchFilter
-                results = if (filter == "Videos") {
-                    NewPipeRepository.searchYouTubeVideos(trimmed, cookie)
+                val quickFilter = selection.quickFilterLabel()
+                results = if (quickFilter == "Videos") {
+                    YouTubeVideoApi.search(trimmed, cookie)
                 } else {
-                    val params = when (filter) {
-                        "Shorts" -> "EgIYAQ%3D%3D"
-                        "Live" -> "EgJAAQ%3D"
-                        else -> null
-                    }
-                    val page = YouTubeHomeRepository.searchVideos(cookie, trimmed, params)
+                    val page = YouTubeVideoApi.searchPage(cookie, trimmed, selection.toParams())
+                    searchChannels = page.blocks
+                        .filterIsInstance<YouTubeFeedBlock.Channel>()
+                        .map(YouTubeFeedBlock.Channel::channel)
+                        .distinctBy(YouTubeSubscribedChannel::channelId)
+                    searchPlaylists = page.blocks
+                        .filterIsInstance<YouTubeFeedBlock.Playlist>()
+                        .map(YouTubeFeedBlock.Playlist::playlist)
+                        .distinctBy(YouTubeVideoPlaylist::playlistId)
                     val fromInnerTube = page.blocks.flatMap { block ->
                         when (block) {
                             is YouTubeFeedBlock.Video -> listOf(block.item.track)
@@ -219,16 +251,28 @@ private fun YouTubeTvVideosScreen(
                             else -> emptyList()
                         }
                     }.distinctBy(YtTrack::url)
-                    if (fromInnerTube.isNotEmpty()) {
+                    if (fromInnerTube.isNotEmpty() || searchChannels.isNotEmpty() || searchPlaylists.isNotEmpty()) {
                         fromInnerTube
-                    } else {
-                        NewPipeRepository.searchYouTubeVideos(
-                            "$trimmed ${if (filter == "Shorts") "shorts" else "live"}",
+                    } else if (
+                        quickFilter == "All" || quickFilter == "Shorts" ||
+                        quickFilter == "Live" || quickFilter == "Movies"
+                    ) {
+                        YouTubeVideoApi.search(
+                            when (quickFilter) {
+                                "Shorts" -> "$trimmed shorts"
+                                "Live" -> "$trimmed live"
+                                "Movies" -> "$trimmed movie"
+                                else -> trimmed
+                            },
                             cookie,
                         )
+                    } else {
+                        emptyList()
                     }
                 }
-                if (results.isEmpty()) error = "No videos found. Try another search."
+                if (results.isEmpty() && searchChannels.isEmpty() && searchPlaylists.isEmpty()) {
+                    error = "No results found. Try another search."
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -244,22 +288,58 @@ private fun YouTubeTvVideosScreen(
         searching = false
         hasSearched = false
         browseSections = emptyList()
+        youtubePlaylists = emptyList()
         results = emptyList()
         error = null
         try {
             browseSections = when (destination) {
-                "Home" -> NewPipeRepository.browseYouTubeVideos(cookie)
+                "Home" -> YouTubeVideoApi.browse(cookie)
+                "Shorts" -> {
+                    val page = YouTubeVideoApi.shorts(cookie)
+                    val sections = toYouTubeTvSections(page, "Shorts")
+                    if (sections.isEmpty()) error = page.failureReason ?: "No Shorts were found."
+                    sections
+                }
                 "Subscriptions" -> {
                     if (cookie.isBlank()) {
                         error = "Sign in to see the channels you subscribe to."
                         emptyList()
                     } else {
-                        val page = YouTubeHomeRepository.subscriptions(cookie)
+                        val page = YouTubeVideoApi.subscriptions(cookie)
                         val sections = toYouTubeTvSections(page, "Latest")
                         if (sections.isEmpty()) {
                             error = page.failureReason ?: "Your subscriptions feed has no videos yet."
                             emptyList()
                         } else {
+                            sections
+                        }
+                    }
+                }
+                "You" -> {
+                    if (cookie.isBlank()) {
+                        error = "Sign in to see your YouTube library."
+                        emptyList()
+                    } else {
+                        val page = when (selectedYouTab) {
+                            "Watch later" -> YouTubeVideoApi.watchLater(cookie)
+                            "Liked videos" -> YouTubeVideoApi.likedVideos(cookie)
+                            "Playlists" -> YouTubeVideoApi.library(cookie)
+                            else -> YouTubeVideoApi.history(cookie)
+                        }
+                        if (selectedYouTab == "Playlists") {
+                            youtubePlaylists = page.blocks
+                                .filterIsInstance<YouTubeFeedBlock.Playlist>()
+                                .map(YouTubeFeedBlock.Playlist::playlist)
+                                .distinctBy(YouTubeVideoPlaylist::playlistId)
+                            if (youtubePlaylists.isEmpty()) {
+                                error = page.failureReason ?: "No video playlists were found for this account."
+                            }
+                            emptyList()
+                        } else {
+                            val sections = toYouTubeTvSections(page, selectedYouTab)
+                            if (sections.isEmpty()) {
+                                error = page.failureReason ?: "This YouTube library section is empty."
+                            }
                             sections
                         }
                     }
@@ -270,13 +350,13 @@ private fun YouTubeTvVideosScreen(
                     } else {
                         "latest news videos"
                     }
-                    val videos = NewPipeRepository.searchYouTubeVideos(searchQuery, cookie)
+                    val videos = YouTubeVideoApi.search(searchQuery, cookie)
                     if (videos.isEmpty()) error = "No $destination videos were found."
                     listOf(YouTubeVideoSection(destination, videos))
                 }
                 else -> emptyList()
             }
-            if (browseSections.isEmpty() && error == null) {
+            if (browseSections.isEmpty() && youtubePlaylists.isEmpty() && error == null) {
                 error = "YouTube videos could not be loaded. Check your connection and try again."
             }
         } catch (cancelled: CancellationException) {
@@ -289,9 +369,24 @@ private fun YouTubeTvVideosScreen(
         }
     }
 
-    LaunchedEffect(selectedDestination, cookie, searchMode) {
-        if (!searchMode && selectedDestination in setOf("Home", "Subscriptions", "Gaming", "News")) {
+    LaunchedEffect(selectedDestination, selectedYouTab, cookie, searchMode) {
+        if (!searchMode &&
+            selectedDestination in setOf("Home", "Subscriptions", "Shorts", "You", "Gaming", "News")
+        ) {
             loadDestination(selectedDestination)
+        }
+    }
+    LaunchedEffect(selectedDestination, cookie) {
+        if (selectedDestination != "Subscriptions" || cookie.isBlank()) {
+            subscriptionChannels = emptyList()
+            return@LaunchedEffect
+        }
+        try {
+            subscriptionChannels = YouTubeVideoApi.subscriptionChannels(cookie)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            subscriptionChannels = emptyList()
         }
     }
     LaunchedEffect(searchMode) {
@@ -305,8 +400,9 @@ private fun YouTubeTvVideosScreen(
     LaunchedEffect(loadingBrowse, searchMode, hasSearched, browseSections, results) {
         if (initialFocusSettled || loadingBrowse || (searchMode && !hasSearched)) return@LaunchedEffect
         val target = if (
-            (searchMode && results.isNotEmpty()) ||
-            (!searchMode && browseSections.isNotEmpty())
+            (searchMode && (results.isNotEmpty() || searchChannels.isNotEmpty() || searchPlaylists.isNotEmpty())) ||
+            (!searchMode &&
+                (browseSections.isNotEmpty() || youtubePlaylists.isNotEmpty() || subscriptionChannels.isNotEmpty()))
         ) {
             initialContentFocus
         } else {
@@ -324,11 +420,13 @@ private fun YouTubeTvVideosScreen(
     val destinations = listOf(
         YouTubeTvDestination("Home", "Home", Icons.Filled.Home),
         YouTubeTvDestination("Subscriptions", "Subscriptions", Icons.Filled.VideoLibrary),
+        YouTubeTvDestination("Shorts", "Shorts", Icons.Filled.PlayArrow),
+        YouTubeTvDestination("You", "You", Icons.Filled.AccountCircle),
         YouTubeTvDestination("Music", "Music", Icons.Filled.MusicNote),
         YouTubeTvDestination("Gaming", "Gaming", Icons.Filled.PlayArrow),
         YouTubeTvDestination("News", "News", Icons.Filled.PlayArrow),
         YouTubeTvDestination("Movies", "Movies & Shows", Icons.Filled.Movie),
-        YouTubeTvDestination("Library", "Library", Icons.Filled.VideoLibrary),
+        YouTubeTvDestination("Downloads", "Downloads", Icons.Filled.VideoLibrary),
         YouTubeTvDestination("Settings", "Settings", Icons.Filled.Settings),
     )
 
@@ -404,12 +502,12 @@ private fun YouTubeTvVideosScreen(
                         when (destination.key) {
                             "Music" -> onOpenMusic()
                             "Movies" -> onOpenMovies()
-                            "Library" -> onOpenDownloads()
+                            "Downloads" -> onOpenDownloads()
                             "Settings" -> onAccountClick()
                             else -> {
                                 selectedDestination = destination.key
                                 searchMode = false
-                                if (destination.key == "Subscriptions" && cookie.isBlank()) {
+                                if (destination.key in setOf("Subscriptions", "You") && cookie.isBlank()) {
                                     context.startActivity(Intent(context, YtMusicLoginActivity::class.java))
                                 }
                             }
@@ -441,6 +539,57 @@ private fun YouTubeTvVideosScreen(
                     color = Color(0xFFBDBDBD),
                     style = MaterialTheme.typography.bodyMedium,
                 )
+            }
+
+            if (!searchMode && selectedDestination == "Subscriptions" && subscriptionChannels.isNotEmpty()) {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    contentPadding = PaddingValues(bottom = 10.dp),
+                ) {
+                    items(subscriptionChannels, key = YouTubeSubscribedChannel::channelId) { channel ->
+                        YouTubeTvChannelCard(
+                            channel = channel,
+                            onOpen = {
+                                onOpenChannel(channel.channelId, channel.title, channel.avatar)
+                            },
+                            itemFocusRequester = if (channel == subscriptionChannels.firstOrNull()) {
+                                initialContentFocus
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                }
+            }
+
+            if (!searchMode && selectedDestination == "You") {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 10.dp),
+                ) {
+                    items(listOf("Recent", "Watch later", "Liked videos", "Playlists"), key = { it }) { tab ->
+                        Surface(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(22.dp))
+                                .clickable { selectedYouTab = tab }
+                                .focusable()
+                                .tvFocusBorder(RoundedCornerShape(22.dp)),
+                            color = if (selectedYouTab == tab) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                Color(0xFF2B2B2B)
+                            },
+                            shape = RoundedCornerShape(22.dp),
+                        ) {
+                            Text(
+                                tab,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+                    }
+                }
             }
 
             if (searchMode) {
@@ -502,14 +651,22 @@ private fun YouTubeTvVideosScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 10.dp),
                 ) {
-                    items(listOf("Videos", "Shorts", "Live"), key = { it }) { filter ->
+                    items(
+                        listOf(
+                            "All", "Videos", "Shorts", "Channels", "Playlists", "Movies", "Live",
+                            "Recently uploaded",
+                        ),
+                        key = { it },
+                    ) { filter ->
                         Surface(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(22.dp))
                                 .clickable {
+                                    val selection = YouTubeSearchFilters.quickFilter(filter)
+                                    searchSelection = selection
                                     searchFilter = filter
                                     scope.launch { services.settings.setYouTubeSearchFilter(filter) }
-                                    if (hasSearched) searchVideos(query)
+                                    if (hasSearched) searchVideos(query, selection)
                                 }
                                 .focusable()
                                 .tvFocusBorder(RoundedCornerShape(22.dp)),
@@ -522,6 +679,28 @@ private fun YouTubeTvVideosScreen(
                         ) {
                             Text(
                                 filter,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+                    }
+                    item {
+                        Surface(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(22.dp))
+                                .clickable { showSearchFilters = true }
+                                .focusable()
+                                .tvFocusBorder(RoundedCornerShape(22.dp)),
+                            color = if (searchFilter == "Filters") {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                Color(0xFF2B2B2B)
+                            },
+                            shape = RoundedCornerShape(22.dp),
+                        ) {
+                            Text(
+                                "Filters",
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
                                 color = Color.White,
                                 style = MaterialTheme.typography.labelLarge,
@@ -584,16 +763,48 @@ private fun YouTubeTvVideosScreen(
             }
 
             when {
-                searchMode && results.isNotEmpty() -> LazyColumn(
+                searchMode &&
+                    (results.isNotEmpty() || searchChannels.isNotEmpty() || searchPlaylists.isNotEmpty()) ->
+                    LazyColumn(
                     Modifier.weight(1f),
                     contentPadding = PaddingValues(bottom = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    items(searchChannels, key = YouTubeSubscribedChannel::channelId) { channel ->
+                        YouTubeTvChannelCard(
+                            channel = channel,
+                            onOpen = {
+                                onOpenChannel(channel.channelId, channel.title, channel.avatar)
+                            },
+                            itemFocusRequester = if (channel == searchChannels.firstOrNull()) {
+                                initialContentFocus
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                    items(searchPlaylists, key = YouTubeVideoPlaylist::playlistId) { playlist ->
+                        YouTubeTvPlaylistRow(
+                            playlist = playlist,
+                            onOpenPlaylist = onOpenPlaylist,
+                            itemFocusRequester = if (
+                                searchChannels.isEmpty() && playlist == searchPlaylists.firstOrNull()
+                            ) {
+                                initialContentFocus
+                            } else {
+                                null
+                            },
+                        )
+                    }
                     itemsIndexed(results, key = { _, track -> track.url }) { index, track ->
                         YouTubeSearchResult(
                             track = track,
                             onClick = { onPlayVideo(track) },
-                            itemFocusRequester = if (index == 0) initialContentFocus else null,
+                            itemFocusRequester = if (
+                                searchChannels.isEmpty() &&
+                                searchPlaylists.isEmpty() &&
+                                index == 0
+                            ) initialContentFocus else null,
                         )
                     }
                 }
@@ -603,6 +814,24 @@ private fun YouTubeTvVideosScreen(
                 ) {
                     CircularProgressIndicator()
                 }
+                !searchMode && selectedDestination == "You" && youtubePlaylists.isNotEmpty() ->
+                    LazyColumn(
+                        Modifier.weight(1f),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 22.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(youtubePlaylists, key = YouTubeVideoPlaylist::playlistId) { playlist ->
+                            YouTubeTvPlaylistRow(
+                                playlist = playlist,
+                                onOpenPlaylist = onOpenPlaylist,
+                                itemFocusRequester = if (playlist == youtubePlaylists.firstOrNull()) {
+                                    initialContentFocus
+                                } else {
+                                    null
+                                },
+                            )
+                        }
+                    }
                 browseSections.isNotEmpty() -> LazyColumn(
                     Modifier.weight(1f),
                     contentPadding = PaddingValues(top = 4.dp, bottom = 22.dp),
@@ -631,6 +860,18 @@ private fun YouTubeTvVideosScreen(
                 )
             }
         }
+    }
+    if (showSearchFilters) {
+        YouTubeSearchFiltersDialog(
+            filters = searchSelection,
+            onDismiss = { showSearchFilters = false },
+            onApply = { selection ->
+                searchSelection = selection
+                searchFilter = selection.quickFilterLabel() ?: "Filters"
+                showSearchFilters = false
+                if (hasSearched) searchVideos(query, selection)
+            },
+        )
     }
 }
 
@@ -668,6 +909,100 @@ private fun YouTubeTvNavigationButton(
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun YouTubeTvPlaylistRow(
+    playlist: YouTubeVideoPlaylist,
+    onOpenPlaylist: (String, String, String?) -> Unit,
+    itemFocusRequester: FocusRequester? = null,
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        Modifier
+            .then(if (itemFocusRequester != null) Modifier.focusRequester(itemFocusRequester) else Modifier)
+            .fillMaxWidth()
+            .clip(shape)
+            .clickable {
+                onOpenPlaylist(playlist.playlistId, playlist.title, playlist.thumbnail)
+            }
+            .focusable()
+            .tvFocusBorder(shape)
+            .padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AsyncImage(
+            model = playlist.thumbnail,
+            contentDescription = playlist.title,
+            modifier = Modifier
+                .size(width = 210.dp, height = 118.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentScale = ContentScale.Crop,
+        )
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(
+                playlist.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (playlist.videoCountLabel.isNotBlank()) {
+                Text(
+                    playlist.videoCountLabel,
+                    modifier = Modifier.padding(top = 5.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Icon(Icons.Filled.VideoLibrary, contentDescription = "Open playlist", tint = MaterialTheme.colorScheme.primary)
+    }
+}
+
+@Composable
+private fun YouTubeTvChannelCard(
+    channel: YouTubeSubscribedChannel,
+    onOpen: () -> Unit,
+    itemFocusRequester: FocusRequester? = null,
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        Modifier
+            .then(if (itemFocusRequester != null) Modifier.focusRequester(itemFocusRequester) else Modifier)
+            .width(112.dp)
+            .clip(shape)
+            .clickable(onClick = onOpen)
+            .focusable()
+            .tvFocusBorder(shape)
+            .padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (channel.avatar.isNullOrBlank()) {
+            Box(
+                Modifier.size(64.dp).clip(RoundedCornerShape(32.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(channel.title.firstOrNull()?.uppercase() ?: "Y", fontWeight = FontWeight.Bold)
+            }
+        } else {
+            AsyncImage(
+                model = channel.avatar,
+                contentDescription = channel.title,
+                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(32.dp)),
+                contentScale = ContentScale.Crop,
+            )
+        }
+        Text(
+            channel.title,
+            modifier = Modifier.padding(top = 7.dp),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }

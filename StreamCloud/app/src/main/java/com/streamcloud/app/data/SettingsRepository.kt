@@ -981,7 +981,16 @@ class SettingsRepository(private val context: Context) {
 
     private companion object {
         val YOUTUBE_START_PAGES = setOf("Home", "Subs", "Shorts", "You")
-        val YOUTUBE_SEARCH_FILTERS = setOf("Videos", "Shorts", "Live")
+        val YOUTUBE_SEARCH_FILTERS = setOf(
+            "All",
+            "Videos",
+            "Channels",
+            "Playlists",
+            "Movies",
+            "Shorts",
+            "Live",
+            "Recently uploaded",
+        )
         val YOUTUBE_PLAYBACK_SPEEDS = setOf("0.5", "0.75", "1.0", "1.25", "1.5", "1.75", "2.0")
     }
 

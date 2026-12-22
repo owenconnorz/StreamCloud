@@ -28,9 +28,8 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.streamcloud.app.data.ServiceLocator
-import com.streamcloud.app.data.newpipe.NewPipeRepository
 import com.streamcloud.app.data.newpipe.YtTrack
-import com.streamcloud.app.data.ytmusic.YouTubeHomeRepository
+import com.streamcloud.app.data.youtube.YouTubeVideoApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
@@ -78,7 +77,7 @@ internal fun YouTubeFeedThumbnail(
     val candidates = remember(track.url, track.thumbnail) {
         val videoId = track.url.substringAfter("v=", "").substringBefore('&')
         buildList {
-            YouTubeHomeRepository.preferredVideoThumbnail(videoId)?.let(::add)
+            YouTubeVideoApi.preferredThumbnail(videoId)?.let(::add)
             if (videoId.matches(Regex("[A-Za-z0-9_-]{11}"))) {
                 add("https://i.ytimg.com/vi/$videoId/hqdefault.jpg")
             }
@@ -111,7 +110,7 @@ private fun ActiveYouTubeFeedPreview(
     LaunchedEffect(track.url) {
         delay(PREVIEW_START_DELAY_MS)
         try {
-            val stream = NewPipeRepository.resolveVerifiedMuxedVideoStream(track.url)
+            val stream = YouTubeVideoApi.resolveMuxedStream(track.url)
             if (stream != null && !previewFinished) {
                 val requestHeaders = mapOf("User-Agent" to stream.userAgent)
                 val dataSourceFactory = DefaultHttpDataSource.Factory()

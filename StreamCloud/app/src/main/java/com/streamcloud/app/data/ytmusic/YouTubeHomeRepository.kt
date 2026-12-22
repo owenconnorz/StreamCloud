@@ -48,6 +48,19 @@ data class YouTubePlayable(
     val thumbnail: String?,
 )
 
+data class YouTubeVideoPlaylist(
+    val playlistId: String,
+    val title: String,
+    val thumbnail: String?,
+    val videoCountLabel: String,
+)
+
+data class YouTubeSubscribedChannel(
+    val channelId: String,
+    val title: String,
+    val avatar: String?,
+)
+
 data class YouTubeCommunityPost(
     val author: String,
     val avatar: String?,
@@ -82,6 +95,14 @@ sealed interface YouTubeFeedBlock {
         val items: List<YouTubePlayable>,
     ) : YouTubeFeedBlock {
         override val key: String = "playables:$title:${items.firstOrNull()?.title.orEmpty()}"
+    }
+
+    data class Playlist(val playlist: YouTubeVideoPlaylist) : YouTubeFeedBlock {
+        override val key: String = "playlist:${playlist.playlistId}"
+    }
+
+    data class Channel(val channel: YouTubeSubscribedChannel) : YouTubeFeedBlock {
+        override val key: String = "channel:${channel.channelId}"
     }
 
     data class Community(val post: YouTubeCommunityPost) : YouTubeFeedBlock {
@@ -134,6 +155,11 @@ object YouTubeHomeRepository {
         return preferAccountFeed(apiPage, webPage)
     }
 
+    suspend fun subscriptionChannels(cookie: String): List<YouTubeSubscribedChannel> {
+        if (cookie.isBlank()) return emptyList()
+        return subscriptionChannelsFromWebPage(cookie).orEmpty()
+    }
+
     internal suspend fun signedInSubscriptionsContainChannel(
         cookie: String,
         channelId: String,
@@ -156,6 +182,7 @@ object YouTubeHomeRepository {
         val channelRenderers = sequenceOf(
             "channelRenderer",
             "gridChannelRenderer",
+            "compactChannelRenderer",
             "subscriptionChannelRenderer",
         ).flatMap { key -> response.findAll(key).asSequence() }
             .mapNotNull { it as? JsonObject }
@@ -171,6 +198,38 @@ object YouTubeHomeRepository {
                 .firstOrNull { it.startsWith("UC") }
         }.toSet()
         return channelIds.takeIf { it.isNotEmpty() }
+    }
+
+    internal fun parseSubscriptionChannels(response: JsonObject): List<YouTubeSubscribedChannel> {
+        val channelRenderers = sequenceOf(
+            "channelRenderer",
+            "gridChannelRenderer",
+            "subscriptionChannelRenderer",
+        ).flatMap { key -> response.findAll(key).asSequence() }
+            .mapNotNull { it as? JsonObject }
+
+        return channelRenderers.mapNotNull { renderer ->
+            val channelId = sequenceOf(
+                renderer["channelId"],
+                renderer.findFirst("browseId"),
+                renderer.findFirst("channelId"),
+            ).mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                .firstOrNull { it.startsWith("UC") }
+                ?: return@mapNotNull null
+            val title = sequenceOf(
+                renderer["title"].text(),
+                renderer["channelTitle"].text(),
+                renderer["name"].text(),
+            ).filterNotNull().firstOrNull(String::isNotBlank)
+                ?: return@mapNotNull null
+            YouTubeSubscribedChannel(
+                channelId = channelId,
+                title = title,
+                avatar = renderer["thumbnail"]?.bestThumbnailAnywhere()
+                    ?: renderer["avatar"]?.bestThumbnailAnywhere()
+                    ?: renderer.bestThumbnailAnywhere(),
+            )
+        }.distinctBy(YouTubeSubscribedChannel::channelId)
     }
 
     private suspend fun subscriptionChannelIdsFromWebPage(cookie: String): Set<String>? =
@@ -197,6 +256,32 @@ object YouTubeHomeRepository {
                 null
             }
         }
+
+    private suspend fun subscriptionChannelsFromWebPage(
+        cookie: String,
+    ): List<YouTubeSubscribedChannel>? = withContext(Dispatchers.IO) {
+        try {
+            val request = Request.Builder()
+                .url("$ORIGIN/feed/channels")
+                .header("User-Agent", YouTubeWebClientVersions.WEB_USER_AGENT)
+                .header("Accept", "text/html,application/xhtml+xml")
+                .header("Accept-Language", "en-GB,en;q=0.9")
+                .header("Referer", "$ORIGIN/")
+                .header("Cookie", cookie)
+                .build()
+            http.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@withContext null
+                val initialData = extractInitialData(response.body?.string().orEmpty())
+                    ?: return@withContext null
+                parseSubscriptionChannels(initialData)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w(TAG, "YouTube subscription channels request failed: ${error.message}")
+            null
+        }
+    }
 
     internal fun accountFeedContainsChannel(
         page: YouTubeFeedPage,
@@ -374,6 +459,43 @@ object YouTubeHomeRepository {
             return YouTubeFeedPage(failureReason = "Sign in to see your YouTube watch history.")
         }
         return browse(cookie, browseId = "FEhistory")
+    }
+
+    suspend fun watchLater(cookie: String): YouTubeFeedPage {
+        if (cookie.isBlank()) {
+            return YouTubeFeedPage(failureReason = "Sign in to see your Watch later videos.")
+        }
+        return browse(cookie, browseId = "WL")
+    }
+
+    suspend fun likedVideos(cookie: String): YouTubeFeedPage {
+        if (cookie.isBlank()) {
+            return YouTubeFeedPage(failureReason = "Sign in to see your liked videos.")
+        }
+        return browse(cookie, browseId = "LL")
+    }
+
+    suspend fun library(cookie: String): YouTubeFeedPage {
+        if (cookie.isBlank()) {
+            return YouTubeFeedPage(failureReason = "Sign in to see your YouTube library.")
+        }
+        return browse(cookie, browseId = "FElibrary")
+    }
+
+    suspend fun channel(cookie: String, channelId: String): YouTubeFeedPage {
+        val id = channelId.trim()
+        if (!id.startsWith("UC")) {
+            return YouTubeFeedPage(failureReason = "This YouTube channel link is invalid.")
+        }
+        return browse(cookie, browseId = id)
+    }
+
+    suspend fun playlist(cookie: String, playlistId: String): YouTubeFeedPage {
+        val id = playlistId.trim().removePrefix("VL")
+        if (id.isBlank()) {
+            return YouTubeFeedPage(failureReason = "This playlist link is invalid.")
+        }
+        return browse(cookie, browseId = "VL$id")
     }
 
     suspend fun continueFeed(
@@ -576,6 +698,23 @@ object YouTubeHomeRepository {
             }
         }
 
+        (
+            response.findAll("gridPlaylistRenderer") +
+                response.findAll("playlistRenderer") +
+                response.findAll("compactPlaylistRenderer")
+            )
+            .mapNotNull { parsePlaylist(it as? JsonObject) }
+            .distinctBy(YouTubeVideoPlaylist::playlistId)
+            .forEach { playlist ->
+                blocks += YouTubeFeedBlock.Playlist(playlist)
+            }
+
+        parseSubscriptionChannels(response).forEach { channel ->
+            if (blocks.none { it.key == YouTubeFeedBlock.Channel(channel).key }) {
+                blocks += YouTubeFeedBlock.Channel(channel)
+            }
+        }
+
         return YouTubeFeedPage(
             blocks = blocks,
             continuation = response.findContinuationToken(),
@@ -642,6 +781,32 @@ object YouTubeHomeRepository {
             subtitle = renderer["subtitle"].text().orEmpty(),
             thumbnail = renderer["thumbnail"].bestThumbnail()
                 ?: renderer.bestThumbnailAnywhere(),
+        )
+    }
+
+    private fun parsePlaylist(renderer: JsonObject?): YouTubeVideoPlaylist? {
+        renderer ?: return null
+        val playlistId = sequenceOf(
+            renderer["playlistId"],
+            renderer.findFirst("playlistId"),
+            renderer.findFirst("browseId"),
+        )
+            .mapNotNull { it?.jsonPrimitive?.contentOrNull }
+            .firstOrNull { it.isNotBlank() && it !in setOf("WL", "LL") }
+            ?.removePrefix("VL")
+            ?.takeUnless { it.startsWith("FE") || it.startsWith("UC") }
+            ?: return null
+        val title = (renderer["title"].text() ?: renderer["headline"].text())
+            ?.takeIf(String::isNotBlank)
+            ?: return null
+        return YouTubeVideoPlaylist(
+            playlistId = playlistId,
+            title = title,
+            thumbnail = renderer["thumbnail"].bestThumbnail()
+                ?: renderer.bestThumbnailAnywhere(),
+            videoCountLabel = renderer["videoCountText"].text()
+                ?: renderer["videoCountShortText"].text()
+                ?: "",
         )
     }
 

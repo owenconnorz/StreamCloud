@@ -112,6 +112,45 @@ class YouTubeHomeRepositoryTest {
     }
 
     @Test
+    fun parsesSignedInVideoPlaylistsFromTheLibraryPage() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "contents": {
+                "sectionListRenderer": {
+                  "contents": [
+                    {
+                      "gridPlaylistRenderer": {
+                        "playlistId": "PLplaylist123",
+                        "title": { "simpleText": "My video playlist" },
+                        "videoCountText": { "simpleText": "8 videos" },
+                        "thumbnail": {
+                          "thumbnails": [
+                            { "url": "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg" }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val playlist = YouTubeHomeRepository.parseFeed(response).blocks
+            .single() as YouTubeFeedBlock.Playlist
+
+        assertEquals("PLplaylist123", playlist.playlist.playlistId)
+        assertEquals("My video playlist", playlist.playlist.title)
+        assertEquals("8 videos", playlist.playlist.videoCountLabel)
+        assertEquals(
+            "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg",
+            playlist.playlist.thumbnail,
+        )
+    }
+
+    @Test
     fun recognizesChannelsInTheSignedInSubscriptionsFeed() {
         val page = pageWithVideo("A subscribed upload", "subscribed01").let { base ->
             base.copy(
@@ -171,6 +210,39 @@ class YouTubeHomeRepositoryTest {
             setOf("UCsubscribed123", "UCsubscribed456"),
             YouTubeHomeRepository.parseSubscriptionChannelIds(response),
         )
+    }
+
+    @Test
+    fun parsesNamesAndAvatarsForTheSubscriptionsChannelShelf() {
+        val response = Json.parseToJsonElement(
+            """
+            {
+              "contents": {
+                "sectionListRenderer": {
+                  "contents": [
+                    {
+                      "channelRenderer": {
+                        "channelId": "UCsubscribed123",
+                        "title": { "simpleText": "Subscribed creator" },
+                        "thumbnail": {
+                          "thumbnails": [
+                            { "url": "https://yt3.ggpht.com/avatar.jpg" }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val channel = YouTubeHomeRepository.parseSubscriptionChannels(response).single()
+
+        assertEquals("UCsubscribed123", channel.channelId)
+        assertEquals("Subscribed creator", channel.title)
+        assertEquals("https://yt3.ggpht.com/avatar.jpg", channel.avatar)
     }
 
     @Test

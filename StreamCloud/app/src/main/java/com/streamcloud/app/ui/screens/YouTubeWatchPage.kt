@@ -116,20 +116,17 @@ import androidx.core.content.ContextCompat
 import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.cast.CastButton
 import com.streamcloud.app.data.downloads.YouTubeVideoDownloadRepository
-import com.streamcloud.app.data.newpipe.NewPipeRepository
-import com.streamcloud.app.data.newpipe.PipePipeDownloader
 import com.streamcloud.app.data.newpipe.StreamMeta
 import com.streamcloud.app.data.newpipe.YtTrack
 import com.streamcloud.app.data.ytmusic.YouTubeComment
 import com.streamcloud.app.data.ytmusic.YouTubeCommentsPage
 import com.streamcloud.app.data.ytmusic.YouTubeCommentsRepository
 import com.streamcloud.app.data.ytmusic.YouTubeActionsRepository
-import com.streamcloud.app.data.ytmusic.YouTubeHomeRepository
 import com.streamcloud.app.data.ytmusic.YouTubeUploadAlertMode
 import com.streamcloud.app.data.ytmusic.YouTubeUploadAlertWorker
 import com.streamcloud.app.data.ytmusic.YouTubeUploadAlerts
 import com.streamcloud.app.data.ytmusic.YouTubeVideoRating
-import com.streamcloud.app.data.ytmusic.YtPlayerUtils
+import com.streamcloud.app.data.youtube.YouTubeVideoApi
 import com.streamcloud.app.ui.icons.AppIcons
 import com.streamcloud.app.ui.theme.LocalUiFormFactor
 import com.streamcloud.app.ui.theme.UiFormFactor
@@ -323,25 +320,7 @@ internal fun YouTubeWatchPage(
         stream = null
         streamError = null
         streamError = try {
-            stream = NewPipeRepository.resolveVerifiedDashManifest(watchUrl)
-                ?: run {
-                    val playerResult = videoId?.let {
-                        YtPlayerUtils.resolveVideoStream(it, requireAudioTrack = true)
-                    }
-                    val playerStream = playerResult
-                        ?.takeIf { it.hasAudioTrack }
-                        ?.let { result ->
-                            result.url?.let { url ->
-                                NewPipeRepository.ExtractedVideoStream(
-                                    url = url,
-                                    resolverLabel = "INNERTUBE",
-                                    userAgent = result.userAgent ?: PipePipeDownloader.PLAYBACK_USER_AGENT,
-                                    audioUrl = result.audioUrl,
-                                )
-                            }
-                        }
-                    playerStream ?: NewPipeRepository.resolveVerifiedMuxedVideoStream(watchUrl)
-                }
+            stream = YouTubeVideoApi.resolveWatchStream(watchUrl, videoId)
                 ?: throw IllegalStateException("YouTube couldn't prepare a playable video stream.")
             null
         } catch (cancelled: CancellationException) {
@@ -354,7 +333,7 @@ internal fun YouTubeWatchPage(
     LaunchedEffect(videoId) {
         if (videoId == null) return@LaunchedEffect
         metadata = runCatching {
-            NewPipeRepository.fetchStreamMeta(videoId, includeRelatedVideos = true)
+            YouTubeVideoApi.fetchMetadata(videoId, includeRelatedVideos = true)
         }.getOrNull()
     }
 
@@ -620,8 +599,8 @@ internal fun YouTubeWatchPage(
 
     val displayUploader = metadata?.uploaderName
         ?.takeIf(String::isNotBlank)
-        ?.takeUnless { YouTubeHomeRepository.isPlaceholderCreator(it) }
-        ?: uploader.takeUnless { YouTubeHomeRepository.isPlaceholderCreator(it) }
+        ?.takeUnless { YouTubeVideoApi.isPlaceholderCreator(it) }
+        ?: uploader.takeUnless { YouTubeVideoApi.isPlaceholderCreator(it) }
         ?: "YouTube channel"
     val pageContentInsets = if (isFullscreen) Modifier else Modifier.statusBarsPadding()
     Box(Modifier.fillMaxSize().background(WatchBackground)) {
@@ -1634,7 +1613,7 @@ internal fun YouTubeWatchPage(
             if (related.isNotEmpty()) {
                 val creatorName = metadata?.uploaderName
                     ?.takeIf(String::isNotBlank)
-                    ?.takeUnless { YouTubeHomeRepository.isPlaceholderCreator(it) }
+                    ?.takeUnless { YouTubeVideoApi.isPlaceholderCreator(it) }
                     ?: uploader
                 val fromCreator = related.filter {
                     it.uploader.equals(creatorName, ignoreCase = true)

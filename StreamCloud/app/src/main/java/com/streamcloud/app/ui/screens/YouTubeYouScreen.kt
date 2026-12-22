@@ -25,11 +25,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -44,7 +44,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,11 +59,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.streamcloud.app.data.newpipe.YtTrack
-import com.streamcloud.app.data.ytmusic.YtMusicLibrary
-import com.streamcloud.app.data.ytmusic.YtMusicLibraryRepository
-import com.streamcloud.app.data.ytmusic.YtmPlaylist
+import com.streamcloud.app.data.ytmusic.YouTubeFeedBlock
 import com.streamcloud.app.data.ytmusic.YouTubeFeedVideo
-import kotlinx.coroutines.launch
+import com.streamcloud.app.data.ytmusic.YouTubeVideoPlaylist
+import com.streamcloud.app.data.youtube.YouTubeVideoApi
+import kotlinx.coroutines.CancellationException
 
 private val YouPageBackground = Color(0xFF0F0F0F)
 private val YouPageCard = Color(0xFF222222)
@@ -87,21 +86,60 @@ internal fun YouTubeYouScreen(
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenMusic: () -> Unit,
+    onOpenSubscriptions: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenPlaylist: (String, String, String?) -> Unit,
-    onMessage: (String) -> Unit,
 ) {
     var selectedLibraryTab by rememberSaveable { mutableStateOf("Recent") }
-    var library by remember(accountCookie) { mutableStateOf<YtMusicLibrary?>(null) }
-    var loadingLibrary by remember(accountCookie) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    var libraryVideos by remember(accountCookie) {
+        mutableStateOf<Map<String, List<YouTubeFeedVideo>>>(emptyMap())
+    }
+    var libraryErrors by remember(accountCookie) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var libraryPlaylists by remember(accountCookie) {
+        mutableStateOf<List<YouTubeVideoPlaylist>?>(null)
+    }
+    var libraryLoadingTab by remember(accountCookie) { mutableStateOf<String?>(null) }
+    var libraryReloadKey by remember(accountCookie) { mutableStateOf(0) }
     val context = LocalContext.current
 
-    LaunchedEffect(selectedLibraryTab, accountCookie) {
-        if (selectedLibraryTab == "Playlists" && accountCookie.isNotBlank() && library == null && !loadingLibrary) {
-            loadingLibrary = true
-            library = YtMusicLibraryRepository.sync(accountCookie)
-            loadingLibrary = false
+    LaunchedEffect(selectedLibraryTab, accountCookie, libraryReloadKey) {
+        val tab = selectedLibraryTab
+        if (tab !in setOf("Watch later", "Liked videos", "Playlists") || accountCookie.isBlank() ||
+            (if (tab == "Playlists") libraryPlaylists != null else libraryVideos.containsKey(tab))
+        ) {
+            return@LaunchedEffect
+        }
+        libraryLoadingTab = tab
+        try {
+            val page = when (tab) {
+                "Watch later" -> YouTubeVideoApi.watchLater(accountCookie)
+                "Liked videos" -> YouTubeVideoApi.likedVideos(accountCookie)
+                else -> YouTubeVideoApi.library(accountCookie)
+            }
+            if (tab == "Playlists") {
+                libraryPlaylists = page.blocks
+                    .filterIsInstance<YouTubeFeedBlock.Playlist>()
+                    .map(YouTubeFeedBlock.Playlist::playlist)
+                    .distinctBy(YouTubeVideoPlaylist::playlistId)
+            }
+            val videos = page.blocks.flatMap { block ->
+                when (block) {
+                    is YouTubeFeedBlock.Video -> listOf(block.item)
+                    is YouTubeFeedBlock.Shelf -> block.items
+                    else -> emptyList()
+                }
+            }.distinctBy { it.track.url }
+            libraryVideos = libraryVideos + (tab to videos)
+            page.failureReason?.let { reason -> libraryErrors = libraryErrors + (tab to reason) }
+                ?: run { libraryErrors = libraryErrors - tab }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            libraryErrors = libraryErrors + (tab to (error.message ?: "YouTube library could not be loaded."))
+            if (tab == "Playlists") libraryPlaylists = emptyList()
+            else libraryVideos = libraryVideos + (tab to emptyList())
+        } finally {
+            if (libraryLoadingTab == tab) libraryLoadingTab = null
         }
     }
 
@@ -135,14 +173,6 @@ internal fun YouTubeYouScreen(
                 }
             }
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { onMessage("YouTube messages are not available in StreamCloud.") }) {
-                Icon(Icons.Filled.ChatBubbleOutline, "Messages", tint = YouPageText)
-            }
-            IconButton(onClick = {
-                onMessage("Set upload alerts from the bell beside a channel's Subscribed button.")
-            }) {
-                Icon(Icons.Filled.NotificationsNone, "Notifications", tint = YouPageText)
-            }
             IconButton(onClick = onOpenSearch) {
                 Icon(Icons.Filled.Search, "Search YouTube", tint = YouPageText)
             }
@@ -233,7 +263,7 @@ internal fun YouTubeYouScreen(
                         Column(Modifier.padding(16.dp)) {
                             Text("Sign in to see your account", color = YouPageText, fontWeight = FontWeight.SemiBold)
                             Text(
-                                "Your watch history and YouTube Music playlists appear here when your account is connected.",
+                                "Your history, Watch later videos and liked videos appear here when your account is connected.",
                                 modifier = Modifier.padding(top = 5.dp),
                                 color = YouPageMuted,
                                 style = MaterialTheme.typography.bodySmall,
@@ -243,6 +273,22 @@ internal fun YouTubeYouScreen(
                             }
                         }
                     }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(androidx.compose.foundation.rememberScrollState())
+                        .padding(horizontal = 18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                    ShortcutChip("Subscriptions", onOpenSubscriptions)
+                    ShortcutChip("Watch later") { selectedLibraryTab = "Watch later" }
+                    ShortcutChip("Liked videos") { selectedLibraryTab = "Liked videos" }
+                    ShortcutChip("Downloads", onOpenDownloads)
+                    ShortcutChip("Music", onOpenMusic)
                 }
             }
 
@@ -282,11 +328,11 @@ internal fun YouTubeYouScreen(
                         .padding(horizontal = 18.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    listOf("Recent", "Downloaded", "Playlists", "Music").forEach { tab ->
+                    listOf("Recent", "Watch later", "Liked videos", "Playlists", "Downloads").forEach { tab ->
                         val selected = tab == selectedLibraryTab
                         Surface(
                             modifier = Modifier.clickable {
-                                if (tab == "Music") onOpenMusic() else selectedLibraryTab = tab
+                                selectedLibraryTab = tab
                             },
                             shape = RoundedCornerShape(12.dp),
                             color = if (selected) Color(0xFF302A3C) else Color.Transparent,
@@ -319,44 +365,83 @@ internal fun YouTubeYouScreen(
                         }
                     }
                 }
-                "Downloaded" -> item {
+                "Downloads" -> item {
                     EmptyState(
-                        message = "YouTube offline downloads are managed by YouTube. StreamCloud downloads are in the main Library.",
+                        message = "Open your StreamCloud downloads to see saved videos. YouTube's own offline downloads remain managed by YouTube.",
                         actionLabel = "Open Library",
                         onAction = onOpenDownloads,
                     )
                 }
                 "Playlists" -> {
+                    val playlists = libraryPlaylists.orEmpty()
+                    val error = libraryErrors[selectedLibraryTab]
                     when {
-                        accountCookie.isBlank() -> item { EmptyState("Sign in to see playlists.", null, onAccountMenu) }
-                        loadingLibrary -> item {
+                        accountCookie.isBlank() -> item {
+                            EmptyState("Sign in to see your video playlists.", "Connect account", onAccountMenu)
+                        }
+                        libraryLoadingTab == selectedLibraryTab -> item {
                             Box(Modifier.fillMaxWidth().height(110.dp), contentAlignment = Alignment.Center) {
                                 CircularProgressIndicator(color = Color(0xFFFF0033))
                             }
                         }
-                        !library?.failureReason.isNullOrBlank() && library?.playlists.isNullOrEmpty() ->
+                        error != null && playlists.isEmpty() -> item {
+                            EmptyState(
+                                message = error,
+                                actionLabel = "Retry",
+                                onAction = {
+                                    libraryPlaylists = null
+                                    libraryErrors = libraryErrors - selectedLibraryTab
+                                    libraryReloadKey += 1
+                                },
+                            )
+                        }
+                        playlists.isEmpty() -> item {
+                            EmptyState("No video playlists were found for this account.", null, onAccountMenu)
+                        }
+                        else -> items(playlists.take(40), key = YouTubeVideoPlaylist::playlistId) { playlist ->
+                            PlaylistRow(playlist) {
+                                onOpenPlaylist(playlist.playlistId, playlist.title, playlist.thumbnail)
+                            }
+                        }
+                    }
+                }
+                "Watch later", "Liked videos" -> {
+                    val videos = libraryVideos[selectedLibraryTab].orEmpty()
+                    val error = libraryErrors[selectedLibraryTab]
+                    when {
+                        accountCookie.isBlank() -> item {
+                            EmptyState("Sign in to see ${selectedLibraryTab.lowercase()}.", "Connect account", onAccountMenu)
+                        }
+                        libraryLoadingTab == selectedLibraryTab -> item {
+                            Box(Modifier.fillMaxWidth().height(110.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = Color(0xFFFF0033))
+                            }
+                        }
+                        error != null && videos.isEmpty() ->
                             item {
                                 EmptyState(
-                                    message = library?.failureReason.orEmpty(),
+                                    message = error,
                                     actionLabel = "Retry",
-                                    onAction = {},
-                                    onRetryLibrary = {
-                                        library = null
-                                        scope.launch {
-                                            loadingLibrary = true
-                                            library = YtMusicLibraryRepository.sync(accountCookie)
-                                            loadingLibrary = false
-                                        }
+                                    onAction = {
+                                        libraryVideos = libraryVideos - selectedLibraryTab
+                                        libraryErrors = libraryErrors - selectedLibraryTab
+                                        libraryReloadKey += 1
                                     },
                                 )
                             }
-                        library?.playlists.orEmpty().isEmpty() -> item {
-                            EmptyState("No playlists were found for this account.", null, onAccountMenu)
+                        videos.isEmpty() -> item {
+                            EmptyState(
+                                if (selectedLibraryTab == "Watch later") {
+                                    "Your Watch later list is empty."
+                                } else {
+                                    "You haven't liked any videos yet."
+                                },
+                                null,
+                                onAccountMenu,
+                            )
                         }
-                        else -> items(library?.playlists.orEmpty().take(12), key = { it.id }) { playlist ->
-                            PlaylistRow(playlist) {
-                                onOpenPlaylist(playlist.id, playlist.title, playlist.thumbnail)
-                            }
+                        else -> items(videos.take(40), key = { "${selectedLibraryTab}:${it.track.url}" }) { video ->
+                            LibraryVideoRow(video = video, onClick = { onPlayVideo(video.track) })
                         }
                     }
                 }
@@ -377,6 +462,28 @@ private fun SectionTitle(title: String, onClick: (() -> Unit)? = null) {
         Text(title, modifier = Modifier.weight(1f), color = YouPageText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         if (onClick != null) {
             Icon(Icons.Filled.ArrowForwardIos, contentDescription = "View $title", tint = YouPageMuted, modifier = Modifier.size(17.dp))
+        }
+    }
+}
+
+@Composable
+private fun ShortcutChip(label: String, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(13.dp),
+        color = YouPageCard,
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF3A3A3A)),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            when (label) {
+                "Subscriptions" -> Icon(Icons.Filled.VideoLibrary, null, tint = YouPageText, modifier = Modifier.size(18.dp))
+                "Liked videos" -> Icon(Icons.Filled.ThumbUp, null, tint = YouPageText, modifier = Modifier.size(18.dp))
+            }
+            Text(label, color = YouPageText, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -449,7 +556,7 @@ private fun LibraryVideoRow(video: YouTubeFeedVideo, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PlaylistRow(playlist: YtmPlaylist, onClick: () -> Unit) {
+private fun PlaylistRow(playlist: YouTubeVideoPlaylist, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -458,14 +565,28 @@ private fun PlaylistRow(playlist: YtmPlaylist, onClick: () -> Unit) {
             model = playlist.thumbnail,
             contentDescription = playlist.title,
             modifier = Modifier.size(76.dp).clip(RoundedCornerShape(12.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF5B356F), Color(0xFF263E54)))),
+                .background(Brush.linearGradient(listOf(Color(0xFF383838), Color(0xFF161616)))),
             contentScale = ContentScale.Crop,
         )
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(playlist.title, color = YouPageText, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(playlist.subtitle.orEmpty(), color = YouPageMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                playlist.title,
+                color = YouPageText,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (playlist.videoCountLabel.isNotBlank()) {
+                Text(
+                    playlist.videoCountLabel,
+                    color = YouPageMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
-        Text("•••", color = YouPageMuted, style = MaterialTheme.typography.titleMedium)
+        Icon(Icons.Filled.ArrowForwardIos, "Open playlist", tint = YouPageMuted, modifier = Modifier.size(17.dp))
     }
 }
 
@@ -474,7 +595,6 @@ private fun EmptyState(
     message: String,
     actionLabel: String?,
     onAction: () -> Unit,
-    onRetryLibrary: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp)
@@ -483,7 +603,7 @@ private fun EmptyState(
     ) {
         Text(message, color = YouPageMuted, style = MaterialTheme.typography.bodyMedium)
         if (actionLabel != null) {
-            TextButton(onClick = onRetryLibrary ?: onAction, contentPadding = PaddingValues(start = 0.dp, top = 4.dp, end = 8.dp, bottom = 0.dp)) {
+            TextButton(onClick = onAction, contentPadding = PaddingValues(start = 0.dp, top = 4.dp, end = 8.dp, bottom = 0.dp)) {
                 Text(actionLabel, color = YouPageText)
             }
         }

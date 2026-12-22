@@ -73,6 +73,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.streamcloud.app.data.newpipe.NewPipeRepository
+import com.streamcloud.app.data.youtube.YouTubeVideoApi
 import com.streamcloud.app.data.ytmusic.YouTubeActionsRepository
 import com.streamcloud.app.data.ytmusic.YouTubeComment
 import com.streamcloud.app.data.ytmusic.YouTubeCommentsPage
@@ -162,7 +163,7 @@ internal fun YouTubeShortsViewer(
         player.pause()
         try {
             val resolved = prefetchedStreams.remove(current.track.url)
-                ?: NewPipeRepository.resolveVerifiedMuxedVideoStream(current.track.url)
+                ?: YouTubeVideoApi.resolveMuxedStream(current.track.url)
                 ?: throw IllegalStateException("This Short couldn't be played.")
             val headers = mapOf("User-Agent" to resolved.userAgent)
             val sourceFactory = DefaultHttpDataSource.Factory()
@@ -190,7 +191,7 @@ internal fun YouTubeShortsViewer(
         if (prefetchedStreams.containsKey(nextUrl)) return@LaunchedEffect
         delay(300L)
         try {
-            val resolved = NewPipeRepository.resolveVerifiedMuxedVideoStream(nextUrl)
+            val resolved = YouTubeVideoApi.resolveMuxedStream(nextUrl)
             if (resolved != null) {
                 prefetchedStreams.keys
                     .filter { it != nextUrl }

@@ -294,6 +294,8 @@ fun StreamCloudApp(
         currentRoute.startsWith("cs-section/") ||
         currentRoute.startsWith("movie/") ||
         currentRoute.startsWith("tv/") ||
+        currentRoute.startsWith("youtube-channel/") ||
+        currentRoute.startsWith("youtube-playlist/") ||
         currentRoute.startsWith("player/")
     )
     val isVideoPlayerRoute = currentRoute?.startsWith("player/") == true
@@ -1484,12 +1486,16 @@ fun StreamCloudApp(
                         onOpenDownloads = { navigateToTab(nav, Tab.Library.route) },
                         onOpenMovies = { navigateToTab(nav, Tab.Movies.route) },
                         onOpenPlaylist = { id, title, thumbnail ->
-                            com.streamcloud.app.data.ytmusic.YtPlaylistArtworkHandoff
-                                .remember(id, thumbnail)
                             val encodedId = URLEncoder.encode(id, "UTF-8")
                             val encodedTitle = URLEncoder.encode(title, "UTF-8")
                             val encodedThumbnail = URLEncoder.encode(thumbnail.orEmpty(), "UTF-8")
-                            nav.navigate("yt-playlist/$encodedId/$encodedTitle?thumb=$encodedThumbnail")
+                            nav.navigate("youtube-playlist/$encodedId/$encodedTitle?thumb=$encodedThumbnail")
+                        },
+                        onOpenChannel = { id, title, avatar ->
+                            val encodedId = URLEncoder.encode(id, "UTF-8")
+                            val encodedTitle = URLEncoder.encode(title, "UTF-8")
+                            val encodedAvatar = URLEncoder.encode(avatar.orEmpty(), "UTF-8")
+                            nav.navigate("youtube-channel/$encodedId/$encodedTitle?avatar=$encodedAvatar")
                         },
                         onPlayVideo = { track ->
                             val url = URLEncoder.encode(track.url, "UTF-8")
@@ -1925,6 +1931,74 @@ fun StreamCloudApp(
                             onBack        = { nav.popBackStack() },
                         )
                     }
+                }
+                composable(
+                    "youtube-channel/{id}/{title}?avatar={avatar}",
+                    arguments = listOf(
+                        navArgument("id") { type = NavType.StringType },
+                        navArgument("title") { type = NavType.StringType },
+                        navArgument("avatar") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
+                ) { entry ->
+                    val id = URLDecoder.decode(entry.arguments!!.getString("id")!!, "UTF-8")
+                    val title = URLDecoder.decode(entry.arguments!!.getString("title")!!, "UTF-8")
+                    val avatar = entry.arguments!!.getString("avatar")
+                        ?.let { URLDecoder.decode(it, "UTF-8") }
+                        ?.takeIf(String::isNotBlank)
+                    com.streamcloud.app.ui.screens.YouTubeChannelScreen(
+                        channelId = id,
+                        channelTitle = title,
+                        avatarUrl = avatar,
+                        onBack = { nav.popBackStack() },
+                        onPlayVideo = { track ->
+                            val url = URLEncoder.encode(track.url, "UTF-8")
+                            val videoTitle = URLEncoder.encode(track.title, "UTF-8")
+                            val uploader = URLEncoder.encode(track.uploader, "UTF-8")
+                            nav.navigate("player/youtube/$url/$videoTitle?uploader=$uploader")
+                        },
+                        onOpenPlaylist = { playlistId, playlistTitle, thumbnail ->
+                            val encodedPlaylistId = URLEncoder.encode(playlistId, "UTF-8")
+                            val encodedPlaylistTitle = URLEncoder.encode(playlistTitle, "UTF-8")
+                            val encodedThumbnail = URLEncoder.encode(thumbnail.orEmpty(), "UTF-8")
+                            nav.navigate(
+                                "youtube-playlist/$encodedPlaylistId/$encodedPlaylistTitle?thumb=$encodedThumbnail",
+                            )
+                        },
+                    )
+                }
+                composable(
+                    "youtube-playlist/{id}/{title}?thumb={thumb}",
+                    arguments = listOf(
+                        navArgument("id") { type = NavType.StringType },
+                        navArgument("title") { type = NavType.StringType },
+                        navArgument("thumb") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
+                ) { entry ->
+                    val id = URLDecoder.decode(entry.arguments!!.getString("id")!!, "UTF-8")
+                    val title = URLDecoder.decode(entry.arguments!!.getString("title")!!, "UTF-8")
+                    val thumbnail = entry.arguments!!.getString("thumb")
+                        ?.let { URLDecoder.decode(it, "UTF-8") }
+                        ?.takeIf(String::isNotBlank)
+                    com.streamcloud.app.ui.screens.YouTubePlaylistScreen(
+                        playlistId = id,
+                        title = title,
+                        thumbnail = thumbnail,
+                        onBack = { nav.popBackStack() },
+                        onPlayVideo = { track ->
+                            val url = URLEncoder.encode(track.url, "UTF-8")
+                            val videoTitle = URLEncoder.encode(track.title, "UTF-8")
+                            val uploader = URLEncoder.encode(track.uploader, "UTF-8")
+                            nav.navigate("player/youtube/$url/$videoTitle?uploader=$uploader")
+                        },
+                    )
                 }
                 composable(
                     "yt-playlist/{id}/{title}?thumb={thumb}",

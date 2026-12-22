@@ -973,13 +973,18 @@ fun SettingsHubScreen(
                         SubSectionLabel("Search and privacy")
                         YouTubePreferencePicker(
                             title = "Default search filter",
-                            subtitle = "Choose the result type selected when search opens",
+                            subtitle = "Choose the quick filter selected when search opens",
                             value = searchFilter,
                             label = searchFilter,
                             options = listOf(
+                                "All" to "All",
                                 "Videos" to "Videos",
+                                "Channels" to "Channels",
+                                "Playlists" to "Playlists",
+                                "Movies" to "Movies",
                                 "Shorts" to "Shorts",
                                 "Live" to "Live",
+                                "Recently uploaded" to "Recently uploaded",
                             ),
                             icon = Icons.Default.Search,
                             onSelect = { selected ->
