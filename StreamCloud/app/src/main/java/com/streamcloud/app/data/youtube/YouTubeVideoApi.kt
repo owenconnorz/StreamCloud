@@ -71,7 +71,7 @@ object YouTubeVideoApi {
 
     fun preferAccountFeed(
         primary: YouTubeFeedPage,
-        fallback: YouTubeFeedPage,
+        fallback: YouTubeFeedPage?,
     ): YouTubeFeedPage =
         YouTubeHomeRepository.preferAccountFeed(primary, fallback)
 

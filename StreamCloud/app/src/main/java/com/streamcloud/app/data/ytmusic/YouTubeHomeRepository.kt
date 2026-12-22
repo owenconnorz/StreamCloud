@@ -230,6 +230,7 @@ object YouTubeHomeRepository {
                     ?: renderer.bestThumbnailAnywhere(),
             )
         }.distinctBy(YouTubeSubscribedChannel::channelId)
+            .toList()
     }
 
     private suspend fun subscriptionChannelIdsFromWebPage(cookie: String): Set<String>? =
