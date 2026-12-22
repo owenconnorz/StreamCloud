@@ -77,6 +77,20 @@ class WatchProgressRestorePolicyTest {
     }
 
     @Test
+    fun sourceFallbackKeepsTheLatestPositionAcrossRetries() {
+        assertEquals(480_000L, nextSourceResumePosition(480_000L, null))
+        assertEquals(480_000L, nextSourceResumePosition(420_000L, 480_000L))
+        assertNull(nextSourceResumePosition(0L, null))
+    }
+
+    @Test
+    fun sourceFallbackClampsPositionToTheReplacementStreamDuration() {
+        assertEquals(499_999L, boundedSourceResumePosition(600_000L, 500_000L))
+        assertEquals(300_000L, boundedSourceResumePosition(300_000L, 0L))
+        assertEquals(0L, boundedSourceResumePosition(-1L, 500_000L))
+    }
+
+    @Test
     fun restartPromptRequiresAMovieOrEpisodeResumedAtLeastOneMinuteIn() {
         assertEquals(60_000L, restartPromptPosition(episodeKey, 60_000L))
         assertEquals(120_000L, restartPromptPosition(episodeKey.copy(mediaType = "TV"), 120_000L))

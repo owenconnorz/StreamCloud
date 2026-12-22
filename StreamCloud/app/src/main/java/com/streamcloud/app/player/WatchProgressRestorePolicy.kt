@@ -42,6 +42,21 @@ internal fun canRestoreWatchPosition(positionMs: Long, durationMs: Long): Boolea
         positionMs < durationMs &&
         positionMs.toDouble() / durationMs.toDouble() < WATCH_COMPLETION_THRESHOLD
 
+internal fun nextSourceResumePosition(
+    currentPositionMs: Long,
+    pendingPositionMs: Long?,
+): Long? {
+    val current = currentPositionMs.coerceAtLeast(0L)
+    val pending = pendingPositionMs?.coerceAtLeast(0L) ?: 0L
+    return maxOf(current, pending).takeIf { it > 0L }
+}
+
+internal fun boundedSourceResumePosition(positionMs: Long, durationMs: Long): Long =
+    positionMs.coerceAtLeast(0L).let { position ->
+        if (durationMs > 0L) position.coerceAtMost((durationMs - 1L).coerceAtLeast(0L))
+        else position
+    }
+
 internal sealed class CompletedWatchTarget(open val tmdbId: Long) {
     data class Movie(
         override val tmdbId: Long,

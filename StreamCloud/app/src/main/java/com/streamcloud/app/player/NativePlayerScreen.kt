@@ -333,6 +333,7 @@ fun NativePlayerScreen(
     }
 
     val player = remember { mutableStateOf<ExoPlayer?>(null) }
+    val pendingSourceResumePositionMs = remember(progressKey) { mutableStateOf<Long?>(null) }
 
     val isCastConnected by com.streamcloud.app.cast.rememberCastController(
         streamUrl  = resolvedUrl.orEmpty(),
@@ -457,7 +458,8 @@ fun NativePlayerScreen(
                     .build()
             )
         }
-        val savedPosition = if (resumePlaybackOn) {
+        val sourceResumePosition = pendingSourceResumePositionMs.value
+        val savedPosition = if (sourceResumePosition == null && resumePlaybackOn) {
             progressKey?.let { pk ->
                 runCatching {
                     val savedProgress = com.streamcloud.app.data.library.LibraryDb
@@ -489,7 +491,27 @@ fun NativePlayerScreen(
                 .setPreferredAudioMimeTypes(*preferredDolbyMimeTypes.toTypedArray())
                 .build()
         }
-        savedPosition?.let { position ->
+        sourceResumePosition?.let { position ->
+            val restoreListener = object : Player.Listener {
+                private fun restoreWhenReady() {
+                    if (ex.playbackState != Player.STATE_READY) return
+                    ex.removeListener(this)
+                    ex.seekTo(boundedSourceResumePosition(position, ex.duration))
+                    if (pendingSourceResumePositionMs.value == position) {
+                        pendingSourceResumePositionMs.value = null
+                    }
+                }
+
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    restoreWhenReady()
+                }
+
+                override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                    restoreWhenReady()
+                }
+            }
+            ex.addListener(restoreListener)
+        } ?: savedPosition?.let { position ->
             val restoreListener = object : Player.Listener {
                 private fun restoreWhenDurationIsKnown() {
                     if (ex.playbackState != Player.STATE_READY || ex.duration <= 0L) return
@@ -818,6 +840,12 @@ fun NativePlayerScreen(
     }
 
     fun advanceAfterSourceFailure(failedUrl: String, failureDetail: String? = null) {
+        player.value?.let { currentPlayer ->
+            pendingSourceResumePositionMs.value = nextSourceResumePosition(
+                currentPositionMs = currentPlayer.currentPosition,
+                pendingPositionMs = pendingSourceResumePositionMs.value,
+            )
+        }
         val failed = failedSourceUrls.value + failedUrl
         failedSourceUrls.value = failed
         val availableSources = latestSources
@@ -1000,6 +1028,12 @@ fun NativePlayerScreen(
                         if (refreshedSource != null) {
                             playbackError = null
                             autoSwitchBanner = "Fresh link found · restarting…"
+                            player.value?.let { currentPlayer ->
+                                pendingSourceResumePositionMs.value = nextSourceResumePosition(
+                                    currentPositionMs = currentPlayer.currentPosition,
+                                    pendingPositionMs = pendingSourceResumePositionMs.value,
+                                )
+                            }
                             switchSource.invoke(refreshedSource)
                         } else {
                             autoSwitchBanner = null
