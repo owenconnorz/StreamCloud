@@ -50,6 +50,37 @@ class MoviePlayerSessionMergeOrderTest {
     }
 
     @Test
+    fun freshProviderLinkReplacesCachedLinkWithTheSameSourceId() {
+        val cached = PlayerSource(
+            id = "provider:movie",
+            url = "https://example.com/expired",
+            label = "1080p",
+            addonName = "Provider",
+            isCachedPlaybackLink = true,
+        )
+        val refreshed = cached.copy(
+            url = "https://example.com/fresh",
+            isCachedPlaybackLink = false,
+        )
+        val anotherSource = PlayerSource(
+            id = "another-provider",
+            url = "https://example.com/another",
+            label = "720p",
+            addonName = "Another provider",
+        )
+
+        MoviePlayerSession.set(listOf(cached))
+        MoviePlayerSession.mergeSources(listOf(refreshed, anotherSource))
+
+        assertEquals(
+            listOf("provider:movie", "another-provider"),
+            MoviePlayerSession.sources.map { it.id },
+        )
+        assertEquals("https://example.com/fresh", MoviePlayerSession.sources.first().url)
+        assertFalse(MoviePlayerSession.sources.first().isCachedPlaybackLink)
+    }
+
+    @Test
     fun episodeIdentityDefaultsToTheProgressKey() {
         val key = WatchProgressKey(
             tmdbId = 42L,

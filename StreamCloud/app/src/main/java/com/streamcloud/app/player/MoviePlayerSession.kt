@@ -108,11 +108,16 @@ object MoviePlayerSession {
 
     fun mergeSources(additionalSources: List<PlayerSource>) {
         if (additionalSources.isEmpty()) return
-        val existing = _sources.value
-        val existingIds = existing.mapTo(HashSet()) { it.id }
-        val genuinelyNew = additionalSources.filter { it.id !in existingIds }
-        if (genuinelyNew.isEmpty()) return
-        _sources.value = existing + genuinelyNew
+        val merged = _sources.value.toMutableList()
+        additionalSources.forEach { source ->
+            val existingIndex = merged.indexOfFirst { it.id == source.id }
+            if (existingIndex >= 0) {
+                if (merged[existingIndex] != source) merged[existingIndex] = source
+            } else {
+                merged += source
+            }
+        }
+        if (merged != _sources.value) _sources.value = merged
     }
 
     fun clear() {
