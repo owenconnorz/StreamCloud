@@ -144,7 +144,11 @@ fun YouTubeMobileScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val services = remember(context) { ServiceLocator.get(context) }
     val cookie by services.settings.ytMusicCookie.collectAsState(initial = "")
-    val searchHistory by services.settings.youtubeSearchHistory.collectAsState(initial = emptyList())
+    val savedSearchHistory by services.settings.youtubeSearchHistory.collectAsState(initial = emptyList())
+    val saveSearchHistory by services.settings.youtubeSaveSearchHistory.collectAsState(initial = true)
+    val searchHistory = if (saveSearchHistory) savedSearchHistory else emptyList()
+    val preferredStartPage by services.settings.youtubeStartPage.collectAsState(initial = "Home")
+    val preferredSearchFilter by services.settings.youtubeSearchFilter.collectAsState(initial = "Videos")
     val avatar by services.settings.ytMusicUserAvatar.collectAsState(initial = "")
     val accountName by services.settings.ytMusicUserName.collectAsState(initial = "")
     val accounts by services.settings.ytMusicAccounts.collectAsState(initial = emptyList())
@@ -184,12 +188,12 @@ fun YouTubeMobileScreen(
         }
     }
 
-    var destination by remember { mutableStateOf("Home") }
+    var destination by remember(preferredStartPage) { mutableStateOf(preferredStartPage) }
     var showAccountMenu by remember { mutableStateOf(false) }
     var moreExpanded by remember { mutableStateOf(false) }
     var searchMode by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
-    var searchFilter by remember { mutableStateOf("Videos") }
+    var searchFilter by remember(preferredSearchFilter) { mutableStateOf(preferredSearchFilter) }
     var searchResults by remember { mutableStateOf<List<YtTrack>>(emptyList()) }
     var searchSuggestions by remember { mutableStateOf<List<String>>(emptyList()) }
     var searchedQuery by remember { mutableStateOf<String?>(null) }
@@ -637,6 +641,7 @@ fun YouTubeMobileScreen(
                         selectedFilter = searchFilter,
                         onFilterChange = { filter ->
                             searchFilter = filter
+                            scope.launch { services.settings.setYouTubeSearchFilter(filter) }
                             if (searchQuery.isNotBlank()) submitSearch()
                         },
                         onPlayVideo = onPlayVideo,

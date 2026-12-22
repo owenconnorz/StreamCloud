@@ -204,6 +204,11 @@ object SettingsKeys {
     val MUSIC_SEARCH_HISTORY  = stringPreferencesKey("music_search_history")
     val MOVIE_SEARCH_HISTORY  = stringPreferencesKey("movie_search_history")
     val YOUTUBE_SEARCH_HISTORY = stringPreferencesKey("youtube_search_history")
+    val YOUTUBE_START_PAGE = stringPreferencesKey("youtube_start_page")
+    val YOUTUBE_SEARCH_FILTER = stringPreferencesKey("youtube_search_filter")
+    val YOUTUBE_FEED_PREVIEWS = booleanPreferencesKey("youtube_feed_previews")
+    val YOUTUBE_SAVE_SEARCH_HISTORY = booleanPreferencesKey("youtube_save_search_history")
+    val YOUTUBE_PLAYBACK_SPEED = stringPreferencesKey("youtube_playback_speed")
     val DJ_VOICE_PRESET       = stringPreferencesKey("dj_voice_preset")
     val MUSIC_SPEED_DIAL      = stringPreferencesKey("music_speed_dial")
 
@@ -908,10 +913,61 @@ class SettingsRepository(private val context: Context) {
             ?: emptyList()
     }
 
+    val youtubeStartPage: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[SettingsKeys.YOUTUBE_START_PAGE]
+            ?.takeIf { it in YOUTUBE_START_PAGES }
+            ?: "Home"
+    }
+
+    val youtubeSearchFilter: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[SettingsKeys.YOUTUBE_SEARCH_FILTER]
+            ?.takeIf { it in YOUTUBE_SEARCH_FILTERS }
+            ?: "Videos"
+    }
+
+    val youtubeFeedPreviews: Flow<Boolean> =
+        context.dataStore.data.map { it[SettingsKeys.YOUTUBE_FEED_PREVIEWS] ?: true }
+
+    val youtubeSaveSearchHistory: Flow<Boolean> =
+        context.dataStore.data.map { it[SettingsKeys.YOUTUBE_SAVE_SEARCH_HISTORY] ?: true }
+
+    val youtubePlaybackSpeed: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[SettingsKeys.YOUTUBE_PLAYBACK_SPEED]
+            ?.takeIf { it in YOUTUBE_PLAYBACK_SPEEDS }
+            ?: "1.0"
+    }
+
+    suspend fun setYouTubeStartPage(page: String) {
+        context.dataStore.edit { prefs ->
+            prefs[SettingsKeys.YOUTUBE_START_PAGE] = page.takeIf { it in YOUTUBE_START_PAGES } ?: "Home"
+        }
+    }
+
+    suspend fun setYouTubeSearchFilter(filter: String) {
+        context.dataStore.edit { prefs ->
+            prefs[SettingsKeys.YOUTUBE_SEARCH_FILTER] =
+                filter.takeIf { it in YOUTUBE_SEARCH_FILTERS } ?: "Videos"
+        }
+    }
+
+    suspend fun setYouTubeFeedPreviews(enabled: Boolean) =
+        context.dataStore.edit { it[SettingsKeys.YOUTUBE_FEED_PREVIEWS] = enabled }
+
+    suspend fun setYouTubeSaveSearchHistory(enabled: Boolean) =
+        context.dataStore.edit { it[SettingsKeys.YOUTUBE_SAVE_SEARCH_HISTORY] = enabled }
+
+    suspend fun setYouTubePlaybackSpeed(speed: String) {
+        context.dataStore.edit { prefs ->
+            prefs[SettingsKeys.YOUTUBE_PLAYBACK_SPEED] =
+                speed.takeIf { it in YOUTUBE_PLAYBACK_SPEEDS } ?: "1.0"
+        }
+    }
+
     suspend fun addYouTubeSearchHistory(query: String) {
         val trimmed = query.trim()
         if (trimmed.isBlank()) return
         context.dataStore.edit { prefs ->
+            if (prefs[SettingsKeys.YOUTUBE_SAVE_SEARCH_HISTORY] == false) return@edit
             val current = prefs[SettingsKeys.YOUTUBE_SEARCH_HISTORY]
                 ?.split("|||")?.filter { it.isNotBlank() }?.toMutableList() ?: mutableListOf()
             current.removeIf { it.equals(trimmed, ignoreCase = true) }
@@ -922,6 +978,12 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun clearYouTubeSearchHistory() =
         context.dataStore.edit { it.remove(SettingsKeys.YOUTUBE_SEARCH_HISTORY) }
+
+    private companion object {
+        val YOUTUBE_START_PAGES = setOf("Home", "Subs", "Shorts", "You")
+        val YOUTUBE_SEARCH_FILTERS = setOf("Videos", "Shorts", "Live")
+        val YOUTUBE_PLAYBACK_SPEEDS = setOf("0.5", "0.75", "1.0", "1.25", "1.5", "1.75", "2.0")
+    }
 
 
     val skipSilence: Flow<Boolean> = context.dataStore.data.map { it[SettingsKeys.SKIP_SILENCE] ?: false }

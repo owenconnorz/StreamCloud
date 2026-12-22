@@ -165,9 +165,10 @@ private val ColourPrivacy    = Color(0xFFF2AFBC)
 private val ColourStorage    = Color(0xFFA9C96C)
 private val ColourSystem     = Color(0xFF8E9CBE)
 private val ColourSonos      = Color(0xFF56C8D8)
+private val ColourYouTube    = Color(0xFFFF0033)
 
 private enum class SettingsPage {
-    SystemUpdate, SystemUpdateDetails, Appearance, Playback, PlayerAudio, MusicSettings, Account,
+    SystemUpdate, SystemUpdateDetails, Appearance, Playback, PlayerAudio, MusicSettings, YouTube, Account,
     ListenTogether, WatchParty, Content, Privacy, Adult,
     Storage, BackupRestore, About, Logs, HomeLayout, AndroidAuto
 }
@@ -190,6 +191,7 @@ private val tvSettingsNavEntries = listOf(
     TvSettingsNavEntry("layout", "Layout", Icons.Default.Dashboard, SettingsPage.HomeLayout),
     TvSettingsNavEntry("content", "Content & discovery", Icons.Default.Movie, SettingsPage.Content),
     TvSettingsNavEntry("playback", "Player settings", Icons.Default.PlayArrow, SettingsPage.Playback),
+    TvSettingsNavEntry("youtube", "YouTube", Icons.Default.PlayCircle, SettingsPage.YouTube),
     TvSettingsNavEntry("integrations", "Integrations", Icons.Default.Extension, SettingsPage.Account),
     TvSettingsNavEntry("plugins", "Plugins & Addons", Icons.Default.Extension, opensPlugins = true),
     TvSettingsNavEntry("tracking", "Tracking", Icons.Default.History, SettingsPage.Privacy),
@@ -886,6 +888,144 @@ fun SettingsHubScreen(
                 SettingsGroup {
                     SubSectionLabel("Stream providers")
                     ProviderPriorityContent()
+                }
+            }
+
+            SettingsPage.YouTube -> {
+                val startPage by sl.settings.youtubeStartPage.collectAsState(initial = "Home")
+                val searchFilter by sl.settings.youtubeSearchFilter.collectAsState(initial = "Videos")
+                val feedPreviews by sl.settings.youtubeFeedPreviews.collectAsState(initial = true)
+                val saveSearchHistory by sl.settings.youtubeSaveSearchHistory.collectAsState(initial = true)
+                val playbackSpeed by sl.settings.youtubePlaybackSpeed.collectAsState(initial = "1.0")
+                val youtubeSearchHistory by sl.settings.youtubeSearchHistory.collectAsState(initial = emptyList())
+                var showClearHistoryDialog by remember { mutableStateOf(false) }
+                val selectedStartPage = startPage.takeIf {
+                    !isTv || it in setOf("Home", "Subs")
+                } ?: "Home"
+
+                SubPageScaffold(
+                    title = "YouTube",
+                    onBack = { currentPage = null },
+                ) {
+                    SettingsGroup {
+                        SubSectionLabel("Feed")
+                        YouTubePreferencePicker(
+                            title = "Start page",
+                            subtitle = "Choose the first YouTube tab shown when it opens",
+                            value = selectedStartPage,
+                            label = when (selectedStartPage) {
+                                "Subs" -> "Subscriptions"
+                                else -> selectedStartPage
+                            },
+                            options = if (isTv) {
+                                listOf("Home" to "Home", "Subs" to "Subscriptions")
+                            } else {
+                                listOf(
+                                    "Home" to "Home",
+                                    "Subs" to "Subscriptions",
+                                    "Shorts" to "Shorts",
+                                    "You" to "You",
+                                )
+                            },
+                            onSelect = { selected ->
+                                scope.launch { sl.settings.setYouTubeStartPage(selected) }
+                            },
+                        )
+                        if (!isTv) {
+                            SettingDivider()
+                            SettingToggle(
+                                icon = Icons.Default.PlayCircle,
+                                tint = ColourYouTube,
+                                title = "Autoplay feed previews",
+                                subtitle = "Play muted video previews as you browse the feed",
+                                checked = feedPreviews,
+                                onChange = { enabled ->
+                                    scope.launch { sl.settings.setYouTubeFeedPreviews(enabled) }
+                                },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    SettingsGroup {
+                        SubSectionLabel("Playback")
+                        YouTubePreferencePicker(
+                            title = "Default playback speed",
+                            subtitle = "New YouTube videos start at this speed",
+                            value = playbackSpeed,
+                            label = if (playbackSpeed == "1.0") "Normal" else "${playbackSpeed}x",
+                            options = listOf(
+                                "0.5" to "0.5x",
+                                "0.75" to "0.75x",
+                                "1.0" to "Normal",
+                                "1.25" to "1.25x",
+                                "1.5" to "1.5x",
+                                "1.75" to "1.75x",
+                                "2.0" to "2x",
+                            ),
+                            icon = Icons.Default.Speed,
+                            onSelect = { selected ->
+                                scope.launch { sl.settings.setYouTubePlaybackSpeed(selected) }
+                            },
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    SettingsGroup {
+                        SubSectionLabel("Search and privacy")
+                        YouTubePreferencePicker(
+                            title = "Default search filter",
+                            subtitle = "Choose the result type selected when search opens",
+                            value = searchFilter,
+                            label = searchFilter,
+                            options = listOf(
+                                "Videos" to "Videos",
+                                "Shorts" to "Shorts",
+                                "Live" to "Live",
+                            ),
+                            icon = Icons.Default.Search,
+                            onSelect = { selected ->
+                                scope.launch { sl.settings.setYouTubeSearchFilter(selected) }
+                            },
+                        )
+                        SettingDivider()
+                        SettingToggle(
+                            icon = Icons.Default.History,
+                            tint = ColourYouTube,
+                            title = "Save search history",
+                            subtitle = "Use recent YouTube searches as suggestions",
+                            checked = saveSearchHistory,
+                            onChange = { enabled ->
+                                scope.launch { sl.settings.setYouTubeSaveSearchHistory(enabled) }
+                            },
+                        )
+                        SettingDivider()
+                        SettingNav(
+                            icon = Icons.Default.DeleteSweep,
+                            tint = ColourYouTube,
+                            title = "Clear search history",
+                            subtitle = "Remove saved YouTube search suggestions",
+                            value = if (youtubeSearchHistory.size == 1) "1 search" else "${youtubeSearchHistory.size} searches",
+                            onClick = { if (youtubeSearchHistory.isNotEmpty()) showClearHistoryDialog = true },
+                        )
+                    }
+                }
+
+                if (showClearHistoryDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showClearHistoryDialog = false },
+                        title = { Text("Clear YouTube search history?") },
+                        text = { Text("Saved YouTube search suggestions will be removed from this device.") },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    showClearHistoryDialog = false
+                                    scope.launch { sl.settings.clearYouTubeSearchHistory() }
+                                },
+                            ) { Text("Clear history") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showClearHistoryDialog = false }) { Text("Cancel") }
+                        },
+                    )
                 }
             }
 
@@ -3660,6 +3800,9 @@ private fun SettingsHubList(onNavigate: (SettingsPage) -> Unit, onOpenPlugins: (
             HubItem(Icons.Default.Group,     "Watch Party", "Watch films and episodes with friends", ColourContent, onClick = { onNavigate(SettingsPage.WatchParty) }),
             HubItem(Icons.Default.Group,     "Listen Together",  "Sync playback with friends",               ColourSonos,  onClick = { onNavigate(SettingsPage.ListenTogether) }),
         )),
+        HubSection("YOUTUBE", listOf(
+            HubItem(Icons.Default.PlayCircle, "YouTube settings", "Video feed, playback and search preferences", ColourYouTube, onClick = { onNavigate(SettingsPage.YouTube) }),
+        )),
         HubSection("PLAYER", listOf(
             HubItem(Icons.Default.PlayArrow, "Player settings", "Playback, movie and TV options, and stream sources", ColourPlayer, onClick = { onNavigate(SettingsPage.Playback) }),
         )),
@@ -4033,6 +4176,7 @@ private fun SubPageScaffold(
             "layout" -> "Choose what appears on your home screen"
             "content" -> "Manage sources, addons and discovery"
             "playback" -> "Set player defaults, movie options and stream sources"
+            "youtube" -> "Configure YouTube video playback, feed and search"
             "tracking" -> "Control history and content preferences"
             "advanced" -> "Storage, cache and app maintenance"
             "about" -> "App information, updates and legal links"
@@ -4725,6 +4869,49 @@ private fun SettingToggle(
         }
         Spacer(Modifier.width(8.dp))
         Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+@Composable
+private fun YouTubePreferencePicker(
+    title: String,
+    subtitle: String,
+    value: String,
+    label: String,
+    options: List<Pair<String, String>>,
+    icon: ImageVector = Icons.Default.PlayCircle,
+    onSelect: (String) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth()) {
+        SettingNav(
+            icon = icon,
+            tint = ColourYouTube,
+            title = title,
+            subtitle = subtitle,
+            value = label,
+            onClick = { expanded = true },
+        )
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.background(MaterialTheme.colorScheme.surface),
+        ) {
+            options.forEach { (id, optionLabel) ->
+                DropdownMenuItem(
+                    text = { Text(optionLabel) },
+                    trailingIcon = if (value == id) {
+                        { Icon(Icons.Default.Check, contentDescription = "Selected") }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelect(id)
+                    },
+                )
+            }
+        }
     }
 }
 

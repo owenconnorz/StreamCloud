@@ -169,6 +169,7 @@ internal fun YouTubeWatchPage(
     }
     val services = remember(context) { ServiceLocator.get(context) }
     val cookie by services.settings.ytMusicCookie.collectAsState(initial = "")
+    val defaultYouTubePlaybackSpeed by services.settings.youtubePlaybackSpeed.collectAsState(initial = "1.0")
     val accountId by services.settings.activeYtMusicAccountId.collectAsState(initial = null)
     val videoId = remember(watchUrl) {
         watchUrl.substringAfter("v=", "").substringBefore('&')
@@ -242,7 +243,9 @@ internal fun YouTubeWatchPage(
     var sliderProgress by remember(watchUrl) { mutableStateOf(0f) }
     var controlPositionMs by remember(watchUrl) { mutableStateOf(0L) }
     var controlDurationMs by remember(watchUrl) { mutableStateOf(0L) }
-    var playbackSpeed by remember(videoId) { mutableStateOf(1f) }
+    var playbackSpeed by remember(videoId, defaultYouTubePlaybackSpeed) {
+        mutableStateOf(defaultYouTubePlaybackSpeed.toFloatOrNull()?.coerceIn(0.5f, 2f) ?: 1f)
+    }
     var pendingVideoDownload by remember(watchUrl) { mutableStateOf(false) }
     var videoDownloadPending by remember(watchUrl) { mutableStateOf(false) }
     val tvPlayFocusRequester = remember(watchUrl) { FocusRequester() }
@@ -1085,6 +1088,9 @@ internal fun YouTubeWatchPage(
                                                         onClick = {
                                                             playbackSpeed = speed
                                                             player.playbackParameters = PlaybackParameters(speed)
+                                                            scope.launch {
+                                                                services.settings.setYouTubePlaybackSpeed(speed.toString())
+                                                            }
                                                             speedMenuExpanded = false
                                                             revealControls()
                                                         },

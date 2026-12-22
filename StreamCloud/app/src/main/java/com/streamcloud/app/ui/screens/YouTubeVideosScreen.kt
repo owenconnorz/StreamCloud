@@ -170,6 +170,9 @@ private fun YouTubeTvVideosScreen(
     val services = remember(context) { ServiceLocator.get(context) }
     val scope = rememberCoroutineScope()
     val cookie by services.settings.ytMusicCookie.collectAsState(initial = "")
+    val preferredStartPage by services.settings.youtubeStartPage.collectAsState(initial = "Home")
+    val preferredSearchFilter by services.settings.youtubeSearchFilter.collectAsState(initial = "Videos")
+    val youtubeSearchHistory by services.settings.youtubeSearchHistory.collectAsState(initial = emptyList())
     val localContentFocus = remember { FocusRequester() }
     val initialContentFocus = tvNavFocusRequester ?: localContentFocus
     val initialRailFocus = remember { FocusRequester() }
@@ -181,8 +184,11 @@ private fun YouTubeTvVideosScreen(
     var searching by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var hasSearched by remember { mutableStateOf(false) }
-    var selectedDestination by remember { mutableStateOf("Home") }
+    var selectedDestination by remember(preferredStartPage) {
+        mutableStateOf(if (preferredStartPage == "Subs") "Subscriptions" else "Home")
+    }
     var searchMode by remember { mutableStateOf(false) }
+    var searchFilter by remember(preferredSearchFilter) { mutableStateOf(preferredSearchFilter) }
     var initialFocusSettled by remember { mutableStateOf(false) }
 
     fun searchVideos(searchText: String) {
@@ -195,7 +201,33 @@ private fun YouTubeTvVideosScreen(
         error = null
         scope.launch {
             try {
-                results = NewPipeRepository.searchYouTubeVideos(trimmed, cookie)
+                runCatching { services.settings.addYouTubeSearchHistory(trimmed) }
+                val filter = searchFilter
+                results = if (filter == "Videos") {
+                    NewPipeRepository.searchYouTubeVideos(trimmed, cookie)
+                } else {
+                    val params = when (filter) {
+                        "Shorts" -> "EgIYAQ%3D%3D"
+                        "Live" -> "EgJAAQ%3D"
+                        else -> null
+                    }
+                    val page = YouTubeHomeRepository.searchVideos(cookie, trimmed, params)
+                    val fromInnerTube = page.blocks.flatMap { block ->
+                        when (block) {
+                            is YouTubeFeedBlock.Video -> listOf(block.item.track)
+                            is YouTubeFeedBlock.Shelf -> block.items.map { it.track }
+                            else -> emptyList()
+                        }
+                    }.distinctBy(YtTrack::url)
+                    if (fromInnerTube.isNotEmpty()) {
+                        fromInnerTube
+                    } else {
+                        NewPipeRepository.searchYouTubeVideos(
+                            "$trimmed ${if (filter == "Shorts") "shorts" else "live"}",
+                            cookie,
+                        )
+                    }
+                }
                 if (results.isEmpty()) error = "No videos found. Try another search."
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -463,6 +495,71 @@ private fun YouTubeTvVideosScreen(
                                 color = Color.White,
                                 style = MaterialTheme.typography.labelLarge,
                             )
+                        }
+                    }
+                }
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 10.dp),
+                ) {
+                    items(listOf("Videos", "Shorts", "Live"), key = { it }) { filter ->
+                        Surface(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(22.dp))
+                                .clickable {
+                                    searchFilter = filter
+                                    scope.launch { services.settings.setYouTubeSearchFilter(filter) }
+                                    if (hasSearched) searchVideos(query)
+                                }
+                                .focusable()
+                                .tvFocusBorder(RoundedCornerShape(22.dp)),
+                            color = if (searchFilter == filter) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                Color(0xFF2B2B2B)
+                            },
+                            shape = RoundedCornerShape(22.dp),
+                        ) {
+                            Text(
+                                filter,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+                    }
+                }
+                if (!hasSearched && query.isBlank() && youtubeSearchHistory.isNotEmpty()) {
+                    Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                        Text(
+                            "Recent searches",
+                            color = Color(0xFFBDBDBD),
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(youtubeSearchHistory, key = { it }) { recentSearch ->
+                                Surface(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(22.dp))
+                                        .clickable {
+                                            query = recentSearch
+                                            searchVideos(recentSearch)
+                                        }
+                                        .focusable()
+                                        .tvFocusBorder(RoundedCornerShape(22.dp)),
+                                    color = Color(0xFF2B2B2B),
+                                    shape = RoundedCornerShape(22.dp),
+                                ) {
+                                    Text(
+                                        recentSearch,
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                                        color = Color.White,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
                         }
                     }
                 }

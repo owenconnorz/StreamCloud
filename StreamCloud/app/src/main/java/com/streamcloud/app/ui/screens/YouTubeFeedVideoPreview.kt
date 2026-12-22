@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
+import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.data.newpipe.NewPipeRepository
 import com.streamcloud.app.data.newpipe.YtTrack
 import com.streamcloud.app.data.ytmusic.YouTubeHomeRepository
@@ -42,6 +44,8 @@ internal fun YouTubeFeedVideoPreview(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current.applicationContext
+    val settings = remember(context) { ServiceLocator.get(context).settings }
+    val previewsEnabled by settings.youtubeFeedPreviews.collectAsState(initial = true)
     val lifecycleOwner = LocalLifecycleOwner.current
     var isResumed by remember(lifecycleOwner) {
         mutableStateOf(lifecycleOwner.lifecycle.currentState == Lifecycle.State.RESUMED)
@@ -59,7 +63,7 @@ internal fun YouTubeFeedVideoPreview(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    if (active && isResumed) {
+    if (active && previewsEnabled && isResumed) {
         ActiveYouTubeFeedPreview(track = track, modifier = modifier)
     } else {
         YouTubeFeedThumbnail(track = track, modifier = modifier)
