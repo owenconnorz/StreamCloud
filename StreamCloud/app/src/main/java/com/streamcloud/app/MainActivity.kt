@@ -24,6 +24,7 @@ import androidx.core.content.PermissionChecker
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -40,6 +41,7 @@ import kotlinx.coroutines.delay
 class MainActivity : AppCompatActivity() {
 
     private var pendingYouTubeVideoOpen by mutableStateOf<YouTubeVideoOpenRequest?>(null)
+    private var pendingMusicSourcePickerRequest by mutableIntStateOf(0)
 
     private val requestNotificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {  }
@@ -65,6 +67,7 @@ class MainActivity : AppCompatActivity() {
 
         showPreviousCrashIfAny()
         pendingYouTubeVideoOpen = youtubeVideoOpenRequest(intent)
+        consumeMusicSourcePickerRequest(intent)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -97,6 +100,12 @@ class MainActivity : AppCompatActivity() {
                                 pendingYouTubeVideoOpen = null
                             }
                         },
+                        musicSourcePickerRequest = pendingMusicSourcePickerRequest,
+                        onMusicSourcePickerRequestConsumed = { request ->
+                            if (pendingMusicSourcePickerRequest == request) {
+                                pendingMusicSourcePickerRequest = 0
+                            }
+                        },
                     )
                     AnimatedVisibility(
                         visible = splashVisible,
@@ -116,6 +125,14 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         youtubeVideoOpenRequest(intent)?.let {
             pendingYouTubeVideoOpen = it
+        }
+        consumeMusicSourcePickerRequest(intent)
+    }
+
+    private fun consumeMusicSourcePickerRequest(incoming: Intent?) {
+        if (incoming?.getBooleanExtra(EXTRA_OPEN_MUSIC_SOURCE_PICKER, false) == true) {
+            incoming.removeExtra(EXTRA_OPEN_MUSIC_SOURCE_PICKER)
+            pendingMusicSourcePickerRequest += 1
         }
     }
 
@@ -165,5 +182,10 @@ class MainActivity : AppCompatActivity() {
                 dialog.show()
             }
         }
+    }
+
+    companion object {
+        private const val EXTRA_OPEN_MUSIC_SOURCE_PICKER =
+            "com.streamcloud.app.OPEN_MUSIC_SOURCE_PICKER"
     }
 }

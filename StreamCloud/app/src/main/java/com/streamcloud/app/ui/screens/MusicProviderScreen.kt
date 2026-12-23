@@ -66,6 +66,8 @@ fun MusicScreen(
     onOpenHomeSection: (String) -> Unit = {},
     tvNavFocusRequester: FocusRequester? = null,
     onSpotifyPlaylistClick: (String, String) -> Unit = { _, _ -> },
+    openSourcePickerRequest: Int = 0,
+    onSourcePickerRequestConsumed: (Int) -> Unit = {},
 ) {
     val context = LocalContext.current
     val services = remember(context) { ServiceLocator.get(context) }
@@ -89,6 +91,12 @@ fun MusicScreen(
     var repositoryErrors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var showAddRepository by rememberSaveable { mutableStateOf(false) }
     var repositoryInput by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(openSourcePickerRequest) {
+        if (openSourcePickerRequest > 0) {
+            showProviders = true
+            onSourcePickerRequestConsumed(openSourcePickerRequest)
+        }
+    }
     // Keep the saved source authoritative while plugin catalogues load. Falling back
     // to YouTube Music here made Spotify routes reveal the wrong source underneath.
     val activeProvider = selected

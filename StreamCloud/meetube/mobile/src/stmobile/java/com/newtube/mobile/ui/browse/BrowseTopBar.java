@@ -16,6 +16,7 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
  */
 final class BrowseTopBar {
     private final TextView mTitle;
+    private final TextView mSourcePickerChevron;
     private final View mBack;
     private final View mMark;
     private boolean mSubScreen;
@@ -23,17 +24,24 @@ final class BrowseTopBar {
 
     BrowseTopBar(Activity activity, Runnable onBack) {
         mTitle = activity.findViewById(R.id.mobile_title_bar);
+        mSourcePickerChevron = activity.findViewById(R.id.mobile_source_picker_chevron);
         mBack = activity.findViewById(R.id.mobile_title_back);
         mMark = activity.findViewById(R.id.mobile_brand_mark);
         syncMark(activity);
         mBack.setOnClickListener(v -> onBack.run());
-        // MEETUNE: on a tab the brand pill opens MeeTune; on a sub-screen it goes back.
+        // STREAMCLOUD: on a tab the pill opens the Music source picker; on a sub-screen it goes back.
         activity.findViewById(R.id.mobile_brand_glass).setOnClickListener(v -> {
             if (mBack.getVisibility() == View.VISIBLE) {
                 onBack.run();
-            } else if (!com.newtube.mobile.ui.meetune.MeeTune.off(activity)) { // off in Settings > Advanced
+            } else {
                 com.newtube.mobile.ui.common.Motion.nudge(v);
-                com.newtube.mobile.ui.meetune.MeeTune.open(activity);
+                // STREAMCLOUD: open the same Music source picker used by YouTube Music and Spotify.
+                android.content.Intent intent = new android.content.Intent()
+                        .setClassName(activity.getPackageName(), "com.streamcloud.app.MainActivity")
+                        .putExtra("com.streamcloud.app.OPEN_MUSIC_SOURCE_PICKER", true)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
+                                | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                activity.startActivity(intent);
             }
         });
         // MEETUBE(greeting): held, on a tab or a sub-screen, it greets with three shortcuts.
@@ -46,8 +54,7 @@ final class BrowseTopBar {
     }
 
     /**
-     * MEETUBE(app icon): the brand follows the picked icon, and shows or drops the app's name
-     * (on resume: Settings may have changed either).
+     * STREAMCLOUD: the pill shows the source-picker affordance on the root tab.
      */
     void syncMark(Activity activity) {
         com.newtube.mobile.ui.common.AppIcon.show((ImageView) mMark, true);
@@ -55,8 +62,7 @@ final class BrowseTopBar {
     }
 
     /**
-     * A tab shows the brand; a sub-screen shows the back arrow and {@code title} (the app name if
-     * the section came without one - the arrow is what matters).
+     * The root tab shows the source-picker label; a sub-screen shows its back arrow and title.
      */
     void show(boolean subScreen, CharSequence title) {
         mSubScreen = subScreen;
@@ -64,12 +70,16 @@ final class BrowseTopBar {
         mBack.setVisibility(subScreen ? View.VISIBLE : View.GONE);
         mMark.setVisibility(subScreen ? View.GONE : View.VISIBLE);
         boolean titled = subScreen && title != null && title.length() > 0;
-        com.newtube.mobile.ui.common.BrandLabel.fit(mTitle, titled ? "" : NavTabs.brandLabel(mTitle.getContext()),
+        com.newtube.mobile.ui.common.BrandLabel.fit(mTitle, titled ? title
+                        : mTitle.getContext().getString(R.string.mobile_source_picker_label),
                 titled ? null : "meetube");
+        mTitle.setContentDescription(titled ? title
+                : mTitle.getContext().getString(R.string.mobile_source_picker_description));
         if (titled) mTitle.setText(title); // a section's own title keeps the full 15sp
 
-        // MEETUBE(brand name): without the name, the icon sits alone in a round pill.
-        boolean named = subScreen || NavTabs.showBrandName(mTitle.getContext());
+        // STREAMCLOUD: show a source-picker label and chevron instead of the app name.
+        mSourcePickerChevron.setVisibility(subScreen ? View.GONE : View.VISIBLE);
+        boolean named = true;
         mTitle.setVisibility(named ? View.VISIBLE : View.GONE);
         float density = mMark.getResources().getDisplayMetrics().density;
         ((View) mMark.getParent()).setPaddingRelative(Math.round((named ? 14 : 11) * density), 0,

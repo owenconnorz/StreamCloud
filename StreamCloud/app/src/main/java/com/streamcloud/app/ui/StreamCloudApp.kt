@@ -238,6 +238,8 @@ fun StreamCloudApp(
     onStartupContentReady: () -> Unit = {},
     youtubeVideoOpenRequest: YouTubeVideoOpenRequest? = null,
     onYouTubeVideoOpenConsumed: (YouTubeVideoOpenRequest) -> Unit = {},
+    musicSourcePickerRequest: Int = 0,
+    onMusicSourcePickerRequestConsumed: (Int) -> Unit = {},
 ) {
     val nav = rememberNavController()
     val hapticView = LocalView.current
@@ -366,6 +368,13 @@ fun StreamCloudApp(
             launchSingleTop = true
         }
         onYouTubeVideoOpenConsumed(request)
+    }
+    LaunchedEffect(musicSourcePickerRequest, libraryScopeReady, resolvedStartRoute) {
+        if (musicSourcePickerRequest <= 0 || !libraryScopeReady || resolvedStartRoute == null) {
+            return@LaunchedEffect
+        }
+        nav.currentBackStackEntryFlow.first()
+        navigateToTab(nav, Tab.Music.route)
     }
     val miniNowPlayingId by com.streamcloud.app.audio.PlaybackBus.nowPlayingMediaId.collectAsState(initial = null)
     var dismissedMiniPlayerId by remember { mutableStateOf<String?>(null) }
@@ -1402,6 +1411,8 @@ fun StreamCloudApp(
                 }
                 composable(Tab.Music.route)    {
                     MusicScreen(
+                        openSourcePickerRequest = musicSourcePickerRequest,
+                        onSourcePickerRequestConsumed = onMusicSourcePickerRequestConsumed,
                         tvNavFocusRequester = tvNavHeroFocus,
                         onOpenPlugins = { nav.navigate("plugins") },
                         onOpenLibrary = {
