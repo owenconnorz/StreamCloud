@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Touch Search screen (Wave 4b).
+
+  Toolbar = back arrow + a rounded EditText (IME action = search) + a mic button for
+  voice input. Below the toolbar, a horizontally-scrolling strip of tag SUGGESTION chips
+  (fed live as the user types, via SearchPresenter's MediaServiceSearchTagProvider), and
+  under that a single Material RecyclerView GRID of results (reuses VideoCardAdapter and
+  the same runtime span-count math + onScrollEnd pagination as the Home/Channel grids).
+
+  Drives the unchanged SearchPresenter via the standard MVP seam; this is the touch
+  replacement for the Leanback SearchTagsFragment/SearchTagsActivity.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<LinearLayout
+    android:id="@+id/mobile_search_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/mobile_color_background"
+    android:orientation="vertical">
+
+    <!-- MEETUBE(glass): the results scroll under the floating search pill, which frosts them. -->
+    <com.newtube.mobile.ui.common.GlassSource
+        android:id="@+id/mobile_search_glass_source"
+        android:background="@color/mobile_color_background"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+    <!-- MEETUBE(issue #471): the background effect, behind the see-through results (onResume). -->
+    <com.newtube.mobile.ui.common.HomeEffect
+        android:id="@+id/mobile_search_effect"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <!-- MEETUBE(glass): the results alone, which the chips below frost (a glass may not sit
+             in the source it samples). -->
+        <com.newtube.mobile.ui.common.GlassSource
+            android:id="@+id/mobile_search_chips_source"
+            android:background="@color/mobile_color_background"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/mobile_search_grid"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingTop="@dimen/mobile_search_results_top"
+            android:paddingHorizontal="@dimen/mobile_card_spacing"
+            android:paddingBottom="@dimen/mobile_card_spacing"
+            android:scrollbars="none"
+            tools:listitem="@layout/item_video_card" />
+
+        </com.newtube.mobile.ui.common.GlassSource>
+
+        <!-- NEWTUBE(motion): results load under card ghosts (the feed's shimmering skeleton), not
+             a centered spinner; only over an empty list (MobileSearchActivity.showProgressBar). -->
+        <include
+            layout="@layout/mobile_feed_skeleton"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginTop="@dimen/mobile_search_results_top"
+            android:visibility="gone" />
+
+        <!-- MEETUBE(search paging): the next page loading under the results already shown. -->
+        <ProgressBar
+            android:id="@+id/mobile_search_more_progress"
+            style="@style/Widget.MeeTube.GlassSpinner"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="24dp"
+            android:visibility="gone" />
+
+        <!-- A search that ends with zero rows used to just... stop (spinner gone, screen
+             blank). Shown by showProgressBar(false) when the grid is empty, worded by
+             SearchLoadState: no connection / couldn't load (both with Try again) / no results. -->
+        <include
+            android:id="@+id/mobile_search_message"
+            layout="@layout/mobile_page_load_state"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginTop="@dimen/mobile_search_results_top" />
+
+        <!-- MEETUBE(glass): a progressive frost behind the search pill and the chips, thinning out to
+             nothing below them (as MeeTune's top bar); over the results only, under the chips.
+             Solid under the pills, which show it rather than blurring the results again. -->
+        <com.newtube.mobile.ui.common.GlassView
+            app:glassTopBar="true"
+            android:id="@+id/mobile_search_frost"
+            android:layout_width="match_parent"
+            android:layout_height="128dp"
+            app:glassCornerRadius="0dp"
+            app:glassFadeBottom="72dp"
+            app:glassLiquid="false"
+            app:glassTint="@color/meetube_glass_tint" />
+
+        <!-- MEETUBE(search chips): YouTube's chip row over the results - All, Videos, Shorts, Live,
+             Recently uploaded - shortcuts to the filter dialog's own flags. Shown from the first
+             search on; the suggestions list below covers it while the query is edited. -->
+        <com.newtube.mobile.ui.common.GlassChipTrack
+            android:id="@+id/mobile_search_chip_track"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginHorizontal="8dp"
+            android:layout_marginTop="@dimen/mobile_title_bar_height"
+            android:visibility="gone" />
+
+        <HorizontalScrollView
+            android:id="@+id/mobile_search_chips_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="@dimen/mobile_title_bar_height"
+            android:clipToPadding="false"
+            android:paddingHorizontal="12dp"
+            android:scrollbars="none"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <LinearLayout
+                android:id="@+id/mobile_search_chips"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:orientation="horizontal" />
+
+        </HorizontalScrollView>
+
+        <!-- Suggestions/history: a full-height vertical list OVER the results while the user
+             is editing the query (YouTube-style; was a one-line horizontal chip strip).
+             Empty query = search history (clock rows), typed query = live suggestions.
+             Elevation 8dp, no shadow: the chips above carry 4dp, which drew them over this
+             list despite the order (issue #224). -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/mobile_search_suggestions"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/mobile_color_background"
+            android:clipToPadding="false"
+            android:elevation="8dp"
+            android:outlineProvider="none"
+            android:paddingTop="@dimen/mobile_title_bar_height"
+            android:visibility="gone"
+            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+            tools:listitem="@layout/item_mobile_search_suggestion"
+            tools:visibility="visible" />
+
+    </FrameLayout>
+
+    </com.newtube.mobile.ui.common.GlassSource>
+
+</LinearLayout>
+
+    <!-- MEETUBE(glass): back + a floating liquid-glass search pill (the query, clear and voice
+         inside it) + filters. The results and suggestions scroll under it. -->
+    <LinearLayout
+        android:id="@+id/mobile_search_toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/mobile_title_bar_height"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="4dp">
+
+        <!-- A frosted circle like the search pill beside it (same tint, height and lift). -->
+        <com.newtube.mobile.ui.common.GlassView
+            app:glassTopBar="true"
+            android:id="@+id/mobile_search_back_glass"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="4dp"
+            app:glassCornerRadius="22dp"
+            app:glassOnGlass="true"
+            app:glassTint="@color/meetube_search_glass_tint">
+
+            <ImageButton
+                android:id="@+id/mobile_search_back"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/mobile_back"
+                android:padding="10dp"
+                android:src="@drawable/ic_mobile_back_arrow" />
+
+        </com.newtube.mobile.ui.common.GlassView>
+
+        <com.newtube.mobile.ui.common.GlassView
+            app:glassTopBar="true"
+            android:id="@+id/mobile_search_glass"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginHorizontal="4dp"
+            android:layout_weight="1"
+            app:glassCornerRadius="22dp"
+            app:glassOnGlass="true"
+            app:glassTint="@color/meetube_search_glass_tint">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.newtube.mobile.ui.search.GlowEditText
+                    android:id="@+id/mobile_search_input"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="@string/mobile_search_hint"
+                    android:imeOptions="actionSearch"
+                    android:importantForAutofill="no"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="4dp"
+                    android:singleLine="true"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textColorHint="@color/mobile_color_on_surface_secondary"
+                    android:textCursorDrawable="@drawable/meetube_search_cursor"
+                    android:textSize="18sp" />
+
+                <!-- Clear the query; visible only while the field has text. -->
+                <ImageButton
+                    android:id="@+id/mobile_search_clear"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/mobile_search_clear"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_sheet_close"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
+
+                <!-- Hum a song (#637): HumSearch, in app. -->
+                <ImageButton
+                    android:id="@+id/mobile_search_hum"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/mobile_search_hum"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_mobile_hum" />
+
+                <ImageButton
+                    android:id="@+id/mobile_search_mic"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/mobile_search_voice"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_mobile_mic" />
+
+            </LinearLayout>
+
+        </com.newtube.mobile.ui.common.GlassView>
+
+        <!-- MEETUBE(search filters): upload date, duration, type, features, sort. -->
+        <!-- A frosted circle like the search pill beside it (same tint, height and lift). -->
+        <com.newtube.mobile.ui.common.GlassView
+            app:glassTopBar="true"
+            android:id="@+id/mobile_search_filters_glass"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="4dp"
+            app:glassCornerRadius="22dp"
+            app:glassOnGlass="true"
+            app:glassTint="@color/meetube_search_glass_tint">
+
+            <ImageButton
+                android:id="@+id/mobile_search_filters"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/mobile_search_filters"
+                android:padding="10dp"
+                android:src="@drawable/ic_mobile_tune" />
+
+        </com.newtube.mobile.ui.common.GlassView>
+
+    </LinearLayout>
+
+    <!-- MEETUBE(search nav): Browse's floating nav pill over the results, Search lit
+         (MobileBrowseActivity.copyNavTabs); hidden while the query is being typed. -->
+    <com.newtube.mobile.ui.common.GlassView
+        android:id="@+id/mobile_nav_glass"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginHorizontal="?attr/meetubeNavSideMargin"
+        android:layout_marginBottom="?attr/meetubeNavBottomMargin"
+        android:elevation="6dp"
+        android:padding="6dp"
+        android:visibility="gone"
+        app:glassCornerRadius="?attr/meetubeNavCorner"
+        app:glassMaxWidth="?attr/meetubeNavMaxWidth"
+        app:glassLiquid="?attr/meetubeNavLiquid"
+        app:glassTint="?attr/meetubeNavTint">
+
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/mobile_bottom_nav"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            app:elevation="0dp"
+            app:itemBackground="?attr/meetubeNavItemBackground"
+            app:itemIconSize="24dp"
+            app:itemIconTint="@color/mobile_bottom_nav_item"
+            app:itemRippleColor="@android:color/transparent"
+            app:itemTextAppearanceActive="@style/MobileBottomNavText"
+            app:itemTextAppearanceActiveBoldEnabled="false"
+            app:itemTextAppearanceInactive="@style/MobileBottomNavText"
+            app:itemTextColor="@color/mobile_bottom_nav_item"
+            app:labelVisibilityMode="labeled"
+            app:paddingBottomSystemWindowInsets="false" />
+
+    </com.newtube.mobile.ui.common.GlassView>
+
+    <include layout="@layout/mobile_nav_fold_bubbles" />
+
+    <!-- Minimizing a video opened from these results keeps playback alive in this overlay. -->
+    <include layout="@layout/mobile_mini_player_overlay" />
+
+</FrameLayout>

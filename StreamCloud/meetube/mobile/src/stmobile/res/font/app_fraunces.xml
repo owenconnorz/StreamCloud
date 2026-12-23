@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUBE(font): Fraunces (ui.common.AppFont). -->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <font android:fontStyle="normal" android:fontWeight="400" android:font="@font/fraunces" android:fontVariationSettings="'opsz' 14, 'SOFT' 0, 'WONK' 0, 'wght' 400"
+        app:fontStyle="normal" app:fontWeight="400" app:font="@font/fraunces" app:fontVariationSettings="'opsz' 14, 'SOFT' 0, 'WONK' 0, 'wght' 400" />
+    <font android:fontStyle="normal" android:fontWeight="500" android:font="@font/fraunces" android:fontVariationSettings="'opsz' 14, 'SOFT' 0, 'WONK' 0, 'wght' 500"
+        app:fontStyle="normal" app:fontWeight="500" app:font="@font/fraunces" app:fontVariationSettings="'opsz' 14, 'SOFT' 0, 'WONK' 0, 'wght' 500" />
+    <font android:fontStyle="normal" android:fontWeight="700" android:font="@font/fraunces" android:fontVariationSettings="'opsz' 14, 'SOFT' 0, 'WONK' 0, 'wght' 700"
+        app:fontStyle="normal" app:fontWeight="700" app:font="@font/fraunces" app:fontVariationSettings="'opsz' 14, 'SOFT' 0, 'WONK' 0, 'wght' 700" />
+</font-family>

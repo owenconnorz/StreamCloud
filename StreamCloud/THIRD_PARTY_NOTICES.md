@@ -26,3 +26,10 @@ Copyright (c) 2020-present yuliskov. Licensed under the MIT License:
 > LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 > THE SOFTWARE.
+
+## MeeTube (phone YouTube tab)
+
+Phone builds include MeeTube (https://github.com/yashoncode/meetube) by yashoncode, which builds on
+SmartTube by yuliskov, under the GNU General Public License v3.0. The source, upstream commit and
+StreamCloud's changes are listed in `StreamCloud/meetube/README.md`; license texts and MeeTube's own
+third-party notices are in `StreamCloud/meetube/`.

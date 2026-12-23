@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pill of a Super Chat in the live chat's strip (it clips to this). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/mobile_color_card" />
+    <corners android:radius="20dp" />
+</shape>

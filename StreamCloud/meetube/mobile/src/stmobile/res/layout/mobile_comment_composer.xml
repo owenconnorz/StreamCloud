@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  NEWTUBE(write-comments): the composer (CommentComposer), docked above the keyboard: the person's
+  avatar, the text (up to 6 lines, then it scrolls), and Post. While a post is on its way the arrow
+  gives way to a small spinner.
+  MEETUBE(glass): the text and Post sit in the same liquid-glass pill as the "Add a comment…" row
+  (item_mobile_comment_compose), which steps aside while this is open.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/comment_composer_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_comment_composer"
+    android:clickable="true"
+    android:gravity="bottom"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="10dp">
+
+    <ImageView
+        android:id="@+id/comment_composer_avatar"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginBottom="8dp"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_watch_channel_placeholder" />
+
+    <com.newtube.mobile.ui.common.GlassView
+        android:id="@+id/comment_composer_glass"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        app:glassCornerRadius="22dp"
+        app:glassOnGlass="true"
+        app:glassTint="@color/meetube_glass_pill_tint">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="bottom"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/comment_composer_input"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="@string/mobile_comments_add_hint"
+                android:imeOptions="flagNoExtractUi|flagNoFullscreen"
+                android:importantForAutofill="no"
+                android:inputType="textCapSentences|textMultiLine"
+                android:maxLines="6"
+                android:minHeight="44dp"
+                android:paddingStart="18dp"
+                android:paddingTop="11dp"
+                android:paddingEnd="4dp"
+                android:paddingBottom="11dp"
+                android:scrollbars="none"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:textSize="15sp" />
+
+            <FrameLayout
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="2dp">
+
+                <ImageButton
+                    android:id="@+id/comment_composer_send"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/mobile_comments_post"
+                    android:padding="11dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_comment_send" />
+
+                <ProgressBar
+                    style="@style/Widget.MeeTube.GlassSpinner.Small"
+                    android:id="@+id/comment_composer_progress"
+                    android:layout_gravity="center"
+                    android:visibility="gone" />
+
+            </FrameLayout>
+
+        </LinearLayout>
+
+    </com.newtube.mobile.ui.common.GlassView>
+
+</LinearLayout>

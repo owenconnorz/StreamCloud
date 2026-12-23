@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUBE(shorts): the Shorts rail's Save, a thin bookmark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineJoin="round"
+        android:pathData="M7,3h10a1.5,1.5 0,0 1,1.5 1.5V21L12,16.8 5.5,21V4.5A1.5,1.5 0,0 1,7 3z" />
+</vector>

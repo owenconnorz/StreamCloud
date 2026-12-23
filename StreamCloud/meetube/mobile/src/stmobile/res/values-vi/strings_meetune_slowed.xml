@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="meetune_slowed">Chậm + vang</string>
+    <string name="meetune_slowed_speed">Tốc độ</string>
+    <string name="meetune_slowed_reverb">Vang</string>
+    <string name="meetune_slowed_bass">Âm trầm</string>
+    <string name="meetune_slowed_keep_pitch">Giữ cao độ gốc</string>
+    <string name="meetune_slowed_preset">Chậm</string>
+    <string name="meetune_slowed_nightcore">Nightcore</string>
+</resources>

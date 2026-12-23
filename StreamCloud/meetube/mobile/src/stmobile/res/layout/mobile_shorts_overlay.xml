@@ -1,0 +1,405 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUBE(shorts): the vertical player's overlay (ShortsOverlay), laid out like YouTube's Shorts:
+     channel row (avatar, name, Subscribe), title and views bottom-left; like / dislike / comments /
+     share bottom-right; a thin progress line at the very bottom; the play/pause flash and the
+     double-tap heart in the middle. Text carries shadows over a light scrim; the buttons and the
+     flash are frosted discs of the video (MEETUBE(glass), set in ShortsOverlay). The actions
+     forward to the watch page's own buttons. The peek is the next (or previous) short's portrait
+     thumbnail that follows a swipe in from the edge, outside this box (clipChildren off). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/mobile_shorts_overlay"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+    <ImageView
+        android:id="@+id/mobile_shorts_peek"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/black"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
+    <!-- MEETUBE(shorts peek): the next short's real first frame (ShortsPeekPlayer), over the
+         thumbnail. Always laid out (a TextureView only gets its surface by drawing), parked a
+         screen below while unused; transparent until it holds a frame. -->
+    <TextureView
+        android:id="@+id/mobile_shorts_peek_video"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
+
+    <!-- MEETUBE(issue #173): all but the peek, so hiding the buttons (setClean) leaves the next
+         short's picture to swipe in; it was black then. -->
+    <FrameLayout
+        android:id="@+id/mobile_shorts_chrome"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false">
+
+    <!-- MEETUBE(shorts): the status bar's strip, plain black as YouTube's, in OG Mode only
+         (insetShortsOverlay grows it by the bar); elsewhere the ambient glow shows there. -->
+    <View
+        android:id="@+id/mobile_shorts_status_strip"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_gravity="top"
+        android:background="@android:color/black"
+        android:importantForAccessibility="no" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="120dp"
+        android:layout_gravity="top"
+        android:alpha="0.6"
+        android:forceHasOverlappingRendering="false"
+        android:background="@drawable/mobile_player_top_scrim"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_marginTop="4dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/mobile_shorts_back"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/mobile_back"
+            android:padding="12dp"
+            android:src="@drawable/ic_mobile_back_arrow"
+            android:tint="@android:color/white" />
+
+        <!-- MEETUBE(shorts pause): YouTube's heading, shown only while the short is paused. -->
+        <TextView
+            android:id="@+id/mobile_shorts_heading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="?attr/appFontMedium"
+            android:shadowColor="#B3000000"
+            android:shadowRadius="4"
+            android:text="@string/header_shorts"
+            android:textColor="@android:color/white"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+    <!-- Download, mute and search, small like the back button: YouTube's top-right pair plus ours. -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="4dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/mobile_shorts_download"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/dialog_download"
+            android:padding="12dp"
+            android:src="@drawable/ic_watch_download"
+            android:tint="@android:color/white" />
+
+        <ImageButton
+            android:id="@+id/mobile_shorts_mute"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/mobile_shorts_mute"
+            android:padding="12dp"
+            android:src="@drawable/ic_player_volume_up"
+            android:tint="@android:color/white" />
+
+        <ImageButton
+            android:id="@+id/mobile_shorts_search"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/mobile_search_button"
+            android:padding="12dp"
+            android:src="@drawable/ic_mobile_search"
+            android:tint="@android:color/white" />
+
+    </LinearLayout>
+
+    <!-- MEETUBE(shorts): a gradient blur over the short's foot, clear above, frosted at the nav bar. -->
+    <com.newtube.mobile.ui.common.GlassView
+        android:id="@+id/mobile_shorts_foot_blur"
+        android:layout_width="match_parent"
+        android:layout_height="140dp"
+        android:layout_gravity="bottom"
+        android:importantForAccessibility="no" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="200dp"
+        android:layout_gravity="bottom"
+        android:alpha="0.55"
+        android:forceHasOverlappingRendering="false"
+        android:background="@drawable/mobile_player_bottom_scrim"
+        android:importantForAccessibility="no" />
+
+    <ImageView
+        android:id="@+id/mobile_shorts_flash"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
+        android:layout_gravity="center"
+        android:alpha="0"
+        android:importantForAccessibility="no"
+        android:padding="16dp"
+        android:src="@drawable/ic_player_play"
+        android:tint="@android:color/white" />
+
+    <ImageView
+        android:id="@+id/mobile_shorts_heart"
+        android:layout_width="120dp"
+        android:layout_height="120dp"
+        android:layout_gravity="center"
+        android:alpha="0"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_meetune_heart_filled"
+        android:tint="@android:color/white" />
+
+    <LinearLayout
+        android:id="@+id/mobile_shorts_info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="80dp"
+        android:layout_marginBottom="28dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/mobile_shorts_avatar"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_shorts_avatar"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop" />
+
+            <TextView
+                android:id="@+id/mobile_shorts_channel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="?attr/appFontMedium"
+                android:maxLines="1"
+                android:maxWidth="170dp"
+                android:shadowColor="#B3000000"
+                android:shadowRadius="4"
+                android:textColor="@android:color/white"
+                android:textSize="15sp"
+                tools:text="\@channel" />
+
+            <TextView
+                android:id="@+id/mobile_shorts_subscribe"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/bg_shorts_subscribe"
+                android:fontFamily="?attr/appFontMedium"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="14dp"
+                android:text="@string/mobile_watch_subscribe"
+                android:textColor="@color/mobile_shorts_subscribe_text"
+                android:textSize="13sp" />
+
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/mobile_shorts_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:shadowColor="#B3000000"
+            android:shadowRadius="4"
+            android:textColor="@android:color/white"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            tools:text="A short's title that may run onto a second line" />
+
+        <TextView
+            android:id="@+id/mobile_shorts_meta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:shadowColor="#B3000000"
+            android:shadowRadius="4"
+            android:textColor="#CCFFFFFF"
+            android:textSize="12sp"
+            tools:text="1.2M views · 3 days ago" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/mobile_shorts_actions"
+        android:layout_width="64dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="0dp"
+        android:layout_marginBottom="28dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+
+        <ImageButton
+            android:id="@+id/mobile_shorts_like"
+            style="@style/MeeTubeShortsAction"
+            android:contentDescription="@string/mobile_watch_like"
+            android:src="@drawable/ic_meetune_heart" />
+
+        <TextView
+            android:id="@+id/mobile_shorts_like_count"
+            style="@style/MeeTubeShortsActionLabel"
+            android:text="@string/mobile_watch_like" />
+
+        <ImageButton
+            android:id="@+id/mobile_shorts_dislike"
+            style="@style/MeeTubeShortsAction"
+            android:contentDescription="@string/mobile_watch_dislike"
+            android:src="@drawable/ic_meetune_heart_broken" />
+
+        <TextView
+            style="@style/MeeTubeShortsActionLabel"
+            android:text="@string/mobile_watch_dislike" />
+
+        <ImageButton
+            android:id="@+id/mobile_shorts_comments"
+            style="@style/MeeTubeShortsAction"
+            android:contentDescription="@string/mobile_comments_title"
+            android:src="@drawable/ic_shorts_comment" />
+
+        <TextView
+            android:id="@+id/mobile_shorts_comments_count"
+            style="@style/MeeTubeShortsActionLabel"
+            android:text="@string/mobile_comments_title" />
+
+        <ImageButton
+            android:id="@+id/mobile_shorts_share"
+            style="@style/MeeTubeShortsAction"
+            android:contentDescription="@string/mobile_watch_share"
+            android:src="@drawable/ic_watch_share" />
+
+        <TextView
+            style="@style/MeeTubeShortsActionLabel"
+            android:text="@string/mobile_watch_share" />
+
+        <!-- Save to a playlist, as YouTube's Shorts (#393): the watch page's Save. -->
+        <ImageButton
+            android:id="@+id/mobile_shorts_save"
+            style="@style/MeeTubeShortsAction"
+            android:contentDescription="@string/mobile_watch_save"
+            android:src="@drawable/ic_shorts_save" />
+
+        <TextView
+            style="@style/MeeTubeShortsActionLabel"
+            android:text="@string/mobile_watch_save" />
+
+        <ImageButton
+            android:id="@+id/mobile_shorts_more"
+            style="@style/MeeTubeShortsAction"
+            android:contentDescription="@string/mobile_menu_more"
+            android:src="@drawable/ic_mobile_more_vert" />
+
+    </LinearLayout>
+
+    <!-- The time while scrubbing, big, like YouTube's. -->
+    <TextView
+        android:id="@+id/mobile_shorts_seek_time"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="120dp"
+        android:fontFamily="?attr/appFontMedium"
+        android:shadowColor="#B3000000"
+        android:shadowRadius="6"
+        android:textColor="@android:color/white"
+        android:textSize="28sp"
+        android:visibility="gone"
+        tools:text="0:12 / 0:45"
+        tools:visibility="visible" />
+
+    <!-- A thin line that scrubs: the thumb shows while a finger holds it, the seek lands on release. -->
+    <view class="com.newtube.mobile.ui.common.GlowProgressBar$Seek"
+        android:id="@+id/mobile_shorts_progress"
+        android:layout_width="match_parent"
+        android:layout_height="24dp"
+        android:layout_gravity="bottom"
+        android:background="@null"
+        android:max="1000"
+        android:maxHeight="3dp"
+        android:minHeight="3dp"
+        android:paddingStart="0dp"
+        android:paddingEnd="0dp"
+        android:progressDrawable="@drawable/meetube_shorts_seek"
+        android:splitTrack="false"
+        android:thumb="@drawable/meetube_shorts_seek_thumb"
+        android:thumbOffset="0dp" />
+
+    <!-- MEETUBE(shorts nav): Browse's floating nav pill under the short, Shorts lit
+         (MobilePlaybackActivity.setupShortsNav); a tap closes the short onto that tab. -->
+    <com.newtube.mobile.ui.common.GlassView
+        android:id="@+id/mobile_shorts_nav_glass"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginHorizontal="?attr/meetubeNavSideMargin"
+        android:layout_marginBottom="?attr/meetubeNavBottomMargin"
+        android:elevation="6dp"
+        android:padding="6dp"
+        android:visibility="gone"
+        app:glassCornerRadius="?attr/meetubeNavCorner"
+        app:glassMaxWidth="?attr/meetubeNavMaxWidth"
+        app:glassLiquid="?attr/meetubeNavLiquid"
+        app:glassTint="?attr/meetubeNavTint">
+
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/mobile_shorts_bottom_nav"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            app:elevation="0dp"
+            app:itemBackground="?attr/meetubeNavItemBackground"
+            app:itemIconSize="24dp"
+            app:itemIconTint="@color/mobile_bottom_nav_item"
+            app:itemRippleColor="@android:color/transparent"
+            app:itemTextAppearanceActive="@style/MobileBottomNavText"
+            app:itemTextAppearanceActiveBoldEnabled="false"
+            app:itemTextAppearanceInactive="@style/MobileBottomNavText"
+            app:itemTextColor="@color/mobile_bottom_nav_item"
+            app:labelVisibilityMode="labeled"
+            app:paddingBottomSystemWindowInsets="false" />
+
+    </com.newtube.mobile.ui.common.GlassView>
+
+    </FrameLayout>
+
+</FrameLayout>

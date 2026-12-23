@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUBE(app icon): before Android 8 there are no adaptive icons, so the icon background
+     variants are the plain icons (mipmap-anydpi-v26 has the real ones). -->
+<resources>
+    <item name="app_icon_white" type="mipmap">@mipmap/app_icon</item>
+    <item name="app_icon_red" type="mipmap">@mipmap/app_icon</item>
+    <item name="app_icon_glass" type="mipmap">@mipmap/app_icon</item>
+    <item name="app_icon_classic_white" type="mipmap">@mipmap/app_icon_classic</item>
+    <item name="app_icon_classic_red" type="mipmap">@mipmap/app_icon_classic</item>
+    <item name="app_icon_classic_glass" type="mipmap">@mipmap/app_icon_classic</item>
+    <item name="app_icon_fantasy_white" type="mipmap">@mipmap/app_icon_fantasy</item>
+    <item name="app_icon_fantasy_red" type="mipmap">@mipmap/app_icon_fantasy</item>
+    <item name="app_icon_fantasy_glass" type="mipmap">@mipmap/app_icon_fantasy</item>
+    <item name="app_icon_glass_heart_white" type="mipmap">@mipmap/app_icon_glass_heart</item>
+    <item name="app_icon_glass_heart_red" type="mipmap">@mipmap/app_icon_glass_heart</item>
+    <item name="app_icon_glass_heart_glass" type="mipmap">@mipmap/app_icon_glass_heart</item>
+    <item name="app_icon_ruby_white" type="mipmap">@mipmap/app_icon_ruby</item>
+    <item name="app_icon_ruby_red" type="mipmap">@mipmap/app_icon_ruby</item>
+    <item name="app_icon_ruby_glass" type="mipmap">@mipmap/app_icon_ruby</item>
+    <item name="app_icon_play_white" type="mipmap">@mipmap/app_icon_play</item>
+    <item name="app_icon_play_red" type="mipmap">@mipmap/app_icon_play</item>
+    <item name="app_icon_play_glass" type="mipmap">@mipmap/app_icon_play</item>
+    <item name="app_icon_play_dark_white" type="mipmap">@mipmap/app_icon_play_dark</item>
+    <item name="app_icon_play_dark_red" type="mipmap">@mipmap/app_icon_play_dark</item>
+    <item name="app_icon_play_dark_glass" type="mipmap">@mipmap/app_icon_play_dark</item>
+    <item name="app_icon_blaze_white" type="mipmap">@mipmap/app_icon_blaze</item>
+    <item name="app_icon_blaze_red" type="mipmap">@mipmap/app_icon_blaze</item>
+    <item name="app_icon_blaze_glass" type="mipmap">@mipmap/app_icon_blaze</item>
+</resources>

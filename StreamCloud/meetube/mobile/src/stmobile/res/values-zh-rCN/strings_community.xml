@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mobile_channel_posts">帖子</string>
+    <string name="mobile_channel_sort">排序</string>
+    <string name="mobile_posts_title">%1$s 的帖子</string>
+    <string name="mobile_posts_empty">暂无帖子</string>
+    <string name="mobile_posts_image">帖子图片</string>
+    <string name="mobile_posts_likes">%1$s 次赞</string>
+    <string name="mobile_posts_replies">%1$s 条回复</string>
+    <string name="mobile_posts_like">给这条帖子点赞</string>
+    <string name="mobile_posts_like_failed">点赞失败，请重试。</string>
+    <string name="mobile_posts_comments_read_only">暂不支持给帖子评论点赞和回复</string>
+    <string name="mobile_comments_just_now">刚刚</string>
+</resources>

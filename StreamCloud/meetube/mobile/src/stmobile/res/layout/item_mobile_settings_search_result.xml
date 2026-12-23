@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A search result: the icon of its section in a glass bead (as the settings rows), its title (the matched words in bold) and where it
+     is ("Tabs and feeds › Hidden videos"). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="64dp"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/mobile_settings_row_inset"
+    android:paddingEnd="@dimen/mobile_settings_row_inset">
+
+    <ImageView
+        android:id="@+id/settings_result_icon"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginEnd="16dp"
+        android:background="@drawable/bg_glass_circle"
+        android:importantForAccessibility="no"
+        android:padding="8dp"
+        android:scaleType="fitCenter"
+        android:tint="@color/mobile_color_on_surface" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingTop="@dimen/mobile_settings_row_padding_vertical"
+        android:paddingBottom="@dimen/mobile_settings_row_padding_vertical">
+
+        <TextView
+            android:id="@+id/settings_result_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="@dimen/mobile_settings_row_title_size"
+            tools:text="Sleep timer" />
+
+        <TextView
+            android:id="@+id/settings_result_path"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="@dimen/mobile_settings_row_summary_size"
+            tools:text="Playback" />
+
+    </LinearLayout>
+
+    <!-- A past search only: takes it off the list. -->
+    <ImageButton
+        android:id="@+id/settings_result_forget"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginEnd="-8dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/mobile_settings_search_forget"
+        android:padding="13dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_sheet_close"
+        android:tint="@color/mobile_color_on_surface_secondary"
+        android:visibility="gone" />
+
+</LinearLayout>

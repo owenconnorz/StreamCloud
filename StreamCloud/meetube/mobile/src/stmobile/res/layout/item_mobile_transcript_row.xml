@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUBE(transcript): one caption: its time on a small glass chip, then the words. The line being
+     said gets the rounded highlight (selected) and full-strength text (TranscriptSheet). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_transcript_row"
+    android:gravity="top"
+    android:orientation="horizontal"
+    android:paddingHorizontal="8dp"
+    android:paddingVertical="10dp">
+
+    <TextView
+        android:id="@+id/transcript_row_time"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/mobile_watch_pill_bg"
+        android:fontFeatureSettings="tnum"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="2dp"
+        android:textColor="@color/mobile_color_on_surface"
+        android:textSize="12sp"
+        tools:text="0:10" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/transcript_row_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:lineSpacingMultiplier="1.1"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="15sp"
+            tools:text="did you try to be faithful and honorable to your wife" />
+
+        <!-- MEETUBE(dual captions): the line in the second captions language (Settings > Captions). -->
+        <TextView
+            android:id="@+id/transcript_row_translation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:lineSpacingMultiplier="1.1"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="13sp"
+            android:visibility="gone"
+            tools:text="hai provato a essere fedele" />
+
+    </LinearLayout>
+
+    <!-- MEETUBE(transcript words): plays just this line again, then pauses (Dual captions on). -->
+    <ImageView
+        android:id="@+id/transcript_row_replay"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="-6dp"
+        android:background="@drawable/bg_transcript_replay"
+        android:contentDescription="@string/mobile_transcript_replay"
+        android:padding="8dp"
+        android:src="@drawable/ic_transcript_replay"
+        android:visibility="gone"
+        app:tint="@color/mobile_color_link"
+        xmlns:app="http://schemas.android.com/apk/res-auto" />
+
+</LinearLayout>

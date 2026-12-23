@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUBE(font): Atkinson Hyperlegible where the app asks for medium text (ui.common.AppFont). -->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <font android:fontStyle="normal" android:fontWeight="400" android:font="@font/atkinson_hyperlegible_next" android:fontVariationSettings="'wght' 500"
+        app:fontStyle="normal" app:fontWeight="400" app:font="@font/atkinson_hyperlegible_next" app:fontVariationSettings="'wght' 500" />
+    <font android:fontStyle="normal" android:fontWeight="700" android:font="@font/atkinson_hyperlegible_next" android:fontVariationSettings="'wght' 700"
+        app:fontStyle="normal" app:fontWeight="700" app:font="@font/atkinson_hyperlegible_next" app:fontVariationSettings="'wght' 700" />
+</font-family>

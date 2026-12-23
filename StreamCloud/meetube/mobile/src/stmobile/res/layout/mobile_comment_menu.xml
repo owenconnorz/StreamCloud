@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NEWTUBE(write-comments): a comment's ⋮ menu (CommentsPanel), in the look of the Top / Newest
+     menu. Edit and Delete show on the person's own comments only, Report on
+     everyone else's. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_comments_menu"
+    android:elevation="8dp"
+    android:minWidth="168dp"
+    android:orientation="vertical"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
+
+    <LinearLayout
+        android:id="@+id/comment_menu_channel"
+        style="@style/MobileCommentsSortRow">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="16dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_mobile_account" />
+
+        <TextView
+            style="@style/MobileCommentsSortTitle"
+            android:text="@string/open_channel" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/comment_menu_copy"
+        style="@style/MobileCommentsSortRow">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="16dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_transcript_copy" />
+
+        <TextView
+            style="@style/MobileCommentsSortTitle"
+            android:text="@string/mobile_comments_copy" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/comment_menu_edit"
+        style="@style/MobileCommentsSortRow">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="16dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_menu_edit" />
+
+        <TextView
+            style="@style/MobileCommentsSortTitle"
+            android:text="@string/mobile_comments_edit" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/comment_menu_delete"
+        style="@style/MobileCommentsSortRow">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="16dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_comment_delete" />
+
+        <TextView
+            style="@style/MobileCommentsSortTitle"
+            android:text="@string/mobile_comments_delete" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/comment_menu_report"
+        style="@style/MobileCommentsSortRow">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="16dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_comment_report" />
+
+        <TextView
+            style="@style/MobileCommentsSortTitle"
+            android:text="@string/mobile_comments_report" />
+
+    </LinearLayout>
+
+</LinearLayout>

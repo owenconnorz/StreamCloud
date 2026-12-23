@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="supported_languages">
+        <item>İngilizce|en_US</item>
+        <item>Hırvatça|hr</item>
+        <item>Ukraynaca|uk_UA</item>
+        <item>Rusça|ru_RU</item>
+        <item>Azerbaycanca|az_AZ</item>
+        <item>Ermenice|hy</item>
+        <item>Sırpça|sr</item>
+        <item>Lehçe|pl</item>
+        <item>Estonca|et_EE</item>
+        <item>Almanca|de_DE</item>
+        <item>Bulgarca|bg</item>
+        <item>Rumence|ro</item>
+        <item>İsveççe|sv</item>
+        <item>Fince|fi</item>
+        <item>Letonca|lv</item>
+        <item>Fransızca|fr</item>
+        <item>Macarca|hu</item>
+        <item>Felemenkçe|nl</item>
+        <item>Norveççe|nb</item>
+        <item>Çekçe|cs</item>
+        <item>İtalyanca|it</item>
+        <item>Danca|da</item>
+        <item>Litvanca|lt</item>
+        <item>Moldovaca|mo</item>
+        <item>Slovakça|sk</item>
+        <item>Slovence|sl</item>
+        <item>İngilizce (Yeni Zelanda)|en_NZ</item>
+        <item>İspanyolca|es</item>
+        <item>Yunanca|el_GR</item>
+        <item>Portekizce (Portekiz)|pt_PT</item>
+        <item>Portekizce (Brezilya)|pt_BR</item>
+        <item>Arapça|ar</item>
+        <item>Türkçe|tr</item>
+        <item>Hintçe|hi</item>
+        <item>Bengalce|bn</item>
+        <item>Tai dili|tjl</item>
+        <item>İbranice|he</item>
+        <item>Vietnamca|vi_VN</item>
+        <item>Telugu|te</item>
+        <item>Basitleştirilmiş Çince|zh_CN</item>
+        <item>Geleneksel Çince|zh_TW</item>
+        <item>Endonezce|in</item>
+        <item>Japonca|ja</item>
+        <item>Korece|ko</item>
+        <item>Katalanca|ca_ES</item>
+        <item>Galiçyaca|gl_ES</item>
+        <item>Arnavutça|sq</item>
+    </string-array>
+</resources>

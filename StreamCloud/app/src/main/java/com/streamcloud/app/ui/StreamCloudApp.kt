@@ -1478,6 +1478,19 @@ fun StreamCloudApp(
                     )
                 }
                 composable(Tab.YouTube.route) {
+                    if (com.streamcloud.app.youtube.YouTubeApp.AVAILABLE) {
+                        // Phones: hand over to MeeTube, so Back from it returns to the previous tab.
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        LaunchedEffect(Unit) {
+                            com.streamcloud.app.youtube.YouTubeApp.open(context)
+                            if (nav.previousBackStackEntry != null) {
+                                nav.popBackStack()
+                            } else {
+                                navigateToTab(nav, Tab.Movies.route)
+                            }
+                        }
+                        return@composable
+                    }
                     com.streamcloud.app.ui.screens.YouTubeVideosScreen(
                         tvNavFocusRequester = tvNavHeroFocus,
                         onAccountClick = { navigateToTab(nav, Tab.Settings.route) },

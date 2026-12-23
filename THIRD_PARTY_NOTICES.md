@@ -20,3 +20,10 @@ The full GPL, engine, libtorrent, Boost, OpenSSL, and try_signal license texts
 are packaged in the app under `licenses/` and can be opened from Settings →
 About → Open-source licenses. Nuvio Engine source:  
 https://github.com/NuvioMedia/nuvio-engine/tree/167f8541d2e07212a9cf7034b9ca4a0c3b6be4d3
+
+## MeeTube (phone YouTube tab)
+
+Phone builds include MeeTube (https://github.com/yashoncode/meetube) by yashoncode, which builds on
+SmartTube by yuliskov, under the GNU General Public License v3.0. The source, upstream commit and
+StreamCloud's changes are listed in `StreamCloud/meetube/README.md`; license texts and MeeTube's own
+third-party notices are in `StreamCloud/meetube/`.

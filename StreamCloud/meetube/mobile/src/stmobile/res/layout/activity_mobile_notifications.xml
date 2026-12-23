@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUBE(notifications): the bell's inbox (MobileNotificationsActivity), YouTube's notifications
+     read with the web sign-in: All / Comments / Mentions pills over the list. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/mobile_color_background">
+
+    <!-- MEETUBE(glass): the list runs the whole page; the top bar and the chips frost it. -->
+    <com.newtube.mobile.ui.common.GlassSource
+        android:id="@+id/mobile_notif_source"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/mobile_color_background">
+
+        <com.newtube.mobile.ui.common.HapticSwipeRefreshLayout
+            android:id="@+id/mobile_notif_swipe"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/mobile_notif_list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingTop="108dp"
+                android:paddingBottom="96dp"
+                android:scrollbars="none" />
+        </com.newtube.mobile.ui.common.HapticSwipeRefreshLayout>
+    </com.newtube.mobile.ui.common.GlassSource>
+
+    <!-- The top bar: frosted over the list, thinning out at its bottom edge like Settings', behind
+         the title and the chips (128dp = bar 56 + chips 52 + fade 20; the history page has no chips). -->
+    <com.newtube.mobile.ui.common.GlassView
+        app:glassTopBar="true"
+        android:id="@+id/mobile_notif_bar"
+        android:layout_width="match_parent"
+        android:layout_height="128dp"
+        app:glassCornerRadius="0dp"
+        app:glassFadeBottom="72dp"
+        app:glassLiquid="false"
+        app:glassTint="@color/meetube_glass_tint">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/mobile_title_bar_height"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/mobile_notif_back"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/mobile_back"
+                android:padding="12dp"
+                android:src="@drawable/ic_mobile_back_arrow" />
+
+            <TextView
+                android:id="@+id/mobile_notif_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingEnd="8dp"
+                android:text="@string/mobile_notifications_title"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <!-- Notification history: MeeTube's own new-upload alerts of the last day. -->
+            <TextView
+                android:id="@+id/mobile_notif_history"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/mobile_watch_pill_bg"
+                android:contentDescription="@string/mobile_notifications_history"
+                android:drawableStart="@drawable/ic_nav_subscriptions_outline"
+                android:drawablePadding="6dp"
+                android:drawableTint="@color/mobile_color_on_surface"
+                android:foreground="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center_vertical"
+                android:maxLines="1"
+                android:paddingStart="10dp"
+                android:paddingEnd="14dp"
+                android:text="@string/mobile_notifications_new_videos"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <!-- History page: delete all. -->
+            <ImageButton
+                android:id="@+id/mobile_notif_clear"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/mobile_notifications_history_clear"
+                android:padding="12dp"
+                android:src="@drawable/ic_menu_delete"
+                android:tint="@color/mobile_color_on_surface"
+                android:visibility="gone" />
+
+            <!-- The web account the inbox is read with. -->
+            <ImageView
+                android:id="@+id/mobile_notif_account"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/mobile_web_signin_choose"
+                android:padding="10dp" />
+        </LinearLayout>
+    </com.newtube.mobile.ui.common.GlassView>
+
+    <!-- Chips style setting: a glass segment, or glass pills. -->
+    <com.newtube.mobile.ui.common.GlassChipTrack
+        android:id="@+id/mobile_notif_chip_track"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginHorizontal="8dp"
+        android:layout_marginTop="60dp"
+        android:visibility="gone" />
+
+    <HorizontalScrollView
+        android:id="@+id/mobile_notif_chips_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="58dp"
+        android:clipToPadding="false"
+        android:paddingHorizontal="12dp"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/mobile_notif_chips"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <include layout="@layout/mobile_page_load_state" />
+
+    <ProgressBar
+        android:id="@+id/mobile_notif_progress"
+        style="@style/Widget.MeeTube.GlassSpinner"
+        android:layout_gravity="center"
+        android:visibility="gone" />
+
+    <include layout="@layout/mobile_mini_player_overlay" />
+</FrameLayout>

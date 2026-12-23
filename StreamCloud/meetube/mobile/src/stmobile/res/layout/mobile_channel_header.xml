@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUBE(channel header, issue #10): banner, avatar, name, handle, stats and description over a
+     blurred wash of the banner (ChannelHeaderView). Scrolls away above the pinned tabs. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/mobile_channel_header"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:visibility="gone"
+    app:layout_scrollFlags="scroll"
+    tools:visibility="visible">
+
+    <!-- A tiny decode of the banner, stretched: the bilinear upscale is the blur. -->
+    <ImageView
+        android:id="@+id/mobile_channel_header_wash"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="1"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_channel_header_scrim" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="12dp">
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/mobile_channel_banner_frame"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            app:cardBackgroundColor="@color/mobile_color_placeholder"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
+
+            <ImageView
+                android:id="@+id/mobile_channel_banner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:adjustViewBounds="true"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter" />
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <!-- MEETUBE(issue #73): a live channel's avatar gets YouTube's glowing red ring
+                 (LiveRingView, over it) and LIVE badge. -->
+            <FrameLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
+
+                <ImageView
+                    android:id="@+id/mobile_channel_avatar"
+                    android:layout_width="76dp"
+                    android:layout_height="76dp"
+                    android:contentDescription="@null" />
+
+                <com.newtube.mobile.ui.common.LiveRingView
+                    android:id="@+id/mobile_channel_avatar_ring"
+                    android:layout_width="76dp"
+                    android:layout_height="76dp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/mobile_channel_avatar_live"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:background="@drawable/bg_mobile_live_chip"
+                    android:fontFamily="?attr/appFontMedium"
+                    android:maxLines="1"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="1dp"
+                    android:textColor="@android:color/white"
+                    android:textSize="10sp"
+                    android:visibility="gone"
+                    tools:text="LIVE"
+                    tools:visibility="visible" />
+
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/mobile_channel_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="22sp"
+                    android:textStyle="bold"
+                    tools:text="Vijay Television" />
+
+                <TextView
+                    android:id="@+id/mobile_channel_handle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:fontFamily="?attr/appFontMedium"
+                    android:maxLines="1"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="14sp"
+                    tools:text="\@VijayTelevision" />
+
+                <TextView
+                    android:id="@+id/mobile_channel_stats"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="14sp"
+                    tools:text="28.8M subscribers • 149K videos" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- Two lines; a tap opens the rest in place. -->
+        <TextView
+            android:id="@+id/mobile_channel_description"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="?attr/selectableItemBackground"
+            android:ellipsize="end"
+            android:lineSpacingExtra="2sp"
+            android:maxLines="2"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="14sp"
+            tools:text="Vijay Television is a leading Tamil Language Entertainment Channel broadcasting innovative shows and programs from India." />
+
+        <!-- The watch page's Subscribe pill, full width as on YouTube's channel page. Shown once
+             the channel's state is known. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/mobile_channel_subscribe"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_watch_subscribe"
+            android:fontFamily="?attr/appFontMedium"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/mobile_watch_subscribe"
+            android:textColor="@color/mobile_color_on_inverse_surface"
+            android:textSize="14sp"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+        <!-- MEETUBE(phone subs): signed in, keeps the channel on this phone instead of the account. -->
+        <ImageView
+            android:id="@+id/mobile_channel_on_phone"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_channel_bell"
+            android:contentDescription="@string/subscribe_on_phone"
+            android:padding="14dp"
+            android:src="@drawable/ic_meetube_on_phone_add"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+        <!-- MEETUBE(issue #239): the new-uploads bell, only once subscribed. -->
+        <ImageView
+            android:id="@+id/mobile_channel_bell"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_channel_bell"
+            android:contentDescription="@string/mobile_channel_bell"
+            android:padding="14dp"
+            android:src="@drawable/ic_meetube_bell_on"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</FrameLayout>

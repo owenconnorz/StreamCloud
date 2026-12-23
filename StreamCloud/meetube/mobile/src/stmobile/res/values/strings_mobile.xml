@@ -1,0 +1,997 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MeeTube branding: override SmartTube's app_name for the mobile flavor only -->
+    <string name="app_name" translatable="false">MeeTube</string>
+    <string name="mobile_player_back">Back</string>
+    <string name="mobile_player_minimize">Minimize</string>
+    <string name="mobile_player_audio_only">Audio only</string>
+    <string name="mobile_player_open_meetune">Open in MeeTune</string>
+    <string name="mobile_player_audio_off">Video on</string>
+    <string name="mobile_player_play">Play</string>
+    <string name="mobile_player_pause">Pause</string>
+    <string name="mobile_player_replay">Replay</string>
+    <string name="mobile_player_fullscreen">Toggle fullscreen</string>
+    <string name="mobile_player_hide_actions">Hide actions</string>
+    <string name="mobile_player_show_actions">Show actions</string>
+    <string name="mobile_player_time_default" translatable="false">0:00</string>
+    <string name="mobile_player_live" translatable="false">LIVE</string>
+    <string name="mobile_player_quality">Quality</string>
+    <!-- Gear-sheet row and sheet title for choosing the audio language (dubbed videos only). -->
+    <string name="mobile_player_audio_track">Audio track</string>
+    <!-- MEETUBE(voice-over): Yandex voice translation (VoiceOver) -->
+    <string name="mobile_player_voice">Voice translation</string>
+    <string name="mobile_voice_translate">Translate the voice</string>
+    <string name="mobile_voice_stop">Stop the translation</string>
+    <string name="mobile_voice_from">Video language</string>
+    <string name="mobile_voice_to">Translate to</string>
+    <string name="mobile_voice_language_auto">Detect automatically</string>
+    <string name="mobile_voice_language_auto_found">Detect automatically (%1$s)</string>
+    <string name="mobile_voice_volume">Translation volume</string>
+    <string name="mobile_voice_original_volume">Original volume</string>
+    <string name="mobile_voice_note">Voices by Yandex. MeeTube talks to the same service the Yandex Browser uses (through the open source vot.js), so it can stop working if Yandex changes it. The video\'s address and sound go to Yandex.</string>
+    <string name="mobile_voice_status_off">Off</string>
+    <string name="mobile_voice_status_asking">Asking Yandex…</string>
+    <string name="mobile_voice_status_sending">Sending the video\'s sound to Yandex, %1$d%%</string>
+    <string name="mobile_voice_status_translating">Translating. This takes a few minutes for a new video</string>
+    <string name="mobile_voice_status_translating_eta">Translating, about %1$d min left</string>
+    <string name="mobile_voice_status_playing">Playing the translation</string>
+    <string name="mobile_voice_status_part">Playing the first part, translating the rest</string>
+    <string name="mobile_voice_error_generic">The translation stopped</string>
+    <string name="mobile_voice_error_live">Live streams can\'t be translated</string>
+    <string name="mobile_voice_error_same">The video is already in %1$s. Pick another language</string>
+    <string name="mobile_voice_error_account">Yandex wants a signed in account for this video</string>
+    <string name="mobile_voice_error_refused">Yandex couldn\'t translate this video</string>
+    <string name="mobile_voice_error_slow">Yandex is taking too long. Try again later</string>
+    <string name="mobile_voice_error_network">Couldn\'t reach Yandex. Tap Translate to try again</string>
+    <string name="mobile_player_subtitles">Subtitles</string>
+    <string name="mobile_player_speed">Playback speed</string>
+    <!-- MEETUBE(sleep-timer): gear-sheet row + sheet title, and its states. -->
+    <string name="mobile_player_sleep_timer">Sleep timer</string>
+    <!-- MEETUBE(feed-strip): the first chip on Home and the first avatar on Subscriptions. -->
+    <string name="mobile_feed_all">All</string>
+    <string name="mobile_feed_show_filters">Show filters</string>
+    <!-- MEETUBE(autoplay): gear-sheet switch over Settings > When a video ends (on = next, off = pause). -->
+    <string name="mobile_player_autoplay">Autoplay</string>
+    <string name="mobile_sleep_end_of_video">End of video</string>
+    <string name="mobile_sleep_left">%1$d min left</string>
+    <string name="mobile_sleep_toast_minutes">Video will pause in %1$s</string>
+    <string name="mobile_sleep_toast_end">Video will pause at the end</string>
+    <string name="mobile_sleep_toast_off">Sleep timer off</string>
+    <!-- Spoken for the current-chapter button above the seek bar (it opens the Chapters list). -->
+    <string name="mobile_player_chapter_button">Chapter: %1$s. Show all chapters</string>
+    <!-- NEWTUBE(seek bar): the duration after the position ("1:10 / 4:26:52"), and the current
+         chapter's title after them ("· Introduction"). -->
+    <string name="mobile_player_duration" translatable="false">\u0020/ %1$s</string>
+    <string name="mobile_player_chapter_title" translatable="false">·\u0020%1$s</string>
+    <!-- Over the video while a seek-bar drag rests on where playback was: letting go cancels. -->
+    <string name="mobile_player_release_to_cancel">Release to cancel</string>
+    <!-- Pill over the video while press-and-hold plays it at double speed. -->
+    <string name="mobile_player_hold_speed" translatable="false">2x</string>
+    <string name="mobile_player_pip">Picture-in-picture</string>
+    <string name="mobile_player_previous">Previous</string>
+    <string name="mobile_player_next">Next</string>
+    <string name="mobile_playlist_play_all">Play all</string>
+    <string name="mobile_playlist_shuffle">Shuffle</string>
+    <string name="mobile_playlist_find">Search in playlist</string>
+    <!-- Shown after Shuffle, because it also turns the player's repeat mode to shuffle -->
+    <!-- Pinch-zoom hint chip, same copy as the YouTube app -->
+    <string name="mobile_player_zoom_fill">Zoomed to fill</string>
+    <string name="mobile_player_zoom_original">Original</string>
+
+    <!-- Player gear bottom-sheet menu -->
+    <string name="mobile_player_more">More options</string>
+    <string name="mobile_menu_more">More</string>
+    <string name="mobile_menu_watch_regular">Watch in normal player</string>
+    <string name="mobile_shorts_autoscroll">Auto-scroll</string>
+    <string name="mobile_player_skip_segment">Skip</string>
+    <string name="mobile_shorts_rest_title">Aren\'t you winning, son??</string>
+    <string name="mobile_shorts_rest_message">30 minutes of Shorts. Take some rest :)</string>
+    <string name="mobile_shorts_rest_ok">Okay, okay</string>
+    <!-- Trailing value on the Quality row while adaptive: "Auto (720p)". -->
+    <string name="mobile_quality_auto_current">Auto (%1$s)</string>
+    <string name="mobile_quality_auto_short">Auto</string>
+    <string name="mobile_menu_repeat">Repeat mode</string>
+    <string name="mobile_menu_shuffle">Shuffle</string>
+    <string name="mobile_menu_zoom">Zoom</string>
+    <string name="mobile_menu_background">Play in background</string>
+    <string name="mobile_menu_stats">Stats for nerds</string>
+    <string name="mobile_menu_playlist_add">Save to playlist</string>
+    <string name="mobile_menu_queue">Playback queue</string>
+    <string name="mobile_menu_on">On</string>
+    <string name="mobile_menu_off">Off</string>
+
+    <!-- Background playback media notification -->
+    <string name="mobile_playback_channel_name">Playback</string>
+    <string name="mobile_playback_channel_desc">Media controls for background playback</string>
+
+    <!-- Watch page (portrait content area under the video) -->
+    <string name="mobile_watch_like">Like</string>
+    <string name="mobile_watch_dislike">Dislike</string>
+    <string name="mobile_watch_share">Share</string>
+    <string name="mobile_lyrics">Lyrics</string>
+    <string name="mobile_lyrics_none">Lyrics aren\'t available for this song</string>
+    <string name="mobile_lyrics_source">Source: %1$s</string>
+    <!-- MEETUBE(lyrics): the lyrics provider chooser (LyricsSheet) -->
+    <string name="mobile_lyrics_provider_description">Lyrics provider: %1$s</string>
+    <string name="mobile_lyrics_provider_choose">Choose lyrics provider</string>
+    <string name="mobile_lyrics_provider_current">Current provider</string>
+    <string name="mobile_lyrics_provider_found">Lyrics found · Tap to use</string>
+    <string name="mobile_lyrics_provider_fetching">Fetching lyrics&#8230;</string>
+    <string name="mobile_lyrics_provider_not_fetched">Tap to fetch</string>
+    <string name="mobile_lyrics_provider_not_found">Lyrics not found</string>
+    <!-- Watch-page action pill: opens the add/remove-from-playlist sheet. "Saved" while the video
+         is in at least one playlist. -->
+    <string name="mobile_watch_save">Save</string>
+    <string name="mobile_watch_saved">Saved</string>
+    <string name="mobile_watch_subscribe">Subscribe</string>
+    <string name="mobile_watch_subscribed">Subscribed</string>
+    <string name="mobile_watch_related">Up next</string>
+    <string name="mobile_watch_chip_all">All</string>
+    <string name="mobile_watch_chip_channel">From %1$s</string>
+    <string name="mobile_watch_chip_new">New to you</string>
+    <string name="mobile_watch_chip_watched">Continue watching</string>
+    <string name="mobile_settings_watch_style">Watch page</string>
+    <string name="mobile_settings_watch_style_compact">Compact</string>
+    <string name="mobile_settings_watch_style_compact_desc">Actions beside Subscribe, top comments one by one</string>
+    <string name="mobile_settings_watch_style_classic">Classic</string>
+    <string name="mobile_settings_watch_style_classic_desc">Labelled buttons and a channel row</string>
+    <string name="mobile_settings_player_buttons">Player buttons</string>
+    <string name="mobile_settings_player_buttons_summary">Which buttons show, where, and how they look</string>
+    <string name="mobile_settings_player_buttons_note">Changes show the next time a video opens.</string>
+    <string name="mobile_settings_player_buttons_top">Top of the video</string>
+    <string name="mobile_settings_player_buttons_center">Middle of the video</string>
+    <string name="mobile_settings_player_buttons_fullscreen">Full screen only</string>
+    <string name="mobile_settings_watch_buttons_order">Under the video (drag to reorder)</string>
+    <string name="mobile_settings_watch_buttons_order_note">Drag the buttons under the video into the order you like.</string>
+    <string name="mobile_settings_shorts_buttons_side">Shorts, beside the video (drag to reorder)</string>
+    <string name="mobile_settings_shorts_buttons_top">Shorts, top right (drag to reorder)</string>
+    <string name="mobile_settings_buttons_tab_video">Video</string>
+    <string name="mobile_settings_buttons_tab_full">Full screen</string>
+    <string name="mobile_settings_buttons_tab_shorts">Shorts</string>
+    <string name="mobile_settings_buttons_hint_tap">Tap a button to hide or show it</string>
+    <string name="mobile_settings_buttons_hint_drag">Tap to hide or show. Hold and drag to move</string>
+    <string name="mobile_settings_buttons_glass_all_on">Add a circle to every button</string>
+    <string name="mobile_settings_buttons_glass_all_off">Remove every circle</string>
+    <string name="mobile_settings_buttons_mode_show">Show or hide</string>
+    <string name="mobile_settings_buttons_mode_glass">Glass circle</string>
+    <string name="mobile_settings_buttons_hint_glass">Tap a button to add or remove its glass circle</string>
+    <string name="mobile_settings_buttons_no_glass">This one has no glass circle</string>
+    <string name="mobile_settings_buttons_always">This button always shows</string>
+    <string name="mobile_settings_shorts_buttons_note">Drag the handle to reorder. Switch one off to hide it.</string>
+    <string name="mobile_settings_player_prev_next">Previous and next</string>
+    <string name="mobile_settings_player_buttons_inline">Bottom of the video (normal size)</string>
+    <string name="mobile_settings_player_inline_pills">Speed and quality</string>
+    <string name="mobile_player_lock">Screen lock</string>
+    <string name="mobile_player_locked">Locked · tap to unlock</string>
+    <string name="mobile_transcript">Transcript</string>
+    <string name="mobile_transcript_follow">Follow along using the transcript.</string>
+    <string name="mobile_transcript_show">Show transcript</string>
+    <string name="mobile_transcript_search">Search transcript</string>
+    <string name="mobile_transcript_none">This video has no transcript.</string>
+    <string name="mobile_transcript_failed">Couldn\'t load the transcript.</string>
+    <string name="mobile_transcript_copy">Copy transcript</string>
+    <string name="mobile_transcript_copied">Transcript copied</string>
+    <string name="mobile_transcript_line_copied">Line copied</string>
+    <string name="mobile_transcript_replay">Play this line</string>
+    <string name="mobile_transcript_resync">Re-sync</string>
+    <string name="mobile_transcript_language">Transcript language</string>
+    <string name="mobile_transcript_word_failed">Couldn\'t translate</string>
+    <string name="mobile_description_details">Video details</string>
+    <string name="mobile_description_date">Date</string>
+    <string name="mobile_player_more_videos">More videos</string>
+    <!-- In place of "Up next" when nothing loaded because there is no network (e.g. a download). -->
+    <string name="mobile_watch_offline">You\'re offline</string>
+    <!-- Queue card. "%1$s" is the playlist/queue name; the position line is "3 / 48". -->
+    <string name="mobile_watch_queue_from">Playing from %1$s</string>
+    <string name="mobile_watch_queue_position" translatable="false">%1$d / %2$d</string>
+    <string name="mobile_watch_queue_fallback">queue</string>
+    <string name="mobile_watch_queue_now_playing">Now playing</string>
+    <string name="mobile_watch_description">Description</string>
+    <string name="mobile_description_likes">Likes</string>
+    <string name="mobile_description_views">Views</string>
+    <string name="mobile_watch_count_placeholder" translatable="false">&#8211;</string>
+    <string name="mobile_watch_share_subject">Watch this video</string>
+    <string name="mobile_watch_share_at">Sharing from %1$s</string>
+
+    <!-- Comments panel (under the video: CommentsPanel) -->
+    <string name="mobile_comments_entry">Comments</string>
+    <string name="mobile_settings_card_style">Card style</string>
+    <string name="mobile_you_support">Support MeeTube</string>
+    <string name="mobile_card_style_plain">Minimal</string>
+    <string name="mobile_card_style_plain_desc">Faint glass on black with a glass edge, no accent</string>
+    <string name="mobile_card_style_minimal">MeeTube minimal</string>
+    <string name="mobile_card_style_minimal_desc">A soft accent glow in the top right, the edge warming at the bottom right</string>
+    <string name="mobile_card_style_ember">Corner ember</string>
+    <string name="mobile_card_style_ember_desc">Almost black, with one accent light pooled in the bottom right</string>
+    <string name="mobile_card_style_frosted">Frosted glass</string>
+    <string name="mobile_card_style_frosted_desc">Milky glass over a blurred accent light</string>
+    <string name="mobile_card_style_mist">Accent mist</string>
+    <string name="mobile_card_style_mist_desc">A faint accent wash fading in from the left</string>
+    <string name="mobile_card_style_rim">Lit rim</string>
+    <string name="mobile_card_style_rim_desc">The accent along the top edge only</string>
+    <string name="mobile_card_style_dual">Dual light</string>
+    <string name="mobile_card_style_dual_desc">An accent glow below and a white highlight above</string>
+    <string name="mobile_settings_launch_animation">Launch animation</string>
+    <string name="mobile_launch_glass_tile">Glass tile</string>
+    <string name="mobile_launch_glass_tile_desc">A glass tile with the play inside and a light sheen</string>
+    <string name="mobile_launch_glass_shadow">Glass shadow</string>
+    <string name="mobile_launch_glass_shadow_desc">The play with a glass copy sliding out behind it</string>
+    <string name="mobile_launch_trace">Trace</string>
+    <string name="mobile_launch_trace_desc">A thin outline draws the play, then it fills in</string>
+    <string name="mobile_launch_pill">Pill</string>
+    <string name="mobile_launch_pill_desc">A glass bead stretches into a pill around the play</string>
+    <string name="mobile_launch_ripple">Ripple</string>
+    <string name="mobile_launch_ripple_desc">The play pops and a glass ring ripples out</string>
+    <string name="mobile_launch_off">Off</string>
+    <string name="mobile_launch_off_desc">Opens straight to Home</string>
+    <string name="mobile_hype_title">Hype this video</string>
+    <string name="mobile_hype_points">Hype points</string>
+    <string name="mobile_comments_title">Comments</string>
+    <string name="mobile_comments_replies_title">Replies</string>
+    <string name="mobile_comments_none">No comments yet</string>
+    <string name="mobile_comments_loading">Comments are loading for you…</string>
+    <string name="mobile_comments_load_error">Couldn\'t load comments.</string>
+    <string name="mobile_comments_replies_load_error">Couldn\'t load replies.</string>
+    <string name="mobile_comments_sort_top">Top</string>
+    <string name="mobile_comments_sort_top_hint">Most liked first</string>
+    <string name="mobile_comments_sort_newest">Newest</string>
+    <string name="mobile_comments_sort_newest_hint">Includes possible spam</string>
+    <string name="mobile_comments_sort_timed">Timed</string>
+    <string name="mobile_comments_sort_timed_hint">Only comments with timestamps</string>
+    <string name="mobile_comments_none_timed">No comments with timestamps</string>
+    <string name="mobile_comments_timed_welcome">👋 Welcome to Timed. As the video plays, comments about what you\'re watching show up here. The next one comes at %1$s.</string>
+    <string name="mobile_comments_sort_description">Sort comments: %1$s</string>
+    <string name="mobile_comments_close">Close comments</string>
+    <string name="mobile_comments_back">Back to comments</string>
+    <string name="mobile_comments_read_more">Read more</string>
+    <string name="mobile_comments_show_less">Show less</string>
+    <string name="mobile_comments_open_replies">Open replies</string>
+    <string name="mobile_comments_copy">Copy comment</string>
+    <string name="mobile_comments_copied">Comment copied</string>
+    <string name="mobile_comments_like">Like comment</string>
+    <string name="mobile_comments_unlike">Remove like</string>
+    <string name="mobile_comments_liked">Liked</string>
+    <string name="mobile_comments_sign_in_to_like">Sign in to like comments</string>
+    <!-- NEWTUBE(write-comments) -->
+    <string name="mobile_comments_add_hint">Add a comment&#8230;</string>
+    <string name="mobile_comments_reply_hint">Add a reply&#8230;</string>
+    <string name="mobile_comments_reply">Reply</string>
+    <string name="mobile_comments_post">Post</string>
+    <string name="mobile_comments_posted">Comment posted</string>
+    <string name="mobile_comments_reply_posted">Reply posted</string>
+    <string name="mobile_comments_view_reply">View</string>
+    <string name="mobile_comments_post_failed">Couldn\'t post your comment</string>
+    <string name="mobile_comments_post_failed_reason">Couldn\'t post: %1$s</string>
+    <string name="mobile_comments_try_again">Try again</string>
+    <string name="mobile_comments_sign_in_to_comment">Sign in to comment</string>
+    <string name="mobile_comments_more">More actions</string>
+    <string name="mobile_comments_delete">Delete</string>
+    <string name="mobile_comments_translate_to">Translate to %1$s</string>
+    <string name="mobile_comments_show_original">See original</string>
+    <string name="mobile_comments_already_translated">Already in your language</string>
+    <string name="mobile_comments_translate_failed">Couldn\'t translate the comment</string>
+    <string name="mobile_comments_delete_title">Delete comment?</string>
+    <string name="mobile_comments_delete_reply_title">Delete reply?</string>
+    <string name="mobile_comments_delete_message">It will be removed for everyone.</string>
+    <string name="mobile_comments_delete_cancel">Cancel</string>
+    <string name="mobile_comments_deleted">Comment deleted</string>
+    <string name="mobile_comments_edit">Edit</string>
+    <string name="mobile_comments_edited">Comment edited</string>
+    <string name="mobile_comments_edit_failed">Couldn\'t edit the comment</string>
+    <string name="mobile_comments_report">Report</string>
+    <string name="mobile_comments_report_title">Report comment</string>
+    <string name="mobile_comments_reported">Report sent</string>
+    <string name="mobile_comments_report_failed">Couldn\'t report the comment</string>
+    <string name="mobile_comments_delete_failed">Couldn\'t delete the comment</string>
+    <plurals name="mobile_comments_replies">
+        <item quantity="one">%1$d reply</item>
+        <item quantity="other">%1$d replies</item>
+    </plurals>
+
+    <!-- Live chat panel (bottom sheet) -->
+    <string name="mobile_live_chat_entry">Live chat</string>
+    <string name="mobile_live_chat_title">Live chat</string>
+    <string name="mobile_live_chat_empty">Waiting for messages&#8230;</string>
+    <string name="mobile_live_chat_filter">Chat filter</string>
+    <string name="mobile_live_chat_top">Top messages</string>
+    <string name="mobile_live_chat_top_summary">Shows most messages and leaves out likely spam</string>
+    <string name="mobile_live_chat_all">All messages</string>
+    <string name="mobile_live_chat_all_summary">Shows every message, likely spam too</string>
+    <string name="mobile_live_chat_gift">Sent a gift</string>
+    <string name="mobile_live_chat_name_copied">%1$s copied</string>
+    <string name="mobile_live_chat_latest">Jump to the newest message</string>
+    <string name="mobile_live_chat_pin_hide">Hide the pinned message</string>
+    <string name="mobile_live_chat_gift_count" translatable="false">x%1$d</string>
+
+    <string name="mobile_sheet_close">Close</string>
+
+    <string name="mobile_dialog_back">Back</string>
+    <!-- Read-only fallback shown for dialog categories not yet rendered on mobile (chat / comments). -->
+    <string name="mobile_dialog_unavailable">Not available on mobile yet.</string>
+    <string name="mobile_back">Back</string>
+    <string name="mobile_search_hint">Search for videos</string>
+    <string name="mobile_channel_search">Search this channel</string>
+    <string name="mobile_channel_search_hint">Search this channel</string>
+    <string name="mobile_channel_search_close">Close search</string>
+    <string name="mobile_search_button">Search</string>
+    <string name="mobile_search_voice">Voice search</string>
+    <string name="mobile_search_hum">Hum to search a song</string>
+    <string name="mobile_search_hum_listening">Listening… hum, whistle or sing the tune</string>
+    <string name="mobile_search_hum_searching">Finding the song…</string>
+    <string name="mobile_search_hum_none">No song matched. Try humming a little longer.</string>
+    <string name="mobile_search_hum_error">Couldn\'t reach song search. Check your connection.</string>
+    <string name="mobile_search_hum_mic">Hum search needs the microphone</string>
+    <string name="mobile_settings_hum_search">Hum to search</string>
+    <string name="mobile_settings_hum_search_summary">A music note in Search finds a song you hum, whistle or sing. The microphone is used only while it listens.</string>
+    <string name="mobile_settings_speed_button">Speed button</string>
+    <string name="mobile_settings_speed_button_off">Off</string>
+    <string name="mobile_settings_speed_button_instead">In place of %1$s</string>
+    <!-- The NW arrow on a suggestion row: puts the text into the field without searching. -->
+    <string name="mobile_search_insert">Refine this search</string>
+    <string name="mobile_search_clear">Clear search</string>
+    <string name="mobile_search_filters">Search filters</string>
+    <!-- SearchFiltersDialog: YouTube's own filter names. -->
+    <string name="mobile_search_filter_type">Type</string>
+    <string name="mobile_search_filter_all">All</string>
+    <string name="mobile_search_filter_videos">Videos</string>
+    <string name="mobile_search_filter_shorts">Shorts</string>
+    <string name="mobile_search_filter_channels">Channels</string>
+    <string name="mobile_search_filter_playlists">Playlists</string>
+    <string name="mobile_search_filter_movies">Movies</string>
+    <string name="mobile_search_filter_duration">Duration</string>
+    <string name="mobile_search_filter_any">Any</string>
+    <string name="mobile_search_filter_under_3">Under 3 minutes</string>
+    <string name="mobile_search_filter_3_20">3 - 20 minutes</string>
+    <string name="mobile_search_filter_over_20">Over 20 minutes</string>
+    <string name="mobile_search_filter_upload_date">Upload date</string>
+    <string name="mobile_search_filter_anytime">Anytime</string>
+    <string name="mobile_search_filter_today">Today</string>
+    <string name="mobile_search_filter_this_week">This week</string>
+    <string name="mobile_search_filter_this_month">This month</string>
+    <string name="mobile_search_filter_this_year">This year</string>
+    <!-- The chip row over search results: uploads of this week, as YouTube's chip. -->
+    <string name="mobile_search_filter_recent">Recently uploaded</string>
+    <string name="mobile_search_filter_prioritize">Prioritize</string>
+    <string name="mobile_search_filter_relevance">Relevance</string>
+    <string name="mobile_search_filter_popularity">Popularity</string>
+    <string name="mobile_search_filter_features">Features</string>
+    <string name="mobile_search_filter_live">Live</string>
+    <string name="mobile_search_filter_4k" translatable="false">4K</string>
+    <string name="mobile_search_filter_hd" translatable="false">HD</string>
+    <string name="mobile_search_filter_subtitles">Subtitles/CC</string>
+    <string name="mobile_search_filter_creative_commons">Creative Commons</string>
+    <string name="mobile_search_filter_360" translatable="false">360°</string>
+    <string name="mobile_search_filter_vr180" translatable="false">VR180</string>
+    <string name="mobile_search_filter_3d" translatable="false">3D</string>
+    <string name="mobile_search_filter_hdr" translatable="false">HDR</string>
+    <string name="mobile_search_filter_location">Location</string>
+    <string name="mobile_search_filter_purchased">Purchased</string>
+    <string name="mobile_search_filter_apply">Apply</string>
+    <!-- Zero-result / failed search (the two are indistinguishable at this seam); tap = retry. -->
+    <!-- SearchLoadState: an honest empty answer (no retry), and a failed search. -->
+    <string name="mobile_search_no_results">No results for “%1$s”</string>
+    <string name="mobile_search_error">Couldn\'t load results.</string>
+    <!-- Fallback tab label for a channel section the API delivered without a title. -->
+    <string name="mobile_channel_tab_videos">Videos</string>
+    <!-- Tab label for the channel's untitled shortcut row (cards opening its own Videos / Live /
+         Releases / Playlists tabs), so it does not read "Videos" twice. -->
+    <string name="mobile_channel_tab_more">More</string>
+
+    <!-- Bottom-nav "You" tab (account + extra sections + settings) -->
+    <string name="mobile_nav_you">You</string>
+    <!-- MEETUBE(issue #130): a held tab's hint over the bottom bar, and its confirmation. -->
+    <string name="mobile_nav_hint_tabs">Tabs customization  ›</string>
+    <string name="mobile_nav_hint_change">Change</string>
+    <string name="mobile_nav_hint_confirm_title">Customize tabs?</string>
+    <string name="mobile_nav_hint_confirm_body">Opens Settings to pick and arrange the bottom bar\'s tabs.</string>
+    <string name="mobile_nav_hint_confirm_open">Open</string>
+    <string name="mobile_nav_subs">Subs</string>
+    <string name="mobile_subs_all_channels">All subscriptions</string>
+    <!-- You-tab group label over the discovery feeds (Music, Gaming, News, ...). -->
+    <string name="mobile_you_explore">Explore</string>
+    <string name="mobile_you_library">Library</string>
+    <string name="mobile_you_watch_later">Watch later</string>
+    <string name="mobile_you_liked_videos">Liked videos</string>
+
+    <!-- External-link handoff (MobileWebBrowserActivity) -->
+    <string name="mobile_no_browser">No app found to open this link</string>
+
+    <!-- Companion-device / remote-control pairing (MobileAddDeviceActivity) -->
+    <string name="mobile_add_device_title">Pair a device</string>
+    <string name="mobile_add_device_done">Done</string>
+
+    <!-- Device-code sign-in screen (com.newtube.mobile.ui.signin.MobileSignInActivity) -->
+    <string name="mobile_quality_title">Quality</string>
+    <string name="mobile_quality_auto">Auto (recommended)</string>
+    <string name="mobile_audio_default">Default</string>
+    <!-- Audio track roles after the language name (AudioTrackLabel): "English (original)". -->
+    <string name="mobile_audio_role_original">original</string>
+    <string name="mobile_audio_role_dubbed">dubbed</string>
+    <!-- YouTube's own AI dub (acont=dubbed-auto): "Spanish (auto-dubbed)". -->
+    <string name="mobile_audio_role_auto_dubbed">auto-dubbed</string>
+    <string name="mobile_audio_role_descriptive">audio description</string>
+    <!-- Snackbar after picking an audio track: "Audio track: Spanish (dubbed)". -->
+    <string name="mobile_audio_track_toast">Audio track: %1$s</string>
+
+    <!-- Captions sheet (sheet_mobile_captions / showCaptionsSheet) + CC toggle snackbar -->
+    <string name="mobile_captions_off">Turn off subtitles</string>
+    <string name="mobile_captions_empty">No subtitles available for this video</string>
+    <string name="mobile_captions_style">Caption style &amp; size</string>
+    <string name="mobile_captions_on_toast">Subtitles on (%1$s)</string>
+    <string name="mobile_captions_off_toast">Subtitles off</string>
+
+    <!-- Speed sheet (sheet_mobile_speed / showSpeedSheet) -->
+    <string name="mobile_speed_normal">Normal</string>
+    <string name="mobile_player_pitch">Pitch</string>
+    <string name="mobile_speed_more">More speeds</string>
+    <string name="mobile_speed_toast">Playback speed: %1$s</string>
+    <string name="mobile_frost_off_toast">Frosted buttons can\'t blur this video, so they\'re see-through for it</string>
+    <string name="mobile_frost_off_hdr_toast">Frosted buttons can\'t blur HDR videos, so they\'re see-through for this one</string>
+    <string name="mobile_signin_title">Sign in</string>
+    <string name="mobile_signin_lead">Connect your Google account to get your subscriptions, playlists and history.</string>
+    <string name="mobile_signin_step1_title">Tap \u201cContinue with Google\u201d</string>
+    <string name="mobile_signin_step1_caption">Google\'s sign-in page opens right here.</string>
+    <string name="mobile_signin_step2_title">Choose your account and allow access</string>
+    <string name="mobile_signin_step2_caption">The page may mention a TV, that\'s normal. This one sign-in also covers live chat, posts and comments.</string>
+    <string name="mobile_signin_step3_title">Come back to MeeTube</string>
+    <string name="mobile_signin_step3_caption">Sign-in finishes by itself \u2014 nothing else to do.</string>
+    <string name="mobile_signin_code_label">Google will show this code \u2014 check it matches:</string>
+    <string name="mobile_signin_copy_hint">Tap the code to copy it</string>
+    <string name="mobile_signin_code_copied">Code copied to clipboard</string>
+    <string name="mobile_signin_open_button">Continue with Google</string>
+    <string name="mobile_signin_manual_hint">Button not working? Open this address in any browser and enter the code:</string>
+    <string name="mobile_signin_notification">Signing in with Google\u2026</string>
+    <string name="mobile_signin_waiting_title">Waiting for Google\u2026</string>
+    <string name="mobile_signin_waiting_caption">Finish on the Google page: choose your account and allow access. You\'ll be signed in here automatically.</string>
+    <string name="mobile_signin_reopen_button">Re-open sign-in page</string>
+    <string name="mobile_signin_success">You\'re signed in!</string>
+    <string name="mobile_signin_error">Couldn\'t complete sign-in. Check your connection and try again — you\'ll get a fresh code.</string>
+    <string name="mobile_signin_retry_button">Try again</string>
+
+    <!-- Accounts sheet (com.newtube.mobile.ui.browse.AccountsSheet) -->
+    <string name="mobile_accounts_title">Accounts</string>
+    <string name="mobile_accounts_signed_out">Use without account</string>
+    <string name="mobile_accounts_sign_out">Sign out</string>
+    <string name="mobile_accounts_add">Add account</string>
+    <string name="mobile_accounts_sign_in_again">Sign in again to use it everywhere</string>
+    <string name="mobile_accounts_sign_in_first">Sign in to %1$s first</string>
+    <string name="mobile_accounts_sign_in_again_title">Sign in again</string>
+    <string name="mobile_accounts_sign_in_again_why">For a better experience, MeeTube now has one sign-in instead of two. Sign in again once, and comments, live chat and MeeTune use your account too.</string>
+    <string name="mobile_accounts_sign_in_again_button">Sign in</string>
+    <string name="mobile_accounts_close_in">Close (%1$d)</string>
+    <string name="mobile_accounts_sign_out_title">Sign out?</string>
+    <string name="mobile_accounts_sign_out_confirm">%1$s will be removed from this device. You can sign in again anytime.</string>
+
+    <!-- Empty / sign-in-gated / errored browse section placeholders (MobileBrowseActivity) -->
+    <string name="mobile_empty_signin_section">Sign in to see your %1$s</string>
+    <string name="mobile_empty_signin_generic">Sign in to see this content</string>
+    <!-- Per-section wording (SignInCopy) - "Sign in to see your %1$s" read "your My videos". -->
+    <string name="mobile_empty_signin_subscriptions">Subscribe to a channel to see its videos here, or sign in to see your account\'s subscriptions</string>
+    <string name="mobile_empty_signin_channels">Sign in to see the channels you follow</string>
+    <string name="mobile_empty_signin_playlists">Sign in to see your playlists</string>
+    <string name="mobile_empty_signin_my_videos">Sign in to see your videos</string>
+    <string name="mobile_empty_signin_history">Sign in to see your watch history</string>
+    <string name="mobile_empty_signin_notifications">Sign in to see your notifications</string>
+    <!-- Overrides common's all-caps TV label ("SIGN IN") on the sign-in-gated empty state. -->
+    <string name="action_signin">Sign in</string>
+    <string name="mobile_empty_generic">Nothing to show here yet</string>
+    <string name="mobile_empty_subscriptions">Videos from channels you subscribe to show up here</string>
+    <string name="mobile_empty_home_history_off">YouTube shows no Home feed while watch history is off for your account. Turn it on in YouTube history settings, watch a few videos, then pull to refresh.</string>
+    <string name="mobile_empty_my_videos">Your public uploads show up here. YouTube keeps private and unlisted videos out of the TV sign-in MeeTube uses.</string>
+    <!-- Same empty state, but the device has no working network: say so instead of blaming the feed. -->
+    <string name="mobile_empty_no_connection">No connection. Check your network and try again.</string>
+    <!-- Channel / uploads / playlist pages (MobileChannel*Activity): the first page failed with a
+         real error (not the network, not an empty answer); a next page failed (grid footer); a
+         pull-to-refresh failed over rows that stay on screen (snackbar). All retry with
+         mobile_signin_retry_button. -->
+    <string name="mobile_page_load_error">Couldn\'t load this page.</string>
+    <string name="mobile_load_more_error">Couldn\'t load more.</string>
+    <string name="mobile_refresh_error">Couldn\'t refresh.</string>
+
+    <!-- In-app mini-player bar (MobileBrowseActivity + MiniPlayerBridge) -->
+    <string name="mobile_mini_play_pause">Play or pause</string>
+    <!-- NEWTUBE(a11y): what TalkBack says for the mini card, the player gear, a card's ⋮ and a
+         comment's like count (was: nothing, "More options", 43 identical "More options", "12K"). -->
+    <string name="mobile_mini_expand">Expand player</string>
+    <!-- NEWTUBE(menu): card-menu wording for the phone (overrides common's TV sidebar/channel
+         phrasing). Pinned items live in the You tab, not a sidebar. -->
+    <string name="pin_playlist">Save playlist to You</string>
+    <string name="pin_channel">Pin channel to You</string>
+    <string name="pinned_to_sidebar">Pinned to You</string>
+    <string name="unpin_from_sidebar">Unpin from You</string>
+    <string name="unpin_playlist">Remove from saved playlists</string>
+    <string name="unpinned_from_sidebar">Unpinned from You</string>
+    <string name="subscribe_to_channel">Subscribe</string>
+    <string name="unsubscribe_from_channel">Unsubscribe</string>
+    <string name="subscribe_unsubscribe_from_channel">Subscribe or unsubscribe</string>
+    <string name="share_link">Share</string>
+    <string name="mobile_you_pinned">Pinned</string>
+    <string name="mobile_you_pinned_channels">Pinned channels</string>
+    <string name="mobile_you_saved_playlists">Saved playlists</string>
+    <string name="mobile_playlist_save">Save playlist</string>
+    <string name="mobile_playlist_unsave">Remove from saved playlists</string>
+    <string name="mobile_playlist_saved">Saved to You</string>
+    <string name="mobile_playlist_unsaved">Removed from saved playlists</string>
+    <string name="pin_unpin_from_sidebar">Pin to You</string>
+    <string name="mobile_settings_experimental">Experimental</string>
+    <!-- NEWTUBE(gestures): Settings > Player, the switches for the optional player swipes (#12). -->
+    <string name="mobile_settings_gestures">Gestures</string>
+    <string name="mobile_settings_gesture_brightness">Swipe for brightness</string>
+    <string name="mobile_settings_gesture_brightness_summary">Up and down on the left of the fullscreen video</string>
+    <string name="mobile_settings_gesture_remember_brightness">Remember brightness</string>
+    <string name="mobile_settings_gesture_remember_brightness_summary">Keep the brightness you swiped to for every video, even after closing the app</string>
+    <string name="mobile_settings_gesture_volume">Swipe for volume</string>
+    <string name="mobile_settings_gesture_volume_summary">Up and down on the right of the fullscreen video</string>
+    <string name="mobile_settings_gesture_seek">Swipe to seek</string>
+    <string name="mobile_settings_gesture_seek_summary">Sideways on the video</string>
+    <string name="mobile_settings_gesture_hold_speed">Hold for 2x speed</string>
+    <string name="mobile_settings_gesture_hold_speed_summary">Press and hold the video to play it faster</string>
+    <string name="mobile_settings_auto_fullscreen">Open videos in full screen</string>
+    <string name="mobile_settings_auto_fullscreen_summary">A wide video turns to landscape as soon as it starts</string>
+    <string name="mobile_settings_double_tap_seek">Double-tap to seek</string>
+    <!-- Default-locale twins of the values-es overrides below (lint ExtraTranslation). -->
+    <string name="subscribed_to_channel">Subscribed</string>
+    <string name="unsubscribed_from_channel">Unsubscribed</string>
+    <string name="mobile_player_settings">Settings</string>
+    <string name="mobile_more_options_for">More options for %1$s</string>
+    <string name="mobile_comment_likes">%1$s likes</string>
+    <string name="mobile_comment_gif">GIF</string>
+    <string name="mobile_mini_close">Close player</string>
+
+    <!-- First-run session warmup (SessionWarmup): shown under the player spinner while the
+         one-time YouTube session setup is still running on a fresh install. -->
+    <string name="mobile_first_run_setup">One-time setup — getting YouTube ready…</string>
+
+    <!-- Casting (picker, TV-code pairing, session service, player overlay). Picker copy is plain
+         words - no protocol names; one row per physical device; the tradeoff explanations live in
+         the mode-chooser subtitles, shown exactly when the choice exists. -->
+    <string name="mobile_cast_button">Cast to TV</string>
+    <string name="mobile_cast_picker_title">Cast to</string>
+    <string name="mobile_cast_searching">Looking for devices…</string>
+    <string name="mobile_cast_empty">No devices found on this Wi-Fi network</string>
+    <!-- Cast-device row: the default mode's promise, nothing else. -->
+    <string name="mobile_cast_subtitle_no_ads">Quality controls on your phone</string>
+    <!-- Lounge-only row (saved screen / DIAL TV): plain statement of what will play. -->
+    <string name="mobile_cast_subtitle_youtube_app">YouTube or MeeTube TV / SmartTube TV on the TV</string>
+    <!-- Chooser header for a Cast device offering both modes; tapping it goes back to the list. -->
+    <string name="mobile_cast_chooser_title">Cast to %1$s</string>
+    <!-- Chooser option 1 (default, listed first): Route A. Subtitle carries the one real cost. -->
+    <string name="mobile_cast_option_direct_title">Direct cast</string>
+    <string name="mobile_cast_option_direct_subtitle">Quality controlled from your phone · no subtitles</string>
+    <!-- Chooser option 2: Lounge via saved screen or the mdx shim. -->
+    <string name="mobile_cast_option_app_title">Play through the TV app</string>
+    <string name="mobile_cast_option_app_subtitle">Required for live and subtitles · quality controlled with the TV remote</string>
+    <!-- mdx shim in flight: launching the TV's YouTube app and reading its Lounge screenId. -->
+    <string name="mobile_cast_connecting_youtube_app">Connecting to the YouTube app on the TV…</string>
+    <!-- Route A load refusals: the session stays up, only this video can't be direct-cast. -->
+    <string name="mobile_cast_direct_live_unsupported">Live streams need YouTube or MeeTube TV / SmartTube TV on the TV</string>
+    <string name="mobile_cast_direct_incompatible">This video can\'t be direct-cast (no format the TV can play)</string>
+    <string name="mobile_cast_direct_load_failed">Couldn\'t prepare this video for direct cast</string>
+    <string name="mobile_cast_direct_no_wifi">Direct cast needs the phone and TV on the same Wi-Fi</string>
+    <string name="mobile_cast_link_code">Link with TV code</string>
+    <string name="mobile_cast_car">Car</string>
+    <string name="mobile_cast_car_subtitle">MeeTune carries on in the car</string>
+    <string name="mobile_cast_car_playing">Playing in the car</string>
+    <string name="mobile_cast_link_code_subtitle">Works with YouTube and MeeTube TV / SmartTube TV</string>
+    <string name="mobile_cast_code_hint">12-digit code</string>
+    <string name="mobile_cast_code_title">Link TV</string>
+    <string name="mobile_cast_code_app_label">TV app</string>
+    <string name="mobile_cast_code_choose_app">Choose the app open on your TV.</string>
+    <string name="mobile_cast_code_open_smarttube">In MeeTube TV / SmartTube TV on your TV, open:</string>
+    <string name="mobile_cast_code_open_youtube">In YouTube on your TV, open:</string>
+    <string name="mobile_cast_code_find">Find the code in either TV app:</string>
+    <string name="mobile_cast_code_youtube" translatable="false">YouTube</string>
+    <string name="mobile_cast_code_youtube_path">Settings → Link with TV code</string>
+    <string name="mobile_cast_code_smarttube" translatable="false">MeeTube TV / SmartTube TV</string>
+    <string name="mobile_cast_code_smarttube_path">Settings → Remote control</string>
+    <string name="mobile_cast_code_helper">Dashes and spaces are okay</string>
+    <string name="mobile_cast_code_smarttube_benefit">Tip: with MeeTube TV / SmartTube TV you get quality and subtitle controls on the TV.</string>
+    <string name="mobile_cast_code_positive">Link</string>
+    <string name="mobile_cast_code_invalid">The code should have 12 digits</string>
+    <string name="mobile_cast_pairing">Linking with the TV…</string>
+    <string name="mobile_cast_pair_failed">Couldn\'t link with that code. Check it and try again.</string>
+    <string name="mobile_cast_connecting">Connecting to %1$s…</string>
+    <string name="mobile_cast_launch_failed">Couldn\'t reach the TV\'s YouTube app. Try “Link with TV code”.</string>
+    <!-- Shown until the Lounge sender lands in the MediaServiceCore fork. -->
+    <string name="mobile_cast_unavailable">Casting isn\'t available in this build yet</string>
+    <!-- Player overlay + cast notification title: "Playing on Living room TV". -->
+    <string name="mobile_cast_playing_on">Playing on %1$s</string>
+    <string name="mobile_cast_disconnect">Disconnect</string>
+    <string name="mobile_cast_channel_name">Casting</string>
+    <string name="mobile_cast_channel_desc">Controls for the TV casting session</string>
+    <!-- Volume-key routing while a session is connected: lightweight toast indicator. -->
+    <string name="mobile_cast_fallback_switching">Trying YouTube on the TV…</string>
+    <string name="mobile_cast_trying_smarttube">Trying MeeTube TV / SmartTube TV on the TV…</string>
+    <string name="mobile_cast_trying_direct">Trying direct cast…</string>
+    <string name="mobile_cast_trying_saved">Trying the saved TV app…</string>
+    <string name="mobile_cast_checking_ad_free">Checking the TV…</string>
+    <string name="mobile_cast_smarttube_title">MeeTube TV / SmartTube TV</string>
+    <string name="mobile_cast_smarttube_subtitle">MeeTube TV / SmartTube TV · your phone can leave</string>
+    <string name="mobile_cast_youtube_title">YouTube</string>
+    <string name="mobile_cast_youtube_subtitle">YouTube · fallback</string>
+    <string name="mobile_cast_unknown_title">Saved TV app</string>
+    <string name="mobile_cast_unknown_subtitle">TV app not identified · choose ⋮ to set it</string>
+    <string name="mobile_cast_identify_app">Which TV app is this code from?</string>
+    <string name="mobile_cast_onboarding_title">MeeTube TV / SmartTube TV on your TV?</string>
+    <string name="mobile_cast_onboarding_body">Pair it once and the videos you cast open in MeeTube TV / SmartTube TV.</string>
+    <string name="mobile_cast_pair_smarttube">Pair MeeTube TV / SmartTube TV</string>
+    <string name="mobile_cast_receiver_no_playback">The TV app did not start playback</string>
+    <string name="mobile_cast_switching_tv_app">Opening YouTube controls on the TV…</string>
+    <string name="mobile_cast_choose_method">Choose casting method</string>
+    <string name="mobile_cast_more_options">TV playback options</string>
+    <string name="mobile_cast_controls_title">TV playback options</string>
+    <string name="mobile_cast_direct_summary">Direct cast · quality from this phone · subtitles need the TV app</string>
+    <string name="mobile_cast_app_summary">TV app · subtitles from this phone · quality from the TV remote</string>
+    <string name="mobile_cast_quality_auto_1080">Auto (up to 1080p)</string>
+    <string name="mobile_cast_quality_cap">Up to %1$dp</string>
+    <string name="mobile_cast_quality_tv_remote">Use TV remote</string>
+    <string name="mobile_cast_subtitles_need_tv_app">Switch to TV app</string>
+    <string name="mobile_cast_quality_receiver_help">Choose quality from the player settings on your TV.</string>
+    <string name="mobile_cast_subtitles_sent">Subtitle selection sent to the TV</string>
+    <string name="mobile_cast_subtitles_failed">Couldn\'t change subtitles on this receiver</string>
+    <string name="mobile_cast_switch_subtitles_title">Use the TV app for subtitles?</string>
+    <string name="mobile_cast_switch_subtitles_message">The TV app supports subtitles and controls quality with the TV remote. We try paired MeeTube TV / SmartTube TV first, then YouTube.</string>
+    <string name="mobile_cast_switch_subtitles_positive">Switch</string>
+    <string name="mobile_cast_tv_volume_label">TV volume</string>
+
+    <!-- Downloads -->
+    <!-- Watch-page confirmations (WatchActionFeedback) -->
+    <string name="mobile_sign_in_to_rate">Sign in to like or dislike videos</string>
+    <string name="mobile_subscribed_to">Subscribed to %1$s</string>
+    <string name="mobile_unsubscribed_from">Unsubscribed from %1$s</string>
+    <string name="mobile_subscribed">Subscribed</string>
+    <string name="mobile_unsubscribed">Unsubscribed</string>
+    <string name="mobile_undo">Undo</string>
+    <string name="mobile_liked">Added to Liked videos</string>
+    <string name="mobile_like_removed">Removed from Liked videos</string>
+    <string name="mobile_disliked">You disliked this video</string>
+    <string name="mobile_dislike_removed">Dislike removed</string>
+    <string name="mobile_rate_not_ready">Still loading this video. Try again in a moment.</string>
+    <string name="mobile_rating_not_saved">Couldn\'t save your rating. Check your connection and try again.</string>
+    <string name="mobile_download_started">Download started</string>
+    <string name="mobile_download_started_size">Download started • %1$s</string>
+    <string name="mobile_download_done">Downloaded</string>
+    <string name="mobile_download_done_size">Downloaded • %1$s</string>
+    <string name="mobile_download_already_here">Already downloaded</string>
+    <string name="mobile_download_view">View</string>
+    <string name="mobile_download_preparing">Preparing download…</string>
+    <string name="mobile_download_unavailable">This video can\'t be downloaded</string>
+    <string name="mobile_download_unavailable_live">Live streams can\'t be downloaded</string>
+    <string name="mobile_download_audio_only">Audio only</string>
+    <string name="mobile_download_part">Download a part</string>
+    <string name="mobile_download_part_description">Choose where it starts and ends</string>
+    <string name="mobile_download_part_start">Start</string>
+    <string name="mobile_download_part_end">End</string>
+    <string name="mobile_download_part_next">Next</string>
+    <string name="mobile_download_part_invalid">Use times like 1:30, end after start</string>
+    <string name="mobile_download_part_title">Download %1$s</string>
+    <string name="mobile_download_part_note">Only this part downloads. Above 1080p, the whole video downloads first and is cut after.</string>
+    <string name="mobile_download_already">already downloaded</string>
+    <string name="mobile_download_state_queued">Waiting to download</string>
+    <string name="mobile_download_state_downloading">Downloading · %1$d%% · %2$s of %3$s</string>
+    <string name="mobile_download_state_downloading_bytes">Downloading · %1$s</string>
+    <string name="mobile_download_time_left">%1$s left</string>
+    <string name="mobile_download_state_processing">Finishing…</string>
+    <string name="mobile_download_error_generic">Download failed. Tap to retry.</string>
+    <string name="mobile_download_error_space">Not enough storage to save it. Free up some space and tap to retry.</string>
+    <string name="mobile_download_error_save">Downloaded, but saving the video failed (%1$s). Tap to retry.</string>
+    <string name="mobile_download_error_detail">Download failed (%1$s). Tap to retry.</string>
+    <string name="mobile_download_error_link">Download link expired. Tap to retry.</string>
+    <string name="mobile_download_done_title">Download complete</string>
+    <string name="mobile_download_open_folder">Open in folder</string>
+    <string name="mobile_download_saved_in">Saved in %1$s</string>
+    <string name="mobile_download_retry">Retry download</string>
+    <string name="mobile_download_folder">Download folder</string>
+    <string name="mobile_download_folder_video">Video folder</string>
+    <string name="mobile_download_folder_audio">Music folder</string>
+    <string name="mobile_download_folder_default_video" translatable="false">Movies/MeeTube</string>
+    <string name="mobile_download_folder_default_audio" translatable="false">Music/MeeTube</string>
+    <string name="mobile_download_folder_title">Saving to: %1$s</string>
+    <string name="mobile_download_folder_internal">Internal storage</string>
+    <string name="mobile_download_folder_choose">Choose a folder</string>
+    <string name="mobile_download_folder_use_default">Use the default folder</string>
+    <string name="mobile_download_folder_set">Downloads go to %1$s</string>
+    <string name="mobile_download_folder_failed">Couldn\'t use that folder</string>
+    <string name="mobile_download_cancel">Cancel download</string>
+    <string name="mobile_download_delete">Delete download</string>
+    <string name="mobile_download_delete_all">Delete all downloads</string>
+    <string name="mobile_download_play_part">Play downloaded part</string>
+    <string name="mobile_download_delete_all_title">Delete all downloads (%1$d)?</string>
+    <string name="mobile_download_delete_all_body">The video files are deleted from this device. This can\'t be undone.</string>
+    <string name="mobile_download_delete_all_button">Delete all</string>
+    <string name="mobile_download_file_missing">The downloaded file is no longer on this device</string>
+    <string name="mobile_download_pill_downloaded">Downloaded</string>
+    <string name="mobile_downloads_empty">Videos you download appear here.\nUse Download in a video\'s menu or on the watch page.</string>
+    <string name="mobile_download_badge_queued">Queued</string>
+    <string name="mobile_download_badge_downloading">Downloading</string>
+    <string name="mobile_download_badge_failed">Failed</string>
+    <string name="mobile_download_pause">Pause download</string>
+    <string name="mobile_download_resume">Resume download</string>
+    <string name="mobile_download_action_pause">Pause</string>
+    <string name="mobile_download_state_paused">Paused · %1$d%% · %2$s of %3$s</string>
+    <string name="mobile_download_badge_paused">Paused</string>
+    <string name="mobile_download_channel_name">Downloads</string>
+    <string name="mobile_download_channel_desc">Progress of video downloads</string>
+
+    <!-- NEWTUBE(update-flow): the update sheet (Settings > About > Check for updates, the You tab's
+         update row) and the notices around it. -->
+    <string name="mobile_update_checking">Checking for updates…</string>
+    <string name="mobile_update_up_to_date">MeeTube is up to date</string>
+    <string name="mobile_update_version">Version %1$s</string>
+    <string name="mobile_update_check_failed_title">Couldn\'t check for updates</string>
+    <string name="mobile_update_check_failed_body">Check your connection and try again.</string>
+    <string name="mobile_update_available_title">Update available</string>
+    <string name="mobile_update_app_version">MeeTube %1$s</string>
+    <string name="mobile_update_app_version_size">MeeTube %1$s · %2$s</string>
+    <string name="mobile_update_metered">You\'re on mobile data.</string>
+    <string name="mobile_update_whats_new_in">What\'s new in %1$s</string>
+    <string name="mobile_update_release_notes">Full release notes</string>
+    <string name="mobile_update_later">Later</string>
+    <string name="mobile_update_dont_ask">Don\'t ask again</string>
+    <string name="mobile_update_dont_ask_done">Got it. Update anytime from the You tab or Settings › About.</string>
+    <string name="mobile_settings_update_prompt">Update pop-up</string>
+    <string name="mobile_settings_update_prompt_summary">Ask to update when a new version is out</string>
+    <string name="mobile_update_update">Update</string>
+    <string name="mobile_update_downloading_title">Downloading update</string>
+    <string name="mobile_update_progress">%1$s of %2$s</string>
+    <string name="mobile_update_cancel">Cancel</string>
+    <string name="mobile_update_download_failed_title">The download didn\'t finish</string>
+    <string name="mobile_update_download_failed_body">Try again, or get MeeTube %1$s from GitHub.</string>
+    <string name="mobile_update_install_failed_title">Couldn\'t open the installer</string>
+    <string name="mobile_update_github">Open GitHub</string>
+    <string name="mobile_update_try_again">Try again</string>
+    <string name="mobile_update_ready_title">Ready to install</string>
+    <string name="mobile_update_install">Install</string>
+    <string name="mobile_update_permission_title">Allow MeeTube to install updates</string>
+    <string name="mobile_update_permission_body">Android asks this once. On the next screen, turn on “Allow from this source”, then come back: the update installs right away.</string>
+    <string name="mobile_update_open_settings">Open settings</string>
+    <string name="mobile_update_not_now">Not now</string>
+    <string name="mobile_update_done">Done</string>
+    <string name="mobile_update_whats_new">What\'s new</string>
+    <string name="mobile_update_updated">Updated to MeeTube %1$s</string>
+    <string name="mobile_update_downloaded">Update downloaded</string>
+    <string name="mobile_update_row_available">Update available</string>
+    <string name="mobile_update_row_downloading">Downloading update</string>
+    <string name="mobile_update_row_downloading_percent">MeeTube %1$s · %2$d%%</string>
+    <string name="mobile_update_row_ready">Update ready to install</string>
+    <string name="mobile_update_channel_name">App updates</string>
+    <string name="mobile_update_channel_desc">Downloading a MeeTube update</string>
+    <string name="mobile_new_uploads_channel">New uploads</string>
+    <string name="mobile_new_uploads_channel_desc">New videos from the channels you subscribe to</string>
+    <plurals name="mobile_new_uploads_summary">
+        <item quantity="one">%d new video today</item>
+        <item quantity="other">%d new videos today</item>
+    </plurals>
+    <!-- MEETUBE(issue #239): the bell beside Subscribed on a channel page -->
+    <string name="mobile_subs_on_phone">On phone</string>
+    <string name="mobile_channel_bell">Notifications for this channel</string>
+    <string name="mobile_channel_bell_on">Notifications on for this channel</string>
+    <string name="mobile_channel_bell_off">Notifications off for this channel</string>
+    <string name="mobile_channel_bell_on_done">New videos from %1$s will notify you</string>
+    <string name="mobile_channel_bell_off_done">No more notifications from %1$s</string>
+    <string name="mobile_channel_bell_on_master_off">New-upload notifications are off in Settings</string>
+    <string name="mobile_channel_bell_turn_on">Turn on</string>
+    <string name="mobile_update_notify_channel">New versions</string>
+    <string name="mobile_update_notify_channel_desc">When a new MeeTube version is out</string>
+    <string name="mobile_update_notify_title">New update available ✨</string>
+    <string name="mobile_update_notify_text">MeeTube %1$s is here. Tap to see what\'s new</string>
+    <string name="mobile_update_notify_love">Built with love and a few sleepless nights. If MeeTube makes your day a little better, a coffee ☕ keeps it going. No pressure ❤️</string>
+    <!-- NEWTUBE(theme): Settings > User interface > Theme. -->
+    <string name="mobile_theme">Theme</string>
+    <string name="mobile_theme_system">System default</string>
+    <string name="mobile_theme_light">Light</string>
+    <string name="mobile_theme_dark">Dark</string>
+
+    <!-- NEWTUBE(about-growth): the last two rows of Settings > About. Tap-only: no prompt, badge
+         or counter. Never "ad-free" wording. -->
+    <string name="mobile_about_star">Star MeeTube on GitHub</string>
+    <string name="mobile_about_star_desc">Free and open source. A star helps others find it</string>
+    <string name="mobile_about_share">Share MeeTube</string>
+    <string name="mobile_about_share_desc">Send the link to someone who\'d like it</string>
+    <string name="mobile_about_share_text">MeeTube — a YouTube client for phones, built on SmartTube: %1$s</string>
+    <string name="mobile_about_repo_url" translatable="false">https://github.com/yashoncode/meetube</string>
+    <!-- MEETUBE(about): the card at the top of About. -->
+    <string name="mobile_about_dev_name" translatable="false">Yashwanth</string>
+    <string name="mobile_about_dev_handle" translatable="false">github.com/yashoncode</string>
+    <string name="mobile_about_dev_url" translatable="false">https://github.com/yashoncode</string>
+    <string name="mobile_about_made_by">Made by %1$s</string>
+    <string name="mobile_about_star_short">Star</string>
+    <string name="mobile_about_share_short">Share</string>
+    <string name="mobile_about_log_short">Send log</string>
+    <string name="mobile_report_heading">Report to MeeTube</string>
+    <string name="mobile_report_bug">Bug</string>
+    <string name="mobile_report_idea">Idea</string>
+    <string name="mobile_report_title">Title (optional)</string>
+    <string name="mobile_report_what_happened">What happened?</string>
+    <string name="mobile_report_what_idea">What would you like MeeTube to do?</string>
+    <string name="mobile_report_video">Video link (optional)</string>
+    <string name="mobile_report_how_use">How would you use it? (optional)</string>
+    <string name="mobile_report_phone">Include phone details</string>
+    <string name="mobile_report_open">Open on GitHub</string>
+    <string name="mobile_report_needs_text">Tell us a little first</string>
+    <string name="mobile_report_log_title">Diagnostic log</string>
+    <string name="mobile_report_log_desc">GitHub links can\'t carry files. Share the log, then attach it to the issue.</string>
+    <string name="mobile_report_log_share">Share log file</string>
+    <string name="mobile_report_copy">Copy</string>
+    <string name="mobile_report_copied">Report copied</string>
+    <string name="mobile_report_no_browser">No browser to open GitHub</string>
+    <string name="mobile_about_creator">Creator</string>
+    <string name="mobile_about_coffee_note"><![CDATA[<font color="#FF5F56">●</font> <font color="#FFBD2E">●</font> <font color="#27C93F">●</font><br><br><font color="#4ADE80">$</font> meetube --thank-you<br><font color="#E6EDF3">&#160;&#160;ads: 0 | sponsors: skipped</font><br><font color="#8B949E">// built at 3am on pure caffeine<br>// refill? totally optional :)</font>]]></string>
+    <string name="mobile_about_coffee_cta" translatable="false">sudo brew coffee</string>
+    <string name="mobile_stats_today">Today</string>
+    <string name="mobile_stats_hero_label">in MeeTube today</string>
+    <string name="mobile_stats_videos">Videos</string>
+    <string name="mobile_stats_week_title">Last 7 days · %1$s</string>
+    <string name="mobile_stats_tap">Tap a bar to see that day</string>
+    <string name="mobile_stats_avg">Daily average</string>
+    <string name="mobile_stats_watched">Watched</string>
+    <string name="mobile_stats_day">%1$s: %2$s in MeeTube, %3$s watched, %4$s videos</string>
+    <string name="mobile_stats_storage_header">Your stats</string>
+    <string name="mobile_stats_delete">Delete my stats</string>
+    <string name="mobile_stats_delete_confirm">Delete your stats?</string>
+    <string name="mobile_stats_delete_body">Time spent, watch time and videos counted, for every day. They start again from zero.</string>
+    <string name="mobile_stats_private">Your stats (time in MeeTube, watch time, videos started) are kept only on this phone. They are never uploaded or shared: no data leaves your device.</string>
+    <string name="mobile_stats_on_device">🔒 Only on this phone. Nothing leaves your device.</string>
+    <plurals name="mobile_stats_delete_summary">
+        <item quantity="one">%d day kept on this phone</item>
+        <item quantity="other">%d days kept on this phone</item>
+    </plurals>
+    <string name="mobile_about_tv_badge">NEW</string>
+    <string name="mobile_about_tv_title">MeeTube TV is here 📺</string>
+    <string name="mobile_about_tv_text">Everything you love here, now on the big screen. A glass sidebar, Shorts that glow in their own cards, and sign in with a code. Your couch is calling.</string>
+    <string name="mobile_about_tv_button">Install on my TV</string>
+    <string name="mobile_about_tv_repo">⭐ Star it on GitHub, or download the APK yourself</string>
+    <string name="mobile_about_tv_repo_url" translatable="false">github.com/yashoncode/meetube-tv</string>
+    <string name="mobile_about_tv_shot">MeeTube TV’s Home on a TV</string>
+    <string name="mobile_about_reporters">Issue reporters</string>
+    <string name="mobile_about_reporters_summary">Thanks to all issue reporters</string>
+    <string name="mobile_about_reporters_note">Thank you to everyone who opened an issue. Every report and idea made MeeTube better.</string>
+    <string name="mobile_about_reporters_loading">Loading from GitHub…</string>
+    <string name="mobile_about_reporters_failed">Couldn\'t load the list from GitHub. Check your connection and open this page again.</string>
+    <plurals name="mobile_about_reporters_count">
+        <item quantity="one">%d issue</item>
+        <item quantity="other">%d issues</item>
+    </plurals>
+    <string name="mobile_about_contributors">Contributors</string>
+    <string name="mobile_about_contributors_summary">Who helped build MeeTube, and what they did</string>
+    <string name="mobile_about_contributors_code">Code and translations</string>
+    <string name="mobile_about_contributors_built_on">Built on</string>
+    <string name="mobile_about_credit_zh_tw">Traditional Chinese translation (#14)</string>
+    <string name="mobile_about_credit_ru">Russian translation (#194)</string>
+    <string name="mobile_about_credit_tr">Turkish translation (#569)</string>
+    <string name="mobile_about_credit_zh_cn">Simplified Chinese translation (#594)</string>
+    <string name="mobile_about_credit_lyrics">Lyrics that wrap to fit the screen, download menu fix (#584, #560)</string>
+    <string name="mobile_about_credit_vi">Vietnamese translation and changelog (#315)</string>
+    <string name="mobile_about_credit_signin">Web account sign-in fix for regions YouTube refuses (#422)</string>
+    <string name="mobile_about_credit_storage">Smaller caches on phones low on storage or memory (#434)</string>
+    <string name="mobile_about_credit_icons">Red CRT, Chrome Play, Pixel Play, Starry Night and GTA VI app icons (#193)</string>
+    <string name="mobile_about_credit_smarttube">SmartTube: the player and the YouTube backend MeeTube runs on</string>
+    <string name="mobile_about_credit_newtube">NewTube: the phone app MeeTube grew from</string>
+    <string name="mobile_about_credit_backdrop">Backdrop: the liquid glass lens on the bars</string>
+    <string name="mobile_about_credit_autoeq">AutoEq: the headphone correction profiles</string>
+    <string name="mobile_about_site_url" translatable="false">https://github.com/yashoncode/meetube</string>
+    <!-- Experimental SABR playback (was strings_sabr.xml) -->
+    <string name="sabr_vod_option">Prefer SABR even when links work (experimental; next VOD)</string>
+    <string name="sabr_vod_stopped">Experimental SABR playback stopped. Tap play to retry, or disable SABR in Settings.</string>
+    <!-- MEETUBE(up-next): the countdown card over an ended video. %1$d = seconds left. -->
+    <string name="mobile_next_in">Up next in %1$d</string>
+    <string name="mobile_next_play">Play now</string>
+    <string name="mobile_next_cancel">Cancel</string>
+    <string name="mobile_shorts_mute">Mute</string>
+    <string name="mobile_shorts_unmute">Unmute</string>
+    <!-- MEETUBE(greeting): the held brand pill's greeting, by the time of day. -->
+    <string name="mobile_greet_morning">Good morning</string>
+    <string name="mobile_greet_afternoon">Good afternoon</string>
+    <string name="mobile_greet_evening">Good evening</string>
+    <string name="mobile_greet_night">Good night</string>
+    <!-- MEETUBE(greeting): a classic quote under the greeting, a different one on every open. -->
+    <string-array name="mobile_greet_quotes">
+        <item>“The secret of getting ahead is getting started.”\nMark Twain</item>
+        <item>“Well done is better than well said.”\nBenjamin Franklin</item>
+        <item>“It does not matter how slowly you go as long as you do not stop.”\nConfucius</item>
+        <item>“The journey of a thousand miles begins with one step.”\nLao Tzu</item>
+        <item>“Simplicity is the ultimate sophistication.”\nLeonardo da Vinci</item>
+        <item>“Be yourself; everyone else is already taken.”\nOscar Wilde</item>
+        <item>“Whatever you are, be a good one.”\nAbraham Lincoln</item>
+        <item>“In the middle of difficulty lies opportunity.”\nAlbert Einstein</item>
+        <item>“Knowing yourself is the beginning of all wisdom.”\nAristotle</item>
+        <item>“Happiness depends upon ourselves.”\nAristotle</item>
+        <item>“The best way out is always through.”\nRobert Frost</item>
+        <item>“Nothing will work unless you do.”\nMaya Angelou</item>
+        <item>“Stay hungry, stay foolish.”\nSteve Jobs</item>
+        <item>“Life is what happens when you are busy making other plans.”\nJohn Lennon</item>
+        <item>“Act as if what you do makes a difference. It does.”\nWilliam James</item>
+        <item>“Dwell on the beauty of life.”\nMarcus Aurelius</item>
+        <item>“Waste no more time arguing what a good man should be. Be one.”\nMarcus Aurelius</item>
+        <item>“Luck is what happens when preparation meets opportunity.”\nSeneca</item>
+        <item>“While we wait for life, life passes.”\nSeneca</item>
+        <item>“You miss every shot you never take.”\nWayne Gretzky</item>
+        <item>“Turn your wounds into wisdom.”\nOprah Winfrey</item>
+        <item>“Not all those who wander are lost.”\nJ. R. R. Tolkien</item>
+        <item>“The only way to do great work is to love what you do.”\nSteve Jobs</item>
+        <item>“Little by little, one travels far.”\nJ. R. R. Tolkien</item>
+        <item>“If you are going through hell, keep going.”\nWinston Churchill</item>
+        <item>“Do what you can, with what you have, where you are.”\nTheodore Roosevelt</item>
+        <item>“What we think, we become.”\nBuddha</item>
+        <item>“Every moment is a fresh beginning.”\nT. S. Eliot</item>
+    </string-array>
+    <string name="mobile_focus_idle">Timer · %d min</string>
+    <string name="mobile_focus_running">Timer · %s</string>
+    <string name="mobile_focus_start">Start timer</string>
+    <string name="mobile_focus_stop">Stop timer</string>
+    <string name="mobile_focus_started">Timer on: %d min. I’ll come find you.</string>
+    <string name="mobile_focus_title">Are ya winning, son?</string>
+    <plurals name="mobile_focus_message">
+        <item quantity="one">Your %d minute is up. Time to focus. The videos will still be here, pinky promise.</item>
+        <item quantity="other">Your %d minutes are up. Time to focus. The videos will still be here, pinky promise.</item>
+    </plurals>
+    <string name="mobile_focus_win">Yes, focusing</string>
+    <string name="mobile_focus_snooze">5 more min</string>
+    <string name="mobile_focus_won">That’s my kid. Go get ’em.</string>
+    <string name="mobile_focus_snoozed">5 minutes. I’m counting.</string>
+    <string name="mobile_focus_snoozed_again">Again? Okay, last 5. Probably.</string>
+    <string name="mobile_focus_custom_title">Custom timer</string>
+    <string name="mobile_focus_custom_hint">Minutes (1 to 600)</string>
+    <string name="mobile_shorts_clean_on">Buttons hidden. Long press to bring them back</string>
+    <string name="mobile_shorts_clean_off">Buttons are back. Long press to hide them</string>
+    <string name="mobile_shorts_clean_tip">Tip: long press a Short to hide its buttons</string>
+    <string name="mobile_player_most_replayed">Most replayed</string>
+    <string name="mobile_download_subtitles">Subtitles</string>
+    <string name="mobile_download_subtitles_off">Off</string>
+    <string name="mobile_download_subtitles_current">Chosen</string>
+    <!-- MEETUBE(widget): the home screen's Now playing. -->
+    <string name="mobile_widget_now_playing">Now playing</string>
+    <string name="widget_now_playing_desc">What is playing, with its controls</string>
+    <string name="widget_nothing_playing">Nothing playing. Tap to open</string>
+    <string name="widget_previous">Previous</string>
+    <string name="widget_play_pause">Play or pause</string>
+    <string name="widget_next">Next</string>
+    <string name="mobile_widget_quick_actions">Quick actions</string>
+    <string name="widget_quick_actions_desc">The fastest way to search and open MeeTube</string>
+    <string name="widget_search_hint">Search MeeTube</string>
+    <string name="widget_voice">Voice search</string>
+    <string name="mobile_settings_you_nav_avatar">Profile picture on the You tab</string>
+    <string name="mobile_settings_you_nav_avatar_summary">The bottom bar shows your account picture in place of the You icon</string>
+    <string name="mobile_settings_you_hide_email">Hide email</string>
+    <string name="mobile_settings_you_hide_email_summary">Only your name shows at the top of You</string>
+    <!-- MEETUBE(ask): Ask about this video (AskSheet), answered by Gemini with the person's own key. -->
+    <string name="mobile_ask">Ask</string>
+    <string name="mobile_ask_title">Ask about this video</string>
+    <string name="mobile_ask_note">AI can make mistakes, so double check it.</string>
+    <string name="mobile_ask_hint">Ask a question…</string>
+    <string name="mobile_ask_send">Send</string>
+    <string name="mobile_ask_summarize">Summarize the video</string>
+    <string name="mobile_ask_summarize_prompt">Summarize the video.</string>
+    <string name="mobile_ask_points">What are the key points?</string>
+    <string name="mobile_ask_summarize_in">Summarize in %1$s</string>
+    <string name="mobile_ask_summarize_in_prompt">Summarize the video in %1$s.</string>
+    <string name="mobile_ask_save">Save this chat with the video</string>
+    <string name="mobile_ask_unsave">Remove the saved chat</string>
+    <string name="mobile_ask_saved">Chat saved with this video</string>
+    <string name="mobile_ask_unsaved">Saved chat removed</string>
+    <string name="mobile_ask_thinking">Thinking…</string>
+    <string name="mobile_ask_failed">Gemini did not answer. Check your connection and try again.</string>
+    <string name="mobile_ask_bad_key">That Gemini key did not work. Paste a new one in Settings, Advanced, Gemini API key.</string>
+    <string name="mobile_ask_busy">The free Gemini limit is used up for now. Try again in a minute.</string>
+    <string name="mobile_ask_setup">Answers come from Gemini with your own free API key. Get one from Google AI Studio, then paste it below.</string>
+    <string name="mobile_ask_get_key">Get a free key</string>
+    <string name="mobile_ask_key_hint">Paste your Gemini API key</string>
+    <string name="mobile_notifications_title">Notifications</string>
+    <string name="mobile_notifications_all">All</string>
+    <string name="mobile_notifications_comments">Comments</string>
+    <string name="mobile_notifications_mentions">Mentions</string>
+    <string name="mobile_notifications_today">Today</string>
+    <string name="mobile_notifications_week">This week</string>
+    <string name="mobile_notifications_older">Older</string>
+    <string name="mobile_notifications_empty">No notifications here yet</string>
+    <string name="mobile_notifications_signin">Sign in to YouTube on the web to see your notifications</string>
+    <string name="mobile_notifications_account_note">Notifications here are read with this web account</string>
+    <string name="mobile_notifications_history">Notification history</string>
+    <string name="mobile_notifications_new_videos">New Videos</string>
+    <string name="mobile_notifications_history_clear">Delete all</string>
+    <string name="mobile_notifications_history_clear_confirm">Delete all notification history?</string>
+    <string name="mobile_notifications_history_empty">No missed notifications. New uploads MeeTube notified you about stay here for a day.</string>
+    <string name="mobile_notifications_history_deleted">Removed from history</string>
+    <string name="mobile_mini_needs_keep_activities">The mini player needs Don\'t keep activities turned off in Developer options</string>
+    <string name="mobile_search_no_voice">No voice input app on this phone. Install Google or another voice typing app to search by voice.</string>
+</resources>

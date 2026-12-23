@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Home-grid video card, YouTube-style: a flat (no box, no elevation) cell whose thumbnail is
+  clipped to rounded corners by the inner MaterialCardView, with title/channel text sitting
+  directly on the window background. The outer card is only the click/ripple container.
+-->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/video_card_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="@dimen/mobile_card_spacing"
+    android:checkable="false"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    app:cardBackgroundColor="@android:color/transparent"
+    app:cardCornerRadius="?attr/meetubeCardCorner"
+    app:cardElevation="0dp">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <!-- MEETUBE(mix stack): a Mix or playlist is a stack of cards, two peeking above its
+             thumbnail, as on YouTube. Before the thumbnail so it draws over them. -->
+        <View
+            android:id="@+id/video_stack_back"
+            android:layout_width="0dp"
+            android:layout_height="24dp"
+            android:layout_marginHorizontal="28dp"
+            android:alpha="0.14"
+            android:background="@drawable/bg_card_stack"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+        <View
+            android:id="@+id/video_stack_mid"
+            android:layout_width="0dp"
+            android:layout_height="24dp"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="5dp"
+            android:alpha="0.26"
+            android:background="@drawable/bg_card_stack"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- MaterialCardView (a FrameLayout) clips the thumbnail + badge + progress to rounded
+             corners; the watched-progress bar stays inside the rounded shape like YouTube. -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/video_thumbnail_frame"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            app:cardBackgroundColor="@color/mobile_color_placeholder"
+            app:cardCornerRadius="?attr/meetubeCardCorner"
+            app:cardElevation="0dp"
+            app:layout_constraintDimensionRatio="16:9"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <!-- MEETUBE(glass): what the badge frosts. -->
+            <com.newtube.mobile.ui.common.GlassSource
+                android:id="@+id/video_thumbnail_glass"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <ImageView
+                    android:id="@+id/video_thumbnail"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@null"
+                    android:scaleType="centerCrop" />
+
+            </com.newtube.mobile.ui.common.GlassSource>
+
+            <!-- MEETUBE(shorts): a search Short's title sits on its thumbnail, as on YouTube. -->
+            <TextView
+                android:id="@+id/video_short_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:background="@drawable/mobile_player_bottom_scrim"
+                android:ellipsize="end"
+                android:fontFamily="?attr/appFontMedium"
+                android:maxLines="2"
+                android:paddingHorizontal="10dp"
+                android:paddingTop="24dp"
+                android:paddingBottom="10dp"
+                android:textColor="@android:color/white"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <!-- MEETUBE(hyped): the card's place in a chart. -->
+            <TextView
+                android:id="@+id/video_rank"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|start"
+                android:layout_margin="8dp"
+                android:background="@drawable/bg_video_rank"
+                android:fontFamily="?attr/appFontBlack"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center"
+                android:minWidth="34dp"
+                android:paddingHorizontal="9dp"
+                android:paddingVertical="3dp"
+                android:textColor="@android:color/white"
+                android:textSize="17sp"
+                android:visibility="gone"
+                tools:text="1" />
+
+            <!-- MEETUBE(downloads): a download still coming: how far and how fast, frosted over its blurred thumbnail. -->
+
+            <TextView
+
+                android:id="@+id/video_download_progress"
+
+                android:layout_width="match_parent"
+
+                android:layout_height="match_parent"
+
+                android:background="#59000000"
+
+                android:gravity="center"
+
+                android:textColor="@android:color/white"
+
+                android:textSize="20sp"
+
+                android:textStyle="bold"
+
+                android:visibility="gone" />
+
+
+            <TextView
+                android:id="@+id/video_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="6dp"
+                android:background="@drawable/bg_video_badge"
+                android:paddingHorizontal="5dp"
+                android:paddingVertical="2dp"
+                android:textColor="@android:color/white"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:text="12:34" />
+
+            <com.newtube.mobile.ui.common.GlowProgressBar
+                android:id="@+id/video_watch_progress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_gravity="bottom"
+                android:max="100"
+                android:progressBackgroundTint="@color/mobile_color_progress_track"
+                android:progressTint="@color/mobile_color_progress"
+                android:visibility="gone"
+                tools:progress="40"
+                tools:visibility="visible" />
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- MEETUBE(card avatars, issue #6): the channel, like YouTube; a tap opens it. Shown only
+             where the adapter asks for it (feeds and search, not a channel's own page). -->
+        <ImageView
+            android:id="@+id/video_avatar"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="12dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/video_thumbnail_frame" />
+        <!-- MEETUBE(collab avatars): a collab's second channel, overlapping the first (shrunk). -->
+        <ImageView
+            android:id="@+id/video_avatar_2"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_collab_avatar_ring"
+            android:padding="2dp"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="@id/video_avatar"
+            app:layout_constraintTop_toTopOf="@id/video_avatar" />
+        <!-- MEETUBE(issue #73): a live video's channel avatar gets the glowing red ring. -->
+        <com.newtube.mobile.ui.common.LiveRingView
+            android:id="@+id/video_avatar_live"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="@id/video_avatar"
+            app:layout_constraintTop_toTopOf="@id/video_avatar" />
+        <TextView
+            android:id="@+id/video_title"
+            android:textAlignment="viewStart"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="4dp"
+            android:ellipsize="end"
+            android:fontFamily="?attr/appFontMedium"
+            android:lineSpacingExtra="2sp"
+            android:maxLines="2"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="16sp"
+            app:layout_constraintEnd_toStartOf="@+id/video_overflow"
+            app:layout_constraintStart_toEndOf="@id/video_avatar"
+            app:layout_constraintTop_toBottomOf="@id/video_thumbnail_frame"
+            app:layout_goneMarginStart="4dp"
+            tools:text="A great video title that may wrap to two lines" />
+
+        <!-- Overflow = same context menu as card long-press (VideoMenuPresenter: Not interested,
+             Open channel, playlists, ...). Low-contrast so full-width cards stay calm. -->
+        <ImageButton
+            android:id="@+id/video_overflow"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/ripple_round"
+            android:contentDescription="@string/mobile_player_more"
+            android:padding="8dp"
+            android:src="@drawable/ic_mobile_more_vert"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/video_thumbnail_frame" />
+
+        <!-- One quiet meta line: "Channel · 1.2M views · 3 weeks ago" (falls back to channel). -->
+        <TextView
+            android:id="@+id/video_meta"
+            android:textAlignment="viewStart"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="3dp"
+            android:layout_marginEnd="4dp"
+            android:layout_marginBottom="10dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="13sp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/video_overflow"
+            app:layout_constraintStart_toEndOf="@id/video_avatar"
+            app:layout_constraintTop_toBottomOf="@id/video_title"
+            app:layout_goneMarginStart="4dp"
+            tools:text="Channel name · 1.2M views · 3 weeks ago" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</com.google.android.material.card.MaterialCardView>

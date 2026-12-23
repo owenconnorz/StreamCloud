@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUBE(font): Geist Mono where the app asks for black text (ui.common.AppFont). -->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <font android:fontStyle="normal" android:fontWeight="400" android:font="@font/geist_mono" android:fontVariationSettings="'wght' 700"
+        app:fontStyle="normal" app:fontWeight="400" app:font="@font/geist_mono" app:fontVariationSettings="'wght' 700" />
+    <font android:fontStyle="normal" android:fontWeight="700" android:font="@font/geist_mono" android:fontVariationSettings="'wght' 700"
+        app:fontStyle="normal" app:fontWeight="700" app:font="@font/geist_mono" app:fontVariationSettings="'wght' 700" />
+</font-family>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUBE(history search): the search box over History's chips (ShortsSegment); glass from code. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="44dp"
+    android:layout_marginBottom="8dp"
+    android:elevation="4dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="14dp"
+    android:paddingEnd="2dp">
+
+    <ImageView
+        android:id="@+id/mobile_history_search_icon"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_mobile_search" />
+
+    <EditText
+        android:id="@+id/mobile_history_search_field"
+        android:defaultFocusHighlightEnabled="false"
+        tools:targetApi="o"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@null"
+        android:fontFamily="?attr/appFontRegular"
+        android:hint="@string/mobile_history_search_hint"
+        android:imeOptions="actionSearch|flagNoExtractUi"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:maxLines="1"
+        android:paddingStart="10dp"
+        android:paddingEnd="4dp"
+        android:textCursorDrawable="@drawable/meetube_search_cursor"
+        android:textSize="15sp" />
+
+    <ImageView
+        android:id="@+id/mobile_history_search_clear"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/mobile_search_clear"
+        android:padding="11dp"
+        android:src="@drawable/ic_sheet_close"
+        android:visibility="gone" />
+</LinearLayout>

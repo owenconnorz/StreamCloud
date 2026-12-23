@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUNE(widgets): the pill's cover before there is one: a faint disc, no logo. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/mobile_color_divider" />
+    <size android:width="52dp" android:height="52dp" />
+</shape>

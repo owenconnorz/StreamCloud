@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUNE(widgets): the pill's glass bead (MeeTube's glass circle), with a press ripple. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/meetube_glass_rim">
+    <item android:drawable="@drawable/bg_glass_circle" />
+</ripple>

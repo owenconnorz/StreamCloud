@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's copy of appupdatechecker2's provider paths (it replaces that one), plus MeeTube's own
+     storage, so a download kept out of the gallery (#353) can still be shared. -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <external-cache-path name="external_cache_files" path="."/>
+    <external-media-path name="media" path="." />
+    <cache-path name="cache_files" path="."/>
+    <external-files-path name="external_app_files" path="."/>
+    <files-path name="app_files" path="."/>
+</paths>

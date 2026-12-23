@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUBE(ask): the four point sparkle of Ask about this video (AskSheet). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="@color/mobile_color_on_surface">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M12,2C12.6,7.4 16.6,11.4 22,12C16.6,12.6 12.6,16.6 12,22C11.4,16.6 7.4,12.6 2,12C7.4,11.4 11.4,7.4 12,2Z" />
+</vector>

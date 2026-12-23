@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="supported_countries">
+        <item>Amerika Birleşik Devletleri|US</item>
+        <item>Büyük Britanya|GB</item>
+        <item>Hırvatistan|HR</item>
+        <item>İskoçya|GB-SCT</item>
+        <item>Kanada|CA</item>
+        <item>Ukrayna|UA</item>
+        <item>Rusya|RU</item>
+        <item>Belarus|BY</item>
+        <item>Kazakistan|KZ</item>
+        <item>Azerbaycan|AZ</item>
+        <item>Ermenistan|HY</item>
+        <item>Sırbistan|RS</item>
+        <item>Estonya|EE</item>
+        <item>Bulgaristan|BG</item>
+        <item>Almanya|DE</item>
+        <item>Romanya|RO</item>
+        <item>İspanya|ES</item>
+        <item>Polonya|PL</item>
+        <item>Finlandiya|FI</item>
+        <item>Letonya|LV</item>
+        <item>Fransa|FR</item>
+        <item>Macaristan|HU</item>
+        <item>Hollanda|NL</item>
+        <item>Belçika|BE</item>
+        <item>Belçika (Felemenkçe)|nl_BE</item>
+        <item>Belçika (Fransızca)|fr_BE</item>
+        <item>Norveç|NO</item>
+        <item>Çekya|CZ</item>
+        <item>İtalya|IT</item>
+        <item>Yunanistan|GR</item>
+        <item>Danimarka|DK</item>
+        <item>Litvanya|LT</item>
+        <item>Moldova|MD</item>
+        <item>Slovakya|SK</item>
+        <item>Slovenya|SI</item>
+        <item>İsveç|SE</item>
+        <item>Singapur|SG</item>
+        <item>Yeni Zelanda|NZ</item>
+        <item>Nijerya|NG</item>
+        <item>Avustralya|AU</item>
+        <item>İsviçre|CH</item>
+        <item>İsrail|IL</item>
+        <item>Suudi Arabistan|SA</item>
+        <item>Fas|MA</item>
+        <item>Bangladeş|BD</item>
+        <item>Brezilya|BR</item>
+        <item>Portekiz|PT</item>
+        <item>Arjantin|AR</item>
+        <item>Meksika|MX</item>
+        <item>Hong Kong|HK</item>
+        <item>Malezya|MY</item>
+        <item>Japonya|JP</item>
+        <item>Hindistan|IN</item>
+        <item>Kenya|KE</item>
+        <item>Türkiye|TR</item>
+        <item>Mısır|EG</item>
+        <item>Vietnam|VN</item>
+        <item>Çin|CN</item>
+        <item>Tayvan|TW</item>
+        <item>Endonezya|ID</item>
+        <item>Güney Kore|KR</item>
+        <item>Pakistan|PK</item>
+        <item>Bolivya|BO</item>
+        <item>Şili|CL</item>
+        <item>Kolombiya|CO</item>
+        <item>Kosta Rika|CR</item>
+        <item>Ekvador|EC</item>
+        <item>El Salvador|SV</item>
+        <item>Guatemala|GT</item>
+        <item>Honduras|HN</item>
+        <item>Nikaragua|NI</item>
+        <item>Panama|PA</item>
+        <item>Porto Riko|PR</item>
+        <item>Paraguay|PY</item>
+        <item>Peru|PE</item>
+        <item>Dominik Cumhuriyeti|DO</item>
+        <item>Uruguay|UY</item>
+        <item>Venezuela|VE</item>
+        <item>İrlanda|IE</item>
+        <item>Filipinler|PH</item>
+        <item>Irak|IQ</item>
+        <item>Avusturya|AT</item>
+        <item>Tanzanya|TZ</item>
+        <item>Nepal|NP</item>
+        <item>Güney Afrika|ZA</item>
+        <item>Zimbabve|ZW</item>
+        <item>Cezayir|DZ</item>
+        <item>Tayland|TH</item>
+        <item>Kuzey Makedonya|MK</item>
+        <item>Tunus|TN</item>
+        <item>Sri Lanka|LK</item>
+        <item>Ürdün|JO</item>
+    </string-array>
+</resources>

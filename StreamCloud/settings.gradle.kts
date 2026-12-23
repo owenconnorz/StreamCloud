@@ -17,3 +17,20 @@ dependencyResolutionManagement {
 rootProject.name = "StreamCloud"
 include(":app")
 include(":wear")
+
+// MeeTube (GPL-3.0), used as the phone YouTube experience. See meetube/README.md.
+mapOf(
+    "meetube" to "mobile",
+    "common" to "common",
+    "sharedutils" to "sharedutils",
+    "mediaserviceinterfaces" to "mediaserviceinterfaces",
+    "youtubeapi" to "youtubeapi",
+    "sabr-media3" to "sabr-media3",
+    "doubletapplayerview-media3" to "doubletapplayerview-media3",
+    "slidableactivity" to "slidableactivity",
+    "filepicker-lib" to "filepicker-lib",
+    "appupdatechecker2" to "appupdatechecker2",
+).forEach { (name, directory) ->
+    include(":$name")
+    project(":$name").projectDir = file("meetube/$directory")
+}

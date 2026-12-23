@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUBE(font): Plus Jakarta Sans (ui.common.AppFont). -->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <font android:fontStyle="normal" android:fontWeight="400" android:font="@font/plus_jakarta_sans" android:fontVariationSettings="'wght' 400"
+        app:fontStyle="normal" app:fontWeight="400" app:font="@font/plus_jakarta_sans" app:fontVariationSettings="'wght' 400" />
+    <font android:fontStyle="normal" android:fontWeight="500" android:font="@font/plus_jakarta_sans" android:fontVariationSettings="'wght' 500"
+        app:fontStyle="normal" app:fontWeight="500" app:font="@font/plus_jakarta_sans" app:fontVariationSettings="'wght' 500" />
+    <font android:fontStyle="normal" android:fontWeight="700" android:font="@font/plus_jakarta_sans" android:fontVariationSettings="'wght' 700"
+        app:fontStyle="normal" app:fontWeight="700" app:font="@font/plus_jakarta_sans" app:fontVariationSettings="'wght' 700" />
+</font-family>

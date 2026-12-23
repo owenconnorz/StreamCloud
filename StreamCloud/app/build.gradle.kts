@@ -337,6 +337,9 @@ configurations.all {
 }
 
 dependencies {
+    // MeeTube's YouTube app, phones only.
+    "mobileImplementation"(project(":meetube"))
+
     testImplementation("junit:junit:4.13.2")
 
     // Core Android

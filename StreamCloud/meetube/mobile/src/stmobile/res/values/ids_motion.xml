@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MEETUBE(frost): the running blur of Motion.frostIn, on the view it frosts. -->
+    <item name="mobile_frost_animator" type="id" />
+    <!-- MEETUBE(nav lens): the running wiggle of NavLens.jiggle, on the bar it wiggles. -->
+    <item name="mobile_jiggle_animator" type="id" />
+    <!-- MEETUBE(nav style): the bar's own look before NavStyle.apply changed it. -->
+    <item name="mobile_nav_style_base" type="id" />
+    <!-- MEETUBE(glass): the lit rim SheetGlass puts on a frosted sheet, so it is put on once. -->
+    <item name="mobile_sheet_rim" type="id" />
+    <!-- MEETUBE(gesture bar): a view's own bottom margin or padding, before MobileActivity.liftBottom. -->
+    <item name="mobile_bottom_base" type="id" />
+    <!-- MEETUBE(glass): a frosted sheet resting on the page's bottom edge (SheetGlass.frostDocked). -->
+    <item name="mobile_sheet_docked" type="id" />
+    <!-- MEETUNE: set on a screen's content while it blurs away for MeeTube <-> MeeTune. -->
+    <item name="meetune_switching" type="id" />
+    <!-- MEETUBE(edge haptics): when a list ticks as it is pulled past its start or end (BounceOverscroll). -->
+    <item name="bounce_edge_haptics" type="id" />
+</resources>

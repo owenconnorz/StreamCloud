@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mobile_web_signin_title">YouTube\'da oturum aç</string>
+    <string name="mobile_web_signin_privacy">Bu sayfa Google\'a aittir. MeeTube şifrenizi asla görmez.</string>
+    <string name="mobile_web_signin_loading">Google açılıyor</string>
+    <string name="mobile_web_signin_finishing">Oturum açma işlemi tamamlanıyor</string>
+    <string name="mobile_web_signin_failed">YouTube\'da oturum açılamadı. Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="mobile_web_signin_retry">Tekrar dene</string>
+    <string name="mobile_web_signin_explain_title">Bir kez daha oturum açın</string>
+    <string name="mobile_web_signin_explain_need">Canlı sohbette mesaj göndermek ve gönderileri beğenmek için YouTube\'un kendi sitesinde oturum açmanız gerekir. Bu işlem bir dakika sürer ve yalnızca bir kez yapılır.</string>
+    <string name="mobile_web_signin_explain_current">Videolar, geçmişiniz ve abonelikleriniz için mevcut oturumunuz kullanılmaya devam eder.</string>
+    <string name="mobile_web_signin_explain_risk">Aynı Google hesabını kullanın. Google resmî olmayan uygulamaları onaylamadığı için kullandığınız hesap açısından küçük bir risk vardır.</string>
+    <string name="mobile_web_signin_google">Google ile oturum aç</string>
+    <string name="mobile_web_signin_not_now">Şimdi değil</string>
+    <string name="mobile_web_signin_sign_out">YouTube web oturumu kapatılsın mı?</string>
+    <string name="mobile_web_signin_sign_out_confirm">Canlı sohbette mesaj göndermek için yeniden oturum açmanız gerekecek. MeeTube oturumunuz açık kalacak.</string>
+    <string name="mobile_web_signin_sign_out_failed">Oturum kapatılamadı. Tekrar deneyin.</string>
+    <string name="mobile_web_signin_signed_out">YouTube web oturumu kapatıldı</string>
+    <string name="mobile_web_signin_add">Web hesabı ekle</string>
+    <string name="mobile_web_signin_choose">Sohbet hesabı seç</string>
+    <string name="mobile_web_signin_switch">Web hesabını değiştir</string>
+    <string name="mobile_web_signin_expired">YouTube web oturumunuzun süresi doldu. Yeniden oturum açın.</string>
+    <string name="mobile_chat_as">%1$s olarak sohbet et</string>
+    <string name="mobile_chat_hint">Bir şeyler yazın</string>
+    <string name="mobile_chat_send">Mesaj gönder</string>
+    <string name="mobile_chat_send_failed">Mesajınız gönderilemedi. Tekrar deneyin.</string>
+    <string name="mobile_chat_not_ready">Sohbet henüz hazır değil. Birazdan tekrar deneyin.</string>
+    <string name="mobile_web_account_unnamed">Google hesabı</string>
+</resources>

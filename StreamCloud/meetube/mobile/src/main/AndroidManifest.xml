@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MeeTube's two upstream manifests merged for use inside StreamCloud. Every component runs
+     in the ":youtube" process so MeeTube's start-up and settings stay apart from the rest of the app. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <permission android:name="${applicationId}.ACCESS_VIDEO_DATA" android:protectionLevel="signature" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+    <application>
+        <activity android:name="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity" android:exported="false" android:launchMode="singleTop" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|uiMode" android:screenOrientation="unspecified" android:theme="@style/Theme.MeeTube.Splash" android:process=":youtube" android:taskAffinity="${applicationId}.youtube">
+            </activity>
+        <activity android:name="com.liskovsoft.smartyoutubetv2.tv.ui.main.IntentRouterActivity" android:exported="false" android:taskAffinity=":router" android:excludeFromRecents="true" android:noHistory="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection" android:screenOrientation="unspecified" android:process=":youtube" android:theme="@style/Theme.NewTube">
+            
+            </activity>
+        <activity android:name="com.newtube.mobile.ui.browse.MobileBrowseActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:supportsPictureInPicture="true" android:launchMode="singleTop" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="unspecified" android:theme="@style/Theme.NewTube" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <activity android:name="com.newtube.mobile.ui.playback.MobilePlaybackActivity" android:enableOnBackInvokedCallback="true" android:exported="false" android:launchMode="singleTop" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="user" android:theme="@style/Theme.NewTube.Player" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <activity android:name="com.newtube.mobile.ui.playback.TaskRootFix" android:exported="false" android:enableOnBackInvokedCallback="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.NoDisplay" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <service android:name="com.newtube.mobile.ui.playback.MobilePlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" android:process=":youtube" />
+        <receiver android:name="com.newtube.mobile.ui.playback.MobilePlaybackService$MediaButtons" android:exported="true" android:process=":youtube">
+            </receiver>
+        <service android:name="com.newtube.mobile.casting.CastSessionService" android:exported="false" android:foregroundServiceType="mediaPlayback" android:process=":youtube" />
+        <service android:name="com.newtube.mobile.downloads.MobileDownloadService" android:exported="false" android:foregroundServiceType="dataSync" android:process=":youtube" />
+        <service android:name="com.newtube.mobile.update.UpdateDownloadService" android:exported="false" android:foregroundServiceType="dataSync" android:process=":youtube" />
+        <activity android:name="com.newtube.mobile.ui.settings.SettingsTransferActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <activity android:name="com.newtube.mobile.downloads.DownloadFolderActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <activity android:name="com.newtube.mobile.ui.common.AppFont$Picker" android:exported="false" android:enableOnBackInvokedCallback="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <activity android:name="com.newtube.mobile.ui.playback.SeekThumb" android:exported="false" android:enableOnBackInvokedCallback="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <activity android:name="com.newtube.mobile.ui.dialog.MobileAppDialogActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:launchMode="singleTop" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="unspecified" android:theme="@style/Theme.NewTube.Dialog" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <activity android:name="com.newtube.mobile.ui.channel.MobileChannelUploadsActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:launchMode="singleTop" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="unspecified" android:theme="@style/Theme.NewTube" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <activity android:name="com.newtube.mobile.ui.notifications.MobileNotificationsActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="unspecified" android:theme="@style/Theme.NewTube" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <activity android:name="com.newtube.mobile.ui.channel.MobileChannelPostsActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:launchMode="singleTop" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="unspecified" android:theme="@style/Theme.NewTube" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <activity android:name="com.newtube.mobile.ui.channel.MobileChannelActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:launchMode="singleTop" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="unspecified" android:theme="@style/Theme.NewTube" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <activity android:name="com.newtube.mobile.ui.search.MobileSearchActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:launchMode="singleTop" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="unspecified" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme.NewTube" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <activity android:name="com.newtube.mobile.ui.signin.MobileSignInActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:launchMode="singleTop" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="unspecified" android:theme="@style/Theme.NewTube" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <activity android:name="com.newtube.mobile.ui.signin.MobileRecapActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:theme="@style/Theme.NewTube.Dialog" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <activity android:name="com.newtube.mobile.ui.signin.MobileWebSignInActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme.NewTube" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <service android:name="com.newtube.mobile.ui.signin.MobileSignInKeepaliveService" android:exported="false" android:foregroundServiceType="shortService" android:process=":youtube" />
+        <activity android:name="com.newtube.mobile.ui.webbrowser.MobileWebBrowserActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:launchMode="singleTop" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="unspecified" android:theme="@style/Theme.NewTube.Dialog" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <activity android:name="com.newtube.mobile.ui.settings.MobileSettingsActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:launchMode="singleTop" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="unspecified" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme.NewTube" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+        <activity android:name="com.newtube.mobile.ui.adddevice.MobileAddDeviceActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:launchMode="singleTop" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="unspecified" android:theme="@style/Theme.NewTube" android:process=":youtube" android:taskAffinity="${applicationId}.youtube" />
+    </application>
+</manifest>

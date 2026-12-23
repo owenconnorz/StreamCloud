@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUBE(issue #495): one of the video's caption tracks in the transcript's language menu
+     (TranscriptSheet.trackMenu), in the comments sort menu's look; the shown one carries the check. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/MobileCommentsSortRow">
+
+    <ImageView
+        android:id="@+id/transcript_track_check"
+        style="@style/MobileCommentsSortCheck" />
+
+    <TextView
+        android:id="@+id/transcript_track_name"
+        style="@style/MobileCommentsSortTitle"
+        android:layout_width="0dp"
+        android:layout_weight="1" />
+
+</LinearLayout>

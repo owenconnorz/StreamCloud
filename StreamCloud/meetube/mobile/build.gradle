@@ -1,0 +1,142 @@
+// MeeTube's phone app (mobile/build.gradle upstream), built as a library inside StreamCloud.
+apply from: "$rootDir/meetube/constants.gradle"
+apply plugin: 'com.android.library'
+
+android {
+    namespace = 'com.liskovsoft.smartyoutubetv2.tv'
+    compileSdk = project.ext.compileSdkVersion
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    defaultConfig {
+        minSdk = project.ext.minSdkVersion
+        buildConfigField "boolean", "BENCHMARK", "false"
+        // StreamCloud has its own updater.
+        buildConfigField "boolean", "IN_APP_UPDATES", "false"
+        buildConfigField "String", "FLAVOR", '"stmobile"'
+    }
+
+    sourceSets {
+        main {
+            java.srcDirs = ['src/main/java', 'src/stmobile/java']
+            res.srcDirs = ['src/main/res', 'src/stmobile/res']
+            assets.srcDirs = ['src/main/assets']
+            manifest.srcFile 'src/main/AndroidManifest.xml'
+        }
+    }
+
+    lint {
+        disable 'UnsafeOptInUsageError'
+    }
+}
+
+dependencies {
+
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+
+    implementation 'androidx.annotation:annotation:' + annotationXVersion
+    implementation 'androidx.work:work-runtime:' + workVersion // MEETUBE(auto download): already common's, compiled against here
+    implementation 'androidx.activity:activity:' + activityXVersion
+    implementation 'androidx.lifecycle:lifecycle-runtime:' + liveDataVersion
+    implementation 'androidx.recyclerview:recyclerview:' + recyclerviewXVersion // exoplayer 2.12.1 fix
+    implementation 'androidx.media:media:' + mediaXVersion // exoplayer fix
+    implementation 'androidx.constraintlayout:constraintlayout:' + constraintLayoutXVersion
+
+    // Touch UI (stmobile flavor): BottomNavigationView/MaterialCardView/MaterialButton
+    // for the mobile Home shell (com.newtube.mobile.*). Same materialVersion that
+    // 'chatkit' (a transitive dependency of this very module, see below) and
+    // 'filepicker-lib' (a dependency of :common) already pull in - already proven to
+    // resolve cleanly against this project's pinned appcompat/fragment/leanback
+    // versions, so no AppCompat+cardview fallback was needed. Harmless no-op version
+    // bump for the TV flavors (stbeta/ststable/stfdroid), which never reference these
+    // widgets.
+    implementation 'com.google.android.material:material:' + materialVersion
+
+    // Touch UI (stmobile flavor): pull-to-refresh on the feed grid (MobileBrowseActivity).
+    // Harmless for the TV flavors, which never reference it.
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.2.0'
+
+    // Touch UI (stmobile flavor): spring physics for the magnetic drags (ui/common/MagneticDrag).
+    // Material already brings this exact version in; named here because we call it directly.
+    implementation 'androidx.dynamicanimation:dynamicanimation:1.1.0'
+    // MEETUBE(back peek): Material brings 1.5.0, where a settings page swiped back too quickly stayed
+    // on screen for good: its slide ended before it was ready to start. Fixed in 1.5.1.
+    implementation 'androidx.transition:transition:1.5.1'
+
+    implementation 'com.github.bumptech.glide:glide:' + glideVersion
+    implementation 'com.github.bumptech.glide:annotations:' + glideVersion
+    // Images over OkHttp: HTTP/2, one connection per image host, fetches that don't hold Glide's threads.
+    implementation 'com.github.bumptech.glide:okhttp3-integration:' + glideVersion
+    annotationProcessor 'com.github.bumptech.glide:compiler:' + glideVersion
+    implementation 'com.github.zjupure:webpdecoder:' + webpDecoderVersion
+
+    //////// BEGIN PLAYER ENGINE /////////
+
+    // NEWTUBE(media3): the player engine is androidx.media3 (modern ExoPlayer); the vendored
+    // exoplayer-amzn-2.10.6 fork was deleted in the phone-only port (the shared
+    // FormatItem/MediaTrack DTO layer is engine-neutral now). 1.10.1 needs compileSdk 35+
+    // (we build against 37) and AGP 8.1+. Keep in sync with doubletapplayerview-media3.
+    implementation 'androidx.media3:media3-exoplayer:' + media3Version
+    implementation 'androidx.media3:media3-exoplayer-dash:' + media3Version
+    implementation 'androidx.media3:media3-exoplayer-hls:' + media3Version
+    implementation 'androidx.media3:media3-datasource-okhttp:' + media3Version
+    implementation 'androidx.media3:media3-ui:' + media3Version
+    // Dolby (E-AC-3 / AC-3) on phones without a licensed decoder: Jellyfin's prebuilt FFmpeg
+    // extension (~1.4 MB per ABI; also TrueHD, DTS). Placed after the platform decoders
+    // (EXTENSION_RENDERER_MODE_ON), so it only plays what the phone can't. Built against media3
+    // 1.9.0; its renderer implements every abstract method 1.10.1 has. Bump with media3.
+    implementation 'org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1'
+    // MEETUBE(issue #665): MP3 audio downloads. LAME ported to Java (LGPL), no native code; Android has no MP3 encoder.
+    implementation 'de.sciss:jump3r:1.0.5'
+    // MEETUBE(android auto, issue #253): CarMediaService's library session for the car.
+    implementation 'androidx.media3:media3-session:' + media3Version
+    // Cronet leaf transport for the media path (H2/QUIC, like the legacy engine had): our copy of
+    // media3's CronetDataSource (player/cronet) on the embedded Cronet engine that :sharedutils
+    // ships (CronetManager). The media3-datasource-cronet artifact is not used: F-Droid rejects the
+    // Play Services provider it declares, which the app never loaded.
+    implementation 'org.chromium.net:cronet-api:' + cronetApiVersion
+    // Compile-time-only annotations the copied CronetDataSource carries (media3 does the same).
+    compileOnly 'com.google.errorprone:error_prone_annotations:2.46.0'
+    compileOnly 'org.checkerframework:checker-qual:3.43.0'
+    implementation project(':doubletapplayerview-media3')
+    implementation project(':sabr-media3')
+    // NEWTUBE(update-flow): the phone's update sheet drives the updater directly (AppUpdates)
+    implementation project(':appupdatechecker2')
+
+    //////// END PLAYER ENGINE //////////
+
+    // The older proof keeps its own test-only proto namespace. Production SABR has a separate
+    // namespace/runtime dependency in :sabr-media3; no proof inspector enters release APKs.
+
+    implementation project(':common')
+    implementation project(':sharedutils')
+    implementation project(':mediaserviceinterfaces')
+    implementation project(':youtubeapi')
+
+    implementation 'io.reactivex.rxjava3:rxandroid:' + rxAndroidVersion
+    implementation 'io.reactivex.rxjava3:rxjava:' + rxJavaVersion
+
+    // Casting (Route B): DialDiscovery drives DIAL device probes through OkHttpManager's shared
+    // client, which needs okhttp on this module's own compile classpath (sharedutils declares it
+    // as `implementation`, so it isn't exposed transitively). Same version-pinned coordinate the
+    // :common module already declares for WebProxyDialog; the root build forces okhttpVersion.
+    implementation 'com.squareup.okhttp3:okhttp:' + okhttpVersion
+    // MEETUBE(voice-over): Yandex's voice translation API speaks protobuf (VoiceTranslator); the
+    // same runtime sabr-media3 already ships, on this module's own compile classpath.
+    implementation 'com.google.protobuf:protobuf-javalite:3.22.3'
+
+    // MEETUBE(tv install): ADB over Wi-Fi to install MeeTube TV from the phone
+    implementation 'dev.mobile:dadb:2.0.0'
+
+    // debugImplementation 'com.squareup.leakcanary:leakcanary-android:2.14'
+
+    // ByeByeDPI fix
+    implementation 'org.conscrypt:conscrypt-android:' + conscryptVersion
+}

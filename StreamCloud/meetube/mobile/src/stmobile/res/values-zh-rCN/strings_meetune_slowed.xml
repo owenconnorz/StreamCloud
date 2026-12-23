@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="meetune_slowed">降速 + 混响</string>
+    <string name="meetune_slowed_speed">速度</string>
+    <string name="meetune_slowed_reverb">混响</string>
+    <string name="meetune_slowed_bass">低音</string>
+    <string name="meetune_slowed_keep_pitch">保持原音高</string>
+    <string name="meetune_slowed_preset">降速</string>
+    <string name="meetune_slowed_nightcore">Nightcore</string>
+</resources>

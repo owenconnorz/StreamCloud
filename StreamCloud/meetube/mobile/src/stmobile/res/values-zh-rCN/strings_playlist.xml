@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mobile_playlist_by_owner">由 %1$s 创建</string>
+    <string name="mobile_playlist_type">播放列表</string>
+    <string name="mobile_playlist_download_all">全部下载</string>
+    <string name="mobile_playlist_download_quality">所有视频的下载画质</string>
+    <string name="mobile_playlist_download_best">最佳可用</string>
+    <string name="mobile_playlist_download_queued">已排队 %1$d 个视频</string>
+    <string name="mobile_playlist_download_skipped">已排队 %1$d 个视频。%2$d 个不可用。</string>
+    <string name="mobile_playlist_load_failed">无法加载完整播放列表，请重试。</string>
+    <string name="mobile_playlist_sort">排序方式</string>
+    <string name="mobile_playlist_sort_manual">手动</string>
+    <string name="mobile_playlist_sort_newest">发布日期（最新）</string>
+    <string name="mobile_playlist_sort_oldest">发布日期（最早）</string>
+    <string name="mobile_playlist_sort_popular">最热门</string>
+    <string name="mobile_playlist_filter_all">全部</string>
+    <string name="mobile_playlist_filter_videos">视频</string>
+    <string name="mobile_playlist_filter_shorts">Shorts</string>
+    <string name="mobile_playlist_select_all">全选</string>
+    <string name="mobile_playlist_selected">已选 %1$d 个</string>
+    <string name="mobile_playlist_download_selected">下载</string>
+    <string name="mobile_playlist_add_videos">添加视频</string>
+    <string name="mobile_playlist_add_hint">搜索以添加到%1$s</string>
+    <string name="mobile_playlist_loading">正在加载播放列表</string>
+</resources>

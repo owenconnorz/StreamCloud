@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUNE: the round behind a Library shortcut's icon, a faint grey that reads on dark and light. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="#1F808080" />
+</shape>

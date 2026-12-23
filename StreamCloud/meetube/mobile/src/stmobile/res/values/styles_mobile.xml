@@ -1,0 +1,996 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!--
+      Touch UI theme for the stmobile flavor.
+
+      Deliberately Theme.MaterialComponents (NOT a Theme.AppCompat fallback): Material
+      Components 1.5.0 (`materialVersion` in SharedModules/constants.gradle) is already
+      pulled into this exact Gradle module graph at runtime via the `chatkit` library
+      dependency (smarttubetv/build.gradle -> implementation project(':chatkit') ->
+      com.google.android.material:material:1.5.0), and `filepicker-lib` (a dependency
+      of `common`) depends on the same artifact/version. So Material Components was
+      already proven to resolve cleanly against this project's pinned
+      appcompat/fragment/leanback versions before this change - no fallback to
+      AppCompat + cardview was needed.
+
+      NEWTUBE(theme): DayNight, with a palette for each side - values/colors_mobile.xml is the
+      light one, values-night/ the dark one the app always had. In Material 1.14
+      DayNight.NoActionBar under values-night IS Theme.MaterialComponents.NoActionBar (the parent
+      this theme had while it was dark-only), so the dark theme is exactly what it was. The light
+      side needs its own palette, not just the parent: with a DayNight parent under the old dark
+      palette, unchecked radio rings and checkbox outlines came out #060606 on #0F0F0F.
+      Which side a screen gets is the Theme setting (System default / Light / Dark, ThemeMode),
+      applied as a night-mode override when each screen is created (MotherActivity) - the player
+      stays dark in both, like YouTube's: its chrome uses the fixed mobile_player_* colours.
+    -->
+    <style name="Theme.NewTube" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <!-- MEETUBE(#606): the app has its own dark side. A system's force dark (ColorOS "dark mode
+             for third-party apps", Android 16's expanded dark theme) lightened the light side's text
+             but not the glass it sits on, leaving white text on white. -->
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
+        <!-- MEETUBE(scrollbars): no scroll bar at the side of anything, sheets and dialogs included
+             (screens also turn them off at runtime: BounceOverscroll). -->
+        <item name="android:scrollViewStyle">@style/Widget.MeeTube.NoScrollbars.ScrollView</item>
+        <item name="android:listViewStyle">@style/Widget.MeeTube.NoScrollbars.ListView</item>
+        <!-- MEETUBE(launch): the system splash shows the launch animation's first frame, still, from
+             the tap; the animation itself plays in-app over Home (LaunchSplash), since vivo's splash
+             never animates. The same on every phone and for every app icon. -->
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/splash_play_still</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/mobile_color_background</item>
+        <item name="android:windowSplashScreenAnimationDuration" tools:targetApi="31">0</item>
+        <!-- MEETUBE(loader): every circular spinner is the loader picked in Settings > Customization
+             (meetubeLoader; Loader applies the pick's overlay to each screen's theme). -->
+        <item name="meetubeLoader">@drawable/avd_neon_ring</item>
+        <!-- MEETUBE(glass press): a press lights like glass everywhere, no system ripple. -->
+        <item name="android:selectableItemBackground">@drawable/glass_press</item>
+        <item name="selectableItemBackground">@drawable/glass_press</item>
+        <item name="android:selectableItemBackgroundBorderless">@drawable/glass_press_round</item>
+        <item name="selectableItemBackgroundBorderless">@drawable/glass_press_round</item>
+        <item name="colorControlHighlight">@color/glass_press_core</item>
+        <item name="android:colorControlHighlight">@color/glass_press_core</item>
+        <!-- MEETUBE(font): Settings > Customization > Font swaps these (AppFont). -->
+        <item name="appFontRegular">sans-serif</item>
+        <item name="appFontMedium">sans-serif-medium</item>
+        <item name="appFontBlack">sans-serif-black</item>
+        <item name="android:progressBarStyle">@style/Widget.MeeTube.Loader</item>
+        <item name="android:progressBarStyleLarge">@style/Widget.MeeTube.Loader.Large</item>
+        <item name="android:progressBarStyleSmall">@style/Widget.MeeTube.Loader.Small</item>
+        <!-- MEETUBE(accent): Ember, the red; Accent applies another palette's overlay. -->
+        <item name="meetubeAccent">#FFFF453A</item>
+        <item name="meetubeAccentDeep">#FFD7372D</item>
+        <!-- MEETUBE(youtube mode): rounded cards and the floating bar unless YouTube mode is on. -->
+        <item name="meetubeCardCorner">@dimen/mobile_card_corner_radius</item>
+        <item name="meetubeRowCorner">12dp</item>
+        <item name="meetubeRelatedCorner">14dp</item>
+        <item name="meetubeNavCorner">34dp</item>
+        <item name="meetubeNavSideMargin">16dp</item>
+        <item name="meetubeNavBottomMargin">12dp</item>
+        <item name="meetubeNavMaxWidth">@dimen/meetube_nav_max_width</item>
+        <item name="meetubeNavTint">@color/meetube_glass_tint</item>
+        <item name="meetubeNavItemBackground">@drawable/bg_nav_item</item>
+        <item name="meetubeNavLiquid">true</item>
+        <item name="colorPrimary">?attr/meetubeAccent</item>
+        <item name="colorPrimaryDark">@color/mobile_color_primary_dark</item>
+        <!-- Selection controls (checkbox, radio, switch, text caret) and any untinted
+             indeterminate ProgressBar read the accent. Left at the framework default this
+             was Material pink on a black-and-red app: the whole settings screen - section
+             headers, ticks, radio dots - came out #FF4081. Monochrome instead, per the
+             "subtle states, no tints" rule; red stays the brand/playback colour and the
+             one accent tint left is the cast-connected icon. -->
+        <item name="colorAccent">@color/mobile_color_on_surface</item>
+        <item name="colorSecondary">@color/mobile_color_on_surface</item>
+        <item name="colorControlActivated">@color/mobile_color_on_surface</item>
+        <item name="android:colorBackground">@color/mobile_color_background</item>
+        <item name="colorSurface">@color/mobile_color_surface</item>
+        <item name="colorOnSurface">@color/mobile_color_on_surface</item>
+        <item name="android:windowBackground">@color/mobile_color_background</item>
+        <!-- Solid app-colored system bars from the first frame (otherwise colorPrimaryDark red
+             flashes in the status bar until the runtime chrome in MobileActivity lands). -->
+        <item name="android:statusBarColor">@color/mobile_color_background</item>
+        <item name="android:navigationBarColor">@color/mobile_color_navigation_bar</item>
+        <item name="android:windowLightStatusBar">@bool/mobile_light_system_bars</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/mobile_light_system_bars</item>
+        <!-- Edge-to-edge (transparent bars, content underneath) is forced from targetSdk 35 on,
+             which no-ops the fitted opaque #0F0F0F bars painted above. This attr opts out - but
+             ONLY on Android 15 and below; from Android 16 the platform ignores it and the app is
+             edge-to-edge whatever this says. Verified rather than assumed, by reading the private
+             window flags of the same build on two devices (dumpsys window windows, pfl= line):
+
+               Android 15 / API 35 (Mi 8): NO_MOVE_ANIMATION FORCE_DRAW_STATUS_BAR_BACKGROUND ...
+               Android 17 / API 37 (Pixel 9): NO_MOVE_ANIMATION EDGE_TO_EDGE_ENFORCED ...
+
+             - and a neighbouring app on the SAME Android 15 device does carry
+             EDGE_TO_EDGE_ENFORCED, so the flag's absence is this opt-out working, not the OS
+             lacking the feature. Since issue #402 MobileActivity.applyMobileSystemBars turns
+             Android 11+ edge to edge itself, so this now only keeps the first frame fitted there,
+             and the bars fitted below Android 11. What keeps every screen off the bars is
+             MobileActivity.installContentInsets().
+             Same split applies to statusBarColor/navigationBarColor above. -->
+        <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
+        <!-- Bottom sheets. Without this, a BottomSheetDialog falls back to Material's
+             Theme.Design.Light.BottomSheetDialog - a WHITE sheet frame under our dark
+             content (hence the old "paint the frame transparent" workaround), and on the
+             fragment path an elevation overlay lightened the surface to #3F3F3F. Either
+             way the wrong colour showed through the navigation-inset padding Material adds
+             to the frame: a pale band between the sheet and the display edge. Style the
+             frame properly instead - Material paints it itself, on every layout, so a
+             background assigned in code never sticks. -->
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.NewTube.BottomSheetDialog</item>
+        <item name="android:windowAnimationStyle">@style/BrowseWindowAnimation</item>
+        <!-- NEWTUBE(buttons): sentence case everywhere. Material's default button text is
+             ALL CAPS with 0.09em tracking ("SIGN IN", "TRY AGAIN", "CONTINUE WITH GOOGLE") and
+             TabLayout reads the same attribute (channel tabs "NEW HERE? TRY THESE!"), next to
+             the app's own sentence-case pills ("Play all", "Subscribe"). Changing the text
+             appearance - not materialButtonStyle - keeps every button's own shape/colour. -->
+        <item name="textAppearanceButton">@style/TextAppearance.NewTube.Button</item>
+        <!-- NEWTUBE(snackbar): the action on the Snackbar (light on the dark theme, dark on the
+             light one) in the app's ink, not red - "Sign in" / "Undo" / "View" are choices,
+             not alarms. -->
+        <item name="snackbarButtonStyle">@style/Widget.NewTube.Snackbar.Action</item>
+        <!-- MEETUBE: no sharp corners - snackbars are rounded like the rest of the glass UI. -->
+        <item name="snackbarStyle">@style/Widget.MeeTube.Snackbar</item>
+        <!-- MEETUBE: modern capsule switches everywhere (Settings rows, dialog rows). -->
+        <item name="switchStyle">@style/Widget.MeeTube.Switch</item>
+    </style>
+
+    <style name="Widget.MeeTube.Snackbar" parent="Widget.MaterialComponents.Snackbar">
+        <item name="shapeAppearance">@style/ShapeAppearance.MeeTube.Round</item>
+    </style>
+
+    <style name="ShapeAppearance.MeeTube.Round" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
+    </style>
+
+    <!-- MEETUBE(issue #107): the one loader - the one picked in Settings (meetubeLoader, the neon
+         ring by default), on every page, sheet and button. Layouts set no size or tint of their own. -->
+    <style name="Widget.MeeTube.GlassSpinner" parent="android:Widget.Material.ProgressBar.Large">
+        <item name="android:layout_width">60dp</item>
+        <item name="android:layout_height">60dp</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:indeterminateDrawable">?attr/meetubeLoader</item>
+    </style>
+
+    <style name="Widget.MeeTube.GlassSpinner.Small" parent="Widget.MeeTube.GlassSpinner">
+        <item name="android:layout_width">24dp</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:padding">1dp</item>
+    </style>
+
+    <!-- The neon loader's ring, radius 8 (its widest glow stays inside the 24 box), from the top. -->
+    <string name="neon_ring_path" translatable="false">M12,4 A8,8 0 1,1 12,20 A8,8 0 1,1 12,4</string>
+    <!-- The launch animation's play symbol (avd_splash_glass), round-cornered, centred in 240. -->
+    <string name="splash_play_path" translatable="false">M96,88 L96,152 Q96,162 104.64,156.96 L159.36,125.04 Q168,120 159.36,114.96 L104.64,83.04 Q96,78 96,88 Z</string>
+    <string name="splash_tile_path" translatable="false">M96,64 L144,64 A32,32 0 0,1 176,96 L176,144 A32,32 0 0,1 144,176 L96,176 A32,32 0 0,1 64,144 L64,96 A32,32 0 0,1 96,64 Z</string>
+
+    <style name="Widget.NewTube.Snackbar.Action" parent="Widget.MaterialComponents.Button.TextButton.Snackbar">
+        <item name="android:textColor">@color/mobile_color_background</item>
+        <item name="android:fontFamily">?attr/appFontMedium</item>
+    </style>
+
+    <style name="TextAppearance.NewTube.Button" parent="TextAppearance.MaterialComponents.Button">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <!--
+      NEWTUBE(buttons): the app's one main-action button - a white pill with black sentence-case
+      text (near-black with white text in the light theme, mobile_color_inverse_*), the look
+      "Play all", "Subscribe" and the cast sheet's "Link TV" already had inline.
+      Used for the plain buttons that used to fall back to Material's default (red box, all caps):
+      the feed/page error actions ("Sign in", "Try again"), sign-in and add-device. The visible
+      pill is 40dp tall; the 4dp insets keep the touch target at 48dp.
+    -->
+    <style name="Widget.NewTube.Button.Pill" parent="Widget.MaterialComponents.Button">
+        <item name="android:textColor">@color/mobile_color_on_inverse_surface</item>
+        <item name="backgroundTint">@color/mobile_color_inverse_surface</item>
+        <item name="rippleColor">@color/mobile_color_inverse_ripple</item>
+        <item name="android:fontFamily">?attr/appFontMedium</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:insetTop">4dp</item>
+        <item name="android:insetBottom">4dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="cornerRadius">22dp</item>
+    </style>
+
+    <style name="Widget.MeeTube.NoScrollbars.ScrollView" parent="android:Widget.ScrollView">
+        <item name="android:scrollbars">none</item>
+    </style>
+    <style name="Widget.MeeTube.NoScrollbars.ListView" parent="android:Widget.ListView">
+        <item name="android:scrollbars">none</item>
+    </style>
+
+    <style name="ThemeOverlay.NewTube.BottomSheetDialog" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.NewTube.BottomSheet</item>
+        <!-- ElevationOverlayProvider reads this off the THEME, not off the widget style.
+             Left on, the sheet's 16dp elevation blended 14.75% white into colorSurface -
+             #1E1E1E came out as exactly #3F3F3F, which is the pale band that showed under
+             the sheet in the first place. -->
+        <item name="elevationOverlayEnabled">false</item>
+    </style>
+
+    <!--
+      The sheet surface itself: our flat #1E1E1E (no elevation overlay) with the same top-only
+      16dp corners as bg_mobile_sheet, so the frame and the content it wraps line up exactly and
+      the colour runs under the gesture bar to the display edge.
+    -->
+    <style name="Widget.NewTube.BottomSheet" parent="Widget.MaterialComponents.BottomSheet.Modal">
+        <item name="backgroundTint">@color/meetube_sheet_glass</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.NewTube.BottomSheet</item>
+        <!-- MEETUBE: Material squares the top corners off once a sheet is expanded; keep them round. -->
+        <item name="shouldRemoveExpandedCorners">false</item>
+        <item name="android:maxWidth">@dimen/meetube_sheet_max_width</item>
+    </style>
+
+    <style name="ShapeAppearance.NewTube.BottomSheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeBottomLeft">28dp</item>
+        <item name="cornerSizeBottomRight">28dp</item>
+    </style>
+
+    <!--
+      Player window transitions. A card launch suppresses OPEN and animates the tapped thumbnail
+      itself; applying a second whole-window transform would make that morph feel like a route
+      transition. The alpha-only OPEN below is the fallback for deep links or clipped thumbnails,
+      where there is no source geometry. CLOSE keeps the small fade/slide used by explicit Back.
+    -->
+    <style name="PlayerWindowAnimation">
+        <item name="android:activityOpenEnterAnimation">@anim/browse_to_front_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/mobile_stay</item>
+        <item name="android:activityCloseEnterAnimation">@anim/player_close_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/player_close_exit</item>
+        <!-- Task slots are defensive fallbacks for external/deep-link launches. Normal mobile
+             navigation is in one task; if OEM routing intervenes, keep the fallback alpha-only
+             so no spatial movement competes with the geometry-driven view animation. -->
+        <item name="android:taskOpenEnterAnimation">@anim/browse_to_front_enter</item>
+        <item name="android:taskOpenExitAnimation">@anim/mobile_stay</item>
+        <item name="android:taskToFrontEnterAnimation">@anim/browse_to_front_enter</item>
+        <item name="android:taskToFrontExitAnimation">@anim/mobile_stay</item>
+        <item name="android:taskToBackEnterAnimation">@anim/player_close_enter</item>
+        <item name="android:taskToBackExitAnimation">@anim/player_close_exit</item>
+    </style>
+
+    <!--
+      Browse window animations. With every touch activity in ONE shared task (manifest note),
+      these quick fades replace the stock sideways slide for ordinary Search/Channel/etc.
+      navigation. Interactive player minimize explicitly disables the window transition: Browse
+      is already visible through the translucent player and the final reorder only transfers the
+      live video into its matching mini-card rectangle. task* slots remain as a fallback for any
+      residual cross-task switch (e.g. external deep links).
+    -->
+    <style name="BrowseWindowAnimation" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/browse_to_front_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/mobile_stay</item>
+        <item name="android:activityCloseEnterAnimation">@anim/mobile_stay</item>
+        <item name="android:activityCloseExitAnimation">@anim/mobile_fade_out</item>
+        <item name="android:taskOpenEnterAnimation">@anim/browse_to_front_enter</item>
+        <item name="android:taskOpenExitAnimation">@anim/mobile_stay</item>
+        <item name="android:taskToFrontEnterAnimation">@anim/browse_to_front_enter</item>
+        <item name="android:taskToFrontExitAnimation">@anim/mobile_stay</item>
+    </style>
+
+    <!--
+      Keep the player window translucent (but undimmed) so the Activity immediately below it in
+      the shared mobile task remains the live backdrop. The watch page's own video/content children
+      are fully opaque at rest; during the interactive minimize they fade/move independently and
+      reveal that already-rendered screen instead of exposing an opaque black window until Browse
+      is reordered to the front.
+
+      This is window translucency, not a translucent status bar. Runtime system-bar handling still
+      chooses normal fitted bars in portrait and immersive video in landscape.
+    -->
+    <style name="Theme.NewTube.Player" parent="Theme.NewTube">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@style/PlayerWindowAnimation</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowTranslucentStatus">false</item>
+        <item name="android:statusBarColor">@color/mobile_color_background</item>
+        <item name="android:navigationBarColor">@color/mobile_color_navigation_bar</item>
+        <!-- NEWTUBE(theme): the status bar sits over the black video band in both themes
+             (applySystemBarsForOrientation), so its icons stay light; so do those of the sheets
+             opened over the video. The navigation bar follows the page (Theme.NewTube). -->
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.NewTube.BottomSheetDialog.Player</item>
+    </style>
+
+    <style name="ThemeOverlay.NewTube.BottomSheetDialog.Player">
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- NEWTUBE(theme): android:theme of the player's video area (and the mini player), so the
+         ripples and default control colours over the video are the dark theme's in both themes.
+         values-night/ redefines it empty: there the whole app is already dark, and the player
+         stays exactly as it was. -->
+    <style name="ThemeOverlay.NewTube.PlayerChrome" parent="ThemeOverlay.MaterialComponents.Dark" />
+
+    <!--
+      Translucent theme for MobileAppDialogActivity (context menus, player option pickers,
+      settings). Mirrors the proven TV overlay theme (App.Theme.Leanback.Preferences:
+      windowIsTranslucent + transparent windowBackground + backgroundDimEnabled=false):
+
+        * No black flash - the window starts transparent, so the caller (Home / the player)
+          shows through until the dialog content is laid out.
+        * No force-rotate - a translucent activity defers screen orientation to the opaque
+          activity behind it, so opening a picker from the LANDSCAPE player no longer snaps to
+          portrait (the manifest keeps screenOrientation="unspecified"; a translucent window must
+          NOT request a fixed orientation - "Only fullscreen opaque activities can request
+          orientation" on API 26).
+        * The activity draws its own scrim + bottom sheet (or an opaque full-screen surface),
+          so backgroundDimEnabled is left off and window animations are handled per-mode in code.
+    -->
+    <style name="Theme.NewTube.Dialog" parent="Theme.NewTube">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <!--
+      App-styled MaterialAlertDialog (accounts sign-out confirm etc.): sheet-colored rounded
+      surface, white title, secondary body, sentence-case buttons - red reserved for the
+      destructive action. The stock look (grey box + all-caps red pair) read as foreign
+      next to the bottom sheets (user feedback).
+    -->
+    <style name="MobileAlertDialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorSurface">@color/mobile_color_surface</item>
+        <!-- Same trap as the sheets: the dialog's 24dp elevation blended white into colorSurface,
+             so in the dark theme every dialog came out grey (#3F3F3F-ish) instead of the
+             #1E1E1E of the sheets beside it. -->
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="android:textColorPrimary">@color/mobile_color_on_surface</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/MobileAlertDialogBody</item>
+        <item name="buttonBarPositiveButtonStyle">@style/MobileAlertDialogButtonDestructive</item>
+        <item name="buttonBarNegativeButtonStyle">@style/MobileAlertDialogButton</item>
+        <item name="shapeAppearanceMediumComponent">@style/MobileAlertDialogShape</item>
+    </style>
+
+    <!-- MEETUBE(glass): a dialog whose multi-choice rows tick frosted glass boxes. -->
+    <style name="MobileAlertDialog.GlassCheck">
+        <item name="alertDialogStyle">@style/MobileAlertDialog.GlassCheckList</item>
+    </style>
+
+    <style name="MobileAlertDialog.GlassCheckList" parent="MaterialAlertDialog.MaterialComponents">
+        <item name="multiChoiceItemLayout">@layout/mobile_dialog_glass_check_row</item>
+    </style>
+
+    <style name="MobileAlertDialogShape" parent="ShapeAppearance.MaterialComponents.MediumComponent">
+        <item name="cornerSize">28dp</item>
+    </style>
+
+    <style name="MobileAlertDialogBody" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+        <item name="android:textColor">@color/mobile_color_on_surface_secondary</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="MobileAlertDialogButton" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/mobile_color_on_surface</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="MobileAlertDialogButtonDestructive" parent="MobileAlertDialogButton">
+        <item name="android:textColor">@color/mobile_color_primary</item>
+    </style>
+
+    <!-- Pairing is a neutral action, with the same surface and typography as the cast sheet. -->
+    <style name="MobileCastCodeDialog" parent="MobileAlertDialog">
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.6</item>
+        <item name="colorPrimary">@color/mobile_color_on_surface</item>
+        <item name="colorOnPrimary">@color/mobile_color_background</item>
+        <item name="colorSecondary">@color/mobile_color_on_surface</item>
+        <item name="colorAccent">@color/mobile_color_on_surface</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/MobileCastCodeDialogTitle</item>
+        <item name="buttonBarStyle">@style/MobileCastCodeDialogButtonBar</item>
+        <item name="buttonBarPositiveButtonStyle">@style/MobileCastCodeDialogPrimaryButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/MobileCastCodeDialogSecondaryButton</item>
+    </style>
+
+    <style name="MobileCastCodeDialogButtonBar" parent="Widget.AppCompat.ButtonBar">
+        <!-- The Material actions layout supplies another 8dp horizontally and 2dp vertically. -->
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">18dp</item>
+    </style>
+
+    <style name="MobileCastCodeDialogTitle" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+        <item name="android:fontFamily">?attr/appFontMedium</item>
+        <item name="android:textColor">@color/mobile_color_on_surface</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="MobileCastCodeDialogSecondaryButton" parent="MobileAlertDialogButton">
+        <item name="android:fontFamily">?attr/appFontMedium</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+
+    <style name="MobileCastCodeDialogPrimaryButton" parent="Widget.MaterialComponents.Button">
+        <item name="android:fontFamily">?attr/appFontMedium</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">96dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textColor">@color/mobile_cast_button_text</item>
+        <item name="backgroundTint">@color/mobile_cast_button_background</item>
+        <item name="cornerRadius">22dp</item>
+    </style>
+
+    <!-- Regular weight at 11sp tracks the YouTube bar labels (medium/bold read heavier than
+         theirs side-by-side; the old 10sp-medium choice predates dropping the long
+         "Listas de reproducción" label from the bar). -->
+    <style name="MobileBottomNavText" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:textSize">10sp</item>
+        <item name="android:fontFamily">?attr/appFontMedium</item>
+    </style>
+
+    <!-- Watch-page loading skeleton (alpha-pulsed from code while related videos load). -->
+    <!-- NEWTUBE(seek bar): a pill over the video (the seek bar's time/chapter, "Release to cancel",
+         "2x"). -->
+    <style name="MobilePlayerPill">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_mobile_player_pill</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <!-- MEETUBE(fullscreen-actions): an action on the fullscreen pill - a size under the player's
+         48dp buttons. -->
+    <style name="MobilePlayerAction">
+        <item name="android:layout_width">38dp</item>
+        <item name="android:layout_height">38dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:tint">@color/mobile_player_on_video</item>
+    </style>
+
+    <!-- MEETUBE(lock, issue #98): the fullscreen lock button, on the controls' glass (GlassDrawable). -->
+    <style name="MobilePlayerLock">
+        <item name="android:layout_width">44dp</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:padding">11dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:src">@drawable/ic_player_unlocked</item>
+        <item name="android:tint">@color/mobile_player_on_video</item>
+    </style>
+
+    <!-- MEETUBE(watch-look): an icon-only glass pill on the compact watch page's action row. -->
+    <style name="MobileWatchIconPill">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:background">@drawable/mobile_watch_pill_bg_touch</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingHorizontal">10dp</item>
+        <item name="android:paddingVertical">14dp</item>
+    </style>
+
+    <!-- MEETUBE(description): a section heading in the Description panel (Transcript, Video details). -->
+    <style name="MobileDescriptionHeading">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/mobile_color_on_surface</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="MobileSkeletonRelatedRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+    </style>
+    <!-- MEETUBE(issue #91): a List layout feed row's ghost (item_video_row: margin card_spacing). -->
+    <style name="MobileSkeletonFeedRow" parent="MobileSkeletonRelatedRow">
+        <item name="android:paddingTop">@dimen/mobile_card_spacing</item>
+        <item name="android:paddingBottom">@dimen/mobile_card_spacing</item>
+    </style>
+    <style name="MobileSkeletonRelatedThumb">
+        <item name="android:layout_width">@dimen/mobile_watch_related_thumb_width</item>
+        <item name="android:layout_height">@dimen/mobile_watch_related_thumb_height</item>
+        <item name="android:background">@drawable/bg_skeleton_block</item>
+    </style>
+    <style name="MobileSkeletonRelatedTextColumn">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:layout_marginStart">10dp</item>
+        <item name="android:layout_marginTop">4dp</item>
+    </style>
+    <style name="MobileSkeletonRelatedLineWide">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">14dp</item>
+        <item name="android:background">@drawable/bg_skeleton_block</item>
+    </style>
+    <style name="MobileSkeletonRelatedLineNarrow">
+        <item name="android:layout_width">120dp</item>
+        <item name="android:layout_height">12dp</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:background">@drawable/bg_skeleton_block</item>
+    </style>
+
+    <!-- NEWTUBE(write-comments): the comment composer (CommentComposer). A floating window at the
+         bottom that the keyboard pushes up (adjustResize still moves floating windows; where the
+         platform draws them edge to edge anyway, the composer pads itself by the keyboard's
+         inset). It slides in and out with the keyboard's own animation. No dim: like YouTube's,
+         the comments stay readable above it (and on the emulator a dim came and went as the
+         keyboard moved the window). A tap outside still closes it. -->
+    <style name="MobileCommentComposer" parent="Theme.NewTube">
+        <item name="android:windowIsFloating">true</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowSoftInputMode">adjustResize|stateAlwaysVisible</item>
+        <!-- MEETUBE: no slide in: the composer opens exactly where the "Add a comment…" bar is
+             and glides up with the keyboard (CommentComposer); it fades out on close. -->
+        <item name="android:windowAnimationStyle">@style/MobileCommentComposerAnimation</item>
+    </style>
+
+    <style name="MobileCommentComposerAnimation">
+        <item name="android:windowEnterAnimation">@null</item>
+        <item name="android:windowExitAnimation">@anim/mobile_fade_out</item>
+    </style>
+
+    <!-- NEWTUBE(comments-panel): rows of the Top / Newest menu (mobile_comments_sort_menu). -->
+    <style name="MobileCommentsSortRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="MobileCommentsSortCheck">
+        <item name="android:layout_width">20dp</item>
+        <item name="android:layout_height">20dp</item>
+        <item name="android:layout_marginEnd">16dp</item>
+        <item name="android:src">@drawable/ic_mobile_check</item>
+        <item name="android:contentDescription">@null</item>
+    </style>
+    <style name="MobileCommentsSortText">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="MobileCommentsSortTitle">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/mobile_color_on_surface</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+    <style name="MobileCommentsSortHint">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/mobile_color_on_surface_secondary</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <!-- NEWTUBE(comments-panel): comment loading rows (item_mobile_comment_skeleton). A line is a
+         weighted bar + spacer so the bars keep their share of the column at any width. -->
+    <style name="MobileSkeletonCommentLine">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">10dp</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+    <style name="MobileSkeletonCommentBar">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/bg_skeleton_block</item>
+    </style>
+
+    <!-- Feed first-load skeleton (alpha-pulsed from code) - ghosts of the full-width video cards. -->
+    <style name="MobileSkeletonFeedCard">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:layout_margin">@dimen/mobile_card_spacing</item>
+    </style>
+    <!-- Two title lines and the meta line of item_video_card. -->
+    <style name="MobileSkeletonFeedText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">84dp</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingTop">12dp</item>
+    </style>
+    <style name="MobileSkeletonFeedAvatar">
+        <item name="android:layout_width">36dp</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_marginEnd">12dp</item>
+        <item name="android:background">@drawable/bg_comment_skeleton_avatar</item>
+    </style>
+    <style name="MobileSkeletonFeedLines">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="MobileSkeletonFeedThumb">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">204dp</item>
+        <item name="android:background">@drawable/bg_skeleton_block</item>
+    </style>
+    <style name="MobileSkeletonFeedLineWide">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">15dp</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:layout_marginEnd">48dp</item>
+        <item name="android:background">@drawable/bg_skeleton_block</item>
+    </style>
+    <style name="MobileSkeletonFeedLineNarrow">
+        <item name="android:layout_width">180dp</item>
+        <item name="android:layout_height">12dp</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:background">@drawable/bg_skeleton_block</item>
+    </style>
+
+    <!-- MEETUBE(shorts): the vertical player's action column (mobile_shorts_overlay). -->
+    <style name="MeeTubeShortsAction">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:tint">@android:color/white</item>
+    </style>
+    <style name="MeeTubeShortsActionLabel">
+        <!-- MEETUBE(shorts): small, one line across the rail's width; a longer word ("Не нравится",
+             issue #342) shrinks to fit rather than wrapping or being cut. -->
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">0dp</item>
+        <item name="android:paddingBottom">2dp</item>
+        <item name="android:fontFamily">?attr/appFontMedium</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">8sp</item>
+        <item name="android:autoSizeMaxTextSize">11sp</item>
+        <item name="android:autoSizeStepGranularity">0.5sp</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:shadowColor">#B3000000</item>
+        <item name="android:shadowRadius">3</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+
+    <!-- MEETUBE(loader): the other loaders of the picker (Loader), over the default neon ring. -->
+    <!-- MEETUBE(accent): one per palette (ui.common.Accent). -->
+    <style name="ThemeOverlay.MeeTube.Accent.Ember" parent="">
+        <item name="meetubeAccent">#FFFF453A</item>
+        <item name="meetubeAccentDeep">#FFD7372D</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Accent.Sakura" parent="">
+        <item name="meetubeAccent">#FFFF2D87</item>
+        <item name="meetubeAccentDeep">#FFD61F6E</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Accent.Sunset" parent="">
+        <item name="meetubeAccent">#FFFF7A00</item>
+        <item name="meetubeAccentDeep">#FFC25E00</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Accent.Honey" parent="">
+        <item name="meetubeAccent">#FFFFC300</item>
+        <item name="meetubeAccentDeep">#FF9A7400</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Accent.Jade" parent="">
+        <item name="meetubeAccent">#FF1FD67A</item>
+        <item name="meetubeAccentDeep">#FF138A4F</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Accent.Ocean" parent="">
+        <item name="meetubeAccent">#FF0A84FF</item>
+        <item name="meetubeAccentDeep">#FF0062CC</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Accent.Amethyst" parent="">
+        <item name="meetubeAccent">#FF8E5CFF</item>
+        <item name="meetubeAccentDeep">#FF6E3FD9</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Accent.Pearl" parent="">
+        <item name="meetubeAccent">#FFF2F2F7</item>
+        <item name="meetubeAccentDeep">#FF48484A</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Loader.Frosted" parent="">
+        <item name="meetubeLoader">@drawable/avd_frosted_ring</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Loader.Cookie" parent="">
+        <item name="meetubeLoader">@drawable/meetube_loader</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Loader.FrostedCookie" parent="">
+        <item name="meetubeLoader">@drawable/avd_frosted_cookie</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Loader.LiquidRing" parent="">
+        <item name="meetubeLoader">@drawable/avd_liquid_ring</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Loader.GlassOrb" parent="">
+        <item name="meetubeLoader">@drawable/avd_glass_orb</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Loader.MorphingBlob" parent="">
+        <item name="meetubeLoader">@drawable/avd_morphing_blob</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Loader.GlassOrbit" parent="">
+        <item name="meetubeLoader">@drawable/avd_glass_orbit</item>
+    </style>
+
+    <style name="Widget.MeeTube.Loader" parent="android:Widget.Material.ProgressBar">
+        <item name="android:indeterminateDrawable">?attr/meetubeLoader</item>
+    </style>
+    <style name="Widget.MeeTube.Loader.Large" parent="android:Widget.Material.ProgressBar.Large">
+        <item name="android:indeterminateDrawable">?attr/meetubeLoader</item>
+    </style>
+    <style name="Widget.MeeTube.Loader.Small" parent="android:Widget.Material.ProgressBar.Small">
+        <item name="android:indeterminateDrawable">?attr/meetubeLoader</item>
+    </style>
+
+    <style name="Widget.MeeTube.Switch" parent="Widget.MaterialComponents.CompoundButton.Switch">
+        <item name="useMaterialThemeColors">false</item>
+        <item name="android:thumb">@drawable/meetube_switch_thumb</item>
+        <item name="track">@drawable/meetube_switch_track</item>
+        <item name="thumbTint">@null</item>
+        <item name="trackTint">@null</item>
+        <item name="android:background">@null</item>
+    </style>
+    <!-- MEETUBE(up-next): the countdown card's three pills. -->
+    <style name="MeeTubeNextButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">32dp</item>
+        <item name="android:drawablePadding">4dp</item>
+        <item name="android:fontFamily">?attr/appFontMedium</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <!-- MEETUBE(youtube mode): sharp video cards and the bottom bar docked full width, flat. -->
+    <style name="ThemeOverlay.MeeTube.YouTubeMode" parent="">
+        <item name="meetubeCardCorner">0dp</item>
+        <item name="meetubeRowCorner">0dp</item>
+        <item name="meetubeRelatedCorner">0dp</item>
+        <item name="meetubeNavCorner">0dp</item>
+        <item name="meetubeNavSideMargin">0dp</item>
+        <item name="meetubeNavBottomMargin">0dp</item>
+        <item name="meetubeNavMaxWidth">4000dp</item>
+        <item name="meetubeNavTint">@color/meetube_youtube_nav_tint</item>
+        <item name="meetubeNavItemBackground">@android:color/transparent</item>
+        <!-- A flat frost, as the top bar: no rim down its sides, no grain, no lens edge. -->
+        <item name="meetubeNavLiquid">false</item>
+    </style>
+
+
+    <!-- MEETUBE(font): the picked font, over every screen's theme (ui.common.AppFont): text with no
+         family of its own takes android:fontFamily; styles and layouts that want medium or black
+         text name ?attr/appFontMedium / ?attr/appFontBlack instead of the system families. No font
+         padding: Android pads a line to the font's bounding box, and a font's own can be far taller than its line
+         made every text view half again taller with its text sitting low. -->
+    <style name="ThemeOverlay.MeeTube.Font.GoogleSans" parent="">
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:useLocalePreferredLineHeightForMinimum" tools:targetApi="35">false</item>
+        <item name="android:fontFamily">@font/app_google_sans</item>
+        <item name="fontFamily">@font/app_google_sans</item>
+        <item name="appFontRegular">@font/app_google_sans</item>
+        <item name="appFontMedium">@font/app_google_sans_medium</item>
+        <item name="appFontBlack">@font/app_google_sans_black</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Font.Minecraft" parent="">
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:useLocalePreferredLineHeightForMinimum" tools:targetApi="35">false</item>
+        <item name="android:fontFamily">@font/app_minecraft</item>
+        <item name="fontFamily">@font/app_minecraft</item>
+        <item name="appFontRegular">@font/app_minecraft</item>
+        <item name="appFontMedium">@font/app_minecraft</item>
+        <item name="appFontBlack">@font/app_minecraft_black</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Font.Vazirmatn" parent="">
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:useLocalePreferredLineHeightForMinimum" tools:targetApi="35">false</item>
+        <item name="android:fontFamily">@font/app_vazirmatn</item>
+        <item name="fontFamily">@font/app_vazirmatn</item>
+        <item name="appFontRegular">@font/app_vazirmatn</item>
+        <item name="appFontMedium">@font/app_vazirmatn</item>
+        <item name="appFontBlack">@font/app_vazirmatn</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Font.Atkinson" parent="">
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:useLocalePreferredLineHeightForMinimum" tools:targetApi="35">false</item>
+        <item name="android:fontFamily">@font/app_atkinson</item>
+        <item name="fontFamily">@font/app_atkinson</item>
+        <item name="appFontRegular">@font/app_atkinson</item>
+        <item name="appFontMedium">@font/app_atkinson_medium</item>
+        <item name="appFontBlack">@font/app_atkinson_black</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Font.Fraunces" parent="">
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:useLocalePreferredLineHeightForMinimum" tools:targetApi="35">false</item>
+        <item name="android:fontFamily">@font/app_fraunces</item>
+        <item name="fontFamily">@font/app_fraunces</item>
+        <item name="appFontRegular">@font/app_fraunces</item>
+        <item name="appFontMedium">@font/app_fraunces_medium</item>
+        <item name="appFontBlack">@font/app_fraunces_black</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Font.GeistMono" parent="">
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:useLocalePreferredLineHeightForMinimum" tools:targetApi="35">false</item>
+        <item name="android:fontFamily">@font/app_geist_mono</item>
+        <item name="fontFamily">@font/app_geist_mono</item>
+        <item name="appFontRegular">@font/app_geist_mono</item>
+        <item name="appFontMedium">@font/app_geist_mono_medium</item>
+        <item name="appFontBlack">@font/app_geist_mono_black</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Font.Manrope" parent="">
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:useLocalePreferredLineHeightForMinimum" tools:targetApi="35">false</item>
+        <item name="android:fontFamily">@font/app_manrope</item>
+        <item name="fontFamily">@font/app_manrope</item>
+        <item name="appFontRegular">@font/app_manrope</item>
+        <item name="appFontMedium">@font/app_manrope_medium</item>
+        <item name="appFontBlack">@font/app_manrope_black</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Font.Nunito" parent="">
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:useLocalePreferredLineHeightForMinimum" tools:targetApi="35">false</item>
+        <item name="android:fontFamily">@font/app_nunito</item>
+        <item name="fontFamily">@font/app_nunito</item>
+        <item name="appFontRegular">@font/app_nunito</item>
+        <item name="appFontMedium">@font/app_nunito_medium</item>
+        <item name="appFontBlack">@font/app_nunito_black</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Font.OpenDyslexic" parent="">
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:useLocalePreferredLineHeightForMinimum" tools:targetApi="35">false</item>
+        <item name="android:fontFamily">@font/app_opendyslexic</item>
+        <item name="fontFamily">@font/app_opendyslexic</item>
+        <item name="appFontRegular">@font/app_opendyslexic</item>
+        <item name="appFontMedium">@font/app_opendyslexic</item>
+        <item name="appFontBlack">@font/app_opendyslexic_black</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Font.Outfit" parent="">
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:useLocalePreferredLineHeightForMinimum" tools:targetApi="35">false</item>
+        <item name="android:fontFamily">@font/app_outfit</item>
+        <item name="fontFamily">@font/app_outfit</item>
+        <item name="appFontRegular">@font/app_outfit</item>
+        <item name="appFontMedium">@font/app_outfit_medium</item>
+        <item name="appFontBlack">@font/app_outfit_black</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Font.PlusJakartaSans" parent="">
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:useLocalePreferredLineHeightForMinimum" tools:targetApi="35">false</item>
+        <item name="android:fontFamily">@font/app_plus_jakarta_sans</item>
+        <item name="fontFamily">@font/app_plus_jakarta_sans</item>
+        <item name="appFontRegular">@font/app_plus_jakarta_sans</item>
+        <item name="appFontMedium">@font/app_plus_jakarta_sans_medium</item>
+        <item name="appFontBlack">@font/app_plus_jakarta_sans_black</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Font.Urbanist" parent="">
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:useLocalePreferredLineHeightForMinimum" tools:targetApi="35">false</item>
+        <item name="android:fontFamily">@font/app_urbanist</item>
+        <item name="fontFamily">@font/app_urbanist</item>
+        <item name="appFontRegular">@font/app_urbanist</item>
+        <item name="appFontMedium">@font/app_urbanist_medium</item>
+        <item name="appFontBlack">@font/app_urbanist_black</item>
+    </style>
+    <!-- The user's own font file: a family name AppFont adds to Typeface's map, not a resource.
+         Black is the same file in synthetic bold. -->
+    <style name="ThemeOverlay.MeeTube.Font.Custom" parent="">
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:useLocalePreferredLineHeightForMinimum" tools:targetApi="35">false</item>
+        <item name="android:fontFamily">meetube-custom</item>
+        <item name="fontFamily">meetube-custom</item>
+        <item name="appFontRegular">meetube-custom</item>
+        <item name="appFontMedium">meetube-custom</item>
+        <item name="appFontBlack">meetube-custom-black</item>
+    </style>
+    <!-- The same under the two names a Motorola with its own font lets through (issue #614, AppFont.publish). -->
+    <style name="ThemeOverlay.MeeTube.Font.Custom.Spare">
+        <item name="android:fontFamily">Inter-Thin</item>
+        <item name="fontFamily">Inter-Thin</item>
+        <item name="appFontRegular">Inter-Thin</item>
+        <item name="appFontMedium">Inter-Thin</item>
+        <item name="appFontBlack">NotoSansSC</item>
+    </style>
+    <!-- MEETUBE(emoji, #486): applied after the font's overlay. AppFont registers these three as that
+         font with the user's emoji file behind it. Padding stays whatever the font chose. -->
+    <style name="ThemeOverlay.MeeTube.Font.Emoji" parent="">
+        <item name="android:fontFamily">meetube-emoji</item>
+        <item name="fontFamily">meetube-emoji</item>
+        <item name="appFontRegular">meetube-emoji</item>
+        <item name="appFontMedium">meetube-emoji-medium</item>
+        <item name="appFontBlack">meetube-emoji-black</item>
+    </style>
+    <style name="ThemeOverlay.MeeTube.Font.Emoji.Spare">
+        <item name="android:fontFamily">Inter-Thin</item>
+        <item name="fontFamily">Inter-Thin</item>
+        <item name="appFontRegular">Inter-Thin</item>
+        <item name="appFontMedium">NotoSansSC</item>
+        <item name="appFontBlack">NotoSansSC</item>
+    </style>
+    <!-- MEETUBE(android auto, issue #253): the car's own theme, read only by the car host (the phone
+         theme's accent is near black there): MeeTune red for the seekbar and highlights. -->
+    <style name="Theme.MeeTube.Car" parent="">
+        <item name="android:colorPrimary">@color/meetune_accent</item>
+        <item name="android:colorPrimaryDark">#FF121212</item>
+        <item name="android:colorAccent">@color/meetune_accent</item>
+    </style>
+
+    <!-- MeeTune games: the paused / over card's pill buttons (GamesPage paints them). -->
+    <style name="MeeTuneGamePill">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">42dp</item>
+        <item name="android:minWidth">104dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingHorizontal">20dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:fontFamily">?attr/appFontMedium</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <!-- MEETUBE(widget): Quick actions' tiles (widget_quick_actions). -->
+    <style name="WidgetTile">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/bg_widget_tile</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="WidgetTileIcon">
+        <item name="android:layout_width">22dp</item>
+        <item name="android:layout_height">22dp</item>
+        <item name="android:tint">@color/mobile_color_on_surface</item>
+    </style>
+
+    <style name="WidgetTileLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/mobile_color_on_surface</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+</resources>

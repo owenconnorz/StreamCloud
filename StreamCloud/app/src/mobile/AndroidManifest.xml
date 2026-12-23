@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone-only adjustments for the MeeTube libraries (meetube/). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- TV-only permissions that MeeTube's own phone app also removes. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACTION_MANAGE_OVERLAY_PERMISSION" tools:node="remove" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.QUICKBOOT_POWERON" tools:node="remove" />
+
+    <application android:largeHeap="true">
+        <receiver
+            android:name="com.liskovsoft.smartyoutubetv2.common.misc.RemoteControlReceiver"
+            tools:node="remove" />
+        <service
+            android:name="com.liskovsoft.smartyoutubetv2.common.misc.RemoteControlService"
+            android:process=":youtube" />
+        <service
+            android:name="com.liskovsoft.smartyoutubetv2.common.misc.BackgroundPlaybackService"
+            android:process=":youtube" />
+        <activity
+            android:name="com.liskovsoft.smartyoutubetv2.common.misc.BackupReceiverActivity"
+            android:process=":youtube" />
+        <activity
+            android:name="arte.programar.materialfile.ui.FilePickerActivity"
+            android:process=":youtube" />
+
+        <!-- WorkManager starts on demand, so StreamCloudApplication's worker factory is used
+             and the ":youtube" process can use WorkManager too. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+    </application>
+</manifest>

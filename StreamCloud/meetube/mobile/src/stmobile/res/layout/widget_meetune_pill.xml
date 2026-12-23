@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUNE(widgets): MeeTune's glass pill (MeeTuneWidget.Pill): the round cover, the song's name and
+     previous, play, next and shuffle under it. Its glass follows MeeTune's Widget transparency. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/mt_widget_glass"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_meetune_widget_pill" />
+
+    <LinearLayout
+        android:id="@+id/mt_widget_root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="4dp">
+
+        <ImageView
+            android:id="@+id/mt_widget_art"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/mt_widget_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:gravity="center_horizontal"
+                android:maxLines="1"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="32dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/mt_widget_previous"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_marginHorizontal="5dp"
+                    android:background="@drawable/bg_meetune_widget_orb_glass"
+                    android:contentDescription="@string/widget_previous"
+                    android:padding="6dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_player_previous"
+                    android:tint="@color/mobile_color_on_surface" />
+
+                <ImageButton
+                    android:id="@+id/mt_widget_play"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:layout_marginHorizontal="5dp"
+                    android:background="@drawable/bg_meetune_widget_orb_solid"
+                    android:contentDescription="@string/widget_play_pause"
+                    android:padding="7dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_meetune_play"
+                    android:tint="@color/mobile_color_surface" />
+
+                <ImageButton
+                    android:id="@+id/mt_widget_next"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_marginHorizontal="5dp"
+                    android:background="@drawable/bg_meetune_widget_orb_glass"
+                    android:contentDescription="@string/widget_next"
+                    android:padding="6dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_player_next"
+                    android:tint="@color/mobile_color_on_surface" />
+
+                <ImageButton
+                    android:id="@+id/mt_widget_shuffle"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_marginHorizontal="5dp"
+                    android:background="@drawable/bg_meetune_widget_orb_glass"
+                    android:contentDescription="@string/meetune_shuffle"
+                    android:padding="6dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_meetune_shuffle" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUNE (issue #411) Library card icon. Liked Music: a heart. One stroke weight for the whole set; tinted where used. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,20s-7.5,-4.6 -7.5,-10.2C4.5,7.1 6.5,5 9,5c1.3,0 2.4,0.6 3,1.6C12.6,5.6 13.7,5 15,5c2.5,0 4.5,2.1 4.5,4.8C19.5,15.4 12,20 12,20z"
+        android:strokeWidth="1.8"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

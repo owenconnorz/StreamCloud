@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mobile_web_signin_title">Вход в YouTube</string>
+    <string name="mobile_web_signin_privacy">Это собственная страница Google. MeeTube не видит ваш пароль.</string>
+    <string name="mobile_web_signin_loading">Открываем Google</string>
+    <string name="mobile_web_signin_finishing">Завершаем вход</string>
+    <string name="mobile_web_signin_failed">Не удалось войти в YouTube. Проверьте подключение и повторите попытку.</string>
+    <string name="mobile_web_signin_retry">Повторить</string>
+    <string name="mobile_web_signin_explain_title">Ещё один вход</string>
+    <string name="mobile_web_signin_explain_need">Чтобы отправлять сообщения в чат трансляции и ставить отметки «Нравится» под публикациями, нужно один раз войти на сайте YouTube. Это займёт около минуты.</string>
+    <string name="mobile_web_signin_explain_current">Текущий вход в MeeTube останется без изменений и продолжит использоваться для видео, истории просмотров и подписок.</string>
+    <string name="mobile_web_signin_explain_risk">Используйте тот же аккаунт Google. Google не одобряет неофициальные приложения, поэтому такой способ входа может нести небольшой риск для аккаунта.</string>
+    <string name="mobile_web_signin_google">Войти через Google</string>
+    <string name="mobile_web_signin_not_now">Не сейчас</string>
+    <string name="mobile_web_signin_expired">Срок действия входа на сайте YouTube истёк. Войдите снова.</string>
+    <string name="mobile_web_signin_sign_out">Завершить вход через сайт YouTube?</string>
+    <string name="mobile_web_signin_sign_out_confirm">Чтобы снова отправлять сообщения в чат трансляции, придётся войти ещё раз. Основной вход в MeeTube останется без изменений.</string>
+    <string name="mobile_web_signin_sign_out_failed">Не удалось выйти. Повторите попытку.</string>
+    <string name="mobile_web_signin_signed_out">Вход через сайт YouTube завершён</string>
+    <string name="mobile_web_signin_add">Добавить аккаунт YouTube для входа через браузер</string>
+    <string name="mobile_web_signin_switch">Сменить аккаунт YouTube в браузере</string>
+    <string name="mobile_web_signin_choose">Отправлять сообщения от имени</string>
+    <string name="mobile_chat_as">Вы пишете в чат от имени %1$s</string>
+    <string name="mobile_chat_hint">Напишите что-нибудь</string>
+    <string name="mobile_chat_send">Отправить сообщение</string>
+    <string name="mobile_chat_send_failed">Не удалось отправить сообщение. Повторите попытку.</string>
+    <string name="mobile_chat_not_ready">Чат ещё не готов. Попробуйте чуть позже.</string>
+    <string name="mobile_web_account_unnamed">Аккаунт Google</string>
+</resources>

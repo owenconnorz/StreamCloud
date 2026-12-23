@@ -37,7 +37,7 @@ import java.io.StringWriter
 import java.util.concurrent.TimeUnit
 
 @OptIn(UnstableApi::class)
-class StreamCloudApplication : Application(), ImageLoaderFactory {
+class StreamCloudApplication : com.streamcloud.app.youtube.YouTubeHostApplication(), ImageLoaderFactory {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -46,6 +46,8 @@ class StreamCloudApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         installCrashCapture()
         super.onCreate()
+        // MeeTube's processes run MeeTube's start-up (in super) and none of StreamCloud's.
+        if (inMeeTubeProcess()) return
         UpdateApkCleanup.cleanupAbandonedDownloadsOnStartup(this)
         registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) {

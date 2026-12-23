@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUBE: Share, a thin curved forward arrow (as YouTube's). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="@color/mobile_color_on_surface">
+    <path
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="1.8"
+        android:strokeLineJoin="round"
+        android:pathData="M14,4.8L20.8,11.6 14,18.4V14.6C8.9,14.5 5.6,16.3 3.4,19.6 4,14.3 7.4,9.6 14,8.7z" />
+</vector>

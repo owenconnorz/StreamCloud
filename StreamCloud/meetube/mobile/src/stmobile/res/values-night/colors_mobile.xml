@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NEWTUBE(theme): the dark palette - exactly the values the app shipped before the Theme
+         setting, moved here from values/ (which now holds the light ones). Only the colours that
+         differ between the themes are listed; see values/colors_mobile.xml for what they're for. -->
+    <color name="mobile_color_cast_active">#64D2FF</color>
+    <!-- MEETUBE(amoled): pages are true black - an AMOLED pixel showing #000 is off. -->
+    <color name="mobile_color_background">#000000</color>
+    <color name="mobile_color_surface">#1C1C21</color>
+    <color name="mobile_color_on_surface">#F5F5F7</color>
+    <color name="mobile_color_on_surface_secondary">#99FFFFFF</color>
+    <color name="mobile_color_placeholder">#1C1C21</color>
+    <!-- NEWTUBE(motion): the light that sweeps over skeleton blocks (ShimmerLinearLayout). -->
+    <color name="mobile_color_skeleton_highlight">#2C2C32</color>
+    <color name="mobile_color_link">#64D2FF</color>
+    <color name="mobile_color_divider">#1FFFFFFF</color>
+    <color name="mobile_color_pill">#1FFFFFFF</color>
+    <color name="mobile_color_subscribed_button">#2C2C32</color>
+    <color name="mobile_color_comment_parent">#0FFFFFFF</color>
+    <color name="mobile_color_comment_creator_pill">#24FFFFFF</color>
+    <color name="mobile_color_menu_surface">#24242A</color>
+    <color name="mobile_color_comment_handle">#D1FFFFFF</color>
+
+    <!-- Tokens added with the light theme; each is what that spot used before it. -->
+    <color name="mobile_color_card">#17FFFFFF</color>
+    <color name="mobile_color_inverse_surface">#F5F5F7</color>
+    <color name="mobile_color_on_inverse_surface">#000000</color>
+    <color name="mobile_color_inverse_ripple">#33000000</color>
+    <color name="mobile_color_track">#33FFFFFF</color>
+    <color name="mobile_color_field">#1C1C21</color>
+    <color name="mobile_color_background_scrim">#66000000</color>
+    <color name="mobile_color_navigation_bar">#000000</color>
+
+    <!-- The shared edit dialogs keep the library's AppDialog colours (sharedutils / common). -->
+    <color name="dialog_bg_color">#101010</color>
+    <color name="dialog_text_color">#a1a1a6</color>
+    <color name="dialog_hint_color">#33FFFFFF</color>
+    <color name="dialog_proxy_hint_color">#80FFFFFF</color>
+
+    <!-- MEETUBE(glass): glass tint, 14% white hairline, 14% white lit tab. -->
+    <color name="meetube_glass_tint">#66000000</color>
+    <!-- MEETUBE(stats): a milky frost over a blurred page, for a card on the greeting's glass. -->
+    <color name="meetube_frost_tint">#2EFFFFFF</color>
+    <color name="meetube_youtube_nav_tint">#C70A0A0A</color>
+    <color name="meetube_glass_button">#66000000</color>
+    <color name="meetube_watch_card">#17FFFFFF</color>
+    <!-- MEETUBE(issue #250): dark like the rest of the app's glass, not a white lift. -->
+    <color name="meetube_search_glass_tint">#66000000</color>
+    <color name="meetube_dialog_glass_tint">#A6000000</color>
+    <color name="meetube_greet_glass_tint">#66000000</color>
+    <!-- MEETUBE(glass): a pill on a frosted sheet ("Add a comment"): a see-through lift. -->
+    <color name="meetube_glass_pill_tint">#1FFFFFFF</color>
+    <!-- A frosted sheet's tint over the blurred page: dark glass, as the search bar and dialogs (the grey surface at 78% read as milk). -->
+    <color name="meetube_sheet_glass">#A6000000</color>
+    <color name="meetube_sheet_mist">#8C3A3D42</color>
+    <color name="meetube_glass_fill">#17FFFFFF</color>
+    <color name="meetube_glass_stroke">#24FFFFFF</color>
+    <!-- MEETUBE(glass): the lit rim and top sheen of glass with nothing to blur (sheets, icon circles). -->
+    <color name="meetube_glass_rim">#3DFFFFFF</color>
+    <color name="meetube_glass_sheen">#1AFFFFFF</color>
+    <color name="meetube_glass_selected">#24FFFFFF</color>
+    <color name="meetube_nav_inactive">#ADFFFFFF</color>
+    <color name="meetube_nav_bloom_plain">#FFFFFFFF</color>
+    <!-- MEETUBE(glass): the frosted top bar - the page colour at ~75%. -->
+    <color name="meetube_bar_tint">#B8000000</color>
+    <color name="meetube_switch_off">#3A3A3F</color>
+    <color name="splash_tile_top">#29FFFFFF</color>
+    <color name="splash_tile_bottom">#08FFFFFF</color>
+    <color name="splash_rim_lit">#CCFFFFFF</color>
+    <color name="splash_rim_dim">#0FFFFFFF</color>
+    <color name="splash_rim_far">#52FFFFFF</color>
+    <color name="splash_sheen">#80FFFFFF</color>
+    <color name="mobile_watch_fab_shadow">#FF000000</color>
+    <color name="mobile_color_widget_tile">#1FFFFFFF</color>
+    <!-- MEETUBE(widget): glass on the wallpaper; launchers give widgets no blur, so a tint and a light rim. -->
+    <color name="widget_glass_top">#CC2C2C34</color>
+    <color name="widget_glass_bottom">#FF121216</color>
+    <color name="widget_glass_stroke">#59FFFFFF</color>
+    <color name="mobile_chat_member">#2BA640</color>
+</resources>

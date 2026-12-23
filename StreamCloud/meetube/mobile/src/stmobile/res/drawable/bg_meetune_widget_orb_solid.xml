@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUNE(widgets): the pill's play bead: solid in the text colour, so it flips with the theme. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/meetube_glass_rim">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/mobile_color_on_surface" />
+        </shape>
+    </item>
+</ripple>

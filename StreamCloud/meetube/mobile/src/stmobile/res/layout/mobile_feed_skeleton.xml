@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shimmering (ShimmerLinearLayout) loading skeleton for the feed grids. Mirrors
+     item_video_card's geometry (16:9 thumb, avatar, title and meta line) so the two can
+     dissolve into each other in place (SkeletonReveal). Shown only while a section loads into an
+     EMPTY grid - never over content (returning to already-loaded content stays instant). -->
+<com.newtube.mobile.ui.common.ShimmerLinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/mobile_feed_skeleton"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/mobile_card_spacing"
+    android:paddingTop="@dimen/mobile_card_spacing"
+    tools:visibility="visible">
+
+    <LinearLayout style="@style/MobileSkeletonFeedCard">
+        <View style="@style/MobileSkeletonFeedThumb" />
+        <LinearLayout style="@style/MobileSkeletonFeedText">
+            <View style="@style/MobileSkeletonFeedAvatar" />
+            <LinearLayout style="@style/MobileSkeletonFeedLines">
+                <View style="@style/MobileSkeletonFeedLineWide" />
+                <View style="@style/MobileSkeletonFeedLineNarrow" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout style="@style/MobileSkeletonFeedCard">
+        <View style="@style/MobileSkeletonFeedThumb" />
+        <LinearLayout style="@style/MobileSkeletonFeedText">
+            <View style="@style/MobileSkeletonFeedAvatar" />
+            <LinearLayout style="@style/MobileSkeletonFeedLines">
+                <View style="@style/MobileSkeletonFeedLineWide" />
+                <View style="@style/MobileSkeletonFeedLineNarrow" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout style="@style/MobileSkeletonFeedCard">
+        <View style="@style/MobileSkeletonFeedThumb" />
+        <LinearLayout style="@style/MobileSkeletonFeedText">
+            <View style="@style/MobileSkeletonFeedAvatar" />
+            <LinearLayout style="@style/MobileSkeletonFeedLines">
+                <View style="@style/MobileSkeletonFeedLineWide" />
+                <View style="@style/MobileSkeletonFeedLineNarrow" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+</com.newtube.mobile.ui.common.ShimmerLinearLayout>
