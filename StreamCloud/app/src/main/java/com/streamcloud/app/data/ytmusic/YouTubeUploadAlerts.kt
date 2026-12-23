@@ -233,6 +233,7 @@ internal object YouTubeUploadAlertNotifier {
         ensureChannel(context)
 
         val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             action = YouTubeVideoOpenRequest.ACTION_OPEN_FROM_UPLOAD_NOTIFICATION
             data = Uri.parse("streamcloud://youtube-upload/${video.videoId}")
             putExtra(YouTubeVideoOpenRequest.EXTRA_VIDEO_ID, video.videoId)

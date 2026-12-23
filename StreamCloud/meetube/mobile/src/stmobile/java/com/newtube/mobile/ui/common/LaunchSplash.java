@@ -56,6 +56,7 @@ public final class LaunchSplash {
     }
 
     public static void play(Activity activity) {
+        if (true) return; // STREAMCLOUD: opening YouTube is not an app launch
         if (sPlayed) {
             return;
         }

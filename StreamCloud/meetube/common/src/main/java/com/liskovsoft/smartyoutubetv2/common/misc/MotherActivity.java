@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.misc;
 
+import com.liskovsoft.smartyoutubetv2.common.misc.PhoneUi;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
@@ -174,7 +175,8 @@ public class MotherActivity extends FragmentActivity {
 
     public void finishReally() {
         try {
-            if (VERSION.SDK_INT >= 21 && getViewManager().getTopView() != null) { // remain root activity in recents
+            // STREAMCLOUD: phones share StreamCloud's task, which must not be removed.
+            if (VERSION.SDK_INT >= 21 && getViewManager().getTopView() != null && !PhoneUi.isEnabled()) { // remain root activity in recents
                 super.finishAndRemoveTask();
             } else {
                 super.finish();

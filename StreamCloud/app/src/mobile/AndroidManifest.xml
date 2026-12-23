@@ -10,6 +10,12 @@
     <uses-permission android:name="android.permission.QUICKBOOT_POWERON" tools:node="remove" />
 
     <application android:largeHeap="true">
+        <!-- singleTask would close the YouTube screens when the launcher icon is tapped. -->
+        <activity
+            android:name="com.streamcloud.app.MainActivity"
+            android:launchMode="singleTop"
+            tools:replace="android:launchMode" />
+
         <receiver
             android:name="com.liskovsoft.smartyoutubetv2.common.misc.RemoteControlReceiver"
             tools:node="remove" />

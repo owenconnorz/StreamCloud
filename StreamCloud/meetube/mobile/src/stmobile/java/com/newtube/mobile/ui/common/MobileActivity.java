@@ -618,7 +618,7 @@ public abstract class MobileActivity extends MotherActivity {
         }
 
         if (!getViewManager().hasParentView(this)) {
-            if (MiniPlayerBridge.isActive()) {
+            if (MiniPlayerBridge.isActive() && isTaskRoot()) { // STREAMCLOUD: else Back returns to StreamCloud
                 // Root screen (Home) with a docked mini player. properlyFinishTheApp would
                 // force-finish the hidden playback activity (killing the mini session) and,
                 // with the player buried mid-stack, strand whatever activity sat underneath as

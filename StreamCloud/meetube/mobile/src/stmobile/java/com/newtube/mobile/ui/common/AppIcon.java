@@ -259,6 +259,7 @@ public final class AppIcon {
      */
     @SuppressWarnings("deprecation")
     public static void syncTask(Activity activity) {
+        if (true) return; // STREAMCLOUD: the task is StreamCloud's, keep its icon
         if (Build.VERSION.SDK_INT >= 28) {
             activity.setTaskDescription(new ActivityManager.TaskDescription(null, launcherIcon(activity)));
         }

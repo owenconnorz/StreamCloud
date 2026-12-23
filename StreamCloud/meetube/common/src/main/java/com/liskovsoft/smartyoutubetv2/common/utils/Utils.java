@@ -1029,7 +1029,13 @@ public class Utils {
         try {
             Intent intent = new Intent(context, Class.forName(BOOTSTRAP_ACTIVITY_CLASS_NAME));
             intent.putExtra(IntentExtractor.RESTART_INTENT, true);
-            ProcessPhoenix.triggerRebirth(context, intent);
+            // STREAMCLOUD: the restart clears the shared task, so StreamCloud goes back underneath.
+            Intent host = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+            if (host != null) {
+                ProcessPhoenix.triggerRebirth(context, host, intent);
+            } else {
+                ProcessPhoenix.triggerRebirth(context, intent);
+            }
         } catch (ClassNotFoundException e) {
             e.printStackTrace();
         }
@@ -1054,7 +1060,13 @@ public class Utils {
             );
             intent.putExtra(IntentExtractor.RESTART_INTENT, true);
             intent.putExtra(IntentExtractor.INCOGNITO_INTENT, video.incognito);
-            ProcessPhoenix.triggerRebirth(context, intent);
+            // STREAMCLOUD: the restart clears the shared task, so StreamCloud goes back underneath.
+            Intent host = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+            if (host != null) {
+                ProcessPhoenix.triggerRebirth(context, host, intent);
+            } else {
+                ProcessPhoenix.triggerRebirth(context, intent);
+            }
         } catch (ClassNotFoundException e) {
             e.printStackTrace();
         }

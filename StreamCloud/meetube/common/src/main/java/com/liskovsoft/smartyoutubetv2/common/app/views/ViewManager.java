@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.app.views;
 
+import com.liskovsoft.smartyoutubetv2.common.misc.PhoneUi;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Fragment;
@@ -376,7 +377,13 @@ public class ViewManager {
 
     private boolean checkMoveViewsToBack(Activity activity) {
         if (mIsMoveToBackEnabled) {
-            safeMoveTaskToBack(activity);
+            // STREAMCLOUD: StreamCloud's screens are underneath, so close this one instead of
+            // sending the whole task to the background.
+            if (PhoneUi.isEnabled() && !activity.isTaskRoot()) {
+                activity.finish();
+            } else {
+                safeMoveTaskToBack(activity);
+            }
 
             return true;
         }

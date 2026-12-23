@@ -17,3 +17,6 @@ Vendored from upstream commit `a32ad659bd354188d0df0692dade8221f0442579`, tests 
 - MeeTube's background jobs (new-upload notifications, automatic downloads, scheduled backups,
   remote control) do not run yet.
 - Source edits are marked `STREAMCLOUD`.
+- YouTube screens share StreamCloud's task (one window, one card in recents). MeeTube's opening
+  animation and recents icon are off, and Back from its home screen returns to StreamCloud.
+  `MainActivity` is `singleTop` on phones, so intents that target it need `CLEAR_TOP or SINGLE_TOP`.
