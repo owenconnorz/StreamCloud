@@ -113,7 +113,7 @@ public class MobileWebSignInActivity extends MobileActivity {
                 CookieManager.getInstance().flush();
                 runOnUiThread(() -> { if (active(attempt)) createWebView(attempt); });
             } catch (Exception e) {
-                runOnUiThread(() -> { if (active(attempt)) showFailure(); });
+                runOnUiThread(() -> { if (active(attempt)) showFailure(reason(e)); });
             }
         });
     }
@@ -137,7 +137,7 @@ public class MobileWebSignInActivity extends MobileActivity {
                     if (request.isForMainFrame() && active(attempt)) {
                         android.util.Log.w(TAG, "page failed on " + request.getUrl().getHost() + ": "
                                 + error.getErrorCode() + " " + error.getDescription());
-                        showFailure();
+                        showFailure("page error " + error.getErrorCode() + " on " + request.getUrl().getHost());
                     }
                 }
                 @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -151,7 +151,7 @@ public class MobileWebSignInActivity extends MobileActivity {
             mStatus.setVisibility(View.GONE);
             web.loadUrl(mWebDone ? mThenUrl : isAdding() ? ADD_URL : SIGN_IN_URL);
         } catch (Exception e) {
-            showFailure();
+            showFailure(reason(e));
         }
     }
 
@@ -167,7 +167,7 @@ public class MobileWebSignInActivity extends MobileActivity {
                 mWebDone = true;
                 mWeb.loadUrl(mThenUrl);
             } else {
-                showFailure();
+                showFailure("YouTube refused the sign-in");
             }
             return;
         }
@@ -240,7 +240,7 @@ public class MobileWebSignInActivity extends MobileActivity {
                         mStatus.setVisibility(View.GONE);
                         mWeb.loadUrl(mThenUrl);
                     } else {
-                        showFailure();
+                        showFailure(reason(e));
                     }
                 });
             }
@@ -289,13 +289,20 @@ public class MobileWebSignInActivity extends MobileActivity {
 
     private boolean active(int attempt) { return !mClosed && !isFinishing() && attempt == mAttempt; }
 
-    private void showFailure() {
+    /** STREAMCLOUD: a short cause for the error screen. No cookies or addresses with queries. */
+    private static String reason(Exception e) {
+        return e instanceof java.io.IOException || e instanceof IllegalStateException
+                ? e.getMessage() : e.getClass().getSimpleName();
+    }
+
+    private void showFailure(String reason) {
         ++mAttempt;
         mFinishingSignIn = false;
         // No further history callback may finish this failed attempt; Retry starts a fresh one.
         mChecking = true;
         if (mWeb != null) mWeb.stopLoading();
         showStatus(R.string.mobile_web_signin_failed, true);
+        mMessage.append("\n\n(" + reason + ")");
     }
 
     private void showStatus(int message, boolean failed) {

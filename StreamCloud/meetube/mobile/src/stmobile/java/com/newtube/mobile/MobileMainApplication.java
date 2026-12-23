@@ -169,6 +169,11 @@ public class MobileMainApplication extends MainApplication {
         if (isPhoenixProcess() || !isYouTubeProcess()) {
             return;
         }
+        // STREAMCLOUD: Android refuses two processes sharing one WebView folder, and StreamCloud's
+        // own screens use WebView too. Must run before anything here touches WebView or cookies.
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            android.webkit.WebView.setDataDirectorySuffix("youtube");
+        }
         com.newtube.mobile.ui.settings.StoragePage.autoClear(this); // MEETUBE(issue #474)
         // MEETUNE(play mode): songs play by MeeTune's own mode; MeeTube's Autoplay is for videos.
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.QueuePlaybackMode.setOwnMode(video ->
