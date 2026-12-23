@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="meetune_link_meetune">MeeTune →</string>
-    <string name="meetune_storage_songs">MeeTune şarkıları (önbellekte)</string>
+    <string name="meetune_link_meetune">Music →</string>
+    <string name="meetune_storage_songs">Music şarkıları (önbellekte)</string>
     <plurals name="meetune_storage_songs_value">
         <item quantity="one">%1$s · %2$d şarkı</item>
         <item quantity="other">%1$s · %2$d şarkı</item>
@@ -16,7 +16,7 @@
     <string name="meetune_downloads_none_coming">İndirilen bir şey yok</string>
     <string name="meetune_local">Telefondaki müzik</string>
     <string name="meetune_local_summary">Kendi müzik dosyalarınız</string>
-    <string name="meetune_discover">MeeTune Reels</string>
+    <string name="meetune_discover">Music Reels</string>
     <string name="meetune_discover_summary">Senin için seçilen şarkılarda kaydır</string>
     <string name="meetune_discover_empty">Şu an keşfedilecek bir şey yok. Bağlantını kontrol edip tekrar dene.</string>
     <string name="meetune_discover_next">Sonraki şarkı</string>
@@ -35,22 +35,22 @@
         <item quantity="one">%1$d şarkı tutuluyor, %2$s</item>
         <item quantity="other">%1$d şarkı tutuluyor, %2$s</item>
     </plurals>
-    <string name="meetune_try">MeeTune\'u dene</string>
+    <string name="meetune_try">Music\'u dene</string>
     <string name="meetune_home">Ana sayfa</string>
     <string name="meetune_explore">Keşfet</string>
     <string name="meetune_library">Kitaplık</string>
     <string name="meetune_search">Ara</string>
     <string name="meetune_search_hint">Şarkılar, albümler, sanatçılar</string>
     <string name="meetune_back">Geri</string>
-    <string name="meetune_settings">MeeTune ayarları</string>
-    <string name="meetune_stats_hero_label">bugün MeeTune\'da</string>
+    <string name="meetune_settings">Music ayarları</string>
+    <string name="meetune_stats_hero_label">bugün Music\'da</string>
     <string name="meetune_stats_listened">Dinlenen</string>
-    <string name="meetune_stats_day">%1$s: MeeTune\'da %2$s, %3$s dinlendi, %4$s şarkı</string>
+    <string name="meetune_stats_day">%1$s: Music\'da %2$s, %3$s dinlendi, %4$s şarkı</string>
     <string name="meetune_sleep_idle">Uyku zamanlayıcısı · %1$d dk</string>
     <string name="meetune_sleep_running">Uyku zamanlayıcısı · %1$s</string>
     <string name="meetune_account">Hesap ve ayarlar</string>
     <string name="meetune_add_account">Hesap ekle</string>
-    <string name="meetune_to_meetube">MeeTube\'a dön</string>
+    <string name="meetune_to_meetube">StreamCloud\'a dön</string>
     <string name="meetune_show_all">Tümünü göster</string>
     <string name="meetune_more">Daha fazla</string>
     <string name="meetune_play">Oynat</string>
@@ -62,12 +62,12 @@
     <string name="meetune_lyrics_none">Bu şarkının sözleri yok</string>
     <string name="meetune_share">Paylaş</string>
     <string name="meetune_shuffle">Karıştır</string>
-    <string name="meetune_widget_square">MeeTune kapak</string>
+    <string name="meetune_widget_square">Music kapak</string>
     <string name="meetune_widget_square_desc">Şarkının kapağı ve kontrolleri</string>
-    <string name="meetune_widget_pill">MeeTune hap</string>
+    <string name="meetune_widget_pill">Music hap</string>
     <string name="meetune_widget_pill_desc">Şarkı ve karıştır düğmesiyle ince bir hap</string>
     <string name="meetune_set_widgets">Widget\'lar</string>
-    <string name="meetune_widgets_note">MeeTune kapak veya MeeTune hap eklemek için ana ekranına uzun bas, Widget\'lar\'a dokun ve MeeTube\'u seç. Hiçbir şey çalmıyorken son şarkını, bıraktığın yerde duraklatılmış olarak gösterirler.</string>
+    <string name="meetune_widgets_note">Music kapak veya Music hap eklemek için ana ekranına uzun bas, Widget\'lar\'a dokun ve StreamCloud\'u seç. Hiçbir şey çalmıyorken son şarkını, bıraktığın yerde duraklatılmış olarak gösterirler.</string>
     <string name="meetune_mood">Ruh halini bul</string>
     <string name="meetune_because_played">Dinlediğin için</string>
     <string name="meetune_error">YouTube Music\'e ulaşılamadı.</string>
@@ -88,11 +88,11 @@
     <string name="meetune_filter_artists">Sanatçılar</string>
     <string name="meetune_filter_playlists">Oynatma listeleri</string>
     <string name="meetune_set_customize">Özelleştirme</string>
-    <string name="meetune_set_brand_name">Logonun yanında MeeTune adı</string>
+    <string name="meetune_set_brand_name">Logonun yanında Music adı</string>
     <string name="meetune_set_brand_name_summary">Kapalıyken Ana sayfanın köşesinde yalnızca kalp görünür</string>
-    <string name="meetune_link_meetube">MeeTube →</string>
-    <string name="meetune_home_hint">MeeTune\'a geçmek için simgeye dokun</string>
-    <string name="meetune_meetube_hint">MeeTube\'a geçmek için simgeye dokun</string>
+    <string name="meetune_link_meetube">StreamCloud →</string>
+    <string name="meetune_home_hint">Music\'a geçmek için simgeye dokun</string>
+    <string name="meetune_meetube_hint">StreamCloud\'a geçmek için simgeye dokun</string>
     <string name="meetune_cached">Önbellekteki şarkılar</string>
     <string name="meetune_cached_summary">İnternet olmadan çal</string>
     <string name="meetune_local_folders">Telefondaki müzik klasörleri</string>
@@ -165,10 +165,10 @@
     <string name="meetune_unsave">Kitaplıktan kaldır</string>
     <string name="meetune_save_sign_in">Müziği kitaplığına kaydetmek için oturum aç</string>
     <string name="meetune_save_failed">Kitaplığın değiştirilemedi</string>
-    <string name="meetune_eq">MeeTune Ekolayzır</string>
+    <string name="meetune_eq">Music Ekolayzır</string>
     <string name="meetune_eq_sound">Ses</string>
     <string name="meetune_eq_off">Kapalı</string>
-    <string name="meetune_eq_note">MeeTune şarkılarını telefona ulaşmadan önce uygulama içinde şekillendirir. MeeTube videoları kendi seslerini korur.</string>
+    <string name="meetune_eq_note">Music şarkılarını telefona ulaşmadan önce uygulama içinde şekillendirir. StreamCloud videoları kendi seslerini korur.</string>
     <string name="meetune_eq_dynamic">Dinamik</string>
     <string name="meetune_eq_manual">Manuel</string>
     <string name="meetune_eq_tone">Ton</string>
@@ -205,7 +205,7 @@
     <string name="meetune_eq_system">Sistem ekolayzırı</string>
     <string name="meetune_eq_system_summary">Telefonunun kendi paneli</string>
     <string name="meetune_eq_system_none">Bu telefonda ekolayzır paneli yok</string>
-    <string name="meetune_eq_system_note">MeeTune\'unkinden sonra, telefonun sesinde çalışır. İkisini birden kullanmak ikisini de uygular.</string>
+    <string name="meetune_eq_system_note">Music\'unkinden sonra, telefonun sesinde çalışır. İkisini birden kullanmak ikisini de uygular.</string>
     <string name="meetune_dislike">Beğenme</string>
     <string name="meetune_liked_done">Beğendiğin şarkılara eklendi</string>
     <string name="meetune_unliked">Beğendiğin şarkılardan kaldırıldı</string>
@@ -240,7 +240,7 @@
     <string name="meetune_mini_like">Mini oynatıcıda beğen</string>
     <string name="meetune_mini_like_summary">Şarkı çubuğunda duraklat düğmesinin yanındaki kalp. Kapalıyken yalnızca oynat ve duraklat kalır</string>
     <string name="meetune_player_style">Oynatıcı stili</string>
-    <string name="meetune_player_style_meetune">MeeTune Stili</string>
+    <string name="meetune_player_style_meetune">Music Stili</string>
     <string name="meetune_player_style_glacier">Glacier Stili</string>
     <string name="meetune_player_style_glastic">Glastic Glacier Stili</string>
     <string name="meetune_cust_player">Oynatıcı</string>
@@ -248,7 +248,7 @@
     <string name="meetune_cust_player_shows">Gösterdikleri</string>
     <string name="meetune_cust_player_buttons">Alt düğmeler</string>
     <string name="meetune_cust_brand">Ad ve yazı tipi</string>
-    <string name="meetune_cust_brand_summary">Ana sayfadaki MeeTune adı, etiketi ve uygulamanın yazı tipi</string>
+    <string name="meetune_cust_brand_summary">Ana sayfadaki Music adı, etiketi ve uygulamanın yazı tipi</string>
     <string name="meetune_cust_home">Ana sayfa ve mini oynatıcı</string>
     <string name="meetune_cust_home_summary">Hızlı erişim, şarkı çubuğunun kalbi, ana ekran simgesi</string>
     <string name="meetune_cust_effects">Efektler</string>
@@ -268,28 +268,28 @@
     <string name="meetune_open_artist">Sanatçıyı aç</string>
     <string name="meetune_song_info">Şarkı bilgisi</string>
     <string name="meetune_karaoke">Karaoke</string>
-    <string name="meetune_karaoke_name">MeeTune AI Karaoke</string>
-    <string name="meetune_karaoke_beta">MeeTune AI Karaoke (Beta)</string>
+    <string name="meetune_karaoke_name">Music AI Karaoke</string>
+    <string name="meetune_karaoke_beta">Music AI Karaoke (Beta)</string>
     <string name="meetune_karaoke_beta_detail">%1$s · Beta</string>
-    <string name="meetune_karaoke_on_snack">MeeTune AI Karaoke açık. Vokaller kaldırılıyor, şarkı birazdan başlayacak</string>
+    <string name="meetune_karaoke_on_snack">Music AI Karaoke açık. Vokaller kaldırılıyor, şarkı birazdan başlayacak</string>
     <string name="meetune_karaoke_preparing">Vokaller kaldırılıyor…</string>
     <string name="meetune_karaoke_off_snack">Karaoke kapalı</string>
     <string name="meetune_karaoke_off_title">Karaoke kapatılsın mı?</string>
     <string name="meetune_karaoke_off_message">Şarkı yeniden vokalleriyle çalar.</string>
     <string name="meetune_karaoke_off_action">Kapat</string>
     <string name="meetune_karaoke_download">İndir, %1$d MB</string>
-    <string name="meetune_karaoke_download_message">Vokalleri kaldırmak için MeeTune, YkAI Model\'i bir kez indirir (%1$d MB). Telefonunda çalışır ve hiçbir şey yüklenmez. MeeTune AI Karaoke beta aşamasındadır ve her sesi kaldıramayabilir.\n\nYkAI Model\'i istediğin zaman MeeTune ayarlarından silebilirsin.</string>
-    <string name="meetune_karaoke_downloading_snack">MeeTune AI Karaoke indiriliyor</string>
-    <string name="meetune_karaoke_still_downloading">MeeTune AI Karaoke hâlâ indiriliyor</string>
-    <string name="meetune_karaoke_download_failed">MeeTune AI Karaoke indirilemedi. Bağlantını kontrol edip tekrar dene</string>
-    <string name="meetune_karaoke_load_failed">MeeTune AI Karaoke başlatılamadı. Tekrar dene</string>
-    <string name="meetune_karaoke_note">MeeTune AI Karaoke telefonunda çalışır. Hiçbir şey yüklenmez. Oynatıcının menüsünden aç.</string>
+    <string name="meetune_karaoke_download_message">Vokalleri kaldırmak için Music, YkAI Model\'i bir kez indirir (%1$d MB). Telefonunda çalışır ve hiçbir şey yüklenmez. Music AI Karaoke beta aşamasındadır ve her sesi kaldıramayabilir.\n\nYkAI Model\'i istediğin zaman Music ayarlarından silebilirsin.</string>
+    <string name="meetune_karaoke_downloading_snack">Music AI Karaoke indiriliyor</string>
+    <string name="meetune_karaoke_still_downloading">Music AI Karaoke hâlâ indiriliyor</string>
+    <string name="meetune_karaoke_download_failed">Music AI Karaoke indirilemedi. Bağlantını kontrol edip tekrar dene</string>
+    <string name="meetune_karaoke_load_failed">Music AI Karaoke başlatılamadı. Tekrar dene</string>
+    <string name="meetune_karaoke_note">Music AI Karaoke telefonunda çalışır. Hiçbir şey yüklenmez. Oynatıcının menüsünden aç.</string>
     <string name="meetune_karaoke_not_downloaded">İndirilmedi, %1$d MB</string>
     <string name="meetune_karaoke_model">YkAI Model</string>
-    <string name="meetune_karaoke_model_hint">MeeTune AI Karaoke için vokalleri kaldıran yapay zeka modeli. Bir kez indirilir, telefonunda çalışır ve buradan istediğin zaman silebilirsin.</string>
+    <string name="meetune_karaoke_model_hint">Music AI Karaoke için vokalleri kaldıran yapay zeka modeli. Bir kez indirilir, telefonunda çalışır ve buradan istediğin zaman silebilirsin.</string>
     <string name="meetune_karaoke_downloaded">İndirildi</string>
     <string name="meetune_karaoke_delete_label">YkAI Model\'i sil</string>
-    <string name="meetune_karaoke_delete_message">YkAI Model silinsin mi? MeeTune AI Karaoke, tekrar indirene kadar kapanır.</string>
+    <string name="meetune_karaoke_delete_message">YkAI Model silinsin mi? Music AI Karaoke, tekrar indirene kadar kapanır.</string>
     <string name="meetune_karaoke_delete_failed">Karaoke silinemedi. Tekrar dene</string>
     <string name="meetune_info_title">Başlık</string>
     <string name="meetune_info_artist">Sanatçı</string>
@@ -312,7 +312,7 @@
     <string name="meetune_crossfade">Geçiş efekti</string>
     <string name="meetune_crossfade_off">Kapalı</string>
     <string name="meetune_crossfade_seconds">%1$d sn</string>
-    <string name="meetune_automix">MeeTuneMix</string>
+    <string name="meetune_automix">MusicMix</string>
     <string name="meetune_automix_summary">Bir DJ gibi geçiş yapar: sonraki şarkı ritimle girer, temposu çalan şarkıya uyar, sonra kendi temposuna döner. Geçiş efekti süresini, Kapalıysa 8 sn kullanır</string>
     <string name="meetune_crossfade_note">Bir şarkının sonu bir sonrakine geçer. Otomatik oynatma, sıra veya Tekrar\'dan gelen şarkılarda; şarkıdan sonra oynatma durduğunda değil</string>
     <string name="meetune_loudness">Ses yüksekliği normalleştirme</string>
@@ -323,7 +323,7 @@
     <string name="meetune_lyrics_line">Şarkı çubuğunun üstünde sözler</string>
     <string name="meetune_lyrics_line_summary">Söylenen satır, şarkı çubuğunun üstünde. Kapalıyken sözler Şarkı sözleri düğmesiyle bir dokunuş uzakta</string>
     <string name="meetune_word_lyrics">Kelime kelime sözler</string>
-    <string name="meetune_word_lyrics_summary">Sözlerde kelime zamanlaması varsa her kelimeyi söylendiği anda yakar. Kapalıyken satırın tamamı birden yanar. MeeTube\'un sözlerinde de</string>
+    <string name="meetune_word_lyrics_summary">Sözlerde kelime zamanlaması varsa her kelimeyi söylendiği anda yakar. Kapalıyken satırın tamamı birden yanar. StreamCloud\'un sözlerinde de</string>
     <string name="meetune_smooth_switch_summary">Atladığında, geri gittiğinde veya başka bir şarkı seçtiğinde, çalan şarkı kısılarak biter ve sonraki açılarak gelir</string>
     <string name="meetune_bit_perfect">Bit-perfect USB DAC</string>
     <string name="meetune_bit_perfect_summary">Bir USB DAC takılıyken şarkılar ona dokunulmadan, kendi örnekleme hızlarında, Android\'in karıştırıcısını atlayarak ulaşır. Sonraki şarkıyla başlar. Saf bir sinyal için ekolayzırı düz, Uzamsal sesi kapalı ve Sesi %100\'de tut</string>
@@ -362,10 +362,10 @@
         <item>Söylenen satır kapağın renginde parlar</item>
         <item>Satırlar söylenen satırdan uzaklaştıkça solar</item>
     </string-array>
-    <string name="meetune_smooth_switch_hint">Şarkı geçişleri yavaş mı geliyor? MeeTune ayarlarından Yumuşak şarkı geçişleri\'ni kapat</string>
+    <string name="meetune_smooth_switch_hint">Şarkı geçişleri yavaş mı geliyor? Music ayarlarından Yumuşak şarkı geçişleri\'ni kapat</string>
     <string name="meetune_speed_dial_summary">Ana sayfadaki Tekrar dinle, kare kutucuklu sayfalar olarak, bir bakışta dokuz tane</string>
     <string name="meetune_home_shortcut">Ana ekrana ekle</string>
-    <string name="meetune_home_shortcut_summary">Doğrudan MeeTune\'a açılan bir MeeTune simgesi. MeeTube\'un simgesine basılı tuttuğunda menüde de bulunur.</string>
+    <string name="meetune_home_shortcut_summary">Doğrudan Music\'a açılan bir Music simgesi. StreamCloud\'un simgesine basılı tuttuğunda menüde de bulunur.</string>
     <string name="meetune_set_playback">Oynatma</string>
     <string name="meetune_stream_high">Yüksek</string>
     <string name="meetune_stream_high_summary">Bir şarkının sahip olduğu en iyi ses, yaklaşık 160 kbps\'ye kadar</string>
@@ -468,7 +468,7 @@
     <string name="meetune_exported">Kitaplık dışa aktarıldı</string>
     <string name="meetune_export_failed">Dosya yazılamadı</string>
     <string name="meetune_imported">%1$d oynatma listesi ve %2$d kaydedilen sayfa içe aktarıldı</string>
-    <string name="meetune_import_failed">Bu dosya bir MeeTune kitaplığı değil</string>
+    <string name="meetune_import_failed">Bu dosya bir Music kitaplığı değil</string>
     <string name="meetune_spotify_import">Spotify\'dan içe aktar</string>
     <string name="meetune_spotify_import_summary">Spotify oynatma listelerini YouTube Music şarkılarıyla eşleştirerek buraya kopyala. Önce Spotify\'da oturum açar</string>
     <string name="meetune_spotify_loading">Spotify oynatma listelerin okunuyor</string>
@@ -490,7 +490,7 @@
     <string name="meetune_spotify_not_linked">Bağlı değil. Oturum açmak için dokun</string>
     <string name="meetune_spotify_old_webview">Spotify\'ın oturum açma sayfası daha yeni bir Android System WebView gerektirir. Bu telefonda %1$d sürümü var. Güncelle ve tekrar dene.</string>
     <string name="meetune_spotify_update_webview">Güncelle</string>
-    <string name="meetune_addons_note">Eklentiler MeeTune\'u başka hizmetlere bağlar. Resmi değildirler, yalnızca okurlar ve bu hizmetler değiştiğinde çalışmayı bırakabilirler.</string>
+    <string name="meetune_addons_note">Eklentiler Music\'u başka hizmetlere bağlar. Resmi değildirler, yalnızca okurlar ve bu hizmetler değiştiğinde çalışmayı bırakabilirler.</string>
     <string name="meetune_hints">Bu ne işe yarar</string>
     <string name="meetune_car_unlike">Beğenilenlerden kaldır</string>
     <string name="meetune_car_shuffle_off">Karıştırma kapalı</string>
@@ -511,9 +511,9 @@
     <string name="meetune_car_autoplay_summary">Seçtiğin şarkılar bitince benzer şarkılar çalmaya devam eder.</string>
     <string name="meetune_car_lyrics">Araba ekranında şarkı sözleri</string>
     <string name="meetune_car_lyrics_summary">Söylenen satır, şarkı başlığının yerinde görünür. Araba oynatıcısında da aynı anahtar var.</string>
-    <string name="meetune_car_note">Araba, Akış kalitesi ayarında çalar. \"Hey Google, MeeTune\'da beğendiğim şarkıları çal\" de (veya indirdiklerimi, son çalınanları, mix\'imi ya da herhangi bir şarkı veya sanatçıyı).</string>
-    <string name="meetune_car_show">MeeTune\'u Android Auto\'da göster</string>
-    <string name="meetune_car_show_summary">Android Auto, Play Store\'dan gelmeyen uygulamaları sen izin verene kadar gizler. Ayarlarını açmak için buraya dokun, aşağı kaydır ve Sürüm\'e yaklaşık 10 kez dokun, sonra üç nokta menüsünü aç, Geliştirici ayarları\'na gir ve Bilinmeyen kaynaklar\'ı aç. Arabaya yeniden bağlan, MeeTune diğer müzik uygulamalarınla birlikte görünür.</string>
+    <string name="meetune_car_note">Araba, Akış kalitesi ayarında çalar. \"Hey Google, Music\'da beğendiğim şarkıları çal\" de (veya indirdiklerimi, son çalınanları, mix\'imi ya da herhangi bir şarkı veya sanatçıyı).</string>
+    <string name="meetune_car_show">Music\'u Android Auto\'da göster</string>
+    <string name="meetune_car_show_summary">Android Auto, Play Store\'dan gelmeyen uygulamaları sen izin verene kadar gizler. Ayarlarını açmak için buraya dokun, aşağı kaydır ve Sürüm\'e yaklaşık 10 kez dokun, sonra üç nokta menüsünü aç, Geliştirici ayarları\'na gir ve Bilinmeyen kaynaklar\'ı aç. Arabaya yeniden bağlan, Music diğer müzik uygulamalarınla birlikte görünür.</string>
     <string name="meetune_player_style_minimal">Minimal Stil</string>
     <string name="meetune_player_appearance">Oynatıcı görünümü</string>
     <string name="meetune_player_appearance_summary">Şimdi Çalıyor için tema, ilerleme çubuğu ve düzen</string>
@@ -536,7 +536,7 @@
     <string name="meetune_min_no_handle">Oynatıcı tutamacını gizle</string>
     <string name="meetune_filter_addons">Eklentiler</string>
     <string name="meetune_sources">Müzik kaynakları</string>
-    <string name="meetune_sources_note">Kendi sunucundan veya başka bir kaynaktan müzik çalmak için bir eklentinin bağlantısını yapıştır. BitChord için yapılan eklentiler burada çalışır. Bir eklentide olan şarkılar oradan, geri kalan her şey yine YouTube Music\'ten çalar. Bazı eklentiler şarkı sözleri veya şarkı bilgisi de getirir. Ayarlarını görmek için birine dokun. MeeTune kendi kaynağıyla gelmez, bu yüzden yalnızca güvendiklerini ekle: aradıklarını ve çaldıklarını görürler.</string>
+    <string name="meetune_sources_note">Kendi sunucundan veya başka bir kaynaktan müzik çalmak için bir eklentinin bağlantısını yapıştır. BitChord için yapılan eklentiler burada çalışır. Bir eklentide olan şarkılar oradan, geri kalan her şey yine YouTube Music\'ten çalar. Bazı eklentiler şarkı sözleri veya şarkı bilgisi de getirir. Ayarlarını görmek için birine dokun. Music kendi kaynağıyla gelmez, bu yüzden yalnızca güvendiklerini ekle: aradıklarını ve çaldıklarını görürler.</string>
     <string name="meetune_source_add">Kaynak ekle</string>
     <string name="meetune_source_add_summary">Bir eklenti bağlantısı yapıştır</string>
     <string name="meetune_source_add_button">Ekle</string>

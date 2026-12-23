@@ -278,7 +278,6 @@ public class MobileMainApplication extends MainApplication {
         // the logcat spawn waits past launch; nothing is shared unless the user sends it.
         com.liskovsoft.smartyoutubetv2.common.misc.DiagnosticLog.start(this);
         // MEETUBE(shake report): a quick shake on any screen offers to send that log.
-        com.newtube.mobile.ui.common.ShakeReport.install(this);
 
         // CAPTION DEFAULT MIGRATION (mobile-only, one-shot): the default caption look changed
         // from the TV yellow-on-semi preset to the official app's white-on-semi. The style index

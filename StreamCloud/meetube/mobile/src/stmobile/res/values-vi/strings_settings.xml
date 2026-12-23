@@ -3,7 +3,7 @@
      (com.newtube.mobile.ui.settings). Spanish in values-es. -->
 <resources>
     <!-- Shared -->
-    <string name="mobile_settings_restart_needed">Khởi động lại MeeTube để áp dụng thay đổi này</string>
+    <string name="mobile_settings_restart_needed">Khởi động lại StreamCloud để áp dụng thay đổi này</string>
     <string name="mobile_settings_restart">Khởi động lại</string>
     <string name="mobile_settings_off">Tắt</string>
     <string name="mobile_settings_more">Thêm</string>
@@ -89,13 +89,13 @@
     <string name="mobile_settings_battery_light_desc">Tắt hoạt ảnh và dùng kính thường thay cho hiệu ứng làm mờ</string>
     <string name="mobile_settings_battery_keep">Giữ hiệu ứng</string>
     <string name="mobile_settings_battery_keep_desc">Mọi thứ vẫn hiển thị và chuyển động bình thường</string>
-    <string name="mobile_settings_battery_note">Hoạt ảnh, kính mờ và thấu kính lỏng phải vẽ lại màn hình nhiều lần mỗi giây. Khi điện thoại bật Tiết kiệm pin, MeeTube có thể bỏ qua chúng để đỡ hao pin và tự bật lại khi bạn tắt chế độ đó.</string>
+    <string name="mobile_settings_battery_note">Hoạt ảnh, kính mờ và thấu kính lỏng phải vẽ lại màn hình nhiều lần mỗi giây. Khi điện thoại bật Tiết kiệm pin, StreamCloud có thể bỏ qua chúng để đỡ hao pin và tự bật lại khi bạn tắt chế độ đó.</string>
     <string name="mobile_battery_saver_ask">Trình tiết kiệm pin đang bật. Tắt hiệu ứng chuyển động và kính mờ trong lúc này nhé?</string>
     <string name="mobile_battery_saver_ask_action">Tắt đi</string>
     <string name="mobile_settings_storage_device">Bộ nhớ thiết bị</string>
     <string name="mobile_settings_storage_used">Đã dùng %1$s trên %2$s</string>
     <string name="mobile_settings_storage_free">Trống %1$s</string>
-    <string name="mobile_settings_storage_app">MeeTube đang dùng</string>
+    <string name="mobile_settings_storage_app">StreamCloud đang dùng</string>
     <string name="mobile_settings_storage_total">Tổng cộng: %1$s</string>
     <string name="mobile_settings_storage_app_size">Ứng dụng</string>
     <string name="mobile_settings_storage_cache">Bộ nhớ đệm video và ảnh</string>
@@ -108,7 +108,7 @@
     <string name="mobile_settings_advanced_summary">Truyền phát, mạng và các bản sửa lỗi</string>
     <string name="mobile_settings_about">Giới thiệu</string>
     <string name="mobile_settings_coffee">Mời mình ly cà phê</string>
-    <string name="mobile_settings_coffee_summary">Nếu bạn yêu thích MeeTube và muốn tiếp sức cho dự án</string>
+    <string name="mobile_settings_coffee_summary">Nếu bạn yêu thích StreamCloud và muốn tiếp sức cho dự án</string>
 
     <!-- General -->
     <string name="mobile_settings_language">Ngôn ngữ</string>
@@ -139,13 +139,13 @@
         <item quantity="other">Tất cả kênh đã đăng ký, trừ %d kênh</item>
     </plurals>
     <string name="mobile_settings_notify_no_channels">Hãy đăng nhập hoặc đăng ký một kênh trước</string>
-    <string name="mobile_settings_notify_reliable">Khi đóng MeeTube</string>
+    <string name="mobile_settings_notify_reliable">Khi đóng StreamCloud</string>
     <string name="mobile_settings_notify_background">Chạy trong nền</string>
-    <string name="mobile_settings_notify_background_on">Đã cho phép: vẫn tiếp tục kiểm tra khi đóng MeeTube</string>
-    <string name="mobile_settings_notify_background_off">Chưa cho phép: điện thoại có thể dừng kiểm tra khi đóng MeeTube. Chạm để cho phép</string>
+    <string name="mobile_settings_notify_background_on">Đã cho phép: vẫn tiếp tục kiểm tra khi đóng StreamCloud</string>
+    <string name="mobile_settings_notify_background_off">Chưa cho phép: điện thoại có thể dừng kiểm tra khi đóng StreamCloud. Chạm để cho phép</string>
     <string name="mobile_settings_notify_system">Âm thanh và kiểu hiển thị</string>
-    <string name="mobile_settings_notify_system_summary">Cài đặt thông báo cho MeeTube trên điện thoại này</string>
-    <string name="mobile_settings_notify_note">Video mới được kiểm tra định kỳ chứ không đẩy tức thì: Android chỉ cho phép ứng dụng kiểm tra tối đa mỗi 15 phút một lần. Một số dòng máy (Infinix, Xiaomi, Oppo, Vivo, v.v.) cũng chặn kiểm tra nền nếu MeeTube không được phép chạy nền, vì vậy hãy cấp quyền ở mục trên nhé.</string>
+    <string name="mobile_settings_notify_system_summary">Cài đặt thông báo cho StreamCloud trên điện thoại này</string>
+    <string name="mobile_settings_notify_note">Video mới được kiểm tra định kỳ chứ không đẩy tức thì: Android chỉ cho phép ứng dụng kiểm tra tối đa mỗi 15 phút một lần. Một số dòng máy (Infinix, Xiaomi, Oppo, Vivo, v.v.) cũng chặn kiểm tra nền nếu StreamCloud không được phép chạy nền, vì vậy hãy cấp quyền ở mục trên nhé.</string>
     <string name="mobile_settings_24_hour">Dùng định dạng 24 giờ</string>
     <string name="mobile_settings_24_hour_summary">Cho thời gian bắt đầu của buổi công chiếu và phát trực tiếp</string>
     <string name="mobile_settings_liquid_glass">Kính lỏng</string>
@@ -160,7 +160,7 @@
     <string name="mobile_settings_nav_labels">Tên các thẻ</string>
     <string name="mobile_settings_nav_labels_summary">Hiện tên của từng thẻ bên dưới biểu tượng ở thanh dưới</string>
     <string name="mobile_settings_brand_name">Tên ứng dụng trên thanh trên</string>
-    <string name="mobile_settings_brand_name_summary">Hiện chữ MeeTube cạnh biểu tượng ở trên cùng. Tắt đi sẽ chỉ hiện biểu tượng</string>
+    <string name="mobile_settings_brand_name_summary">Hiện chữ StreamCloud cạnh biểu tượng ở trên cùng. Tắt đi sẽ chỉ hiện biểu tượng</string>
     <string name="mobile_settings_brand_label">Tên ứng dụng tùy chỉnh</string>
     <string name="mobile_settings_brand_label_summary">%1$s. Chạm để đổi tên, tối đa %2$d ký tự</string>
     <string name="mobile_settings_brand_label_body">Tên hiển thị ở góc trên bên trái, tối đa %1$d ký tự</string>
@@ -248,7 +248,7 @@
     <string name="mobile_settings_watch_history_auto">Theo cài đặt YouTube của tôi</string>
     <string name="mobile_settings_watch_history_auto_desc">Lưu lại nếu tài khoản YouTube của bạn có bật lịch sử</string>
     <string name="mobile_settings_watch_history_on">Luôn lưu</string>
-    <string name="mobile_settings_watch_history_on_desc">Tự bật lại lịch sử xem YouTube mỗi khi MeeTube khởi động</string>
+    <string name="mobile_settings_watch_history_on_desc">Tự bật lại lịch sử xem YouTube mỗi khi StreamCloud khởi động</string>
     <string name="mobile_settings_watch_history_off">Không lưu và không hiện</string>
     <string name="mobile_settings_watch_history_off_desc">Ngừng lưu nội dung bạn xem và ẩn nhật ký</string>
     <string name="mobile_settings_watch_history_off_shown">Không lưu, vẫn hiện</string>
@@ -263,7 +263,7 @@
     <string name="mobile_settings_clear_search_history">Xóa lịch sử tìm kiếm</string>
     <string name="mobile_settings_clear_search_history_summary">Xóa các từ khóa tìm kiếm đã lưu trên máy này</string>
     <string name="mobile_settings_clear_search_history_confirm">Xóa lịch sử tìm kiếm?</string>
-    <string name="mobile_settings_clear_search_history_body">Các nội dung tìm kiếm mà MeeTube đã lưu trên điện thoại này sẽ bị xóa vĩnh viễn và không thể hoàn tác.</string>
+    <string name="mobile_settings_clear_search_history_body">Các nội dung tìm kiếm mà StreamCloud đã lưu trên điện thoại này sẽ bị xóa vĩnh viễn và không thể hoàn tác.</string>
 
     <!-- Backup -->
     <string name="mobile_settings_backup_now">Sao lưu ngay</string>
@@ -273,7 +273,7 @@
     <string name="mobile_settings_restore_summary">Từ bản sao lưu trong %1$s</string>
     <string name="mobile_settings_auto_backup">Tự động sao lưu</string>
     <string name="mobile_settings_auto_backup_off">Không bao giờ</string>
-    <string name="mobile_settings_backup_note">Bản sao lưu lưu lại toàn bộ thiết lập của bạn trong MeeTube. Những dữ liệu thuộc về tài khoản YouTube như kênh đăng ký và lịch sử vẫn nằm trên tài khoản đó. Android cũng tự lưu thiết lập MeeTube vào tài khoản Google của bạn và khôi phục khi bạn cài lại MeeTube với cùng tài khoản.</string>
+    <string name="mobile_settings_backup_note">Bản sao lưu lưu lại toàn bộ thiết lập của bạn trong StreamCloud. Những dữ liệu thuộc về tài khoản YouTube như kênh đăng ký và lịch sử vẫn nằm trên tài khoản đó. Android cũng tự lưu thiết lập StreamCloud vào tài khoản Google của bạn và khôi phục khi bạn cài lại StreamCloud với cùng tài khoản.</string>
 
     <!-- MEETUBE(home-rows): General > Home layout (issue #4). -->
     <string name="mobile_settings_home_layout">Bố cục Trang chủ</string>
@@ -304,7 +304,7 @@
     <string name="mobile_loader_glass_orb">Quả cầu kính</string>
     <string name="mobile_loader_morphing_blob">Giọt lỏng</string>
     <string name="mobile_loader_glass_orbit">Quỹ đạo kính</string>
-    <string name="mobile_app_icon_pending">Khởi động lại MeeTube để áp dụng biểu tượng mới ở mọi nơi, hoặc biểu tượng sẽ tự đổi khi bạn thoát ứng dụng</string>
+    <string name="mobile_app_icon_pending">Khởi động lại StreamCloud để áp dụng biểu tượng mới ở mọi nơi, hoặc biểu tượng sẽ tự đổi khi bạn thoát ứng dụng</string>
     <string name="mobile_settings_home_layout_feed">Bảng tin</string>
     <string name="mobile_settings_home_layout_feed_desc">Một danh sách video cuộn dọc, giống YouTube</string>
     <string name="mobile_settings_home_layout_rows">Theo hàng</string>
@@ -352,7 +352,7 @@
     <!-- MEETUBE(background): the battery-optimization exemption row (Playback). -->
     <string name="mobile_settings_screen_off">Tiếp tục phát khi tắt màn hình</string>
     <string name="mobile_settings_screen_off_on">Đã cho phép: trình tiết kiệm pin sẽ không ngắt âm thanh</string>
-    <string name="mobile_settings_screen_off_off">Trình tiết kiệm pin có thể ngắt âm thanh. Chạm để cho phép MeeTube chạy nền</string>
+    <string name="mobile_settings_screen_off_off">Trình tiết kiệm pin có thể ngắt âm thanh. Chạm để cho phép StreamCloud chạy nền</string>
     <string name="mobile_settings_seek_thumb">Con trỏ thanh tua</string>
     <string name="mobile_settings_seek_thumb_dot">Chấm tròn</string>
     <string name="mobile_settings_seek_thumb_picture">Ảnh của bạn</string>
@@ -372,7 +372,7 @@
     <string name="mobile_settings_shorts_pip">Hình trong hình (PiP)</string>
     <string name="mobile_settings_shorts_pip_summary">Khi rời ứng dụng lúc đang phát Short, Short sẽ thu nhỏ thành cửa sổ nổi</string>
     <string name="mobile_settings_shorts_background">Phát trong nền</string>
-    <string name="mobile_settings_shorts_background_summary">Âm thanh tiếp tục phát khi bạn rời MeeTube hoặc khóa màn hình, và chế độ chỉ âm thanh vẫn giữ trong Shorts. Khi tắt, Short tạm dừng và phát tiếp khi bạn quay lại</string>
+    <string name="mobile_settings_shorts_background_summary">Âm thanh tiếp tục phát khi bạn rời StreamCloud hoặc khóa màn hình, và chế độ chỉ âm thanh vẫn giữ trong Shorts. Khi tắt, Short tạm dừng và phát tiếp khi bạn quay lại</string>
     <string name="mobile_settings_group_videos">Video</string>
     <string name="mobile_settings_group_shorts">Shorts</string>
     <string name="mobile_settings_video_ends">Khi video kết thúc</string>
@@ -391,7 +391,7 @@
     <string name="mobile_settings_remember_speed_video">Riêng cho từng video</string>
     <string name="mobile_settings_remember_speed_all">Dùng chung cho mọi video</string>
     <string name="mobile_settings_remember_speed_none">Không nhớ</string>
-    <string name="mobile_settings_remember_speed_none_desc">Trở về 1x mỗi khi khởi động MeeTube</string>
+    <string name="mobile_settings_remember_speed_none_desc">Trở về 1x mỗi khi khởi động StreamCloud</string>
     <string name="mobile_settings_speed_list">Các mức trong Tốc độ khác</string>
     <string name="mobile_settings_speed_list_basic">Danh sách rút gọn</string>
     <string name="mobile_settings_speed_list_fine">Mức chi tiết</string>
@@ -440,7 +440,7 @@
     <string name="mobile_settings_hdr_summary">Phát video HDR ở chuẩn HDR, sáng hơn và màu sắc rực rỡ hơn. Tốn nhiều dữ liệu hơn. Áp dụng từ video tiếp theo</string>
     <string name="mobile_settings_loudness">Cân bằng độ lớn âm lượng</string>
     <string name="mobile_settings_loudness_summary">Giảm âm lượng các video quá to về mức chuẩn của YouTube</string>
-    <string name="mobile_settings_quality_data_saver_note">Khi bật Trình tiết kiệm dữ liệu của Android, MeeTube sẽ tải trước ít hơn trên mạng di động.</string>
+    <string name="mobile_settings_quality_data_saver_note">Khi bật Trình tiết kiệm dữ liệu của Android, StreamCloud sẽ tải trước ít hơn trên mạng di động.</string>
 
     <!-- Captions -->
     <string name="mobile_settings_caption_style">Kiểu dáng</string>
@@ -479,7 +479,7 @@
     <string name="mobile_settings_dearrow_note">DeArrow sẽ nhận ID của các video hiển thị trong danh sách của bạn.</string>
 
     <!-- Advanced -->
-    <string name="mobile_settings_advanced_note">Hầu hết mọi người không cần đến mục này. Chúng thay đổi cách MeeTube truyền tải và kết nối.</string>
+    <string name="mobile_settings_advanced_note">Hầu hết mọi người không cần đến mục này. Chúng thay đổi cách StreamCloud truyền tải và kết nối.</string>
     <string name="mobile_settings_streaming">Truyền phát</string>
     <string name="mobile_settings_buffer">Bộ nhớ đệm</string>
     <string name="mobile_settings_buffer_low_desc">Tải trước khoảng 25 giây. Tốn ít RAM nhất</string>
@@ -510,7 +510,7 @@
     <string name="mobile_settings_chapter_popup_summary">Hiện tên chương mỗi khi bắt đầu. Chạm vào để chuyển sang chương kế tiếp</string>
     <string name="mobile_settings_network">Mạng</string>
     <string name="mobile_settings_proxy">Web proxy</string>
-    <string name="mobile_settings_proxy_summary">Chuyển lưu lượng của MeeTube qua proxy HTTP hoặc SOCKS</string>
+    <string name="mobile_settings_proxy_summary">Chuyển lưu lượng của StreamCloud qua proxy HTTP hoặc SOCKS</string>
     <string name="mobile_settings_dns">Cách tìm máy chủ YouTube</string>
     <string name="mobile_settings_dns_ipv4">Ưu tiên IPv4</string>
     <string name="mobile_settings_dns_ipv4_desc">Mặc định. Khắc phục các mạng bị lỗi IPv6</string>
@@ -563,7 +563,7 @@
     <string name="mobile_settings_playlists_style_grid_short">Danh sách phát</string>
     <string name="mobile_settings_playlists_style_rows_short">Video</string>
     <string name="mobile_settings_interface_size_sample">Cách tiêu đề video hiển thị ở kích thước này</string>
-    <string name="mobile_settings_interface_size_sample_meta">MeeTube · 1,2 Tr lượt xem · 2 ngày trước</string>
+    <string name="mobile_settings_interface_size_sample_meta">StreamCloud · 1,2 Tr lượt xem · 2 ngày trước</string>
     <string name="mobile_settings_tab_glow">Ánh sáng thẻ</string>
     <string name="mobile_settings_tab_glow_white">Trắng</string>
     <string name="mobile_settings_tab_glow_white_desc">Ánh sáng màu trắng (xám trong giao diện sáng)</string>
@@ -572,7 +572,7 @@
     <string name="mobile_settings_tab_glow_tabs">Màu từng thẻ</string>
     <string name="mobile_settings_tab_glow_tabs_desc">Mỗi thẻ phát sáng theo màu riêng của nó</string>
     <string name="mobile_settings_tab_glow_accent">Màu nhấn</string>
-    <string name="mobile_settings_tab_glow_accent_desc">Mọi thẻ đều phát sáng màu đỏ MeeTube</string>
+    <string name="mobile_settings_tab_glow_accent_desc">Mọi thẻ đều phát sáng màu đỏ StreamCloud</string>
     <string name="mobile_settings_tab_glow_off">Tắt</string>
     <string name="mobile_settings_you_glow">Ánh sáng trang Bạn</string>
     <string name="mobile_settings_you_glow_accent_desc">Quầng sáng ở góc trên trang Bạn mang màu nhấn của bạn</string>
@@ -610,19 +610,19 @@
     <string name="mobile_settings_transfer_export_summary">Lưu lại dùng sau hoặc chuyển sang điện thoại khác</string>
     <string name="mobile_settings_transfer_share">Chia sẻ cài đặt cho bạn bè</string>
     <string name="mobile_settings_transfer_share_summary">Gửi tệp cài đặt qua tin nhắn hoặc email</string>
-    <string name="mobile_settings_transfer_share_text">Cài đặt MeeTube của tôi. Trong MeeTube: Cài đặt &gt; Sao lưu &gt; Nhập cài đặt từ tệp</string>
+    <string name="mobile_settings_transfer_share_text">Cài đặt StreamCloud của tôi. Trong StreamCloud: Cài đặt &gt; Sao lưu &gt; Nhập cài đặt từ tệp</string>
     <string name="mobile_settings_transfer_import">Nhập cài đặt từ tệp</string>
     <string name="mobile_settings_transfer_import_summary">Nạp tệp cài đặt bạn đã lưu hoặc được bạn bè gửi</string>
-    <string name="mobile_settings_transfer_import_confirm">Cài đặt hiện tại của bạn sẽ bị thay thế bằng nội dung trong tệp và MeeTube sẽ khởi động lại. Tài khoản, lịch sử xem, tệp tải xuống và mật khẩu vẫn giữ nguyên. Danh sách phát MeeTune trong tệp được thêm vào danh sách của bạn.</string>
+    <string name="mobile_settings_transfer_import_confirm">Cài đặt hiện tại của bạn sẽ bị thay thế bằng nội dung trong tệp và StreamCloud sẽ khởi động lại. Tài khoản, lịch sử xem, tệp tải xuống và mật khẩu vẫn giữ nguyên. Danh sách phát Music trong tệp được thêm vào danh sách của bạn.</string>
     <string name="mobile_settings_transfer_import_button">Nhập</string>
     <string name="mobile_settings_transfer_include">Nội dung đưa vào</string>
-    <string name="mobile_settings_transfer_meetube">Thiết lập MeeTube</string>
-    <string name="mobile_settings_transfer_meetune">Thiết lập và danh sách phát MeeTune</string>
+    <string name="mobile_settings_transfer_meetube">Thiết lập StreamCloud</string>
+    <string name="mobile_settings_transfer_meetune">Thiết lập và danh sách phát Music</string>
     <string name="mobile_settings_transfer_both">Cả hai</string>
     <string name="mobile_settings_transfer_saved">Đã lưu cài đặt</string>
-    <string name="mobile_settings_transfer_imported">Đã nhập cài đặt. MeeTube đang khởi động lại</string>
+    <string name="mobile_settings_transfer_imported">Đã nhập cài đặt. StreamCloud đang khởi động lại</string>
     <string name="mobile_settings_transfer_failed">Không thể lưu tệp cài đặt</string>
-    <string name="mobile_settings_transfer_not_settings">Đó không phải là tệp cài đặt của MeeTube</string>
+    <string name="mobile_settings_transfer_not_settings">Đó không phải là tệp cài đặt của StreamCloud</string>
     <!-- MEETUBE(issue #177): phone player audio. -->
     <string name="mobile_settings_volume_boost">Tăng âm lượng</string>
     <string name="mobile_settings_volume_boost_summary">Phát mọi thứ to hơn bản gốc. Tắt nếu ngay cả mức âm lượng thấp nhất vẫn quá to</string>
@@ -633,7 +633,7 @@
     <string name="mobile_settings_audio_language_original">Bản gốc</string>
     <string name="mobile_settings_audio_language_original_desc">Ngôn ngữ gốc của video</string>
     <string name="mobile_settings_audio_language_app">Ngôn ngữ ứng dụng</string>
-    <string name="mobile_settings_audio_language_app_desc">Theo cài đặt Ngôn ngữ của MeeTube, hoặc ngôn ngữ của Android khi đặt theo hệ thống</string>
+    <string name="mobile_settings_audio_language_app_desc">Theo cài đặt Ngôn ngữ của StreamCloud, hoặc ngôn ngữ của Android khi đặt theo hệ thống</string>
     <string name="mobile_settings_audio_language_system">Ngôn ngữ hệ thống</string>
     <string name="mobile_settings_audio_language_system_desc">Các ngôn ngữ ưu tiên trên Android, theo đúng thứ tự</string>
     <string name="mobile_settings_auto_dubs">Âm thanh lồng tiếng tự động</string>
@@ -688,16 +688,16 @@
 
     <!-- MEETUBE(tv install): the phone walks through an ADB install on the TV. -->
     <string name="mobile_settings_tv_title">Cài đặt lên TV</string>
-    <string name="mobile_settings_tv_summary">Cài MeeTube TV lên Android TV ngay từ điện thoại này</string>
+    <string name="mobile_settings_tv_summary">Cài StreamCloud TV lên Android TV ngay từ điện thoại này</string>
     <string name="mobile_settings_tv_android">Google TV / Android TV</string>
     <string name="mobile_settings_tv_fire">Fire TV</string>
     <string name="mobile_settings_tv_code_title">Bằng mã</string>
-    <string name="mobile_settings_tv_code_steps">1. Trên TV, cài Downloader của AFTVnews từ Cửa hàng Play (Fire TV: Appstore).\n2. Mở Downloader, nhập mã ở trên rồi nhấn Go. Nó luôn tải bản MeeTube TV mới nhất.\n3. Nhấn Cài đặt. Lần đầu, TV sẽ hỏi cho phép cài từ Downloader: bật lên, quay lại và nhấn Cài đặt lần nữa.\n4. Mở MeeTube TV. Đăng nhập bằng mã, hoặc bỏ qua.</string>
+    <string name="mobile_settings_tv_code_steps">1. Trên TV, cài Downloader của AFTVnews từ Cửa hàng Play (Fire TV: Appstore).\n2. Mở Downloader, nhập mã ở trên rồi nhấn Go. Nó luôn tải bản StreamCloud TV mới nhất.\n3. Nhấn Cài đặt. Lần đầu, TV sẽ hỏi cho phép cài từ Downloader: bật lên, quay lại và nhấn Cài đặt lần nữa.\n4. Mở StreamCloud TV. Đăng nhập bằng mã, hoặc bỏ qua.</string>
     <string name="mobile_settings_tv_phone_title">Từ điện thoại này</string>
     <string name="mobile_settings_tv_code_hint">Chạm vào mã để sao chép</string>
     <string name="mobile_settings_tv_code_copied">Đã sao chép! Giờ nhập vào Downloader</string>
     <string name="mobile_settings_tv_code_progress">Đánh dấu từng bước: xong %1$d/%2$d</string>
-    <string name="mobile_settings_tv_code_all_done">Xong rồi! Thưởng thức MeeTube TV trên màn hình lớn 🎉</string>
+    <string name="mobile_settings_tv_code_all_done">Xong rồi! Thưởng thức StreamCloud TV trên màn hình lớn 🎉</string>
     <string name="mobile_settings_tv_step_done">Xong</string>
     <string name="mobile_settings_tv_step_todo">Chưa xong</string>
     <string name="mobile_settings_tv_step_one">1</string>
@@ -719,19 +719,19 @@
     <string name="mobile_settings_tv_ip">Địa chỉ IP của TV</string>
     <string name="mobile_settings_tv_ip_invalid">Nhập địa chỉ IPv4 của TV, ví dụ %1$s</string>
     <string name="mobile_settings_tv_install">Cài đặt</string>
-    <string name="mobile_settings_tv_install_button">Cài đặt MeeTube TV</string>
+    <string name="mobile_settings_tv_install_button">Cài đặt StreamCloud TV</string>
     <string name="mobile_settings_tv_connecting">Đang kết nối tới %1$s… Hãy nhìn lên TV và chọn Cho phép (tích vào Luôn cho phép).</string>
-    <string name="mobile_settings_tv_finding_release">Đang tìm bản MeeTube TV mới nhất…</string>
-    <string name="mobile_settings_tv_downloading">Đang tải MeeTube TV %1$s… %2$s%%</string>
-    <string name="mobile_settings_tv_downloading_unknown">Đang tải MeeTube TV %1$s…</string>
+    <string name="mobile_settings_tv_finding_release">Đang tìm bản StreamCloud TV mới nhất…</string>
+    <string name="mobile_settings_tv_downloading">Đang tải StreamCloud TV %1$s… %2$s%%</string>
+    <string name="mobile_settings_tv_downloading_unknown">Đang tải StreamCloud TV %1$s…</string>
     <string name="mobile_settings_tv_installing">Đang cài đặt lên TV của bạn…</string>
-    <string name="mobile_settings_tv_done">Xong rồi! MeeTube TV đã được mở trên TV của bạn 🎉</string>
+    <string name="mobile_settings_tv_done">Xong rồi! StreamCloud TV đã được mở trên TV của bạn 🎉</string>
     <string name="mobile_settings_tv_unreachable">Không thể kết nối tới TV. Bạn đã bật gỡ lỗi (bước 2) và nhập đúng IP chưa?</string>
     <string name="mobile_settings_tv_auth_failed">TV đã không cấp quyền cho điện thoại này. Hãy thử lại và chọn Cho phép trên TV.</string>
-    <string name="mobile_settings_tv_download_failed">Không thể tải MeeTube TV. Hãy kiểm tra kết nối mạng.</string>
+    <string name="mobile_settings_tv_download_failed">Không thể tải StreamCloud TV. Hãy kiểm tra kết nối mạng.</string>
     <string name="mobile_settings_tv_install_failed">TV đã từ chối cài đặt: %1$s</string>
     <string name="mobile_settings_tv_unknown_error">Lỗi không xác định</string>
-    <string name="mobile_settings_tv_launch_failed">Đã cài xong MeeTube TV. Hãy mở ứng dụng từ danh sách ứng dụng trên TV.</string>
+    <string name="mobile_settings_tv_launch_failed">Đã cài xong StreamCloud TV. Hãy mở ứng dụng từ danh sách ứng dụng trên TV.</string>
     <string name="mobile_settings_tv_busy">Đang có tiến trình cài đặt khác chạy. Vui lòng đợi một lát.</string>
     <string name="mobile_settings_tv_permission">Cho phép truy cập mạng cục bộ để tìm và kết nối tới TV của bạn.</string>
     <string name="mobile_settings_tv_footer">Bạn có thể tắt gỡ lỗi trên TV sau khi cài xong.</string>
@@ -795,7 +795,7 @@
     <string name="mobile_settings_seek_preview_quality_default">Mặc định</string>
     <string name="mobile_settings_seek_preview_quality_same">Giống video</string>
     <string name="mobile_settings_background_play">Phát trong nền</string>
-    <string name="mobile_settings_background_play_summary">Âm thanh tiếp tục phát khi bạn rời MeeTube, khóa màn hình hoặc vuốt bỏ ứng dụng. Khi tắt, video sẽ tạm dừng (bài hát MeeTune vẫn phát)</string>
+    <string name="mobile_settings_background_play_summary">Âm thanh tiếp tục phát khi bạn rời StreamCloud, khóa màn hình hoặc vuốt bỏ ứng dụng. Khi tắt, video sẽ tạm dừng (bài hát Music vẫn phát)</string>
     <string name="mobile_settings_smart_offline">Smart Offline</string>
     <string name="mobile_settings_on">Bật</string>
     <string name="mobile_settings_smart_offline_summary">Lưu một đợt video từ Trang chủ, Shorts, kênh đăng ký hoặc danh sách phát qua Wi-Fi để xem khi không có mạng. Đợt tiếp theo chỉ đến khi bạn đã xem hoặc xóa mọi video của đợt này.</string>
@@ -845,10 +845,10 @@
     <string name="mobile_settings_home_effect_sakura_desc">Cánh hoa anh đào rơi phía sau các thẻ</string>
     <string name="mobile_settings_home_effect_stars">Sao</string>
     <string name="mobile_settings_home_effect_stars_desc">Bầu trời sao lặng lẽ lấp lánh</string>
-    <string name="mobile_settings_home_effect_note">Hiện phía sau các nguồn cấp, trang Bạn và kết quả tìm kiếm trong MeeTube và MeeTune, hoặc chỉ trên Trang chủ. Hiệu ứng tốn thêm một chút pin và trên điện thoại cũ, cuộn có thể kém mượt hơn một chút. Dừng khi bật Tiết kiệm pin hoặc tắt hiệu ứng chuyển động của điện thoại, và vầng sáng ảnh bìa của MeeTune tạm nghỉ trong lúc đó.</string>
+    <string name="mobile_settings_home_effect_note">Hiện phía sau các nguồn cấp, trang Bạn và kết quả tìm kiếm trong StreamCloud và Music, hoặc chỉ trên Trang chủ. Hiệu ứng tốn thêm một chút pin và trên điện thoại cũ, cuộn có thể kém mượt hơn một chút. Dừng khi bật Tiết kiệm pin hoặc tắt hiệu ứng chuyển động của điện thoại, và vầng sáng ảnh bìa của Music tạm nghỉ trong lúc đó.</string>
     <string name="mobile_settings_home_effect_glow_rest">Tạm nghỉ khi bật hiệu ứng nền, để cuộn luôn mượt</string>
     <string name="mobile_settings_home_effect_home_only">Chỉ trên Trang chủ</string>
-    <string name="mobile_settings_home_effect_home_only_summary">Chỉ hiện trên Trang chủ của MeeTube và MeeTune, không hiện ở các trang khác</string>
+    <string name="mobile_settings_home_effect_home_only_summary">Chỉ hiện trên Trang chủ của StreamCloud và Music, không hiện ở các trang khác</string>
     <string name="mobile_effects_hint">Thử hiệu ứng nền</string>
     <string name="mobile_settings_shorts_side_place">Nút bên cạnh</string>
     <string name="mobile_settings_shorts_side_right">Phải</string>

@@ -38,8 +38,8 @@
     <string name="mobile_signin_step1_title">Toca “Continuar con Google”</string>
     <string name="mobile_signin_step1_caption">La página de Google se abre aquí mismo.</string>
     <string name="mobile_signin_step2_title">Elige tu cuenta y permite el acceso</string>
-    <string name="mobile_signin_step2_caption">La página puede mencionar una TV u otro dispositivo — es normal: MeeTube inicia sesión igual que una TV, así tu contraseña nunca pasa por la app.</string>
-    <string name="mobile_signin_step3_title">Vuelve a MeeTube</string>
+    <string name="mobile_signin_step2_caption">La página puede mencionar una TV u otro dispositivo — es normal: StreamCloud inicia sesión igual que una TV, así tu contraseña nunca pasa por la app.</string>
+    <string name="mobile_signin_step3_title">Vuelve a StreamCloud</string>
     <string name="mobile_signin_step3_caption">La sesión se completa sola — no hay que hacer nada más.</string>
     <string name="mobile_signin_code_label">Google mostrará este código — comprueba que coincide:</string>
     <string name="mobile_signin_copy_hint">Toca el código para copiarlo</string>
@@ -367,7 +367,7 @@
     <string name="mobile_cast_searching">Buscando dispositivos…</string>
     <string name="mobile_cast_empty">No se ha encontrado ningún dispositivo en esta red Wi-Fi</string>
     <string name="mobile_cast_subtitle_no_ads">Calidad desde el móvil</string>
-    <string name="mobile_cast_subtitle_youtube_app">YouTube o MeeTube TV / SmartTube TV en la TV</string>
+    <string name="mobile_cast_subtitle_youtube_app">YouTube o StreamCloud TV / SmartTube TV en la TV</string>
     <string name="mobile_cast_chooser_title">Enviar a %1$s</string>
     <string name="mobile_cast_choose_method">Elige el método de envío</string>
     <string name="mobile_cast_option_direct_title">Envío directo</string>
@@ -377,18 +377,18 @@
 
     <!-- Cast: TV-code linking -->
     <string name="mobile_cast_link_code">Vincular con el código de la TV</string>
-    <string name="mobile_cast_link_code_subtitle">Funciona con YouTube y MeeTube TV / SmartTube TV</string>
+    <string name="mobile_cast_link_code_subtitle">Funciona con YouTube y StreamCloud TV / SmartTube TV</string>
     <string name="mobile_cast_code_hint">Código de 12 dígitos</string>
     <string name="mobile_cast_code_title">Vincular TV</string>
     <string name="mobile_cast_code_app_label">App de la TV</string>
     <string name="mobile_cast_code_choose_app">Elige la app que tienes abierta en la TV.</string>
-    <string name="mobile_cast_code_open_smarttube">En MeeTube TV / SmartTube TV de la TV, abre:</string>
+    <string name="mobile_cast_code_open_smarttube">En StreamCloud TV / SmartTube TV de la TV, abre:</string>
     <string name="mobile_cast_code_open_youtube">En YouTube de la TV, abre:</string>
     <string name="mobile_cast_code_find">Encuentra el código en cualquiera de las dos apps de TV:</string>
     <string name="mobile_cast_code_youtube_path">Ajustes → Vincular con el código de TV</string>
     <string name="mobile_cast_code_smarttube_path">Ajustes → Control remoto</string>
     <string name="mobile_cast_code_helper">Puedes incluir guiones y espacios</string>
-    <string name="mobile_cast_code_smarttube_benefit">Consejo: con MeeTube TV / SmartTube TV controlas la calidad y los subtítulos en la TV.</string>
+    <string name="mobile_cast_code_smarttube_benefit">Consejo: con StreamCloud TV / SmartTube TV controlas la calidad y los subtítulos en la TV.</string>
     <string name="mobile_cast_code_positive">Vincular</string>
     <string name="mobile_cast_code_invalid">El código debe tener 12 dígitos</string>
     <string name="mobile_cast_pairing">Vinculando con la TV…</string>
@@ -399,20 +399,20 @@
     <string name="mobile_cast_connecting_youtube_app">Conectando con la app de YouTube de la TV…</string>
     <string name="mobile_cast_switching_tv_app">Abriendo los controles de YouTube en la TV…</string>
     <string name="mobile_cast_fallback_switching">Probando YouTube en la TV…</string>
-    <string name="mobile_cast_trying_smarttube">Probando MeeTube TV / SmartTube TV en la TV…</string>
+    <string name="mobile_cast_trying_smarttube">Probando StreamCloud TV / SmartTube TV en la TV…</string>
     <string name="mobile_cast_trying_direct">Probando el envío directo…</string>
     <string name="mobile_cast_trying_saved">Probando la app de TV guardada…</string>
     <string name="mobile_cast_checking_ad_free">Comprobando la TV…</string>
-    <string name="mobile_cast_smarttube_title">MeeTube TV / SmartTube TV</string>
-    <string name="mobile_cast_smarttube_subtitle">MeeTube TV / SmartTube TV · puedes llevarte el móvil</string>
+    <string name="mobile_cast_smarttube_title">StreamCloud TV / SmartTube TV</string>
+    <string name="mobile_cast_smarttube_subtitle">StreamCloud TV / SmartTube TV · puedes llevarte el móvil</string>
     <string name="mobile_cast_youtube_title">YouTube</string>
     <string name="mobile_cast_youtube_subtitle">YouTube · alternativa</string>
     <string name="mobile_cast_unknown_title">App de TV guardada</string>
     <string name="mobile_cast_unknown_subtitle">App sin identificar · pulsa ⋮ para indicarla</string>
     <string name="mobile_cast_identify_app">¿De qué app de TV es este código?</string>
-    <string name="mobile_cast_onboarding_title">¿Tienes MeeTube TV / SmartTube TV en la TV?</string>
-    <string name="mobile_cast_onboarding_body">Vincúlalo una vez y los vídeos que envíes se abrirán en MeeTube TV / SmartTube TV.</string>
-    <string name="mobile_cast_pair_smarttube">Vincular MeeTube TV / SmartTube TV</string>
+    <string name="mobile_cast_onboarding_title">¿Tienes StreamCloud TV / SmartTube TV en la TV?</string>
+    <string name="mobile_cast_onboarding_body">Vincúlalo una vez y los vídeos que envíes se abrirán en StreamCloud TV / SmartTube TV.</string>
+    <string name="mobile_cast_pair_smarttube">Vincular StreamCloud TV / SmartTube TV</string>
     <string name="mobile_cast_receiver_no_playback">La app de la TV no ha empezado a reproducir</string>
     <string name="mobile_cast_playing_on">Reproduciendo en %1$s</string>
     <string name="mobile_cast_disconnect">Desconectar</string>
@@ -420,7 +420,7 @@
     <string name="mobile_cast_unavailable">El envío a la TV todavía no está disponible en esta versión</string>
 
     <!-- Cast: direct-cast limits -->
-    <string name="mobile_cast_direct_live_unsupported">Los directos necesitan YouTube o MeeTube TV / SmartTube TV en la TV</string>
+    <string name="mobile_cast_direct_live_unsupported">Los directos necesitan YouTube o StreamCloud TV / SmartTube TV en la TV</string>
     <string name="mobile_cast_direct_incompatible">Este vídeo no se puede enviar directamente (no hay ningún formato que la TV pueda reproducir)</string>
     <string name="mobile_cast_direct_load_failed">No se ha podido preparar este vídeo para el envío directo</string>
     <string name="mobile_cast_direct_no_wifi">El envío directo necesita el móvil y la TV en la misma red Wi-Fi</string>
@@ -439,7 +439,7 @@
     <string name="mobile_cast_subtitles_failed">No se han podido cambiar los subtítulos en este receptor</string>
     <string name="mobile_cast_subtitles_need_tv_app">Cambiar a la app de la TV</string>
     <string name="mobile_cast_switch_subtitles_title">¿Usar la app de la TV para los subtítulos?</string>
-    <string name="mobile_cast_switch_subtitles_message">La app de la TV permite usar subtítulos y elegir la calidad con el mando. Probamos primero MeeTube TV / SmartTube TV vinculado y después YouTube.</string>
+    <string name="mobile_cast_switch_subtitles_message">La app de la TV permite usar subtítulos y elegir la calidad con el mando. Probamos primero StreamCloud TV / SmartTube TV vinculado y después YouTube.</string>
     <string name="mobile_cast_switch_subtitles_positive">Cambiar</string>
 
     <!-- Descargas -->
@@ -497,13 +497,13 @@
 
     <!-- NEWTUBE(update-flow) -->
     <string name="mobile_update_checking">Buscando actualizaciones…</string>
-    <string name="mobile_update_up_to_date">MeeTube está actualizado</string>
+    <string name="mobile_update_up_to_date">StreamCloud está actualizado</string>
     <string name="mobile_update_version">Versión %1$s</string>
     <string name="mobile_update_check_failed_title">No se han podido buscar actualizaciones</string>
     <string name="mobile_update_check_failed_body">Comprueba la conexión y vuelve a intentarlo.</string>
     <string name="mobile_update_available_title">Actualización disponible</string>
-    <string name="mobile_update_app_version">MeeTube %1$s</string>
-    <string name="mobile_update_app_version_size">MeeTube %1$s · %2$s</string>
+    <string name="mobile_update_app_version">StreamCloud %1$s</string>
+    <string name="mobile_update_app_version_size">StreamCloud %1$s · %2$s</string>
     <string name="mobile_update_metered">Estás usando datos móviles.</string>
     <string name="mobile_update_whats_new_in">Novedades de la %1$s</string>
     <string name="mobile_update_release_notes">Notas completas de la versión</string>
@@ -513,32 +513,32 @@
     <string name="mobile_update_progress">%1$s de %2$s</string>
     <string name="mobile_update_cancel">Cancelar</string>
     <string name="mobile_update_download_failed_title">La descarga no ha terminado</string>
-    <string name="mobile_update_download_failed_body">Vuelve a intentarlo o descarga MeeTube %1$s desde GitHub.</string>
+    <string name="mobile_update_download_failed_body">Vuelve a intentarlo o descarga StreamCloud %1$s desde GitHub.</string>
     <string name="mobile_update_install_failed_title">No se ha podido abrir el instalador</string>
     <string name="mobile_update_github">Abrir GitHub</string>
     <string name="mobile_update_try_again">Volver a intentarlo</string>
     <string name="mobile_update_ready_title">Lista para instalar</string>
     <string name="mobile_update_install">Instalar</string>
-    <string name="mobile_update_permission_title">Permite que MeeTube instale actualizaciones</string>
+    <string name="mobile_update_permission_title">Permite que StreamCloud instale actualizaciones</string>
     <string name="mobile_update_permission_body">Android lo pregunta una sola vez. En la siguiente pantalla, activa «Permitir desde esta fuente» y vuelve: la actualización se instala al momento.</string>
     <string name="mobile_update_open_settings">Abrir ajustes</string>
     <string name="mobile_update_not_now">Ahora no</string>
     <string name="mobile_update_done">Listo</string>
     <string name="mobile_update_whats_new">Novedades</string>
-    <string name="mobile_update_updated">Actualizado a MeeTube %1$s</string>
+    <string name="mobile_update_updated">Actualizado a StreamCloud %1$s</string>
     <string name="mobile_update_downloaded">Actualización descargada</string>
     <string name="mobile_update_row_available">Actualización disponible</string>
     <string name="mobile_update_row_downloading">Descargando la actualización</string>
-    <string name="mobile_update_row_downloading_percent">MeeTube %1$s · %2$d%%</string>
+    <string name="mobile_update_row_downloading_percent">StreamCloud %1$s · %2$d%%</string>
     <string name="mobile_update_row_ready">Actualización lista para instalar</string>
     <string name="mobile_update_channel_name">Actualizaciones de la app</string>
-    <string name="mobile_update_channel_desc">Descarga de una actualización de MeeTube</string>
+    <string name="mobile_update_channel_desc">Descarga de una actualización de StreamCloud</string>
     <string name="mobile_theme">Tema</string>
     <string name="mobile_theme_system">Predeterminado del sistema</string>
     <string name="mobile_theme_light">Claro</string>
     <string name="mobile_theme_dark">Oscuro</string>
 
-    <string name="mobile_about_star">Dale una estrella a MeeTube en GitHub</string>
+    <string name="mobile_about_star">Dale una estrella a StreamCloud en GitHub</string>
     <string name="mobile_about_made_by">Hecho por %1$s</string>
     <string name="mobile_about_star_short">Estrella</string>
     <string name="mobile_about_share_short">Compartir</string>
@@ -547,7 +547,7 @@
     <string name="mobile_about_coffee_note"><![CDATA[<font color="#FF5F56">●</font> <font color="#FFBD2E">●</font> <font color="#27C93F">●</font><br><br><font color="#4ADE80">$</font> meetube --gracias<br><font color="#E6EDF3">&#160;&#160;anuncios: 0 | patrocinios: saltados</font><br><font color="#8B949E">// hecho a las 3am a base de café<br>// ¿recarga? totalmente opcional :)</font>]]></string>
     <string name="mobile_about_reporters">Quienes reportaron problemas</string>
     <string name="mobile_about_reporters_summary">Gracias a quienes reportaron problemas</string>
-    <string name="mobile_about_reporters_note">Gracias a todas las personas que abrieron un issue. Cada reporte e idea hizo mejor a MeeTube.</string>
+    <string name="mobile_about_reporters_note">Gracias a todas las personas que abrieron un issue. Cada reporte e idea hizo mejor a StreamCloud.</string>
     <string name="mobile_about_reporters_loading">Cargando desde GitHub…</string>
     <string name="mobile_about_reporters_failed">No se pudo cargar la lista desde GitHub. Revisa tu conexión y vuelve a abrir esta página.</string>
     <plurals name="mobile_about_reporters_count">
@@ -555,18 +555,18 @@
         <item quantity="other">%d issues</item>
     </plurals>
     <string name="mobile_about_contributors">Colaboradores</string>
-    <string name="mobile_about_contributors_summary">Quiénes ayudaron a crear MeeTube y qué hicieron</string>
+    <string name="mobile_about_contributors_summary">Quiénes ayudaron a crear StreamCloud y qué hicieron</string>
     <string name="mobile_about_contributors_code">Código y traducciones</string>
     <string name="mobile_about_contributors_built_on">Basado en</string>
     <string name="mobile_about_credit_zh_tw">Traducción al chino tradicional (#14)</string>
-    <string name="mobile_about_credit_smarttube">SmartTube: el reproductor y el backend de YouTube sobre los que funciona MeeTube</string>
-    <string name="mobile_about_credit_newtube">NewTube: la app para teléfonos de la que nació MeeTube</string>
+    <string name="mobile_about_credit_smarttube">SmartTube: el reproductor y el backend de YouTube sobre los que funciona StreamCloud</string>
+    <string name="mobile_about_credit_newtube">NewTube: la app para teléfonos de la que nació StreamCloud</string>
     <string name="mobile_about_credit_backdrop">Backdrop: la lente de vidrio líquido de las barras</string>
     <string name="mobile_about_credit_autoeq">AutoEq: los perfiles de corrección de auriculares</string>
     <string name="mobile_about_star_desc">Libre y de código abierto. Una estrella ayuda a que otros lo encuentren</string>
-    <string name="mobile_about_share">Compartir MeeTube</string>
+    <string name="mobile_about_share">Compartir StreamCloud</string>
     <string name="mobile_about_share_desc">Envía el enlace a quien le pueda gustar</string>
-    <string name="mobile_about_share_text">MeeTube, un cliente de YouTube para móviles basado en SmartTube: %1$s</string>
+    <string name="mobile_about_share_text">StreamCloud, un cliente de YouTube para móviles basado en SmartTube: %1$s</string>
     <string name="sabr_vod_option">Preferir SABR aunque haya enlaces (experimental; próximo vídeo)</string>
     <string name="sabr_vod_stopped">Se ha detenido la reproducción SABR experimental. Pulsa reproducir para reintentar o desactiva SABR en Ajustes.</string>
     <string name="mobile_next_in">A continuación en %1$d</string>

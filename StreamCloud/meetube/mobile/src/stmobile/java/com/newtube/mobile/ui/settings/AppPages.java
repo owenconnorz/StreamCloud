@@ -158,40 +158,6 @@ public final class AppPages {
         rows.add(SettingsRow.action(0, context.getString(R.string.mobile_settings_progress_color),
                 () -> ProgressColorSheet.summary(context), ProgressColorSheet::show));
 
-        // MEETUBE(app icon): the launcher may take a few seconds to redraw it.
-        rows.add(Tiles.ofFirst(SettingsRow.<String>choice(context.getString(R.string.mobile_settings_app_icon))
-                .option(context.getString(R.string.mobile_app_icon_default), R.drawable.ic_meetube_mark_default,
-                        com.newtube.mobile.ui.common.AppIcon.DEFAULT)
-                .option(context.getString(R.string.mobile_app_icon_classic), R.drawable.ic_meetube_mark_classic,
-                        com.newtube.mobile.ui.common.AppIcon.CLASSIC)
-                .option(context.getString(R.string.mobile_app_icon_fantasy), R.drawable.ic_meetube_mark_art,
-                        com.newtube.mobile.ui.common.AppIcon.FANTASY)
-                .option(context.getString(R.string.mobile_app_icon_glass_heart), R.drawable.ic_meetube_mark_glass_heart,
-                        com.newtube.mobile.ui.common.AppIcon.GLASS_HEART)
-                .option(context.getString(R.string.mobile_app_icon_ruby), R.drawable.ic_meetube_mark_ruby, AppIcon.RUBY)
-                .option(context.getString(R.string.mobile_app_icon_play), R.drawable.ic_meetube_mark_play, AppIcon.PLAY)
-                .option(context.getString(R.string.mobile_app_icon_play_dark), R.drawable.ic_meetube_mark_play_dark, AppIcon.PLAY_DARK)
-                .option(context.getString(R.string.mobile_app_icon_blaze), R.drawable.ic_meetube_mark_blaze, AppIcon.BLAZE)
-                .option(context.getString(R.string.mobile_app_icon_red_crt), R.mipmap.app_icon_red_crt, AppIcon.RED_CRT)
-                .option(context.getString(R.string.mobile_app_icon_chrome), R.mipmap.app_icon_chrome, AppIcon.CHROME)
-                .option(context.getString(R.string.mobile_app_icon_pixel_play), R.mipmap.app_icon_pixel_play, AppIcon.PIXEL_PLAY)
-                .option(context.getString(R.string.mobile_app_icon_starry_night), R.mipmap.app_icon_starry_night,
-                        AppIcon.STARRY_NIGHT)
-                .option(context.getString(R.string.mobile_app_icon_gta_vi), R.mipmap.app_icon_gta_vi, AppIcon.VICE_CITY)
-                .bind(() -> AppIcon.current(context), icon -> AppIcon.set(context, icon)),
-                88, 8,
-                Tiles.ICON, Tiles.ICON, Tiles.ICON, Tiles.ICON, Tiles.ICON, Tiles.ICON, Tiles.ICON, Tiles.ICON,
-                Tiles.ICON, Tiles.ICON, Tiles.ICON, Tiles.ICON, Tiles.ICON));
-
-        // MEETUBE(app icon): the plate behind the floating icons (some launchers fill a missing one with black).
-        // Hidden for the full-picture icons, which have no plate.
-        if (AppIcon.hasBackground(context)) rows.add(SettingsRow.<String>choice(context.getString(R.string.mobile_settings_icon_background))
-                .option(context.getString(R.string.mobile_icon_background_black), R.mipmap.app_icon, AppIcon.BACKGROUNDS[0])
-                .option(context.getString(R.string.mobile_icon_background_white), R.mipmap.app_icon_white, AppIcon.BACKGROUNDS[1])
-                .option(context.getString(R.string.mobile_icon_background_red), R.mipmap.app_icon_red, AppIcon.BACKGROUNDS[2])
-                .option(context.getString(R.string.mobile_icon_background_glass), R.mipmap.app_icon_glass, AppIcon.BACKGROUNDS[3])
-                .bind(() -> AppIcon.background(context), bg -> AppIcon.setBackground(context, bg)));
-
         // MEETUBE(loader): every spinner in the app, from this list; each tile spins its own.
         rows.add(Tiles.of(SettingsRow.<String>choice(context.getString(R.string.mobile_settings_loader))
                 .option(context.getString(R.string.mobile_loader_neon), Loader.drawable(Loader.NEON), Loader.NEON)
@@ -253,18 +219,6 @@ public final class AppPages {
         rows.add(cornersRow(context));
 
         rows.add(widgetGlass(context));
-
-        // MEETUBE(launch): the animation played as the app opens.
-        rows.add(Tiles.of(SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_launch_animation))
-                .option(context.getString(R.string.mobile_launch_glass_tile), context.getString(R.string.mobile_launch_glass_tile_desc), R.drawable.avd_splash_glass, com.newtube.mobile.ui.common.LaunchSplash.GLASS_TILE)
-                .option(context.getString(R.string.mobile_launch_glass_shadow), context.getString(R.string.mobile_launch_glass_shadow_desc), R.drawable.avd_splash_shadow, com.newtube.mobile.ui.common.LaunchSplash.GLASS_SHADOW)
-                .option(context.getString(R.string.mobile_launch_trace), context.getString(R.string.mobile_launch_trace_desc), R.drawable.avd_splash_trace, com.newtube.mobile.ui.common.LaunchSplash.TRACE)
-                .option(context.getString(R.string.mobile_launch_pill), context.getString(R.string.mobile_launch_pill_desc), R.drawable.avd_splash_pill, com.newtube.mobile.ui.common.LaunchSplash.PILL)
-                .option(context.getString(R.string.mobile_launch_ripple), context.getString(R.string.mobile_launch_ripple_desc), R.drawable.avd_splash_ripple, com.newtube.mobile.ui.common.LaunchSplash.RIPPLE)
-                .option(context.getString(R.string.mobile_launch_off), context.getString(R.string.mobile_launch_off_desc), R.drawable.ic_nav_home_outline, com.newtube.mobile.ui.common.LaunchSplash.OFF)
-                .bind(() -> com.newtube.mobile.ui.common.LaunchSplash.style(context),
-                        style -> com.newtube.mobile.ui.common.LaunchSplash.setStyle(context, style)),
-                96, Tiles.SPLASH, Tiles.SPLASH, Tiles.SPLASH, Tiles.SPLASH, Tiles.SPLASH, Tiles.SPLASH));
 
         // MEETUBE(rgb glow): the light in the You page's top left, the accent's by default.
         rows.add(Tiles.of(SettingsRow.<Boolean>choice(context.getString(R.string.mobile_settings_you_glow))

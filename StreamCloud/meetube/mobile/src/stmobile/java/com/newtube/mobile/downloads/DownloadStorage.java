@@ -34,7 +34,7 @@ import java.io.IOException;
  */
 final class DownloadStorage {
     private static final String TAG = "DownloadStorage";
-    private static final String FOLDER = "MeeTube";
+    private static final String FOLDER = "StreamCloud";
 
     /** An output the muxer can write to, plus what is needed to finish or abandon it. */
     static final class Target {

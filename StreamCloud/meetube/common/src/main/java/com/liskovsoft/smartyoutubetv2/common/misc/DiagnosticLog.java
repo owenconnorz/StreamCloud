@@ -233,7 +233,7 @@ public final class DiagnosticLog {
             }
         }
         String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.US).format(new Date(now));
-        File report = new File(dir, "meetube-diagnostics-" + stamp + ".txt");
+        File report = new File(dir, "streamcloud-diagnostics-" + stamp + ".txt");
 
         List<String> lines = sRing.snapshot();
         String source = "recorder";

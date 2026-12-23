@@ -3,7 +3,7 @@
      (com.newtube.mobile.ui.settings). Spanish in values-es. -->
 <resources>
     <!-- Shared -->
-    <string name="mobile_settings_restart_needed">Перезапустите MeeTube, чтобы применить это изменение</string>
+    <string name="mobile_settings_restart_needed">Перезапустите StreamCloud, чтобы применить это изменение</string>
     <string name="mobile_settings_restart">Перезапустить</string>
     <string name="mobile_settings_off">Выкл.</string>
     <string name="mobile_settings_more">Ещё</string>
@@ -61,7 +61,7 @@
     <string name="mobile_settings_advanced_summary">Потоковое воспроизведение, сеть и исправления</string>
     <string name="mobile_settings_about">О приложении</string>
     <string name="mobile_settings_coffee">Угостить разработчика кофе</string>
-    <string name="mobile_settings_coffee_summary">Поддержите MeeTube, если вам нравится приложение</string>
+    <string name="mobile_settings_coffee_summary">Поддержите StreamCloud, если вам нравится приложение</string>
 
     <!-- General -->
     <string name="mobile_settings_language">Язык</string>
@@ -84,7 +84,7 @@
     <string name="mobile_settings_nav_labels">Названия вкладок</string>
     <string name="mobile_settings_nav_labels_summary">Показывать название каждой вкладки под её значком на нижней панели</string>
     <string name="mobile_settings_brand_name">Название приложения на верхней панели</string>
-    <string name="mobile_settings_brand_name_summary">Показывать MeeTube рядом со значком вверху. При выключении остаётся только значок</string>
+    <string name="mobile_settings_brand_name_summary">Показывать StreamCloud рядом со значком вверху. При выключении остаётся только значок</string>
     <string name="mobile_settings_top_bar">Всегда показывать верхнюю панель</string>
     <string name="mobile_settings_top_bar_summary">Оставлять верхнюю панель на экране при прокрутке ленты, а не скрывать её</string>
     <string name="mobile_settings_search_fab">Кнопка поиска при скрытой панели</string>
@@ -169,7 +169,7 @@
     <string name="mobile_settings_watch_history_auto">Следовать настройке YouTube</string>
     <string name="mobile_settings_watch_history_auto_desc">Сохранять историю, если она включена в аккаунте YouTube</string>
     <string name="mobile_settings_watch_history_on">Всегда сохранять</string>
-    <string name="mobile_settings_watch_history_on_desc">При каждом запуске MeeTube снова включает историю просмотров YouTube</string>
+    <string name="mobile_settings_watch_history_on_desc">При каждом запуске StreamCloud снова включает историю просмотров YouTube</string>
     <string name="mobile_settings_watch_history_off">Не сохранять и не показывать</string>
     <string name="mobile_settings_watch_history_off_desc">Просмотры не сохраняются, история скрыта</string>
     <string name="mobile_settings_watch_history_off_shown">Не сохранять, но показывать</string>
@@ -184,7 +184,7 @@
     <string name="mobile_settings_clear_search_history">Очистить историю поиска</string>
     <string name="mobile_settings_clear_search_history_summary">Удаляет поисковые запросы, сохранённые на этом телефоне</string>
     <string name="mobile_settings_clear_search_history_confirm">Очистить историю поиска?</string>
-    <string name="mobile_settings_clear_search_history_body">Будет удалена история поиска MeeTube на этом телефоне. Действие необратимо.</string>
+    <string name="mobile_settings_clear_search_history_body">Будет удалена история поиска StreamCloud на этом телефоне. Действие необратимо.</string>
 
     <!-- Backup -->
     <string name="mobile_settings_backup_now">Создать резервную копию</string>
@@ -194,7 +194,7 @@
     <string name="mobile_settings_restore_summary">Из резервной копии в %1$s</string>
     <string name="mobile_settings_auto_backup">Автоматическое резервное копирование</string>
     <string name="mobile_settings_auto_backup_off">Никогда</string>
-    <string name="mobile_settings_backup_note">Резервная копия содержит все ваши настройки MeeTube. Данные аккаунта YouTube, например подписки и история просмотров, остаются в аккаунте. Android также сам сохраняет настройки MeeTube в ваш аккаунт Google и возвращает их, когда вы снова устанавливаете MeeTube с тем же аккаунтом.</string>
+    <string name="mobile_settings_backup_note">Резервная копия содержит все ваши настройки StreamCloud. Данные аккаунта YouTube, например подписки и история просмотров, остаются в аккаунте. Android также сам сохраняет настройки StreamCloud в ваш аккаунт Google и возвращает их, когда вы снова устанавливаете StreamCloud с тем же аккаунтом.</string>
 
     <!-- MEETUBE(home-rows): General > Home layout (issue #4). -->
     <string name="mobile_settings_home_layout">Макет главной страницы</string>
@@ -217,7 +217,7 @@
     <string name="mobile_loader_glass_orb">Стеклянная сфера</string>
     <string name="mobile_loader_morphing_blob">Жидкая капля</string>
     <string name="mobile_loader_glass_orbit">Стеклянная орбита</string>
-    <string name="mobile_app_icon_pending">Перезапустите MeeTube, чтобы новый значок отображался везде. Иначе он изменится после выхода из приложения</string>
+    <string name="mobile_app_icon_pending">Перезапустите StreamCloud, чтобы новый значок отображался везде. Иначе он изменится после выхода из приложения</string>
     <string name="mobile_settings_home_layout_feed">Лента</string>
     <string name="mobile_settings_home_layout_feed_desc">Единый список видео, как в YouTube</string>
     <string name="mobile_settings_home_layout_rows">Ряды</string>
@@ -260,7 +260,7 @@
     <!-- MEETUBE(background): the battery-optimization exemption row (Playback). -->
     <string name="mobile_settings_screen_off">Продолжать воспроизведение при выключенном экране</string>
     <string name="mobile_settings_screen_off_on">Разрешено: режим энергосбережения не будет останавливать звук</string>
-    <string name="mobile_settings_screen_off_off">Режим энергосбережения может остановить звук. Нажмите, чтобы разрешить MeeTube работать в фоне</string>
+    <string name="mobile_settings_screen_off_off">Режим энергосбережения может остановить звук. Нажмите, чтобы разрешить StreamCloud работать в фоне</string>
     <string name="mobile_settings_auto_pip">Картинка в картинке</string>
     <string name="mobile_settings_auto_pip_summary">При выходе из приложения во время видео оно сворачивается в небольшое окно</string>
     <string name="mobile_settings_shorts_edge">От края до края</string>
@@ -268,7 +268,7 @@
     <string name="mobile_settings_shorts_pip">Картинка в картинке</string>
     <string name="mobile_settings_shorts_pip_summary">При выходе из приложения во время Short он сворачивается в небольшое окно</string>
     <string name="mobile_settings_shorts_background">Фоновое воспроизведение</string>
-    <string name="mobile_settings_shorts_background_summary">Звук продолжает играть, когда вы выходите из MeeTube или блокируете экран, а режим «только звук» остаётся в Shorts. При выключении Short ставится на паузу и продолжает, когда вы вернётесь</string>
+    <string name="mobile_settings_shorts_background_summary">Звук продолжает играть, когда вы выходите из StreamCloud или блокируете экран, а режим «только звук» остаётся в Shorts. При выключении Short ставится на паузу и продолжает, когда вы вернётесь</string>
     <string name="mobile_settings_group_videos">Видео</string>
     <string name="mobile_settings_group_shorts">Shorts</string>
     <string name="mobile_settings_video_ends">Когда видео закончится</string>
@@ -287,7 +287,7 @@
     <string name="mobile_settings_remember_speed_video">Для каждого видео</string>
     <string name="mobile_settings_remember_speed_all">Одинаковая для всех видео</string>
     <string name="mobile_settings_remember_speed_none">Не запоминать</string>
-    <string name="mobile_settings_remember_speed_none_desc">При каждом запуске MeeTube скорость сбрасывается до 1×</string>
+    <string name="mobile_settings_remember_speed_none_desc">При каждом запуске StreamCloud скорость сбрасывается до 1×</string>
     <string name="mobile_settings_speed_list">Скорости в разделе «Другие скорости»</string>
     <string name="mobile_settings_speed_list_basic">Краткий список</string>
     <string name="mobile_settings_speed_list_fine">Точные шаги</string>
@@ -336,7 +336,7 @@
     <string name="mobile_settings_hdr_summary">Воспроизводит HDR-видео с более яркими и насыщенными цветами. Расходует больше трафика. Применяется к следующему открытому видео</string>
     <string name="mobile_settings_loudness">Выравнивать громкость</string>
     <string name="mobile_settings_loudness_summary">Снижает громкость слишком громких видео до обычного уровня YouTube</string>
-    <string name="mobile_settings_quality_data_saver_note">При системной экономии трафика MeeTube уменьшает буфер в мобильной сети.</string>
+    <string name="mobile_settings_quality_data_saver_note">При системной экономии трафика StreamCloud уменьшает буфер в мобильной сети.</string>
 
     <!-- Captions -->
     <string name="mobile_settings_caption_style">Стиль</string>
@@ -372,7 +372,7 @@
     <string name="mobile_settings_dearrow_note">DeArrow получает идентификаторы видео, которые вы видите в списках.</string>
 
     <!-- Advanced -->
-    <string name="mobile_settings_advanced_note">Меняют способ передачи видео и подключения MeeTube. Обычно не нужны.</string>
+    <string name="mobile_settings_advanced_note">Меняют способ передачи видео и подключения StreamCloud. Обычно не нужны.</string>
     <string name="mobile_settings_streaming">Потоковое воспроизведение</string>
     <string name="mobile_settings_buffer">Размер буфера</string>
     <string name="mobile_settings_buffer_low_desc">Буфер примерно на 25 секунд вперёд. Минимальный расход памяти.</string>
@@ -403,7 +403,7 @@
     <string name="mobile_settings_chapter_popup_summary">Показывает название каждой главы при её начале. Нажмите, чтобы перейти к следующей</string>
     <string name="mobile_settings_network">Сеть и подключение</string>
     <string name="mobile_settings_proxy">Прокси-сервер</string>
-    <string name="mobile_settings_proxy_summary">Направляет сетевые запросы MeeTube через HTTP- или SOCKS-прокси.</string>
+    <string name="mobile_settings_proxy_summary">Направляет сетевые запросы StreamCloud через HTTP- или SOCKS-прокси.</string>
     <string name="mobile_settings_dns">DNS для YouTube</string>
     <string name="mobile_settings_dns_ipv4">В первую очередь IPv4</string>
     <string name="mobile_settings_dns_ipv4_desc">Режим по умолчанию. Помогает в сетях, где IPv6 работает с ошибками.</string>
@@ -438,7 +438,7 @@
     <string name="mobile_settings_playlists_style_grid_short">Плейлисты</string>
     <string name="mobile_settings_playlists_style_rows_short">Видео</string>
     <string name="mobile_settings_interface_size_sample">Так выглядит название видео при этом размере</string>
-    <string name="mobile_settings_interface_size_sample_meta">MeeTube · 1,2 млн просмотров · 2 дня назад</string>
+    <string name="mobile_settings_interface_size_sample_meta">StreamCloud · 1,2 млн просмотров · 2 дня назад</string>
     <string name="mobile_settings_tab_glow">Свечение вкладки</string>
     <string name="mobile_settings_tab_glow_white">Белое</string>
     <string name="mobile_settings_tab_glow_white_desc">Обычное белое свечение (серое в светлой теме)</string>
@@ -447,7 +447,7 @@
     <string name="mobile_settings_tab_glow_tabs">Цвета вкладок</string>
     <string name="mobile_settings_tab_glow_tabs_desc">Каждая вкладка светится своим цветом</string>
     <string name="mobile_settings_tab_glow_accent">Акцентный цвет</string>
-    <string name="mobile_settings_tab_glow_accent_desc">Каждая вкладка светится красным цветом MeeTube</string>
+    <string name="mobile_settings_tab_glow_accent_desc">Каждая вкладка светится красным цветом StreamCloud</string>
     <string name="mobile_settings_tab_glow_off">Выкл.</string>
     <string name="mobile_settings_progress_glow">Свечение прогресса</string>
     <string name="mobile_settings_progress_glow_summary">Мягкое свечение на конце шкалы перемотки и полосы просмотренной части видео</string>
@@ -468,19 +468,19 @@
     <string name="mobile_settings_transfer_export_summary">Оставить на будущее или перенести на другой телефон</string>
     <string name="mobile_settings_transfer_share">Поделиться настройками с другом</string>
     <string name="mobile_settings_transfer_share_summary">Отправить файл настроек в чате или по почте</string>
-    <string name="mobile_settings_transfer_share_text">Мои настройки MeeTube. В MeeTube: Настройки &gt; Резервное копирование &gt; Импорт настроек из файла</string>
+    <string name="mobile_settings_transfer_share_text">Мои настройки StreamCloud. В StreamCloud: Настройки &gt; Резервное копирование &gt; Импорт настроек из файла</string>
     <string name="mobile_settings_transfer_import">Импортировать настройки из файла</string>
     <string name="mobile_settings_transfer_import_summary">Загрузить файл настроек, который вы сохранили или получили от друга</string>
-    <string name="mobile_settings_transfer_import_confirm">Настройки будут заменены данными из файла, а MeeTube перезапустится. Аккаунты, история просмотров, загрузки и пароли останутся без изменений. Плейлисты MeeTune из файла добавятся к вашим.</string>
+    <string name="mobile_settings_transfer_import_confirm">Настройки будут заменены данными из файла, а StreamCloud перезапустится. Аккаунты, история просмотров, загрузки и пароли останутся без изменений. Плейлисты Music из файла добавятся к вашим.</string>
     <string name="mobile_settings_transfer_import_button">Импортировать</string>
     <string name="mobile_settings_transfer_include">Что включить</string>
-    <string name="mobile_settings_transfer_meetube">Настройки MeeTube</string>
-    <string name="mobile_settings_transfer_meetune">Настройки и плейлисты MeeTune</string>
+    <string name="mobile_settings_transfer_meetube">Настройки StreamCloud</string>
+    <string name="mobile_settings_transfer_meetune">Настройки и плейлисты Music</string>
     <string name="mobile_settings_transfer_both">Оба</string>
     <string name="mobile_settings_transfer_saved">Настройки сохранены</string>
-    <string name="mobile_settings_transfer_imported">Настройки импортированы. MeeTube перезапускается</string>
+    <string name="mobile_settings_transfer_imported">Настройки импортированы. StreamCloud перезапускается</string>
     <string name="mobile_settings_transfer_failed">Не удалось сохранить файл настроек</string>
-    <string name="mobile_settings_transfer_not_settings">Это не файл настроек MeeTube</string>
+    <string name="mobile_settings_transfer_not_settings">Это не файл настроек StreamCloud</string>
     <!-- MEETUBE(issue #177): phone player audio. -->
     <string name="mobile_settings_volume_boost">Усиление громкости</string>
     <string name="mobile_settings_volume_boost_summary">Всё звучит громче, чем записано. Отключите, если даже самые низкие уровни громкости слишком громкие</string>
@@ -491,7 +491,7 @@
     <string name="mobile_settings_audio_language_original">Оригинал</string>
     <string name="mobile_settings_audio_language_original_desc">Собственный язык видео</string>
     <string name="mobile_settings_audio_language_app">Язык приложения</string>
-    <string name="mobile_settings_audio_language_app_desc">Настройка «Язык» в MeeTube или языки Android, если она следует системе</string>
+    <string name="mobile_settings_audio_language_app_desc">Настройка «Язык» в StreamCloud или языки Android, если она следует системе</string>
     <string name="mobile_settings_audio_language_system">Языки системы</string>
     <string name="mobile_settings_audio_language_system_desc">Предпочитаемые языки Android, по порядку</string>
     <string name="mobile_settings_auto_dubs">Автодубляж</string>
@@ -580,16 +580,16 @@
     <string name="mobile_settings_coffee_scan">Или отсканируйте QR-код другим телефоном</string>
     <string name="mobile_settings_coffee_footer">Это необязательно. Звезда ⭐ на GitHub поможет не меньше ❤️</string>
     <string name="mobile_settings_tv_title">Установить на телевизор</string>
-    <string name="mobile_settings_tv_summary">Установите MeeTube TV на Android TV с этого телефона</string>
+    <string name="mobile_settings_tv_summary">Установите StreamCloud TV на Android TV с этого телефона</string>
     <string name="mobile_settings_tv_android">Google TV / Android TV</string>
     <string name="mobile_settings_tv_fire">Fire TV</string>
     <string name="mobile_settings_tv_code_title">По коду</string>
-    <string name="mobile_settings_tv_code_steps">1. На телевизоре установите Downloader от AFTVnews из Play Маркета (Fire TV: Appstore).\n2. Откройте Downloader, введите код выше и нажмите Go. Он всегда скачивает последнюю версию MeeTube TV.\n3. Нажмите «Установить». В первый раз телевизор попросит разрешить установку из Downloader: включите, вернитесь и снова нажмите «Установить».\n4. Откройте MeeTube TV. Войдите по коду или пропустите этот шаг.</string>
+    <string name="mobile_settings_tv_code_steps">1. На телевизоре установите Downloader от AFTVnews из Play Маркета (Fire TV: Appstore).\n2. Откройте Downloader, введите код выше и нажмите Go. Он всегда скачивает последнюю версию StreamCloud TV.\n3. Нажмите «Установить». В первый раз телевизор попросит разрешить установку из Downloader: включите, вернитесь и снова нажмите «Установить».\n4. Откройте StreamCloud TV. Войдите по коду или пропустите этот шаг.</string>
     <string name="mobile_settings_tv_phone_title">С этого телефона</string>
     <string name="mobile_settings_tv_code_hint">Нажмите на код, чтобы скопировать</string>
     <string name="mobile_settings_tv_code_copied">Скопировано! Теперь введите его в Downloader</string>
     <string name="mobile_settings_tv_code_progress">Отмечайте шаги: готово %1$d из %2$d</string>
-    <string name="mobile_settings_tv_code_all_done">Готово! Смотрите MeeTube TV на большом экране 🎉</string>
+    <string name="mobile_settings_tv_code_all_done">Готово! Смотрите StreamCloud TV на большом экране 🎉</string>
     <string name="mobile_settings_tv_step_done">Готово</string>
     <string name="mobile_settings_tv_step_todo">Ещё не сделано</string>
     <string name="mobile_settings_tv_step_one">1</string>
@@ -611,19 +611,19 @@
     <string name="mobile_settings_tv_ip">IP-адрес телевизора</string>
     <string name="mobile_settings_tv_ip_invalid">Введите IPv4-адрес телевизора, например %1$s</string>
     <string name="mobile_settings_tv_install">Установить</string>
-    <string name="mobile_settings_tv_install_button">Установить MeeTube TV</string>
+    <string name="mobile_settings_tv_install_button">Установить StreamCloud TV</string>
     <string name="mobile_settings_tv_connecting">Подключение к %1$s… Подтвердите запрос на ТВ и включите «Всегда разрешать».</string>
-    <string name="mobile_settings_tv_finding_release">Поиск последней версии MeeTube TV…</string>
-    <string name="mobile_settings_tv_downloading">Загрузка MeeTube TV %1$s… %2$s%%</string>
-    <string name="mobile_settings_tv_downloading_unknown">Загрузка MeeTube TV %1$s…</string>
+    <string name="mobile_settings_tv_finding_release">Поиск последней версии StreamCloud TV…</string>
+    <string name="mobile_settings_tv_downloading">Загрузка StreamCloud TV %1$s… %2$s%%</string>
+    <string name="mobile_settings_tv_downloading_unknown">Загрузка StreamCloud TV %1$s…</string>
     <string name="mobile_settings_tv_installing">Установка на телевизор…</string>
-    <string name="mobile_settings_tv_done">Готово! MeeTube TV уже запущено на телевизоре 🎉</string>
+    <string name="mobile_settings_tv_done">Готово! StreamCloud TV уже запущено на телевизоре 🎉</string>
     <string name="mobile_settings_tv_unreachable">Нет связи с ТВ. Проверьте отладку (шаг 2) и IP-адрес.</string>
     <string name="mobile_settings_tv_auth_failed">Телевизор не разрешил подключение. Повторите попытку и нажмите «Разрешить» на телевизоре.</string>
-    <string name="mobile_settings_tv_download_failed">Не удалось скачать MeeTube TV. Проверьте подключение к интернету.</string>
+    <string name="mobile_settings_tv_download_failed">Не удалось скачать StreamCloud TV. Проверьте подключение к интернету.</string>
     <string name="mobile_settings_tv_install_failed">Не удалось установить приложение на телевизор: %1$s</string>
     <string name="mobile_settings_tv_unknown_error">Неизвестная ошибка</string>
-    <string name="mobile_settings_tv_launch_failed">MeeTube TV установлено. Запустите его из списка приложений на телевизоре.</string>
+    <string name="mobile_settings_tv_launch_failed">StreamCloud TV установлено. Запустите его из списка приложений на телевизоре.</string>
     <string name="mobile_settings_tv_busy">Установка уже выполняется. Попробуйте ещё раз чуть позже.</string>
     <string name="mobile_settings_tv_permission">Разрешите доступ к локальной сети, чтобы найти телевизор и подключиться к нему.</string>
     <string name="mobile_settings_tv_footer">После установки отладку на телевизоре можно отключить.</string>
@@ -654,7 +654,7 @@
     <string name="mobile_settings_segment_modes_note">Можно пропустить фрагмент, подтвердить пропуск кнопкой, показать его только на шкале или отключить функцию.</string>
     <string name="mobile_settings_segment_show">Показать</string>
     <string name="mobile_settings_storage">Хранилище</string>
-    <string name="mobile_settings_storage_app">Занято MeeTube</string>
+    <string name="mobile_settings_storage_app">Занято StreamCloud</string>
     <string name="mobile_settings_storage_app_size">Приложение</string>
     <string name="mobile_settings_storage_cache">Кэш видео и изображений</string>
     <string name="mobile_settings_storage_clear">Очистить кэш</string>
@@ -691,7 +691,7 @@
     <string name="mobile_settings_battery_light_desc">Анимация отключена, вместо матового размытия используется обычное стекло</string>
     <string name="mobile_settings_battery_keep">Оставить эффекты</string>
     <string name="mobile_settings_battery_keep_desc">Всё будет выглядеть и работать как обычно</string>
-    <string name="mobile_settings_battery_note">Анимация, матовое стекло и жидкая линза часто перерисовывают экран. При включённом энергосбережении MeeTube может отключать их для экономии заряда. После его выключения эффекты вернутся.</string>
+    <string name="mobile_settings_battery_note">Анимация, матовое стекло и жидкая линза часто перерисовывают экран. При включённом энергосбережении StreamCloud может отключать их для экономии заряда. После его выключения эффекты вернутся.</string>
     <string name="mobile_battery_saver_ask">Включено энергосбережение. Отключить анимацию и матовое стекло на это время?</string>
     <string name="mobile_battery_saver_ask_action">Отключить</string>
     <string name="mobile_settings_new_uploads">Уведомлять о новых видео</string>
@@ -721,13 +721,13 @@
         <item quantity="other">Уведомления отключены для %d каналов</item>
     </plurals>
     <string name="mobile_settings_notify_no_channels">Сначала войдите в аккаунт или подпишитесь на канал</string>
-    <string name="mobile_settings_notify_reliable">Когда MeeTube закрыто</string>
+    <string name="mobile_settings_notify_reliable">Когда StreamCloud закрыто</string>
     <string name="mobile_settings_notify_background">Работа в фоновом режиме</string>
-    <string name="mobile_settings_notify_background_on">Разрешено: проверки продолжаются, даже когда MeeTube закрыто</string>
-    <string name="mobile_settings_notify_background_off">Нет фонового доступа: телефон может останавливать проверки при закрытом MeeTube. Нажмите, чтобы разрешить.</string>
+    <string name="mobile_settings_notify_background_on">Разрешено: проверки продолжаются, даже когда StreamCloud закрыто</string>
+    <string name="mobile_settings_notify_background_off">Нет фонового доступа: телефон может останавливать проверки при закрытом StreamCloud. Нажмите, чтобы разрешить.</string>
     <string name="mobile_settings_notify_system">Звук и оформление</string>
-    <string name="mobile_settings_notify_system_summary">Настройки уведомлений MeeTube на этом телефоне</string>
-    <string name="mobile_settings_notify_note">Новые видео проверяются по расписанию, не через push (Android — не чаще раза в 15 минут). Некоторые телефоны блокируют фоновые проверки. Разрешите MeeTube работу в фоне выше.</string>
+    <string name="mobile_settings_notify_system_summary">Настройки уведомлений StreamCloud на этом телефоне</string>
+    <string name="mobile_settings_notify_note">Новые видео проверяются по расписанию, не через push (Android — не чаще раза в 15 минут). Некоторые телефоны блокируют фоновые проверки. Разрешите StreamCloud работу в фоне выше.</string>
     <string name="mobile_app_icon_red_crt">Красный кинескоп</string>
     <string name="mobile_app_icon_chrome">Chrome Play</string>
     <string name="mobile_app_icon_pixel_play">Pixel Play</string>
@@ -789,7 +789,7 @@
     <string name="mobile_settings_seek_preview_quality_default">По умолчанию</string>
     <string name="mobile_settings_seek_preview_quality_same">Как у видео</string>
     <string name="mobile_settings_background_play">Фоновое воспроизведение</string>
-    <string name="mobile_settings_background_play_summary">Звук продолжает играть, когда вы выходите из MeeTube, блокируете экран или убираете приложение из недавних. При выключении видео ставится на паузу (песни MeeTune играют дальше)</string>
+    <string name="mobile_settings_background_play_summary">Звук продолжает играть, когда вы выходите из StreamCloud, блокируете экран или убираете приложение из недавних. При выключении видео ставится на паузу (песни Music играют дальше)</string>
     <string name="mobile_settings_smart_offline">Smart Offline</string>
     <string name="mobile_settings_on">Вкл.</string>
     <string name="mobile_settings_smart_offline_summary">Сохраняет по Wi-Fi пакет видео из Главной, Shorts, подписок или плейлистов, чтобы смотреть без сети. Следующий пакет придёт, только когда вы посмотрите или удалите все видео этого.</string>
@@ -842,10 +842,10 @@
     <string name="mobile_settings_home_effect_sakura_desc">Лепестки сакуры падают за карточками</string>
     <string name="mobile_settings_home_effect_stars">Звёзды</string>
     <string name="mobile_settings_home_effect_stars_desc">Спокойное звёздное небо, которое мерцает</string>
-    <string name="mobile_settings_home_effect_note">Виден за лентами, на странице «Вы» и в результатах поиска в MeeTube и MeeTune или только на Главной. Расходует чуть больше заряда, а на старых телефонах прокрутка может стать чуть менее плавной. Останавливается в режиме энергосбережения или когда анимации телефона выключены, а свечение обложек в MeeTune в это время отдыхает.</string>
+    <string name="mobile_settings_home_effect_note">Виден за лентами, на странице «Вы» и в результатах поиска в StreamCloud и Music или только на Главной. Расходует чуть больше заряда, а на старых телефонах прокрутка может стать чуть менее плавной. Останавливается в режиме энергосбережения или когда анимации телефона выключены, а свечение обложек в Music в это время отдыхает.</string>
     <string name="mobile_settings_home_effect_glow_rest">Отключено, пока включён эффект фона, чтобы прокрутка оставалась плавной</string>
     <string name="mobile_settings_home_effect_home_only">Только на Главной</string>
-    <string name="mobile_settings_home_effect_home_only_summary">Показывать только на Главной в MeeTube и MeeTune, не на других страницах</string>
+    <string name="mobile_settings_home_effect_home_only_summary">Показывать только на Главной в StreamCloud и Music, не на других страницах</string>
     <string name="mobile_effects_hint">Попробуйте эффекты фона</string>
     <string name="mobile_settings_shorts_side_place">Боковые кнопки</string>
     <string name="mobile_settings_shorts_side_right">Справа</string>
@@ -871,7 +871,7 @@
     <string name="mobile_settings_new_ring_accent">Цвет акцента</string>
     <string name="mobile_settings_new_ring_google">Радуга Google</string>
     <string name="mobile_settings_download_gallery">Показывать загрузки в Галерее и Файлах</string>
-    <string name="mobile_settings_download_gallery_summary">Если выкл., новые загрузки остаются внутри MeeTube и скрыты от галереи и файловых менеджеров</string>
+    <string name="mobile_settings_download_gallery_summary">Если выкл., новые загрузки остаются внутри StreamCloud и скрыты от галереи и файловых менеджеров</string>
     <string name="mobile_settings_download_cover">Обложка в аудиофайлах</string>
     <string name="mobile_settings_download_cover_summary">В скачанные песни и аудио записываются обложка, название и исполнитель, чтобы их показывали другие плееры</string>
     <string name="mobile_settings_download_wifi">Загружать только по Wi-Fi</string>
@@ -916,7 +916,7 @@
     <string name="mobile_battery_effects_header">Эффекты</string>
     <string name="mobile_settings_storage_auto_clear">Автоочистка кеша</string>
     <string name="mobile_settings_storage_auto_clear_off">Выкл.</string>
-    <string name="mobile_settings_storage_auto_clear_note">Если при запуске MeeTube кеш больше этого размера, он очищается. Загрузки остаются.</string>
+    <string name="mobile_settings_storage_auto_clear_note">Если при запуске StreamCloud кеш больше этого размера, он очищается. Загрузки остаются.</string>
     <string name="mobile_settings_brand_label">Своё название приложения</string>
     <string name="mobile_settings_brand_label_summary">%1$s. Нажмите, чтобы переименовать, до %2$d символов</string>
     <string name="mobile_settings_brand_label_body">Название в левом верхнем углу, до %1$d символов</string>
@@ -958,7 +958,7 @@
     <string name="mobile_settings_font_file">Ваш файл шрифта</string>
     <string name="mobile_settings_font_file_hint">Выберите файл TTF или OTF</string>
     <string name="mobile_settings_bar_stretch">Растяжение панели</string>
-    <string name="mobile_settings_bar_stretch_summary">Потяните панель вкладок за её края, вверх или вниз, и она растянется, как резина. MeeTube и MeeTune</string>
+    <string name="mobile_settings_bar_stretch_summary">Потяните панель вкладок за её края, вверх или вниз, и она растянется, как резина. StreamCloud и Music</string>
     <string name="mobile_settings_emoji">Эмодзи</string>
     <string name="mobile_settings_emoji_file">Ваш шрифт эмодзи</string>
     <string name="mobile_settings_emoji_file_hint">Выберите шрифт эмодзи TTF, например с iPhone</string>
@@ -972,8 +972,8 @@
     <string name="mobile_settings_message_pills">Всплывающие сообщения</string>
     <string name="mobile_settings_message_pills_summary">Короткое сообщение внизу после того, как вы поставили лайк, сохранили или загрузили что-то. Если выкл., они скрыты везде</string>
     <string name="mobile_settings_nav_style">Стиль панели навигации</string>
-    <string name="mobile_settings_nav_style_summary">Применяется и к панели навигации MeeTune. Нажмите на вкладку в превью, чтобы увидеть переключение.</string>
-    <string name="mobile_settings_nav_style_meetube">MeeTube</string>
+    <string name="mobile_settings_nav_style_summary">Применяется и к панели навигации Music. Нажмите на вкладку в превью, чтобы увидеть переключение.</string>
+    <string name="mobile_settings_nav_style_meetube">StreamCloud</string>
     <string name="mobile_settings_nav_style_glassy">Стеклянное стекло</string>
     <string name="mobile_settings_nav_style_jelly">Минималистичное желе</string>
     <string name="mobile_settings_nav_size">Размер</string>
@@ -982,9 +982,9 @@
     <string name="mobile_settings_nav_blur">Размытие</string>
     <string name="mobile_settings_nav_lens_clear">Прозрачность линзы</string>
     <string name="mobile_settings_nav_reset">Сбросить панель навигации</string>
-    <string name="mobile_settings_nav_reset_summary">Стандартная панель MeeTube: стиль, размер, отступы, стекло, линза, свечение, названия вкладок и скрытие</string>
+    <string name="mobile_settings_nav_reset_summary">Стандартная панель StreamCloud: стиль, размер, отступы, стекло, линза, свечение, названия вкладок и скрытие</string>
     <string name="mobile_settings_mini_type_pill">Капсула</string>
-    <string name="mobile_settings_mini_type_pill_desc">Как в MeeTune: при прокрутке вниз сворачивается между кнопками Поиск и Главная</string>
+    <string name="mobile_settings_mini_type_pill_desc">Как в Music: при прокрутке вниз сворачивается между кнопками Поиск и Главная</string>
     <string name="mobile_settings_mini_look">Вид мини-плеера</string>
     <string name="mobile_settings_mini_look_summary">Плавающая карточка, пока видео играет в углу</string>
     <string name="mobile_settings_mini_corners">Углы</string>
@@ -1018,7 +1018,7 @@
     <string name="mobile_settings_shorts_sharp_ends">Чёткий верх и низ у Shorts</string>
     <string name="mobile_settings_shorts_sharp_ends_summary">Верх и низ Shorts получают чёткие скруглённые края, как по бокам, вместо перехода в свечение</string>
     <string name="mobile_settings_customize_nav">Панель навигации</string>
-    <string name="mobile_settings_customize_nav_summary">Стиль, размер, стекло, вкладки, свечение, подписи, также для MeeTune</string>
+    <string name="mobile_settings_customize_nav_summary">Стиль, размер, стекло, вкладки, свечение, подписи, также для Music</string>
     <string name="mobile_settings_nav_og_note">Режим OG не поддерживает настройку панели навигации: его панель закреплена и плоская. Неактивные настройки вернутся, когда режим OG выключен.</string>
     <string name="mobile_settings_seek_tap">Перемотка нажатием и вибрация</string>
     <string name="mobile_settings_seek_tap_summary">Нажмите на полосу перемотки, чтобы перейти в это место. Она вибрирует при касании и перетаскивании</string>
@@ -1070,16 +1070,16 @@
     <string name="discord_signed_in">Вход выполнен как %1$s</string>
     <string name="discord_signed_in_plain">Вход выполнен</string>
     <string name="discord_signin_title">Войти в Discord?</string>
-    <string name="discord_signin_warning">У Discord нет официального способа, чтобы приложение меняло ваш статус, поэтому MeeTube входит от вашего имени, как это делает приложение Discord. Данные входа хранятся зашифрованными на этом телефоне и отправляются только в Discord. Правила Discord это запрещают, и за это аккаунт могут ограничить.</string>
+    <string name="discord_signin_warning">У Discord нет официального способа, чтобы приложение меняло ваш статус, поэтому StreamCloud входит от вашего имени, как это делает приложение Discord. Данные входа хранятся зашифрованными на этом телефоне и отправляются только в Discord. Правила Discord это запрещают, и за это аккаунт могут ограничить.</string>
     <string name="discord_signin">Войти</string>
     <string name="discord_signin_failed">Не удалось войти в Discord</string>
     <string name="discord_signout_title">Выйти из Discord?</string>
     <string name="discord_signout_message">Статус перестанет показываться, а Discord получит запрос завершить этот вход.</string>
     <string name="discord_signout">Выйти</string>
     <string name="discord_show_videos">Показывать видео</string>
-    <string name="discord_show_videos_summary">Смотрит MeeTube</string>
+    <string name="discord_show_videos_summary">Смотрит StreamCloud</string>
     <string name="discord_show_music">Показывать музыку</string>
-    <string name="discord_show_music_summary">Слушает MeeTune</string>
+    <string name="discord_show_music_summary">Слушает Music</string>
     <string name="discord_note">Пока что-то играет, ваш статус в Discord показывает название, канал или исполнителя и время. Он пропадает, когда вы ставите паузу.</string>
     <string name="discord_button_watch">Смотреть на YouTube</string>
     <string name="discord_button_listen">Слушать в YouTube Music</string>
@@ -1089,7 +1089,7 @@
     <string name="mobile_settings_gemini_key_save">Сохранить</string>
     <string name="mobile_settings_gemini_key_clear">Удалить</string>
     <string name="mobile_settings_parts">Части приложения</string>
-    <string name="mobile_settings_meetune_on_summary">Если выкл., в MeeTube нет входа в MeeTune: ни переключателя в верхней панели, ни «Открыть в MeeTune» в плеере, ни ярлыка, а ссылки music.youtube.com открываются здесь</string>
+    <string name="mobile_settings_meetune_on_summary">Если выкл., в StreamCloud нет входа в Music: ни переключателя в верхней панели, ни «Открыть в Music» в плеере, ни ярлыка, а ссылки music.youtube.com открываются здесь</string>
     <string name="mobile_settings_music_videos">Музыкальные клипы</string>
     <string name="mobile_settings_music_videos_on_summary">Если выкл., нет музыкальных клипов на Главной и в поиске и нет чипа «Музыка»</string>
     <string name="mobile_settings_shorts_on_summary">Если выкл., Shorts нет нигде: ни вкладки Shorts, ни полки на Главной, ни чипов Shorts, ни вкладки Shorts на каналах, ни Shorts в списках</string>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mobile_settings_restart_needed">Değişikliği uygulamak için MeeTube’u yeniden başlatın</string>
+    <string name="mobile_settings_restart_needed">Değişikliği uygulamak için StreamCloud’u yeniden başlatın</string>
     <string name="mobile_settings_restart">Yeniden başlat</string>
     <string name="mobile_settings_off">Kapalı</string>
     <string name="mobile_settings_more">Diğer</string>
@@ -86,13 +86,13 @@
     <string name="mobile_settings_battery_light_desc">Animasyonlar kapatılır, buzlu cam yerine düz cam kullanılır</string>
     <string name="mobile_settings_battery_keep">Efektleri koru</string>
     <string name="mobile_settings_battery_keep_desc">Görünüm ve animasyonlar her zamanki gibi kalır</string>
-    <string name="mobile_settings_battery_note">Animasyonlar, buzlu cam ve mercek efektleri ekranın saniyede birçok kez yeniden çizilmesini gerektirir. MeeTube, telefonun pil tasarrufu açıkken güç tasarrufu için bu efektleri kapatabilir. Pil tasarrufu kapandığında efektler geri gelir.</string>
+    <string name="mobile_settings_battery_note">Animasyonlar, buzlu cam ve mercek efektleri ekranın saniyede birçok kez yeniden çizilmesini gerektirir. StreamCloud, telefonun pil tasarrufu açıkken güç tasarrufu için bu efektleri kapatabilir. Pil tasarrufu kapandığında efektler geri gelir.</string>
     <string name="mobile_battery_saver_ask">Pil tasarrufu açık. Bu süre boyunca animasyonlar ve buzlu cam kapatılsın mı?</string>
     <string name="mobile_battery_saver_ask_action">Kapat</string>
     <string name="mobile_settings_storage_device">Cihaz depolama alanı</string>
     <string name="mobile_settings_storage_used">Toplam %2$s alanın %1$s kadarı kullanılıyor</string>
     <string name="mobile_settings_storage_free">%1$s boş</string>
-    <string name="mobile_settings_storage_app">MeeTube’un kullandığı alan</string>
+    <string name="mobile_settings_storage_app">StreamCloud’un kullandığı alan</string>
     <string name="mobile_settings_storage_total">Toplam: %1$s</string>
     <string name="mobile_settings_storage_app_size">Uygulama</string>
     <string name="mobile_settings_storage_cache">Video ve resim önbelleği</string>
@@ -105,7 +105,7 @@
     <string name="mobile_settings_advanced_summary">Video akışı, ağ ve sorun giderme</string>
     <string name="mobile_settings_about">Hakkında</string>
     <string name="mobile_settings_coffee">Bana bir kahve ısmarla</string>
-    <string name="mobile_settings_coffee_summary">MeeTube’u seviyor ve desteklemek istiyorsanız</string>
+    <string name="mobile_settings_coffee_summary">StreamCloud’u seviyor ve desteklemek istiyorsanız</string>
 
     <string name="mobile_settings_language">Dil</string>
     <string name="mobile_settings_country">Konum</string>
@@ -135,13 +135,13 @@
         <item quantity="other">%d kanal dışında tüm abonelikler</item>
     </plurals>
     <string name="mobile_settings_notify_no_channels">Önce oturum açın veya bir kanala abone olun</string>
-    <string name="mobile_settings_notify_reliable">MeeTube kapalıyken</string>
+    <string name="mobile_settings_notify_reliable">StreamCloud kapalıyken</string>
     <string name="mobile_settings_notify_background">Arka planda çalış</string>
-    <string name="mobile_settings_notify_background_on">İzin verildi. MeeTube kapalıyken de kontroller sürer.</string>
-    <string name="mobile_settings_notify_background_off">İzin verilmedi. Telefonunuz MeeTube kapalıyken kontrolleri durdurabilir. İzin vermek için dokunun.</string>
+    <string name="mobile_settings_notify_background_on">İzin verildi. StreamCloud kapalıyken de kontroller sürer.</string>
+    <string name="mobile_settings_notify_background_off">İzin verilmedi. Telefonunuz StreamCloud kapalıyken kontrolleri durdurabilir. İzin vermek için dokunun.</string>
     <string name="mobile_settings_notify_system">Ses ve görünüm</string>
-    <string name="mobile_settings_notify_system_summary">Bu telefonda MeeTube için bildirim ayarları</string>
-    <string name="mobile_settings_notify_note">MeeTube yeni videoları belirli aralıklarla kontrol eder. Android buna en sık 15 dakikada bir izin verir. Infinix, Xiaomi, Oppo ve Vivo gibi bazı telefonlar, uygulamanın arka planda çalışma izni yoksa kontrolleri de durdurur. Bu izni yukarıdan verebilirsiniz.</string>
+    <string name="mobile_settings_notify_system_summary">Bu telefonda StreamCloud için bildirim ayarları</string>
+    <string name="mobile_settings_notify_note">StreamCloud yeni videoları belirli aralıklarla kontrol eder. Android buna en sık 15 dakikada bir izin verir. Infinix, Xiaomi, Oppo ve Vivo gibi bazı telefonlar, uygulamanın arka planda çalışma izni yoksa kontrolleri de durdurur. Bu izni yukarıdan verebilirsiniz.</string>
     <string name="mobile_settings_24_hour">24 saat biçimini kullan</string>
     <string name="mobile_settings_24_hour_summary">İlk gösterimlerin ve canlı yayınların başlangıç saatleri için</string>
     <string name="mobile_settings_liquid_glass">Sıvı cam</string>
@@ -155,7 +155,7 @@
     <string name="mobile_settings_nav_labels">Sekme adları</string>
     <string name="mobile_settings_nav_labels_summary">Alt çubuktaki her sekmenin adını simgesinin altında göster</string>
     <string name="mobile_settings_brand_name">Üst çubukta uygulama adı</string>
-    <string name="mobile_settings_brand_name_summary">Üstte simgenin yanında MeeTube adı görünür. Kapalıyken yalnızca simge görünür.</string>
+    <string name="mobile_settings_brand_name_summary">Üstte simgenin yanında StreamCloud adı görünür. Kapalıyken yalnızca simge görünür.</string>
     <string name="mobile_settings_brand_label">Özel uygulama adı</string>
     <string name="mobile_settings_brand_label_summary">%1$s. Değiştirmek için dokunun (en fazla %2$d karakter).</string>
     <string name="mobile_settings_brand_label_body">Sol üst köşede görünecek ad (en fazla %1$d karakter)</string>
@@ -245,7 +245,7 @@
     <string name="mobile_settings_watch_history_auto">YouTube ayarımı kullan</string>
     <string name="mobile_settings_watch_history_auto_desc">YouTube hesabınızda izleme geçmişi açıksa kaydedilir</string>
     <string name="mobile_settings_watch_history_on">Her zaman kaydet</string>
-    <string name="mobile_settings_watch_history_on_desc">MeeTube her açıldığında YouTube izleme geçmişini yeniden etkinleştirir</string>
+    <string name="mobile_settings_watch_history_on_desc">StreamCloud her açıldığında YouTube izleme geçmişini yeniden etkinleştirir</string>
     <string name="mobile_settings_watch_history_off">Kaydetme ve gösterme</string>
     <string name="mobile_settings_watch_history_off_desc">İzlediklerin kaydedilmez ve geçmiş gizlenir</string>
     <string name="mobile_settings_watch_history_off_shown">Kaydetme, göstermeye devam et</string>
@@ -260,7 +260,7 @@
     <string name="mobile_settings_clear_search_history">Arama geçmişini temizle</string>
     <string name="mobile_settings_clear_search_history_summary">Bu telefonda kayıtlı aramaları siler</string>
     <string name="mobile_settings_clear_search_history_confirm">Arama geçmişi temizlensin mi?</string>
-    <string name="mobile_settings_clear_search_history_body">MeeTube’un bu telefona kaydettiği aramalar silinecek. Bu işlem geri alınamaz.</string>
+    <string name="mobile_settings_clear_search_history_body">StreamCloud’un bu telefona kaydettiği aramalar silinecek. Bu işlem geri alınamaz.</string>
 
     <string name="mobile_settings_backup_now">Şimdi yedekle</string>
     <string name="mobile_settings_backup_now_summary">Ayarlarınızı şu konuma kaydeder: %1$s</string>
@@ -269,7 +269,7 @@
     <string name="mobile_settings_restore_summary">Yedek konumu: %1$s</string>
     <string name="mobile_settings_auto_backup">Otomatik yedekleme</string>
     <string name="mobile_settings_auto_backup_off">Hiçbir zaman</string>
-    <string name="mobile_settings_backup_note">Yedek, MeeTube’da yaptığınız tüm ayarları içerir. Abonelikleriniz ve izleme geçmişiniz gibi YouTube hesabınıza ait bilgiler hesabınızda kalır. Android ayrıca MeeTube ayarlarınızı Google hesabınıza kendiliğinden yedekler ve MeeTube’u aynı hesapla yeniden yüklediğinizde geri getirir.</string>
+    <string name="mobile_settings_backup_note">Yedek, StreamCloud’da yaptığınız tüm ayarları içerir. Abonelikleriniz ve izleme geçmişiniz gibi YouTube hesabınıza ait bilgiler hesabınızda kalır. Android ayrıca StreamCloud ayarlarınızı Google hesabınıza kendiliğinden yedekler ve StreamCloud’u aynı hesapla yeniden yüklediğinizde geri getirir.</string>
 
     <string name="mobile_settings_home_layout">Ana Sayfa düzeni</string>
     <string name="mobile_settings_app_icon">Uygulama simgesi</string>
@@ -299,7 +299,7 @@
     <string name="mobile_loader_glass_orb">Cam küre</string>
     <string name="mobile_loader_morphing_blob">Sıvı damla</string>
     <string name="mobile_loader_glass_orbit">Cam yörünge</string>
-    <string name="mobile_app_icon_pending">Yeni simgeyi hemen her yerde kullanmak için MeeTube’u yeniden başlatın. Aksi hâlde simge uygulamadan çıktığınızda değişir.</string>
+    <string name="mobile_app_icon_pending">Yeni simgeyi hemen her yerde kullanmak için StreamCloud’u yeniden başlatın. Aksi hâlde simge uygulamadan çıktığınızda değişir.</string>
     <string name="mobile_settings_home_layout_feed">Akış</string>
     <string name="mobile_settings_home_layout_feed_desc">YouTube’daki gibi tek bir video listesi</string>
     <string name="mobile_settings_home_layout_rows">Satırlar</string>
@@ -343,7 +343,7 @@
 
     <string name="mobile_settings_screen_off">Ekran kapalıyken oynatmaya devam et</string>
     <string name="mobile_settings_screen_off_on">İzin verildi. Pil tasarrufu sesi durdurmaz.</string>
-    <string name="mobile_settings_screen_off_off">Pil tasarrufu sesi durdurabilir. MeeTube’un arka planda çalışmasına izin vermek için dokunun.</string>
+    <string name="mobile_settings_screen_off_off">Pil tasarrufu sesi durdurabilir. StreamCloud’un arka planda çalışmasına izin vermek için dokunun.</string>
     <string name="mobile_settings_seek_thumb">İlerleme çubuğu tutamacı</string>
     <string name="mobile_settings_seek_thumb_dot">Nokta</string>
     <string name="mobile_settings_seek_thumb_picture">Kendi resminiz</string>
@@ -363,7 +363,7 @@
     <string name="mobile_settings_shorts_pip">Pencere içinde pencere</string>
     <string name="mobile_settings_shorts_pip_summary">Short oynarken uygulamadan çıkınca küçük bir pencereye küçülür</string>
     <string name="mobile_settings_shorts_background">Arka planda oynatma</string>
-    <string name="mobile_settings_shorts_background_summary">MeeTube\'dan çıkınca veya ekranı kilitleyince ses çalmaya devam eder ve yalnızca ses Shorts\'ta da sürer. Kapalıysa Short duraklar ve geri döndüğünüzde devam eder</string>
+    <string name="mobile_settings_shorts_background_summary">StreamCloud\'dan çıkınca veya ekranı kilitleyince ses çalmaya devam eder ve yalnızca ses Shorts\'ta da sürer. Kapalıysa Short duraklar ve geri döndüğünüzde devam eder</string>
     <string name="mobile_settings_shorts_smooth">Daha akıcı kaydırma</string>
     <string name="mobile_settings_shorts_smooth_summary">Kaydırmayı yavaşlatanları kapatır: Shorts\'ta ambiyans modu, düğmelerin arkasındaki cam ve soluk üst ve alt kenarlar. Kapalıyken eski hallerine döner</string>
     <string name="mobile_settings_group_videos">Videolar</string>
@@ -384,7 +384,7 @@
     <string name="mobile_settings_remember_speed_video">Her video için ayrı</string>
     <string name="mobile_settings_remember_speed_all">Tüm videolar için aynı</string>
     <string name="mobile_settings_remember_speed_none">Hatırlama</string>
-    <string name="mobile_settings_remember_speed_none_desc">MeeTube her açıldığında 1x hıza döner</string>
+    <string name="mobile_settings_remember_speed_none_desc">StreamCloud her açıldığında 1x hıza döner</string>
     <string name="mobile_settings_speed_list">Diğer hızlar menüsündeki seçenekler</string>
     <string name="mobile_settings_speed_list_basic">Kısa liste</string>
     <string name="mobile_settings_speed_list_fine">Küçük adımlar</string>
@@ -430,7 +430,7 @@
     <string name="mobile_settings_hdr_summary">HDR videoları daha parlak ve daha zengin renklerle HDR olarak oynatır. Daha fazla veri kullanır. Açacağınız sonraki videodan itibaren geçerlidir.</string>
     <string name="mobile_settings_loudness">Ses düzeyini dengele</string>
     <string name="mobile_settings_loudness_summary">Yüksek sesli videoları YouTube’un normal ses düzeyine indirir</string>
-    <string name="mobile_settings_quality_data_saver_note">Android’in Veri Tasarrufu açıkken MeeTube, mobil veri kullanırken videonun daha kısa bir bölümünü önceden yükler.</string>
+    <string name="mobile_settings_quality_data_saver_note">Android’in Veri Tasarrufu açıkken StreamCloud, mobil veri kullanırken videonun daha kısa bir bölümünü önceden yükler.</string>
 
     <string name="mobile_settings_caption_style">Stil</string>
     <string name="mobile_settings_caption_size">Boyut</string>
@@ -465,7 +465,7 @@
     <string name="mobile_settings_dearrow_thumbnails_summary">Küçük resimler yerine topluluğun seçtiği video karelerini gösterir</string>
     <string name="mobile_settings_dearrow_note">Listelerde gördüğünüz videoların kimlikleri DeArrow’a gönderilir.</string>
 
-    <string name="mobile_settings_advanced_note">Bu ayarlar MeeTube’un video akışını ve ağ bağlantısını yönetir. Çoğu kullanıcının bunları değiştirmesi gerekmez.</string>
+    <string name="mobile_settings_advanced_note">Bu ayarlar StreamCloud’un video akışını ve ağ bağlantısını yönetir. Çoğu kullanıcının bunları değiştirmesi gerekmez.</string>
     <string name="mobile_settings_streaming">Video akışı</string>
     <string name="mobile_settings_buffer">Arabellek</string>
     <string name="mobile_settings_buffer_low_desc">Yaklaşık 25 saniye önceden yükler. En az belleği kullanır.</string>
@@ -496,7 +496,7 @@
     <string name="mobile_settings_chapter_popup_summary">Her bölüm başladığında adını gösterir. Sonraki bölüme geçmek için bildirime dokunun.</string>
     <string name="mobile_settings_network">Ağ</string>
     <string name="mobile_settings_proxy">Web proxy’si</string>
-    <string name="mobile_settings_proxy_summary">MeeTube trafiğini bir HTTP veya SOCKS proxy sunucusu üzerinden yönlendirir</string>
+    <string name="mobile_settings_proxy_summary">StreamCloud trafiğini bir HTTP veya SOCKS proxy sunucusu üzerinden yönlendirir</string>
     <string name="mobile_settings_dns">YouTube sunucularını bulma yöntemi</string>
     <string name="mobile_settings_dns_ipv4">Önce IPv4</string>
     <string name="mobile_settings_dns_ipv4_desc">Varsayılan. IPv6’nın düzgün çalışmadığı ağlarda bağlantı sorununu giderir.</string>
@@ -548,7 +548,7 @@
     <string name="mobile_settings_playlists_style_grid_short">Oynatma listeleri</string>
     <string name="mobile_settings_playlists_style_rows_short">Videolar</string>
     <string name="mobile_settings_interface_size_sample">Video başlığı bu boyutta böyle görünür</string>
-    <string name="mobile_settings_interface_size_sample_meta">MeeTube · 1,2 milyon görüntüleme · 2 gün önce</string>
+    <string name="mobile_settings_interface_size_sample_meta">StreamCloud · 1,2 milyon görüntüleme · 2 gün önce</string>
     <string name="mobile_settings_tab_glow">Sekme parıltısı</string>
     <string name="mobile_settings_tab_glow_white">Beyaz</string>
     <string name="mobile_settings_tab_glow_white_desc">Sade beyaz bir parıltı (açık temada gri)</string>
@@ -557,7 +557,7 @@
     <string name="mobile_settings_tab_glow_tabs">Sekme renkleri</string>
     <string name="mobile_settings_tab_glow_tabs_desc">Her sekme kendi renginde parlar</string>
     <string name="mobile_settings_tab_glow_accent">Vurgu rengi</string>
-    <string name="mobile_settings_tab_glow_accent_desc">Tüm sekmeler MeeTube kırmızısıyla parlar</string>
+    <string name="mobile_settings_tab_glow_accent_desc">Tüm sekmeler StreamCloud kırmızısıyla parlar</string>
     <string name="mobile_settings_tab_glow_off">Kapalı</string>
     <string name="mobile_settings_you_glow">Siz sayfasında parıltı</string>
     <string name="mobile_settings_you_glow_accent_desc">Siz sayfasının üst köşesindeki ışık seçtiğiniz vurgu rengini alır</string>
@@ -598,19 +598,19 @@
     <string name="mobile_settings_transfer_export_summary">Ayarlarınızı saklayın veya başka bir telefona taşıyın</string>
     <string name="mobile_settings_transfer_share">Ayarları bir arkadaşla paylaş</string>
     <string name="mobile_settings_transfer_share_summary">Ayar dosyanızı mesajla veya e-postayla gönderin</string>
-    <string name="mobile_settings_transfer_share_text">MeeTube ayarlarım. MeeTube’da Ayarlar &gt; Yedekleme ve geri yükleme &gt; Ayarları dosyadan içe aktar yolunu izleyin.</string>
+    <string name="mobile_settings_transfer_share_text">StreamCloud ayarlarım. StreamCloud’da Ayarlar &gt; Yedekleme ve geri yükleme &gt; Ayarları dosyadan içe aktar yolunu izleyin.</string>
     <string name="mobile_settings_transfer_import">Ayarları dosyadan içe aktar</string>
     <string name="mobile_settings_transfer_import_summary">Kaydettiğiniz veya bir arkadaşınızın gönderdiği ayar dosyasını yükleyin</string>
-    <string name="mobile_settings_transfer_import_confirm">Mevcut ayarlarınızın yerini dosyadaki ayarlar alacak ve MeeTube yeniden başlayacak. Hesaplarınız, izleme geçmişiniz, indirmeleriniz ve şifreleriniz korunacak. Dosyadaki MeeTune çalma listeleri sizinkilere eklenir.</string>
+    <string name="mobile_settings_transfer_import_confirm">Mevcut ayarlarınızın yerini dosyadaki ayarlar alacak ve StreamCloud yeniden başlayacak. Hesaplarınız, izleme geçmişiniz, indirmeleriniz ve şifreleriniz korunacak. Dosyadaki Music çalma listeleri sizinkilere eklenir.</string>
     <string name="mobile_settings_transfer_import_button">İçe aktar</string>
     <string name="mobile_settings_transfer_include">Neler dahil edilsin</string>
-    <string name="mobile_settings_transfer_meetube">MeeTube ayarları</string>
-    <string name="mobile_settings_transfer_meetune">MeeTune ayarları ve çalma listeleri</string>
+    <string name="mobile_settings_transfer_meetube">StreamCloud ayarları</string>
+    <string name="mobile_settings_transfer_meetune">Music ayarları ve çalma listeleri</string>
     <string name="mobile_settings_transfer_both">İkisi de</string>
     <string name="mobile_settings_transfer_saved">Ayarlar kaydedildi</string>
-    <string name="mobile_settings_transfer_imported">Ayarlar içe aktarıldı. MeeTube yeniden başlatılıyor.</string>
+    <string name="mobile_settings_transfer_imported">Ayarlar içe aktarıldı. StreamCloud yeniden başlatılıyor.</string>
     <string name="mobile_settings_transfer_failed">Ayar dosyası kaydedilemedi</string>
-    <string name="mobile_settings_transfer_not_settings">Bu bir MeeTube ayar dosyası değil</string>
+    <string name="mobile_settings_transfer_not_settings">Bu bir StreamCloud ayar dosyası değil</string>
 
     <string name="mobile_settings_volume_boost">Ses yükseltme</string>
     <string name="mobile_settings_volume_boost_summary">Her şeyi kaydedildiğinden daha yüksek sesle çalar. En düşük ses seviyeleri bile çok yüksekse kapatın</string>
@@ -621,7 +621,7 @@
     <string name="mobile_settings_audio_language_original">Orijinal</string>
     <string name="mobile_settings_audio_language_original_desc">Videonun orijinal dili</string>
     <string name="mobile_settings_audio_language_app">Uygulama dili</string>
-    <string name="mobile_settings_audio_language_app_desc">MeeTube’un dil ayarını kullanır. Sistem dili seçiliyse Android’in dil tercihleri kullanılır.</string>
+    <string name="mobile_settings_audio_language_app_desc">StreamCloud’un dil ayarını kullanır. Sistem dili seçiliyse Android’in dil tercihleri kullanılır.</string>
     <string name="mobile_settings_audio_language_system">Sistem dilleri</string>
     <string name="mobile_settings_audio_language_system_desc">Android’de tercih ettiğiniz diller, belirlediğiniz sırayla</string>
     <string name="mobile_settings_auto_dubs">Otomatik dublaj</string>
@@ -675,16 +675,16 @@
     <string name="mobile_settings_coffee_footer">Tamamen isteğe bağlı. GitHub’da vereceğiniz bir ⭐ da bir o kadar değerli ❤️</string>
 
     <string name="mobile_settings_tv_title">TV’ye yükle</string>
-    <string name="mobile_settings_tv_summary">MeeTube TV’yi bu telefondan Android TV’nize yükleyin</string>
+    <string name="mobile_settings_tv_summary">StreamCloud TV’yi bu telefondan Android TV’nize yükleyin</string>
     <string name="mobile_settings_tv_android">Google TV / Android TV</string>
     <string name="mobile_settings_tv_fire">Fire TV</string>
     <string name="mobile_settings_tv_code_title">Kodla</string>
-    <string name="mobile_settings_tv_code_steps">1. TV\'de Play Store\'dan (Fire TV: Appstore) AFTVnews\'in Downloader uygulamasını yükleyin.\n2. Downloader\'ı açın, yukarıdaki kodu yazın ve Go\'ya basın. Her zaman en yeni MeeTube TV\'yi indirir.\n3. Yükle\'ye basın. İlk seferde TV, Downloader\'dan yüklemeye izin vermenizi ister: izni açın, geri dönün ve yeniden Yükle\'ye basın.\n4. MeeTube TV\'yi açın. Kodla oturum açın veya bu adımı atlayın.</string>
+    <string name="mobile_settings_tv_code_steps">1. TV\'de Play Store\'dan (Fire TV: Appstore) AFTVnews\'in Downloader uygulamasını yükleyin.\n2. Downloader\'ı açın, yukarıdaki kodu yazın ve Go\'ya basın. Her zaman en yeni StreamCloud TV\'yi indirir.\n3. Yükle\'ye basın. İlk seferde TV, Downloader\'dan yüklemeye izin vermenizi ister: izni açın, geri dönün ve yeniden Yükle\'ye basın.\n4. StreamCloud TV\'yi açın. Kodla oturum açın veya bu adımı atlayın.</string>
     <string name="mobile_settings_tv_phone_title">Bu telefondan</string>
     <string name="mobile_settings_tv_code_hint">Kopyalamak için koda dokunun</string>
     <string name="mobile_settings_tv_code_copied">Kopyalandı! Şimdi Downloader\'a yazın</string>
     <string name="mobile_settings_tv_code_progress">Her adımı işaretleyin: %2$d adımdan %1$d tanesi tamam</string>
-    <string name="mobile_settings_tv_code_all_done">Her şey hazır! MeeTube TV\'nin tadını büyük ekranda çıkarın 🎉</string>
+    <string name="mobile_settings_tv_code_all_done">Her şey hazır! StreamCloud TV\'nin tadını büyük ekranda çıkarın 🎉</string>
     <string name="mobile_settings_tv_step_done">Tamam</string>
     <string name="mobile_settings_tv_step_todo">Henüz değil</string>
     <string name="mobile_settings_tv_step_one">1</string>
@@ -706,19 +706,19 @@
     <string name="mobile_settings_tv_ip">TV’nin IP adresi</string>
     <string name="mobile_settings_tv_ip_invalid">TV’nin IPv4 adresini girin. Örnek: %1$s</string>
     <string name="mobile_settings_tv_install">Yükle</string>
-    <string name="mobile_settings_tv_install_button">MeeTube TV’yi yükle</string>
+    <string name="mobile_settings_tv_install_button">StreamCloud TV’yi yükle</string>
     <string name="mobile_settings_tv_connecting">%1$s adresine bağlanılıyor… TV’nizde “Her zaman izin ver” kutusunu işaretleyip “İzin ver” seçeneğini seçin.</string>
-    <string name="mobile_settings_tv_finding_release">MeeTube TV’nin en son sürümü aranıyor…</string>
-    <string name="mobile_settings_tv_downloading">MeeTube TV %1$s indiriliyor… %%%2$s</string>
-    <string name="mobile_settings_tv_downloading_unknown">MeeTube TV %1$s indiriliyor…</string>
+    <string name="mobile_settings_tv_finding_release">StreamCloud TV’nin en son sürümü aranıyor…</string>
+    <string name="mobile_settings_tv_downloading">StreamCloud TV %1$s indiriliyor… %%%2$s</string>
+    <string name="mobile_settings_tv_downloading_unknown">StreamCloud TV %1$s indiriliyor…</string>
     <string name="mobile_settings_tv_installing">TV’nize yükleniyor…</string>
-    <string name="mobile_settings_tv_done">Tamamlandı! MeeTube TV televizyonunuzda açıldı 🎉</string>
+    <string name="mobile_settings_tv_done">Tamamlandı! StreamCloud TV televizyonunuzda açıldı 🎉</string>
     <string name="mobile_settings_tv_unreachable">TV’ye ulaşılamadı. Hata ayıklama açık mı (2. adım)? IP adresi doğru mu?</string>
     <string name="mobile_settings_tv_auth_failed">TV bu telefona izin vermedi. Yeniden deneyip TV’de “İzin ver” seçeneğini seçin.</string>
-    <string name="mobile_settings_tv_download_failed">MeeTube TV indirilemedi. İnternet bağlantınızı kontrol edin.</string>
+    <string name="mobile_settings_tv_download_failed">StreamCloud TV indirilemedi. İnternet bağlantınızı kontrol edin.</string>
     <string name="mobile_settings_tv_install_failed">TV yüklemeyi reddetti: %1$s</string>
     <string name="mobile_settings_tv_unknown_error">Bilinmeyen hata</string>
-    <string name="mobile_settings_tv_launch_failed">MeeTube TV yüklendi. TV’nizdeki uygulamalardan açabilirsiniz.</string>
+    <string name="mobile_settings_tv_launch_failed">StreamCloud TV yüklendi. TV’nizdeki uygulamalardan açabilirsiniz.</string>
     <string name="mobile_settings_tv_busy">Bir yükleme zaten sürüyor. Biraz bekleyin.</string>
     <string name="mobile_settings_tv_permission">TV’nizi bulmak ve ona bağlanmak için yerel ağ erişimine izin verin.</string>
     <string name="mobile_settings_tv_footer">İşiniz bittiğinde TV’de hata ayıklamayı kapatabilirsiniz.</string>
@@ -780,7 +780,7 @@
     <string name="mobile_settings_seek_preview_quality_default">Varsayılan</string>
     <string name="mobile_settings_seek_preview_quality_same">Videoyla aynı</string>
     <string name="mobile_settings_background_play">Arka planda oynatma</string>
-    <string name="mobile_settings_background_play_summary">MeeTube\'dan çıkınca, ekranı kilitleyince veya son uygulamalardan kaldırınca ses çalmaya devam eder. Kapalıysa video duraklar (MeeTune şarkıları çalmaya devam eder)</string>
+    <string name="mobile_settings_background_play_summary">StreamCloud\'dan çıkınca, ekranı kilitleyince veya son uygulamalardan kaldırınca ses çalmaya devam eder. Kapalıysa video duraklar (Music şarkıları çalmaya devam eder)</string>
     <string name="mobile_settings_smart_offline">Smart Offline</string>
     <string name="mobile_settings_on">Açık</string>
     <string name="mobile_settings_smart_offline_summary">Ana sayfa, Shorts, abonelikler veya oynatma listelerinden bir grubu bağlantısız izlemek için Wi-Fi ile kaydeder. Sonraki grup, ancak bu gruptaki her videoyu izlediğinizde veya sildiğinizde gelir.</string>
@@ -831,10 +831,10 @@
     <string name="mobile_settings_home_effect_sakura_desc">Kiraz çiçeği yaprakları kartların arkasından savrulur</string>
     <string name="mobile_settings_home_effect_stars">Yıldızlar</string>
     <string name="mobile_settings_home_effect_stars_desc">Parıldayan sakin bir yıldızlı gökyüzü</string>
-    <string name="mobile_settings_home_effect_note">MeeTube ve MeeTune\'da akışlarınızın, Siz sayfasının ve arama sonuçlarının arkasında ya da yalnızca Ana Sayfada görünür. Biraz daha fazla pil kullanır ve eski telefonlarda kaydırma biraz daha az akıcı olabilir. Pil tasarrufunda veya telefonun animasyonları kapalıyken durur, bu sırada MeeTune kapak parıltısı dinlenir.</string>
+    <string name="mobile_settings_home_effect_note">StreamCloud ve Music\'da akışlarınızın, Siz sayfasının ve arama sonuçlarının arkasında ya da yalnızca Ana Sayfada görünür. Biraz daha fazla pil kullanır ve eski telefonlarda kaydırma biraz daha az akıcı olabilir. Pil tasarrufunda veya telefonun animasyonları kapalıyken durur, bu sırada Music kapak parıltısı dinlenir.</string>
     <string name="mobile_settings_home_effect_glow_rest">Bir arka plan efekti açıkken kaydırma akıcı kalsın diye duraklatılır</string>
     <string name="mobile_settings_home_effect_home_only">Yalnızca Ana Sayfada</string>
-    <string name="mobile_settings_home_effect_home_only_summary">Yalnızca MeeTube ve MeeTune Ana Sayfasında göster, diğer sayfalarda değil</string>
+    <string name="mobile_settings_home_effect_home_only_summary">Yalnızca StreamCloud ve Music Ana Sayfasında göster, diğer sayfalarda değil</string>
     <string name="mobile_effects_hint">Arka plan efektlerini deneyin</string>
     <string name="mobile_settings_shorts_side_place">Yan düğmeler</string>
     <string name="mobile_settings_shorts_side_right">Sağ</string>
@@ -860,7 +860,7 @@
     <string name="mobile_settings_new_ring_accent">Vurgu rengi</string>
     <string name="mobile_settings_new_ring_google">Google gökkuşağı</string>
     <string name="mobile_settings_download_gallery">İndirilenleri Galeri ve Dosyalar uygulamalarında göster</string>
-    <string name="mobile_settings_download_gallery_summary">Kapalıyken yeni indirmeler MeeTube içinde kalır. Galeride ve dosya yöneticilerinde görünmez.</string>
+    <string name="mobile_settings_download_gallery_summary">Kapalıyken yeni indirmeler StreamCloud içinde kalır. Galeride ve dosya yöneticilerinde görünmez.</string>
     <string name="mobile_battery_week_label">son 7 gündeki izleme süresi</string>
     <string name="mobile_battery_week_used">Pil tüketimi: %%%1$d</string>
     <string name="mobile_battery_percent">%%%1$d</string>
@@ -898,7 +898,7 @@
     <string name="mobile_battery_effects_header">Efektler</string>
     <string name="mobile_settings_storage_auto_clear">Önbelleği otomatik temizle</string>
     <string name="mobile_settings_storage_auto_clear_off">Kapalı</string>
-    <string name="mobile_settings_storage_auto_clear_note">MeeTube açıldığında önbellek bu sınırı aşıyorsa temizlenir. İndirilenler korunur.</string>
+    <string name="mobile_settings_storage_auto_clear_note">StreamCloud açıldığında önbellek bu sınırı aşıyorsa temizlenir. İndirilenler korunur.</string>
     <string name="mobile_settings_brand_font">Uygulama adının yazı stili</string>
     <string name="mobile_settings_brand_opacity">Uygulama adının opaklığı</string>
     <string name="mobile_settings_brand_font_default">Varsayılan</string>
@@ -934,7 +934,7 @@
     <string name="mobile_icon_background_red">Kırmızı</string>
     <string name="mobile_icon_background_glass">Cam</string>
     <string name="mobile_settings_bar_stretch">Çubuğu esnet</string>
-    <string name="mobile_settings_bar_stretch_summary">MeeTube ve MeeTune\'da sekme çubuğunu uçlarından dışa doğru ya da yukarı aşağı çektiğinizde lastik gibi esner</string>
+    <string name="mobile_settings_bar_stretch_summary">StreamCloud ve Music\'da sekme çubuğunu uçlarından dışa doğru ya da yukarı aşağı çektiğinizde lastik gibi esner</string>
     <string name="mobile_settings_emoji">Emoji</string>
     <string name="mobile_settings_emoji_file">Emoji yazı tipiniz</string>
     <string name="mobile_settings_emoji_file_hint">TTF biçiminde bir emoji yazı tipi seçin (örneğin iPhone emoji yazı tipi)</string>
@@ -947,8 +947,8 @@
     <string name="mobile_settings_message_pills">Açılır mesajlar</string>
     <string name="mobile_settings_message_pills_summary">Bir içeriği beğendiğinizde, kaydettiğinizde veya indirdiğinizde altta kısa bir mesaj görünür. Kapatırsanız bu mesajlar hiçbir yerde görünmez</string>
     <string name="mobile_settings_nav_style">Gezinme çubuğu stili</string>
-    <string name="mobile_settings_nav_style_summary">MeeTune gezinme çubuğu için de geçerlidir. Sekme geçişini görmek için önizlemede bir sekmeye dokunun.</string>
-    <string name="mobile_settings_nav_style_meetube">MeeTube</string>
+    <string name="mobile_settings_nav_style_summary">Music gezinme çubuğu için de geçerlidir. Sekme geçişini görmek için önizlemede bir sekmeye dokunun.</string>
+    <string name="mobile_settings_nav_style_meetube">StreamCloud</string>
     <string name="mobile_settings_nav_style_glassy">Parlak cam</string>
     <string name="mobile_settings_nav_style_jelly">Sade jöle</string>
     <string name="mobile_settings_nav_size">Boyut</string>
@@ -957,9 +957,9 @@
     <string name="mobile_settings_nav_blur">Bulanıklık</string>
     <string name="mobile_settings_nav_lens_clear">Mercek saydamlığı</string>
     <string name="mobile_settings_nav_reset">Varsayılan gezinme çubuğuna dön</string>
-    <string name="mobile_settings_nav_reset_summary">MeeTube çubuğunun stili, boyutu, kenar boşlukları, camı, merceği, parıltısı, sekme adları ve gizlenme davranışı sıfırlanır</string>
+    <string name="mobile_settings_nav_reset_summary">StreamCloud çubuğunun stili, boyutu, kenar boşlukları, camı, merceği, parıltısı, sekme adları ve gizlenme davranışı sıfırlanır</string>
     <string name="mobile_settings_mini_type_pill">Kapsül</string>
-    <string name="mobile_settings_mini_type_pill_desc">MeeTune\'daki gibi, aşağı kaydırdığınızda küçülüp Arama ve Ana Sayfa düğmelerinin arasına yerleşir</string>
+    <string name="mobile_settings_mini_type_pill_desc">Music\'daki gibi, aşağı kaydırdığınızda küçülüp Arama ve Ana Sayfa düğmelerinin arasına yerleşir</string>
     <string name="mobile_settings_mini_look">Mini oynatıcı görünümü</string>
     <string name="mobile_settings_mini_look_summary">Video köşede oynarken görünen yüzen kart</string>
     <string name="mobile_settings_mini_corners">Köşeler</string>
@@ -993,7 +993,7 @@
     <string name="mobile_settings_shorts_sharp_ends">Shorts videolarında belirgin üst ve alt kenarlar</string>
     <string name="mobile_settings_shorts_sharp_ends_summary">Kısa videonun üst ve alt kenarları parıltıya karışmaz. Yan kenarlar gibi belirgin ve yuvarlatılmış görünür</string>
     <string name="mobile_settings_customize_nav">Gezinme çubuğu</string>
-    <string name="mobile_settings_customize_nav_summary">Stil, boyut, cam, sekmeler, parıltı ve sekme adları. MeeTune için de geçerlidir</string>
+    <string name="mobile_settings_customize_nav_summary">Stil, boyut, cam, sekmeler, parıltı ve sekme adları. Music için de geçerlidir</string>
     <string name="mobile_settings_nav_og_note">Orijinal modda gezinme çubuğu düz ve sabittir. Çubuğu özelleştirmek için Orijinal modu kapatın. Gri görünen ayarlar yeniden kullanılabilir.</string>
     <string name="mobile_settings_seek_tap">Dokunarak sarma ve titreşim</string>
     <string name="mobile_settings_seek_tap_summary">İlerleme çubuğuna dokununca video o noktaya atlar. Çubuğa dokunduğunuzda ve çubuğu sürüklerken telefon titrer</string>
@@ -1035,16 +1035,16 @@
     <string name="discord_signed_in">%1$s olarak oturum açıldı</string>
     <string name="discord_signed_in_plain">Oturum açık</string>
     <string name="discord_signin_title">Discord oturumu açılsın mı?</string>
-    <string name="discord_signin_warning">Discord, uygulamaların durumunuzu ayarlaması için resmî bir yöntem sunmuyor. Bu nedenle MeeTube, Discord uygulaması gibi hesabınızla oturum açar. Oturum bilgileriniz bu telefonda şifreli olarak saklanır ve yalnızca Discord\'a gönderilir. Bu yöntem Discord kurallarına aykırıdır ve hesabınızın kısıtlanmasına yol açabilir.</string>
+    <string name="discord_signin_warning">Discord, uygulamaların durumunuzu ayarlaması için resmî bir yöntem sunmuyor. Bu nedenle StreamCloud, Discord uygulaması gibi hesabınızla oturum açar. Oturum bilgileriniz bu telefonda şifreli olarak saklanır ve yalnızca Discord\'a gönderilir. Bu yöntem Discord kurallarına aykırıdır ve hesabınızın kısıtlanmasına yol açabilir.</string>
     <string name="discord_signin">Oturum aç</string>
     <string name="discord_signin_failed">Discord oturumu açılamadı</string>
     <string name="discord_signout_title">Discord oturumu kapatılsın mı?</string>
     <string name="discord_signout_message">Durumunuz artık görünmez ve Discord\'dan bu oturumu sonlandırması istenir.</string>
     <string name="discord_signout">Oturumu kapat</string>
     <string name="discord_show_videos">Videoları göster</string>
-    <string name="discord_show_videos_summary">MeeTube izliyor</string>
+    <string name="discord_show_videos_summary">StreamCloud izliyor</string>
     <string name="discord_show_music">Müziği göster</string>
-    <string name="discord_show_music_summary">MeeTune dinliyor</string>
+    <string name="discord_show_music_summary">Music dinliyor</string>
     <string name="discord_note">Oynatma sırasında Discord durumunuzda başlık, kanal veya sanatçı adı ve oynatma süresi görünür. Duraklattığınızda durum kaldırılır.</string>
     <string name="discord_button_watch">YouTube\'da izle</string>
     <string name="discord_button_listen">YouTube Music\'te dinle</string>
@@ -1054,7 +1054,7 @@
     <string name="mobile_settings_gemini_key_save">Kaydet</string>
     <string name="mobile_settings_gemini_key_clear">Kaldır</string>
     <string name="mobile_settings_parts">Uygulama bölümleri</string>
-    <string name="mobile_settings_meetune_on_summary">Kapalıyken MeeTube\'da MeeTune\'a geçiş seçenekleri gizlenir: üst çubuktaki düğme, oynatıcıdaki \"MeeTune\'da aç\" seçeneği ve MeeTune kısayolu. music.youtube.com bağlantıları MeeTube\'da oynatılır</string>
+    <string name="mobile_settings_meetune_on_summary">Kapalıyken StreamCloud\'da Music\'a geçiş seçenekleri gizlenir: üst çubuktaki düğme, oynatıcıdaki \"Music\'da aç\" seçeneği ve Music kısayolu. music.youtube.com bağlantıları StreamCloud\'da oynatılır</string>
     <string name="mobile_settings_music_videos">Müzik videoları</string>
     <string name="mobile_settings_music_videos_on_summary">Kapalıyken müzik videoları Ana Sayfada ve arama sonuçlarında görünmez. Müzik filtresi de gizlenir</string>
     <string name="mobile_settings_shorts_on_summary">Kapalıyken Shorts sekmesi, Ana Sayfadaki Shorts bölümü, Shorts filtreleri ve kanalların Shorts sekmesi gizlenir. Listelerde de Shorts videosu görünmez</string>

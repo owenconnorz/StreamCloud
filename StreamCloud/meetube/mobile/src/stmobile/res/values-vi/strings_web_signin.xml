@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mobile_web_signin_title">Đăng nhập vào YouTube</string>
-    <string name="mobile_web_signin_privacy">Đây là trang chính thức của Google. MeeTube không bao giờ thấy mật khẩu của bạn.</string>
+    <string name="mobile_web_signin_privacy">Đây là trang chính thức của Google. StreamCloud không bao giờ thấy mật khẩu của bạn.</string>
     <string name="mobile_web_signin_loading">Đang mở Google</string>
     <string name="mobile_web_signin_finishing">Đang hoàn tất đăng nhập</string>
     <string name="mobile_web_signin_failed">Không thể hoàn tất đăng nhập YouTube. Hãy kiểm tra mạng và thử lại.</string>
@@ -13,7 +13,7 @@
     <string name="mobile_web_signin_google">Đăng nhập bằng Google</string>
     <string name="mobile_web_signin_not_now">Lúc khác</string>
     <string name="mobile_web_signin_sign_out">Đăng xuất khỏi phiên web YouTube?</string>
-    <string name="mobile_web_signin_sign_out_confirm">Bạn sẽ cần đăng nhập lại nếu muốn gửi tin nhắn trò chuyện trực tiếp. Tài khoản MeeTube hiện tại của bạn vẫn giữ nguyên.</string>
+    <string name="mobile_web_signin_sign_out_confirm">Bạn sẽ cần đăng nhập lại nếu muốn gửi tin nhắn trò chuyện trực tiếp. Tài khoản StreamCloud hiện tại của bạn vẫn giữ nguyên.</string>
     <string name="mobile_web_signin_sign_out_failed">Không thể đăng xuất. Hãy thử lại.</string>
     <string name="mobile_web_signin_signed_out">Đã đăng xuất khỏi phiên web YouTube</string>
     <string name="mobile_web_signin_add">Thêm tài khoản web</string>

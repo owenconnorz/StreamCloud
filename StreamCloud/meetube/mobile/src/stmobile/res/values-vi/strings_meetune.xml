@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="meetune_try">Dùng thử MeeTune</string>
+    <string name="meetune_try">Dùng thử Music</string>
     <string name="meetune_home">Trang chủ</string>
     <string name="meetune_explore">Khám phá</string>
     <string name="meetune_library">Thư viện</string>
     <string name="meetune_search">Tìm kiếm</string>
     <string name="meetune_search_hint">Bài hát, album, nghệ sĩ</string>
     <string name="meetune_back">Quay lại</string>
-    <string name="meetune_settings">Cài đặt MeeTune</string>
-    <string name="meetune_stats_hero_label">trong MeeTune hôm nay</string>
+    <string name="meetune_settings">Cài đặt Music</string>
+    <string name="meetune_stats_hero_label">trong Music hôm nay</string>
     <string name="meetune_stats_listened">Đã nghe</string>
-    <string name="meetune_stats_day">%1$s: %2$s trong MeeTune, đã nghe %3$s, %4$s bài hát</string>
+    <string name="meetune_stats_day">%1$s: %2$s trong Music, đã nghe %3$s, %4$s bài hát</string>
     <string name="meetune_sleep_idle">Hẹn giờ tắt · %1$d phút</string>
     <string name="meetune_sleep_running">Hẹn giờ tắt · %1$s</string>
     <string name="meetune_account">Tài khoản và cài đặt</string>
     <string name="meetune_add_account">Thêm tài khoản</string>
-    <string name="meetune_to_meetube">Quay lại MeeTube</string>
+    <string name="meetune_to_meetube">Quay lại StreamCloud</string>
     <string name="meetune_show_all">Hiện tất cả</string>
     <string name="meetune_more">Thêm</string>
     <string name="meetune_play">Phát</string>
@@ -44,15 +44,15 @@
     <string name="meetune_filter_artists">Nghệ sĩ</string>
     <string name="meetune_filter_playlists">Danh sách phát</string>
     <string name="meetune_set_customize">Tùy biến</string>
-    <string name="meetune_set_brand_name">Hiện tên MeeTune cạnh logo</string>
+    <string name="meetune_set_brand_name">Hiện tên Music cạnh logo</string>
     <string name="meetune_set_brand_name_summary">Khi tắt, góc Trang chủ chỉ hiện biểu tượng trái tim</string>
-    <string name="meetune_link_meetube">MeeTube →</string>
-    <string name="meetune_link_meetune">MeeTune →</string>
-    <string name="meetune_home_hint">Chạm vào biểu tượng để mở MeeTune</string>
-    <string name="meetune_meetube_hint">Chạm vào biểu tượng để mở MeeTube</string>
+    <string name="meetune_link_meetube">StreamCloud →</string>
+    <string name="meetune_link_meetune">Music →</string>
+    <string name="meetune_home_hint">Chạm vào biểu tượng để mở Music</string>
+    <string name="meetune_meetube_hint">Chạm vào biểu tượng để mở StreamCloud</string>
     <string name="meetune_cached">Bài hát đã lưu đệm</string>
     <string name="meetune_cached_summary">Nghe không cần mạng</string>
-    <string name="meetune_storage_songs">Bài hát MeeTune (trong bộ nhớ đệm)</string>
+    <string name="meetune_storage_songs">Bài hát Music (trong bộ nhớ đệm)</string>
     <plurals name="meetune_storage_songs_value">
         <item quantity="one">%1$s · %2$d bài hát</item>
         <item quantity="other">%1$s · %2$d bài hát</item>
@@ -84,10 +84,10 @@
     <string name="meetune_save_sign_in">Đăng nhập để lưu nhạc vào thư viện</string>
     <string name="meetune_save_failed">Không thể cập nhật thư viện của bạn</string>
     <!-- MeeTune's Equalizer -->
-    <string name="meetune_eq">Bộ chỉnh âm MeeTune</string>
+    <string name="meetune_eq">Bộ chỉnh âm Music</string>
     <string name="meetune_eq_sound">Âm thanh</string>
     <string name="meetune_eq_off">Tắt</string>
-    <string name="meetune_eq_note">Tinh chỉnh chất âm các bài hát của MeeTune ngay trong ứng dụng trước khi phát ra loa điện thoại. Video trên MeeTube vẫn giữ âm thanh gốc.</string>
+    <string name="meetune_eq_note">Tinh chỉnh chất âm các bài hát của Music ngay trong ứng dụng trước khi phát ra loa điện thoại. Video trên StreamCloud vẫn giữ âm thanh gốc.</string>
     <string name="meetune_eq_dynamic">Sống động</string>
     <string name="meetune_eq_manual">Thủ công</string>
     <string name="meetune_eq_tone">Âm sắc</string>
@@ -124,7 +124,7 @@
     <string name="meetune_eq_system">Bộ chỉnh âm hệ thống</string>
     <string name="meetune_eq_system_summary">Bảng chỉnh âm mặc định của điện thoại</string>
     <string name="meetune_eq_system_none">Điện thoại này không có bảng chỉnh âm hệ thống</string>
-    <string name="meetune_eq_system_note">Chạy sau bộ chỉnh âm của MeeTune, trực tiếp trên âm thanh hệ thống. Bật cả hai sẽ áp dụng hiệu ứng của cả hai.</string>
+    <string name="meetune_eq_system_note">Chạy sau bộ chỉnh âm của Music, trực tiếp trên âm thanh hệ thống. Bật cả hai sẽ áp dụng hiệu ứng của cả hai.</string>
     <!-- The song menu (a song's three dots): YouTube Music's, on MeeTube's frosted glass. -->
     <string name="meetune_dislike">Không thích</string>
     <string name="meetune_liked_done">Đã thêm vào danh sách nhạc đã thích</string>
@@ -147,28 +147,28 @@
     <string name="meetune_open_artist">Mở nghệ sĩ</string>
     <string name="meetune_song_info">Thông tin bài hát</string>
     <string name="meetune_karaoke">Karaoke</string>
-    <string name="meetune_karaoke_name">MeeTune AI Karaoke</string>
-    <string name="meetune_karaoke_beta">MeeTune AI Karaoke (Beta)</string>
+    <string name="meetune_karaoke_name">Music AI Karaoke</string>
+    <string name="meetune_karaoke_beta">Music AI Karaoke (Beta)</string>
     <string name="meetune_karaoke_beta_detail">%1$s · Beta</string>
-    <string name="meetune_karaoke_on_snack">Đã bật MeeTune AI Karaoke. Đang tách giọng hát, bài hát sẽ phát sau giây lát</string>
+    <string name="meetune_karaoke_on_snack">Đã bật Music AI Karaoke. Đang tách giọng hát, bài hát sẽ phát sau giây lát</string>
     <string name="meetune_karaoke_preparing">Đang tách giọng hát…</string>
     <string name="meetune_karaoke_off_snack">Đã tắt Karaoke</string>
     <string name="meetune_karaoke_off_title">Tắt Karaoke?</string>
     <string name="meetune_karaoke_off_message">Bài hát sẽ phát lại cùng giọng hát.</string>
     <string name="meetune_karaoke_off_action">Tắt</string>
     <string name="meetune_karaoke_download">Tải xuống (%1$d MB)</string>
-    <string name="meetune_karaoke_download_message">Để tách giọng hát, MeeTune sẽ tải mô hình YkAI một lần (%1$d MB). Mô hình chạy trực tiếp trên điện thoại và không tải bất cứ gì lên mạng. MeeTune AI Karaoke đang ở giai đoạn thử nghiệm (Beta) nên có thể chưa tách hết mọi giọng hát.\n\nBạn có thể xóa mô hình YkAI bất cứ lúc nào trong cài đặt MeeTune.</string>
-    <string name="meetune_karaoke_downloading_snack">Đang tải MeeTune AI Karaoke</string>
-    <string name="meetune_karaoke_still_downloading">MeeTune AI Karaoke vẫn đang được tải xuống</string>
-    <string name="meetune_karaoke_download_failed">Tải MeeTune AI Karaoke thất bại. Hãy kiểm tra kết nối và thử lại</string>
-    <string name="meetune_karaoke_load_failed">Không thể khởi động MeeTune AI Karaoke. Hãy thử lại</string>
-    <string name="meetune_karaoke_note">MeeTune AI Karaoke xử lý trực tiếp trên điện thoại của bạn, không tải gì lên mạng. Bật tính năng này từ menu trong trình phát.</string>
+    <string name="meetune_karaoke_download_message">Để tách giọng hát, Music sẽ tải mô hình YkAI một lần (%1$d MB). Mô hình chạy trực tiếp trên điện thoại và không tải bất cứ gì lên mạng. Music AI Karaoke đang ở giai đoạn thử nghiệm (Beta) nên có thể chưa tách hết mọi giọng hát.\n\nBạn có thể xóa mô hình YkAI bất cứ lúc nào trong cài đặt Music.</string>
+    <string name="meetune_karaoke_downloading_snack">Đang tải Music AI Karaoke</string>
+    <string name="meetune_karaoke_still_downloading">Music AI Karaoke vẫn đang được tải xuống</string>
+    <string name="meetune_karaoke_download_failed">Tải Music AI Karaoke thất bại. Hãy kiểm tra kết nối và thử lại</string>
+    <string name="meetune_karaoke_load_failed">Không thể khởi động Music AI Karaoke. Hãy thử lại</string>
+    <string name="meetune_karaoke_note">Music AI Karaoke xử lý trực tiếp trên điện thoại của bạn, không tải gì lên mạng. Bật tính năng này từ menu trong trình phát.</string>
     <string name="meetune_karaoke_not_downloaded">Chưa tải (%1$d MB)</string>
     <string name="meetune_karaoke_model">Mô hình YkAI</string>
-    <string name="meetune_karaoke_model_hint">Mô hình AI giúp tách giọng hát cho MeeTune AI Karaoke. Chỉ cần tải một lần, chạy ngay trên máy và có thể xóa tại đây bất cứ lúc nào.</string>
+    <string name="meetune_karaoke_model_hint">Mô hình AI giúp tách giọng hát cho Music AI Karaoke. Chỉ cần tải một lần, chạy ngay trên máy và có thể xóa tại đây bất cứ lúc nào.</string>
     <string name="meetune_karaoke_downloaded">Đã tải xuống</string>
     <string name="meetune_karaoke_delete_label">Xóa mô hình YkAI</string>
-    <string name="meetune_karaoke_delete_message">Xóa mô hình YkAI? MeeTune AI Karaoke sẽ tắt cho đến khi bạn tải lại.</string>
+    <string name="meetune_karaoke_delete_message">Xóa mô hình YkAI? Music AI Karaoke sẽ tắt cho đến khi bạn tải lại.</string>
     <string name="meetune_karaoke_delete_failed">Không thể xóa Karaoke. Hãy thử lại</string>
     <string name="meetune_info_title">Tên bài hát</string>
     <string name="meetune_info_artist">Nghệ sĩ</string>
@@ -192,11 +192,11 @@
     <string name="meetune_crossfade">Crossfade (Chuyển bài mượt)</string>
     <string name="meetune_crossfade_off">Tắt</string>
     <string name="meetune_crossfade_seconds">%1$d giây</string>
-    <string name="meetune_automix">MeeTuneMix</string>
+    <string name="meetune_automix">MusicMix</string>
     <string name="meetune_automix_summary">Chuyển bài như DJ: bài tiếp theo vào đúng nhịp, đồng bộ tốc độ với bài đang phát rồi dần trở về nhịp gốc. Dùng thời lượng Crossfade, hoặc 8 giây nếu đang tắt</string>
     <string name="meetune_crossfade_note">Cuối bài hát sẽ nhỏ dần và hòa sang bài kế tiếp. Áp dụng cho Tự động phát, hàng chờ hoặc Lặp lại; không áp dụng khi nhạc dừng sau khi hết bài</string>
     <string name="meetune_bit_perfect">Bit-perfect USB DAC</string>
-    <string name="meetune_bit_perfect_summary">Khi cắm USB DAC, bài hát được truyền nguyên bản theo đúng tần số lấy mẫu gốc, bỏ qua bộ trộn của Android. Áp dụng từ bài tiếp theo. Để tín hiệu thuần khiết, hãy giữ bộ chỉnh âm phẳng, tắt Âm thanh không gian và đặt Âm lượng MeeTune ở mức 100%</string>
+    <string name="meetune_bit_perfect_summary">Khi cắm USB DAC, bài hát được truyền nguyên bản theo đúng tần số lấy mẫu gốc, bỏ qua bộ trộn của Android. Áp dụng từ bài tiếp theo. Để tín hiệu thuần khiết, hãy giữ bộ chỉnh âm phẳng, tắt Âm thanh không gian và đặt Âm lượng Music ở mức 100%</string>
     <string name="meetune_bit_perfect_summary_none">Yêu cầu Android 14 trở lên</string>
     <!-- Settings: Streaming quality and Downloads -->
     <string name="meetune_set_stream">Chất lượng phát nhạc</string>
@@ -302,7 +302,7 @@
     <string name="meetune_exported">Đã xuất thư viện</string>
     <string name="meetune_export_failed">Không thể ghi tệp</string>
     <string name="meetune_imported">Đã nhập %1$d danh sách phát và %2$d trang đã lưu</string>
-    <string name="meetune_import_failed">Tệp này không phải là thư viện của MeeTune</string>
+    <string name="meetune_import_failed">Tệp này không phải là thư viện của Music</string>
     <string name="meetune_spotify_import">Nhập từ Spotify</string>
     <string name="meetune_spotify_import_summary">Sao chép danh sách phát Spotify sang đây, tự khớp với bài hát trên YouTube Music. Cần đăng nhập Spotify trước</string>
     <string name="meetune_spotify_loading">Đang đọc danh sách phát Spotify của bạn</string>
@@ -322,7 +322,7 @@
     <string name="meetune_spotify">Spotify</string>
     <string name="meetune_spotify_linked">Đã liên kết. Chạm để đăng xuất</string>
     <string name="meetune_spotify_not_linked">Chưa liên kết. Chạm để đăng nhập</string>
-    <string name="meetune_addons_note">Tiện ích mở rộng giúp kết nối MeeTune với các dịch vụ khác. Đây là tính năng không chính thức, chỉ có quyền đọc và có thể ngừng hoạt động khi các dịch vụ đó thay đổi.</string>
+    <string name="meetune_addons_note">Tiện ích mở rộng giúp kết nối Music với các dịch vụ khác. Đây là tính năng không chính thức, chỉ có quyền đọc và có thể ngừng hoạt động khi các dịch vụ đó thay đổi.</string>
     <string name="meetune_hints">Giải thích tính năng</string>
     <!-- Android Auto (CarMediaService) -->
     <string name="meetune_car_unlike">Bỏ thích</string>
@@ -344,9 +344,9 @@
     <string name="meetune_car_autoplay_summary">Khi phát hết các bài bạn đã chọn, các bài tương tự sẽ tự động phát tiếp.</string>
     <string name="meetune_car_lyrics">Lời bài hát trên màn hình ô tô</string>
     <string name="meetune_car_lyrics_summary">Câu hát hiện tại sẽ hiển thị thay cho tên bài hát. Trình phát trên ô tô cũng có nút bật/tắt tương tự.</string>
-    <string name="meetune_car_note">Trên ô tô sẽ phát theo mức Chất lượng phát nhạc của bạn. Bạn có thể nói \"Hey Google, play my liked songs on MeeTune\" (hoặc my downloads, my recents, my mix, hoặc tên bài hát hay nghệ sĩ bất kỳ).</string>
-    <string name="meetune_car_show">Hiện MeeTune trong Android Auto</string>
-    <string name="meetune_car_show_summary">Android Auto sẽ ẩn các ứng dụng không cài từ Play Store cho đến khi bạn cho phép. Chạm vào đây để mở cài đặt của Android Auto, cuộn xuống và nhấn vào mục Phiên bản khoảng 10 lần, sau đó mở menu ba chấm &gt; Cài đặt cho nhà phát triển rồi bật Nguồn không xác định. Kết nối lại với ô tô, MeeTune sẽ xuất hiện cùng các ứng dụng nghe nhạc khác.</string>
+    <string name="meetune_car_note">Trên ô tô sẽ phát theo mức Chất lượng phát nhạc của bạn. Bạn có thể nói \"Hey Google, play my liked songs on Music\" (hoặc my downloads, my recents, my mix, hoặc tên bài hát hay nghệ sĩ bất kỳ).</string>
+    <string name="meetune_car_show">Hiện Music trong Android Auto</string>
+    <string name="meetune_car_show_summary">Android Auto sẽ ẩn các ứng dụng không cài từ Play Store cho đến khi bạn cho phép. Chạm vào đây để mở cài đặt của Android Auto, cuộn xuống và nhấn vào mục Phiên bản khoảng 10 lần, sau đó mở menu ba chấm &gt; Cài đặt cho nhà phát triển rồi bật Nguồn không xác định. Kết nối lại với ô tô, Music sẽ xuất hiện cùng các ứng dụng nghe nhạc khác.</string>
     <string name="meetune_loudness">Chuẩn hóa âm lượng</string>
     <string name="meetune_loudness_summary">Đưa mọi bài hát về cùng một mức âm lượng. Khi tắt, các bài nhỏ và lớn trong album sẽ giữ nguyên như bản thu. Áp dụng từ bài tiếp theo</string>
     <string name="meetune_smooth_switch">Chuyển bài mượt mà</string>
@@ -376,7 +376,7 @@
         <item>Dòng đang hát phát sáng theo màu ảnh bìa</item>
         <item>Các dòng càng xa dòng đang hát càng mờ</item>
     </string-array>
-    <string name="meetune_smooth_switch_hint">Chuyển bài có vẻ chậm? Hãy tắt Chuyển bài mượt mà trong Cài đặt MeeTune</string>
+    <string name="meetune_smooth_switch_hint">Chuyển bài có vẻ chậm? Hãy tắt Chuyển bài mượt mà trong Cài đặt Music</string>
     <string name="meetune_download_all_queued">Đang tải %1$d bài hát. Xem trong Thư viện &gt; Tải xuống</string>
     <string name="meetune_download_all_skipped">Đang tải %1$d bài hát. %2$d bài không khả dụng.</string>
     <string name="meetune_select">Chọn</string>
@@ -387,7 +387,7 @@
     <string name="meetune_downloads_none_coming">Không có gì đang tải</string>
     <string name="meetune_local">Nhạc trên điện thoại</string>
     <string name="meetune_local_summary">Tệp nhạc của bạn</string>
-    <string name="meetune_discover">MeeTune Reels</string>
+    <string name="meetune_discover">Music Reels</string>
     <string name="meetune_discover_summary">Vuốt qua những bài hát chọn cho bạn</string>
     <string name="meetune_discover_empty">Hiện chưa có gì để khám phá. Hãy kiểm tra kết nối và thử lại.</string>
     <string name="meetune_discover_next">Bài tiếp theo</string>

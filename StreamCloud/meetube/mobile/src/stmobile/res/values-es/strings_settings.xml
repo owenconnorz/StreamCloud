@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Shared -->
-    <string name="mobile_settings_restart_needed">Reinicia MeeTube para aplicar este cambio</string>
+    <string name="mobile_settings_restart_needed">Reinicia StreamCloud para aplicar este cambio</string>
     <string name="mobile_settings_restart">Reiniciar</string>
     <string name="mobile_settings_off">Desactivado</string>
     <string name="mobile_settings_more">Más</string>
@@ -48,7 +48,7 @@
     <string name="mobile_loader_glass_orb">Orbe de cristal</string>
     <string name="mobile_loader_morphing_blob">Gota líquida</string>
     <string name="mobile_loader_glass_orbit">Órbita de cristal</string>
-    <string name="mobile_app_icon_pending">Reinicia MeeTube para usar el nuevo icono en todas partes, o cambiará cuando salgas de la app</string>
+    <string name="mobile_app_icon_pending">Reinicia StreamCloud para usar el nuevo icono en todas partes, o cambiará cuando salgas de la app</string>
     <string name="mobile_settings_customize_summary">Tema, pestañas, diseño de inicio, menú de vídeo</string>
     <string name="mobile_settings_customize_summary_value">Tema %1$s, pestañas, diseño de inicio, menú de vídeo</string>
     <string name="mobile_settings_theme_system_short">del sistema</string>
@@ -96,7 +96,7 @@
     <string name="mobile_settings_nav_labels">Nombres de las pestañas</string>
     <string name="mobile_settings_nav_labels_summary">Mostrar el nombre de cada pestaña bajo su icono en la barra inferior</string>
     <string name="mobile_settings_brand_name">Nombre de la app en la barra superior</string>
-    <string name="mobile_settings_brand_name_summary">Muestra MeeTube junto a su icono arriba. Desactivado, solo el icono</string>
+    <string name="mobile_settings_brand_name_summary">Muestra StreamCloud junto a su icono arriba. Desactivado, solo el icono</string>
     <string name="mobile_settings_top_bar">Mostrar siempre la barra superior</string>
     <string name="mobile_settings_top_bar_summary">Mantener la barra superior en pantalla al desplazar un feed, en lugar de ocultarla</string>
     <string name="mobile_settings_search_fab">Botón de búsqueda al ocultarse la barra</string>
@@ -163,7 +163,7 @@
     <string name="mobile_settings_watch_history_auto">Seguir mi ajuste de YouTube</string>
     <string name="mobile_settings_watch_history_auto_desc">Se guarda si tu cuenta de YouTube guarda el historial</string>
     <string name="mobile_settings_watch_history_on">Guardar siempre</string>
-    <string name="mobile_settings_watch_history_on_desc">Vuelve a activar tu historial de YouTube cada vez que abres MeeTube</string>
+    <string name="mobile_settings_watch_history_on_desc">Vuelve a activar tu historial de YouTube cada vez que abres StreamCloud</string>
     <string name="mobile_settings_watch_history_off">No guardar ni mostrar</string>
     <string name="mobile_settings_watch_history_off_desc">Deja de guardar lo que ves y oculta el historial</string>
     <string name="mobile_settings_watch_history_off_shown">No guardar, seguir mostrando</string>
@@ -178,7 +178,7 @@
     <string name="mobile_settings_clear_search_history">Borrar historial de búsqueda</string>
     <string name="mobile_settings_clear_search_history_summary">Borra las búsquedas guardadas en este teléfono</string>
     <string name="mobile_settings_clear_search_history_confirm">¿Borrar el historial de búsqueda?</string>
-    <string name="mobile_settings_clear_search_history_body">Se borran las búsquedas que MeeTube guardó en este teléfono. No se puede deshacer.</string>
+    <string name="mobile_settings_clear_search_history_body">Se borran las búsquedas que StreamCloud guardó en este teléfono. No se puede deshacer.</string>
 
     <!-- Backup -->
     <string name="mobile_settings_backup_now">Hacer copia ahora</string>
@@ -188,7 +188,7 @@
     <string name="mobile_settings_restore_summary">Desde una copia en %1$s</string>
     <string name="mobile_settings_auto_backup">Copia automática</string>
     <string name="mobile_settings_auto_backup_off">Nunca</string>
-    <string name="mobile_settings_backup_note">Una copia guarda todo lo que has configurado en MeeTube. Lo que es de tu cuenta de YouTube, como suscripciones e historial, se queda allí. Android también guarda tus ajustes de MeeTube en tu cuenta de Google por sí solo y los recupera cuando reinstalas MeeTube con la misma cuenta.</string>
+    <string name="mobile_settings_backup_note">Una copia guarda todo lo que has configurado en StreamCloud. Lo que es de tu cuenta de YouTube, como suscripciones e historial, se queda allí. Android también guarda tus ajustes de StreamCloud en tu cuenta de Google por sí solo y los recupera cuando reinstalas StreamCloud con la misma cuenta.</string>
 
     <!-- Playback -->
     <string name="mobile_settings_video_ends">Al terminar un vídeo</string>
@@ -207,7 +207,7 @@
     <string name="mobile_settings_remember_speed_video">Por vídeo</string>
     <string name="mobile_settings_remember_speed_all">La misma para todos los vídeos</string>
     <string name="mobile_settings_remember_speed_none">No recordar</string>
-    <string name="mobile_settings_remember_speed_none_desc">Vuelve a 1x cada vez que se inicia MeeTube</string>
+    <string name="mobile_settings_remember_speed_none_desc">Vuelve a 1x cada vez que se inicia StreamCloud</string>
     <string name="mobile_settings_speed_list">Velocidades en Más velocidades</string>
     <string name="mobile_settings_speed_list_basic">Una lista corta</string>
     <string name="mobile_settings_speed_list_fine">Pasos finos</string>
@@ -224,7 +224,7 @@
     <string name="mobile_settings_shorts_pip">Imagen en imagen</string>
     <string name="mobile_settings_shorts_pip_summary">Al salir de la app con un Short en reproducción, se reduce a una ventana pequeña</string>
     <string name="mobile_settings_shorts_background">Reproducción en segundo plano</string>
-    <string name="mobile_settings_shorts_background_summary">El sonido sigue al salir de MeeTube o bloquear la pantalla, y Solo audio continúa en los Shorts. Desactivado, el Short se pausa y vuelve a sonar cuando regresas</string>
+    <string name="mobile_settings_shorts_background_summary">El sonido sigue al salir de StreamCloud o bloquear la pantalla, y Solo audio continúa en los Shorts. Desactivado, el Short se pausa y vuelve a sonar cuando regresas</string>
     <string name="mobile_settings_group_videos">Videos</string>
     <string name="mobile_settings_group_shorts">Shorts</string>
     <string name="mobile_settings_audio_focus">Pausar con otros sonidos</string>
@@ -259,7 +259,7 @@
     <string name="mobile_settings_hdr_summary">Reproduce los vídeos HDR en HDR, con más brillo y color. Usa más datos. Se aplica al siguiente vídeo que abras</string>
     <string name="mobile_settings_loudness">Igualar el volumen</string>
     <string name="mobile_settings_loudness_summary">Baja los vídeos muy altos al nivel normal de YouTube</string>
-    <string name="mobile_settings_quality_data_saver_note">Con el Ahorro de datos de Android activado, MeeTube carga menos por adelantado con datos móviles.</string>
+    <string name="mobile_settings_quality_data_saver_note">Con el Ahorro de datos de Android activado, StreamCloud carga menos por adelantado con datos móviles.</string>
 
     <!-- Captions -->
     <string name="mobile_settings_caption_style">Estilo</string>
@@ -295,7 +295,7 @@
     <string name="mobile_settings_dearrow_note">DeArrow recibe los ID de los vídeos que ves en las listas.</string>
 
     <!-- Advanced -->
-    <string name="mobile_settings_advanced_note">La mayoría nunca los necesita. Cambian cómo MeeTube reproduce y se conecta.</string>
+    <string name="mobile_settings_advanced_note">La mayoría nunca los necesita. Cambian cómo StreamCloud reproduce y se conecta.</string>
     <string name="mobile_settings_streaming">Streaming</string>
     <string name="mobile_settings_buffer">Búfer</string>
     <string name="mobile_settings_buffer_low_desc">Unos 25 segundos por adelantado. Usa la menor memoria</string>
@@ -326,7 +326,7 @@
     <string name="mobile_settings_chapter_popup_summary">Muestra el nombre de cada capítulo al empezar. Tócalo para pasar al siguiente</string>
     <string name="mobile_settings_network">Red</string>
     <string name="mobile_settings_proxy">Proxy web</string>
-    <string name="mobile_settings_proxy_summary">Envía el tráfico de MeeTube a través de un proxy HTTP o SOCKS</string>
+    <string name="mobile_settings_proxy_summary">Envía el tráfico de StreamCloud a través de un proxy HTTP o SOCKS</string>
     <string name="mobile_settings_dns">Cómo encontrar los servidores de YouTube</string>
     <string name="mobile_settings_dns_ipv4">IPv4 primero</string>
     <string name="mobile_settings_dns_ipv4_desc">La opción predeterminada. Arregla redes con IPv6 roto</string>
@@ -357,7 +357,7 @@
     <string name="mobile_settings_tab_glow_tabs">Colores por pestaña</string>
     <string name="mobile_settings_tab_glow_tabs_desc">Cada pestaña brilla en su propio color</string>
     <string name="mobile_settings_tab_glow_accent">Acento</string>
-    <string name="mobile_settings_tab_glow_accent_desc">Todas las pestañas brillan en el rojo de MeeTube</string>
+    <string name="mobile_settings_tab_glow_accent_desc">Todas las pestañas brillan en el rojo de StreamCloud</string>
     <string name="mobile_settings_tab_glow_off">Desactivado</string>
     <string name="mobile_settings_progress_glow">Brillo del progreso</string>
     <string name="mobile_settings_progress_glow_summary">Una luz suave al final de la barra de reproducción y de la línea de visto en los videos</string>
@@ -377,19 +377,19 @@
     <string name="mobile_settings_transfer_export_summary">Guárdalos para más tarde o pásalos a otro teléfono</string>
     <string name="mobile_settings_transfer_share">Compartir ajustes con un amigo</string>
     <string name="mobile_settings_transfer_share_summary">Envía tu archivo de ajustes por chat o correo</string>
-    <string name="mobile_settings_transfer_share_text">Mis ajustes de MeeTube. En MeeTube: Ajustes &gt; Copia de seguridad &gt; Importar ajustes desde un archivo</string>
+    <string name="mobile_settings_transfer_share_text">Mis ajustes de StreamCloud. En StreamCloud: Ajustes &gt; Copia de seguridad &gt; Importar ajustes desde un archivo</string>
     <string name="mobile_settings_transfer_import">Importar ajustes desde un archivo</string>
     <string name="mobile_settings_transfer_import_summary">Carga un archivo de ajustes que guardaste o que te envió un amigo</string>
-    <string name="mobile_settings_transfer_import_confirm">Tus ajustes se sustituyen por los del archivo y MeeTube se reinicia. Tus cuentas, historial, descargas y contraseñas no cambian. Las listas de MeeTune del archivo se suman a las tuyas.</string>
+    <string name="mobile_settings_transfer_import_confirm">Tus ajustes se sustituyen por los del archivo y StreamCloud se reinicia. Tus cuentas, historial, descargas y contraseñas no cambian. Las listas de Music del archivo se suman a las tuyas.</string>
     <string name="mobile_settings_transfer_import_button">Importar</string>
     <string name="mobile_settings_transfer_include">Qué incluir</string>
-    <string name="mobile_settings_transfer_meetube">Ajustes de MeeTube</string>
-    <string name="mobile_settings_transfer_meetune">Ajustes y listas de MeeTune</string>
+    <string name="mobile_settings_transfer_meetube">Ajustes de StreamCloud</string>
+    <string name="mobile_settings_transfer_meetune">Ajustes y listas de Music</string>
     <string name="mobile_settings_transfer_both">Ambos</string>
     <string name="mobile_settings_transfer_saved">Ajustes guardados</string>
-    <string name="mobile_settings_transfer_imported">Ajustes importados. MeeTube se está reiniciando</string>
+    <string name="mobile_settings_transfer_imported">Ajustes importados. StreamCloud se está reiniciando</string>
     <string name="mobile_settings_transfer_failed">No se pudo guardar el archivo de ajustes</string>
-    <string name="mobile_settings_transfer_not_settings">Ese no es un archivo de ajustes de MeeTube</string>
+    <string name="mobile_settings_transfer_not_settings">Ese no es un archivo de ajustes de StreamCloud</string>
     <!-- MEETUBE(issue #177): phone player audio. -->
     <string name="mobile_settings_volume_boost">Amplificar volumen</string>
     <string name="mobile_settings_volume_boost_summary">Reproduce todo más alto de lo grabado. Desactívalo si incluso los niveles de volumen más bajos suenan demasiado fuerte</string>
@@ -400,7 +400,7 @@
     <string name="mobile_settings_audio_language_original">Original</string>
     <string name="mobile_settings_audio_language_original_desc">El idioma propio del vídeo</string>
     <string name="mobile_settings_audio_language_app">Idioma de la app</string>
-    <string name="mobile_settings_audio_language_app_desc">El ajuste Idioma de MeeTube, o los idiomas de Android si sigue al sistema</string>
+    <string name="mobile_settings_audio_language_app_desc">El ajuste Idioma de StreamCloud, o los idiomas de Android si sigue al sistema</string>
     <string name="mobile_settings_audio_language_system">Idiomas del sistema</string>
     <string name="mobile_settings_audio_language_system_desc">Los idiomas preferidos de Android, en su orden</string>
     <string name="mobile_settings_auto_dubs">Audio doblado automáticamente</string>
@@ -452,7 +452,7 @@
     <string name="mobile_settings_seek_preview_quality_default">Predeterminada</string>
     <string name="mobile_settings_seek_preview_quality_same">Igual que el video</string>
     <string name="mobile_settings_background_play">Reproducción en segundo plano</string>
-    <string name="mobile_settings_background_play_summary">El sonido sigue al salir de MeeTube, bloquear la pantalla o quitarla de Recientes. Desactivado, el video se pausa (las canciones de MeeTune siguen sonando)</string>
+    <string name="mobile_settings_background_play_summary">El sonido sigue al salir de StreamCloud, bloquear la pantalla o quitarla de Recientes. Desactivado, el video se pausa (las canciones de Music siguen sonando)</string>
     <string name="mobile_settings_smart_offline">Smart Offline</string>
     <string name="mobile_settings_on">Activado</string>
     <string name="mobile_settings_smart_offline_summary">Guarda en Wi-Fi un lote de tu Inicio, Shorts, suscripciones o listas para verlo sin conexión. El siguiente lote llega solo cuando hayas visto o borrado todos los vídeos de este.</string>
@@ -503,10 +503,10 @@
     <string name="mobile_settings_home_effect_sakura_desc">Pétalos de cerezo caen detrás de las tarjetas</string>
     <string name="mobile_settings_home_effect_stars">Estrellas</string>
     <string name="mobile_settings_home_effect_stars_desc">Un cielo estrellado tranquilo que titila</string>
-    <string name="mobile_settings_home_effect_note">Se ve detrás de tus feeds, la página Tú y los resultados de búsqueda en MeeTube y MeeTune, o solo en Inicio. Usa un poco más de batería y en teléfonos antiguos el desplazamiento puede ser algo menos fluido. Se detiene con el ahorro de batería o las animaciones del teléfono desactivadas, y el brillo de las portadas de MeeTune descansa mientras tanto.</string>
+    <string name="mobile_settings_home_effect_note">Se ve detrás de tus feeds, la página Tú y los resultados de búsqueda en StreamCloud y Music, o solo en Inicio. Usa un poco más de batería y en teléfonos antiguos el desplazamiento puede ser algo menos fluido. Se detiene con el ahorro de batería o las animaciones del teléfono desactivadas, y el brillo de las portadas de Music descansa mientras tanto.</string>
     <string name="mobile_settings_home_effect_glow_rest">En pausa mientras hay un efecto de fondo, para un desplazamiento fluido</string>
     <string name="mobile_settings_home_effect_home_only">Solo en Inicio</string>
-    <string name="mobile_settings_home_effect_home_only_summary">Mostrarlo solo en Inicio de MeeTube y MeeTune, no en otras páginas</string>
+    <string name="mobile_settings_home_effect_home_only_summary">Mostrarlo solo en Inicio de StreamCloud y Music, no en otras páginas</string>
     <string name="mobile_effects_hint">Prueba los efectos de fondo</string>
     <string name="mobile_settings_shorts_side_place">Botones laterales</string>
     <string name="mobile_settings_shorts_side_right">Derecha</string>

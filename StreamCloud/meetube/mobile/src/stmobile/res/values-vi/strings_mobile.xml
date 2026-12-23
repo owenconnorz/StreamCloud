@@ -143,10 +143,10 @@
     <!-- Comments panel (under the video: CommentsPanel) -->
     <string name="mobile_comments_entry">Bình luận</string>
     <string name="mobile_settings_card_style">Kiểu thẻ</string>
-    <string name="mobile_you_support">Ủng hộ MeeTube</string>
+    <string name="mobile_you_support">Ủng hộ StreamCloud</string>
     <string name="mobile_card_style_plain">Tối giản</string>
     <string name="mobile_card_style_plain_desc">Kính mờ nhẹ trên nền đen với viền kính, không có màu nhấn</string>
-    <string name="mobile_card_style_minimal">MeeTube tối giản</string>
+    <string name="mobile_card_style_minimal">StreamCloud tối giản</string>
     <string name="mobile_card_style_minimal_desc">Ánh màu nhấn dịu nhẹ ở góc trên phải, viền ấm dần về góc dưới phải</string>
     <string name="mobile_card_style_ember">Góc than hồng</string>
     <string name="mobile_card_style_ember_desc">Gần như đen tuyền, với một quầng sáng màu nhấn tụ ở góc dưới bên phải</string>
@@ -336,8 +336,8 @@
     <string name="mobile_signin_step1_title">Chạm “Tiếp tục với Google”</string>
     <string name="mobile_signin_step1_caption">Trang đăng nhập của Google sẽ mở ra ngay tại đây.</string>
     <string name="mobile_signin_step2_title">Chọn tài khoản của bạn và cấp quyền truy cập</string>
-    <string name="mobile_signin_step2_caption">Trang có thể nhắc tới TV hoặc thiết bị khác — điều này hoàn toàn bình thường: MeeTube đăng nhập theo cơ chế của TV nên mật khẩu của bạn không bao giờ đi qua ứng dụng.</string>
-    <string name="mobile_signin_step3_title">Quay lại MeeTube</string>
+    <string name="mobile_signin_step2_caption">Trang có thể nhắc tới TV hoặc thiết bị khác — điều này hoàn toàn bình thường: StreamCloud đăng nhập theo cơ chế của TV nên mật khẩu của bạn không bao giờ đi qua ứng dụng.</string>
+    <string name="mobile_signin_step3_title">Quay lại StreamCloud</string>
     <string name="mobile_signin_step3_caption">Quá trình đăng nhập sẽ tự hoàn tất — bạn không cần làm gì thêm.</string>
     <string name="mobile_signin_code_label">Google sẽ hiện mã này — hãy kiểm tra xem có khớp không:</string>
     <string name="mobile_signin_copy_hint">Chạm vào mã để sao chép</string>
@@ -375,7 +375,7 @@
     <string name="mobile_empty_generic">Chưa có nội dung nào ở đây</string>
     <string name="mobile_empty_subscriptions">Video từ các kênh bạn đăng ký sẽ xuất hiện tại đây</string>
     <string name="mobile_empty_home_history_off">YouTube không hiển thị trang chủ khi nhật ký xem trong tài khoản của bạn đang tắt. Hãy bật lại trong cài đặt nhật ký YouTube, xem vài video rồi kéo xuống để làm mới.</string>
-    <string name="mobile_empty_my_videos">Các video công khai bạn tải lên sẽ hiện ở đây. YouTube không đưa video riêng tư và không công khai vào kiểu đăng nhập TV mà MeeTube sử dụng.</string>
+    <string name="mobile_empty_my_videos">Các video công khai bạn tải lên sẽ hiện ở đây. YouTube không đưa video riêng tư và không công khai vào kiểu đăng nhập TV mà StreamCloud sử dụng.</string>
     <!-- Same empty state, but the device has no working network: say so instead of blaming the feed. -->
     <string name="mobile_empty_no_connection">Không có kết nối. Hãy kiểm tra mạng và thử lại.</string>
     <!-- Channel / uploads / playlist pages (MobileChannel*Activity): the first page failed with a
@@ -446,7 +446,7 @@
     <!-- Cast-device row: the default mode's promise, nothing else. -->
     <string name="mobile_cast_subtitle_no_ads">Chỉnh chất lượng ngay trên điện thoại</string>
     <!-- Lounge-only row (saved screen / DIAL TV): plain statement of what will play. -->
-    <string name="mobile_cast_subtitle_youtube_app">YouTube hoặc MeeTube TV / SmartTube TV trên TV</string>
+    <string name="mobile_cast_subtitle_youtube_app">YouTube hoặc StreamCloud TV / SmartTube TV trên TV</string>
     <!-- Chooser header for a Cast device offering both modes; tapping it goes back to the list. -->
     <string name="mobile_cast_chooser_title">Truyền lên %1$s</string>
     <!-- Chooser option 1 (default, listed first): Route A. Subtitle carries the one real cost. -->
@@ -458,26 +458,26 @@
     <!-- mdx shim in flight: launching the TV's YouTube app and reading its Lounge screenId. -->
     <string name="mobile_cast_connecting_youtube_app">Đang kết nối tới ứng dụng YouTube trên TV…</string>
     <!-- Route A load refusals: the session stays up, only this video can't be direct-cast. -->
-    <string name="mobile_cast_direct_live_unsupported">Luồng phát trực tiếp cần có YouTube hoặc MeeTube TV / SmartTube TV trên TV</string>
+    <string name="mobile_cast_direct_live_unsupported">Luồng phát trực tiếp cần có YouTube hoặc StreamCloud TV / SmartTube TV trên TV</string>
     <string name="mobile_cast_direct_incompatible">Không thể truyền trực tiếp video này (không có định dạng nào TV phát được)</string>
     <string name="mobile_cast_direct_load_failed">Không thể chuẩn bị video này để truyền trực tiếp</string>
     <string name="mobile_cast_direct_no_wifi">Truyền trực tiếp yêu cầu điện thoại và TV dùng chung một mạng Wi-Fi</string>
     <string name="mobile_cast_link_code">Liên kết bằng mã TV</string>
     <string name="mobile_cast_car">Ô tô</string>
-    <string name="mobile_cast_car_subtitle">MeeTune tiếp tục phát trên ô tô</string>
+    <string name="mobile_cast_car_subtitle">Music tiếp tục phát trên ô tô</string>
     <string name="mobile_cast_car_playing">Đang phát trên ô tô</string>
-    <string name="mobile_cast_link_code_subtitle">Hoạt động với YouTube và MeeTube TV / SmartTube TV</string>
+    <string name="mobile_cast_link_code_subtitle">Hoạt động với YouTube và StreamCloud TV / SmartTube TV</string>
     <string name="mobile_cast_code_hint">Mã gồm 12 chữ số</string>
     <string name="mobile_cast_code_title">Liên kết TV</string>
     <string name="mobile_cast_code_app_label">Ứng dụng TV</string>
     <string name="mobile_cast_code_choose_app">Chọn ứng dụng đang mở trên TV của bạn.</string>
-    <string name="mobile_cast_code_open_smarttube">Trong MeeTube TV / SmartTube TV trên TV, hãy mở:</string>
+    <string name="mobile_cast_code_open_smarttube">Trong StreamCloud TV / SmartTube TV trên TV, hãy mở:</string>
     <string name="mobile_cast_code_open_youtube">Trong YouTube trên TV, hãy mở:</string>
     <string name="mobile_cast_code_find">Tìm mã trong một trong hai ứng dụng TV:</string>
     <string name="mobile_cast_code_youtube_path">Cài đặt → Liên kết bằng mã TV</string>
     <string name="mobile_cast_code_smarttube_path">Cài đặt → Điều khiển từ xa</string>
     <string name="mobile_cast_code_helper">Có dấu gạch ngang hay dấu cách đều được</string>
-    <string name="mobile_cast_code_smarttube_benefit">Mẹo: với MeeTube TV / SmartTube TV, bạn có thể chỉnh chất lượng và phụ đề ngay trên TV.</string>
+    <string name="mobile_cast_code_smarttube_benefit">Mẹo: với StreamCloud TV / SmartTube TV, bạn có thể chỉnh chất lượng và phụ đề ngay trên TV.</string>
     <string name="mobile_cast_code_positive">Liên kết</string>
     <string name="mobile_cast_code_invalid">Mã phải có đủ 12 chữ số</string>
     <string name="mobile_cast_pairing">Đang liên kết với TV…</string>
@@ -493,20 +493,20 @@
     <string name="mobile_cast_channel_desc">Điều khiển phiên truyền phát lên TV</string>
     <!-- Volume-key routing while a session is connected: lightweight toast indicator. -->
     <string name="mobile_cast_fallback_switching">Đang thử mở YouTube trên TV…</string>
-    <string name="mobile_cast_trying_smarttube">Đang thử MeeTube TV / SmartTube TV trên TV…</string>
+    <string name="mobile_cast_trying_smarttube">Đang thử StreamCloud TV / SmartTube TV trên TV…</string>
     <string name="mobile_cast_trying_direct">Đang thử truyền trực tiếp…</string>
     <string name="mobile_cast_trying_saved">Đang thử ứng dụng TV đã lưu…</string>
     <string name="mobile_cast_checking_ad_free">Đang kiểm tra TV…</string>
-    <string name="mobile_cast_smarttube_title">MeeTube TV / SmartTube TV</string>
-    <string name="mobile_cast_smarttube_subtitle">MeeTube TV / SmartTube TV · có thể tắt điện thoại</string>
+    <string name="mobile_cast_smarttube_title">StreamCloud TV / SmartTube TV</string>
+    <string name="mobile_cast_smarttube_subtitle">StreamCloud TV / SmartTube TV · có thể tắt điện thoại</string>
     <string name="mobile_cast_youtube_title">YouTube</string>
     <string name="mobile_cast_youtube_subtitle">YouTube · dự phòng</string>
     <string name="mobile_cast_unknown_title">Ứng dụng TV đã lưu</string>
     <string name="mobile_cast_unknown_subtitle">Chưa rõ ứng dụng TV · chọn ⋮ để thiết lập</string>
     <string name="mobile_cast_identify_app">Mã này lấy từ ứng dụng TV nào?</string>
-    <string name="mobile_cast_onboarding_title">TV bạn có MeeTube TV / SmartTube TV không?</string>
-    <string name="mobile_cast_onboarding_body">Ghép nối một lần và các video bạn truyền sẽ tự mở trong MeeTube TV / SmartTube TV.</string>
-    <string name="mobile_cast_pair_smarttube">Ghép nối MeeTube TV / SmartTube TV</string>
+    <string name="mobile_cast_onboarding_title">TV bạn có StreamCloud TV / SmartTube TV không?</string>
+    <string name="mobile_cast_onboarding_body">Ghép nối một lần và các video bạn truyền sẽ tự mở trong StreamCloud TV / SmartTube TV.</string>
+    <string name="mobile_cast_pair_smarttube">Ghép nối StreamCloud TV / SmartTube TV</string>
     <string name="mobile_cast_receiver_no_playback">Ứng dụng TV chưa bắt đầu phát</string>
     <string name="mobile_cast_switching_tv_app">Đang mở điều khiển YouTube trên TV…</string>
     <string name="mobile_cast_choose_method">Chọn phương thức truyền phát</string>
@@ -522,7 +522,7 @@
     <string name="mobile_cast_subtitles_sent">Đã gửi lựa chọn phụ đề lên TV</string>
     <string name="mobile_cast_subtitles_failed">Không thể đổi phụ đề trên thiết bị nhận này</string>
     <string name="mobile_cast_switch_subtitles_title">Dùng ứng dụng TV để hiện phụ đề?</string>
-    <string name="mobile_cast_switch_subtitles_message">Ứng dụng TV hỗ trợ phụ đề và cho phép chỉnh chất lượng bằng remote TV. Chúng tôi sẽ thử MeeTube TV / SmartTube TV đã ghép nối trước, rồi mới tới YouTube.</string>
+    <string name="mobile_cast_switch_subtitles_message">Ứng dụng TV hỗ trợ phụ đề và cho phép chỉnh chất lượng bằng remote TV. Chúng tôi sẽ thử StreamCloud TV / SmartTube TV đã ghép nối trước, rồi mới tới YouTube.</string>
     <string name="mobile_cast_switch_subtitles_positive">Chuyển</string>
     <string name="mobile_cast_tv_volume_label">Âm lượng TV</string>
 
@@ -605,13 +605,13 @@
     <!-- NEWTUBE(update-flow): the update sheet (Settings > About > Check for updates, the You tab's
          update row) and the notices around it. -->
     <string name="mobile_update_checking">Đang kiểm tra cập nhật…</string>
-    <string name="mobile_update_up_to_date">MeeTube đã là bản mới nhất</string>
+    <string name="mobile_update_up_to_date">StreamCloud đã là bản mới nhất</string>
     <string name="mobile_update_version">Phiên bản %1$s</string>
     <string name="mobile_update_check_failed_title">Không thể kiểm tra cập nhật</string>
     <string name="mobile_update_check_failed_body">Hãy kiểm tra kết nối mạng và thử lại.</string>
     <string name="mobile_update_available_title">Có bản cập nhật mới</string>
-    <string name="mobile_update_app_version">MeeTube %1$s</string>
-    <string name="mobile_update_app_version_size">MeeTube %1$s · %2$s</string>
+    <string name="mobile_update_app_version">StreamCloud %1$s</string>
+    <string name="mobile_update_app_version_size">StreamCloud %1$s · %2$s</string>
     <string name="mobile_update_metered">Bạn đang dùng dữ liệu di động.</string>
     <string name="mobile_update_whats_new_in">Chi tiết bản cập nhật %1$s</string>
     <string name="mobile_update_release_notes">Chi tiết bản phát hành</string>
@@ -625,26 +625,26 @@
     <string name="mobile_update_progress">%1$s / %2$s</string>
     <string name="mobile_update_cancel">Hủy</string>
     <string name="mobile_update_download_failed_title">Tải xuống chưa hoàn tất</string>
-    <string name="mobile_update_download_failed_body">Hãy thử lại, hoặc tải MeeTube %1$s từ GitHub.</string>
+    <string name="mobile_update_download_failed_body">Hãy thử lại, hoặc tải StreamCloud %1$s từ GitHub.</string>
     <string name="mobile_update_install_failed_title">Không thể mở trình cài đặt</string>
     <string name="mobile_update_github">Mở GitHub</string>
     <string name="mobile_update_try_again">Thử lại</string>
     <string name="mobile_update_ready_title">Sẵn sàng cài đặt</string>
     <string name="mobile_update_install">Cài đặt</string>
-    <string name="mobile_update_permission_title">Cho phép MeeTube cài đặt bản cập nhật</string>
+    <string name="mobile_update_permission_title">Cho phép StreamCloud cài đặt bản cập nhật</string>
     <string name="mobile_update_permission_body">Android chỉ hỏi quyền này một lần. Ở màn hình tiếp theo, hãy bật “Cho phép từ nguồn này” rồi quay lại: bản cập nhật sẽ tự cài ngay.</string>
     <string name="mobile_update_open_settings">Mở cài đặt</string>
     <string name="mobile_update_not_now">Lúc khác</string>
     <string name="mobile_update_done">Xong</string>
     <string name="mobile_update_whats_new">Có gì mới</string>
-    <string name="mobile_update_updated">Đã cập nhật lên MeeTube %1$s</string>
+    <string name="mobile_update_updated">Đã cập nhật lên StreamCloud %1$s</string>
     <string name="mobile_update_downloaded">Đã tải xong bản cập nhật</string>
     <string name="mobile_update_row_available">Có bản cập nhật mới</string>
     <string name="mobile_update_row_downloading">Đang tải bản cập nhật</string>
-    <string name="mobile_update_row_downloading_percent">MeeTube %1$s · %2$d%%</string>
+    <string name="mobile_update_row_downloading_percent">StreamCloud %1$s · %2$d%%</string>
     <string name="mobile_update_row_ready">Bản cập nhật sẵn sàng cài đặt</string>
     <string name="mobile_update_channel_name">Cập nhật ứng dụng</string>
-    <string name="mobile_update_channel_desc">Đang tải bản cập nhật MeeTube</string>
+    <string name="mobile_update_channel_desc">Đang tải bản cập nhật StreamCloud</string>
     <string name="mobile_new_uploads_channel">Video tải lên mới</string>
     <string name="mobile_new_uploads_channel_desc">Video mới từ các kênh bạn đã đăng ký</string>
     <!-- MEETUBE(issue #239): the bell beside Subscribed on a channel page -->
@@ -656,10 +656,10 @@
     <string name="mobile_channel_bell_on_master_off">Thông báo video mới đang tắt trong Cài đặt</string>
     <string name="mobile_channel_bell_turn_on">Bật lên</string>
     <string name="mobile_update_notify_channel">Phiên bản mới</string>
-    <string name="mobile_update_notify_channel_desc">Thông báo khi có phiên bản MeeTube mới</string>
+    <string name="mobile_update_notify_channel_desc">Thông báo khi có phiên bản StreamCloud mới</string>
     <string name="mobile_update_notify_title">Có bản cập nhật mới ✨</string>
-    <string name="mobile_update_notify_text">MeeTube %1$s đã ra mắt. Chạm để xem có gì mới</string>
-    <string name="mobile_update_notify_love">Được tạo nên bằng tất cả tâm huyết và vài đêm thức trắng. Nếu MeeTube giúp ngày của bạn vui hơn một chút, một ly cà phê ☕ sẽ tiếp thêm động lực cho tụi mình. Không ép buộc đâu nhé ❤️</string>
+    <string name="mobile_update_notify_text">StreamCloud %1$s đã ra mắt. Chạm để xem có gì mới</string>
+    <string name="mobile_update_notify_love">Được tạo nên bằng tất cả tâm huyết và vài đêm thức trắng. Nếu StreamCloud giúp ngày của bạn vui hơn một chút, một ly cà phê ☕ sẽ tiếp thêm động lực cho tụi mình. Không ép buộc đâu nhé ❤️</string>
     <!-- NEWTUBE(theme): Settings > User interface > Theme. -->
     <string name="mobile_theme">Giao diện</string>
     <string name="mobile_theme_system">Theo hệ thống</string>
@@ -668,11 +668,11 @@
 
     <!-- NEWTUBE(about-growth): the last two rows of Settings > About. Tap-only: no prompt, badge
          or counter. Never "ad-free" wording. -->
-    <string name="mobile_about_star">Tặng sao cho MeeTube trên GitHub</string>
+    <string name="mobile_about_star">Tặng sao cho StreamCloud trên GitHub</string>
     <string name="mobile_about_star_desc">Miễn phí và mã nguồn mở. Một ngôi sao giúp nhiều người biết đến hơn</string>
-    <string name="mobile_about_share">Chia sẻ MeeTube</string>
+    <string name="mobile_about_share">Chia sẻ StreamCloud</string>
     <string name="mobile_about_share_desc">Gửi liên kết cho người bạn nghĩ sẽ thích</string>
-    <string name="mobile_about_share_text">MeeTube — ứng dụng YouTube cho điện thoại, xây dựng trên nền tảng SmartTube: %1$s</string>
+    <string name="mobile_about_share_text">StreamCloud — ứng dụng YouTube cho điện thoại, xây dựng trên nền tảng SmartTube: %1$s</string>
     <!-- MEETUBE(about): the card at the top of About. -->
     <string name="mobile_about_made_by">Phát triển bởi %1$s</string>
     <string name="mobile_about_star_short">Tặng sao</string>
@@ -681,32 +681,32 @@
     <string name="mobile_about_creator">Nhà phát triển</string>
     <string name="mobile_about_coffee_note"><![CDATA[<font color="#FF5F56">●</font> <font color="#FFBD2E">●</font> <font color="#27C93F">●</font><br><br><font color="#4ADE80">$</font> meetube --thank-you<br><font color="#E6EDF3">&#160;&#160;quảng cáo: 0 | tài trợ: đã bỏ qua</font><br><font color="#8B949E">// code lúc 3h sáng bằng caffeine nguyên chất<br>// tiếp thêm ly nữa? hoàn toàn tùy tâm :)</font>]]></string>
     <string name="mobile_stats_today">Hôm nay</string>
-    <string name="mobile_stats_hero_label">trong MeeTube hôm nay</string>
+    <string name="mobile_stats_hero_label">trong StreamCloud hôm nay</string>
     <string name="mobile_stats_videos">Video</string>
     <string name="mobile_stats_week_title">7 ngày qua · %1$s</string>
     <string name="mobile_stats_tap">Chạm vào một cột để xem ngày đó</string>
     <string name="mobile_stats_avg">Trung bình ngày</string>
     <string name="mobile_stats_watched">Đã xem</string>
-    <string name="mobile_stats_day">%1$s: %2$s trong MeeTube, đã xem %3$s, %4$s video</string>
+    <string name="mobile_stats_day">%1$s: %2$s trong StreamCloud, đã xem %3$s, %4$s video</string>
     <string name="mobile_stats_storage_header">Thống kê của bạn</string>
     <string name="mobile_stats_delete">Xóa thống kê của tôi</string>
     <string name="mobile_stats_delete_confirm">Xóa thống kê của bạn?</string>
     <string name="mobile_stats_delete_body">Thời gian dùng ứng dụng, thời gian xem và số lượng video đã đếm của mọi ngày đều sẽ bị xóa và đếm lại từ đầu.</string>
-    <string name="mobile_stats_private">Thống kê của bạn (thời gian mở MeeTube, thời gian xem, số video đã mở) chỉ lưu cục bộ trên điện thoại này. Chúng không bao giờ bị tải lên hay chia sẻ: không có dữ liệu nào rời khỏi máy.</string>
+    <string name="mobile_stats_private">Thống kê của bạn (thời gian mở StreamCloud, thời gian xem, số video đã mở) chỉ lưu cục bộ trên điện thoại này. Chúng không bao giờ bị tải lên hay chia sẻ: không có dữ liệu nào rời khỏi máy.</string>
     <string name="mobile_stats_on_device">🔒 Chỉ lưu trên điện thoại này. Không có gì rời khỏi thiết bị của bạn.</string>
     <plurals name="mobile_stats_delete_summary">
         <item quantity="one">Đang lưu %d ngày trên điện thoại này</item>
         <item quantity="other">Đang lưu %d ngày trên điện thoại này</item>
     </plurals>
     <string name="mobile_about_tv_badge">MỚI</string>
-    <string name="mobile_about_tv_title">MeeTube TV đã ra mắt 📺</string>
+    <string name="mobile_about_tv_title">StreamCloud TV đã ra mắt 📺</string>
     <string name="mobile_about_tv_text">Mọi thứ bạn yêu thích ở đây, nay đã có trên màn hình lớn. Thanh bên kính mờ, thẻ Shorts phát sáng riêng biệt và đăng nhập nhanh bằng mã. Chiếc sofa đang vẫy gọi đấy.</string>
     <string name="mobile_about_tv_button">Cài đặt lên TV của tôi</string>
     <string name="mobile_about_tv_repo">⭐ Tặng sao trên GitHub hoặc tự tải tệp APK</string>
-    <string name="mobile_about_tv_shot">Trang chủ MeeTube TV trên màn hình TV</string>
+    <string name="mobile_about_tv_shot">Trang chủ StreamCloud TV trên màn hình TV</string>
     <string name="mobile_about_reporters">Người báo lỗi</string>
     <string name="mobile_about_reporters_summary">Tri ân tất cả những người đã báo lỗi</string>
-    <string name="mobile_about_reporters_note">Cảm ơn tất cả mọi người đã mở issue báo lỗi. Mọi góp ý và ý tưởng đều giúp MeeTube tốt hơn từng ngày.</string>
+    <string name="mobile_about_reporters_note">Cảm ơn tất cả mọi người đã mở issue báo lỗi. Mọi góp ý và ý tưởng đều giúp StreamCloud tốt hơn từng ngày.</string>
     <string name="mobile_about_reporters_loading">Đang tải từ GitHub…</string>
     <string name="mobile_about_reporters_failed">Không thể tải danh sách từ GitHub. Hãy kiểm tra kết nối và mở lại trang này.</string>
     <plurals name="mobile_about_reporters_count">
@@ -714,7 +714,7 @@
         <item quantity="other">%d báo lỗi</item>
     </plurals>
     <string name="mobile_about_contributors">Người đóng góp</string>
-    <string name="mobile_about_contributors_summary">Những người đã góp sức xây dựng MeeTube và đóng góp của họ</string>
+    <string name="mobile_about_contributors_summary">Những người đã góp sức xây dựng StreamCloud và đóng góp của họ</string>
     <string name="mobile_about_contributors_code">Mã nguồn và bản dịch</string>
     <string name="mobile_about_contributors_built_on">Xây dựng trên nền tảng</string>
     <string name="mobile_about_credit_zh_tw">Bản dịch tiếng Trung phồn thể (#14)</string>
@@ -723,8 +723,8 @@
     <string name="mobile_about_credit_zh_cn">Bản dịch tiếng Trung giản thể (#594)</string>
     <string name="mobile_about_credit_lyrics">Lời bài hát tự xuống dòng vừa màn hình, sửa menu tải xuống (#584, #560)</string>
     <string name="mobile_about_credit_icons">Các biểu tượng Red CRT, Chrome Play, Pixel Play, Starry Night và GTA VI (#193)</string>
-    <string name="mobile_about_credit_smarttube">SmartTube: trình phát và hệ thống YouTube mà MeeTube vận hành</string>
-    <string name="mobile_about_credit_newtube">NewTube: ứng dụng điện thoại tiền thân của MeeTube</string>
+    <string name="mobile_about_credit_smarttube">SmartTube: trình phát và hệ thống YouTube mà StreamCloud vận hành</string>
+    <string name="mobile_about_credit_newtube">NewTube: ứng dụng điện thoại tiền thân của StreamCloud</string>
     <string name="mobile_about_credit_backdrop">Backdrop: thấu kính kính lỏng trên các thanh điều hướng</string>
     <string name="mobile_about_credit_autoeq">AutoEq: bộ hồ sơ tinh chỉnh tai nghe</string>
     <!-- Experimental SABR playback (was strings_sabr.xml) -->

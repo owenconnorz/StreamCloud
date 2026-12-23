@@ -207,7 +207,7 @@ public class YouTubeCastSenderService implements CastSenderService {
                         AppInfoHelpers.getAppLabel(GlobalPreferences.context())
                 );
             } catch (RuntimeException e) { // no context yet
-                mSenderName = "SmartTube";
+                mSenderName = "StreamCloud";
             }
         }
 

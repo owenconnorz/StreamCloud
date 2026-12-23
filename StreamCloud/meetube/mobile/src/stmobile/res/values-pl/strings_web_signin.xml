@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mobile_web_signin_title">Zaloguj się do YouTube</string>
-    <string name="mobile_web_signin_privacy">To strona samego Google. MeeTube nigdy nie widzi Twojego hasła.</string>
+    <string name="mobile_web_signin_privacy">To strona samego Google. StreamCloud nigdy nie widzi Twojego hasła.</string>
     <string name="mobile_web_signin_loading">Otwieranie Google</string>
     <string name="mobile_web_signin_finishing">Kończenie logowania</string>
     <string name="mobile_web_signin_failed">Nie udało się dokończyć logowania do YouTube. Sprawdź połączenie i spróbuj ponownie.</string>
@@ -13,7 +13,7 @@
     <string name="mobile_web_signin_google">Zaloguj się przez Google</string>
     <string name="mobile_web_signin_not_now">Nie teraz</string>
     <string name="mobile_web_signin_sign_out">Wylogować z internetowego logowania YouTube?</string>
-    <string name="mobile_web_signin_sign_out_confirm">Aby wysyłać wiadomości na czacie na żywo, trzeba będzie zalogować się ponownie. Obecne logowanie w MeeTube pozostaje bez zmian.</string>
+    <string name="mobile_web_signin_sign_out_confirm">Aby wysyłać wiadomości na czacie na żywo, trzeba będzie zalogować się ponownie. Obecne logowanie w StreamCloud pozostaje bez zmian.</string>
     <string name="mobile_web_signin_sign_out_failed">Nie udało się wylogować. Spróbuj ponownie.</string>
     <string name="mobile_web_signin_signed_out">Wylogowano z internetowego logowania YouTube</string>
     <string name="mobile_web_signin_add">Dodaj konto internetowe</string>
