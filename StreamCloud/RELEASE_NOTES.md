@@ -1,18 +1,19 @@
 # What's new in StreamCloud
 
-## Playback
-- Fastest source first starts playback from the first eligible provider result while keeping discovery running for fallback links. Turn it off to keep provider-priority order.
-- Fixed movie and TV auto-play route detection.
+    ## YouTube
+    - Expanded mobile browsing with video search filters and settings, channel and playlist pages, and a library.
+    - Added a StreamCloud-branded YouTube browsing and playback experience for Android TV.
+    - Sign-in errors give clearer guidance, and YouTube opens the same source picker as Music.
 
-## Movies & TV
-- Watched status now syncs from movie and series detail pages using the active account and profile.
+    ## Sources and playback
+    - Configure source priority across supported providers and choose from observed source links.
+    - Refresh source links and resume playback when switching away from a failed link.
+    - Reduced seek-preview work and stale episode state.
 
-## Playback stability
-- Adaptive movie and TV buffering with a smaller artwork cache on 256 MiB heaps helps reduce rebuffering and out-of-memory crashes.
+    ## TV and app
+    - TV home focus follows the selected appearance color.
+    - Updated the donation link in About.
 
-## YouTube player
-- Double-tap either side of the video to seek 10 seconds; pinch to zoom and pinch out to restore the full view.
-- The Integrations shortcut now opens Plugins & Add-ons.
-
-## Continue Watching
-- Playback progress stays current, and saved TV episodes can resume before season details finish loading.
+    ## Validation
+    - Mobile release and unit tests, Android TV, and Wear OS builds passed.
+    
