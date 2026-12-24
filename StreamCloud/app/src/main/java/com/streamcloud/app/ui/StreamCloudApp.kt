@@ -1490,7 +1490,7 @@ fun StreamCloudApp(
                 }
                 composable(Tab.YouTube.route) {
                     if (com.streamcloud.app.youtube.YouTubeApp.AVAILABLE) {
-                        // Phones: hand over to MeeTube, so Back from it returns to the previous tab.
+                        // Open the flavor-specific YouTube client; Back returns to the previous StreamCloud tab.
                         val context = androidx.compose.ui.platform.LocalContext.current
                         LaunchedEffect(Unit) {
                             com.streamcloud.app.youtube.YouTubeApp.open(context)

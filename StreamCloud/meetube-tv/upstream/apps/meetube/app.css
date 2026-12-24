@@ -1,0 +1,827 @@
+/* The app's structure, the same under every theme (src/youtube/ui/theme.ts);
+   themes/<id>.css draws the look over it and over the base themes/base.css. */
+
+/* The page's own colour where one is chosen (ui/theme.ts pageLook): under the app, the size of the screen */
+.by-canvas { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
+/* A look changing (theme.ts pageLook): the page and the bars over the screens' tops switch together, not eased */
+.by-look-snap .by-canvas, .by-look-snap .by-search-top, .by-look-snap .by-langs, .by-look-snap .by-feed-top, .by-look-snap .by-question,
+.by-look-snap .by-channel-top, .by-look-snap .by-shortcuts, .by-look-snap .by-subs-top, .by-look-snap .by-page-top, .by-look-snap .by-tilepage,
+.by-look-snap .by-settings-backdrop { -webkit-transition: none !important; }
+/* (the header bands' picture (theme.ts backgroundRules) keeps its slide with the screen's) */
+.by-look-snap .by-feed-top:before, .by-look-snap .by-search-top:before, .by-look-snap .by-channel-top:before, .by-look-snap .by-subs-top:before,
+.by-look-snap .by-page-top:before { -webkit-transition: -webkit-transform .2s ease !important; }
+
+/* A language read right to left (core/i18n.ts): each paragraph reads in its own text's direction and aligns to its
+   start, Arabic at the right and English titles at the left; the layout stays, so no row turns round under the arrows */
+.by-rtl * { unicode-bidi: -webkit-plaintext; unicode-bidi: plaintext; }
+.by-rtl .by-settings-link, .by-rtl .by-settings-button, .by-rtl .by-settings-buttons .by-settings-item, .by-rtl .by-shortcut-overview { text-align: start; }
+.by-rtl .by-settings-middle { text-align: right; }
+.by-rtl .bd-row-title { text-align: left; }
+.by-rtl .by-suggestion-typed, .by-rtl .by-suggestion-rest { unicode-bidi: normal; }
+
+/* The hidden youtube.com page that API requests are sent from (api/youtube.ts) */
+.by-hidden { position: absolute; left: -9999px; top: 0; width: 10px; height: 10px; border: 0; }
+/* A screen standing by (core/dom.ts standsBy): drawn but below the screen's foot, where the stage cuts it off */
+.by-standby { -webkit-transform: translate3d(0, 800px, 0); }
+
+/* YouTube's TV app (player/tv-app.ts): over everything while a video plays.
+   Its page is laid out at 1920x1080 and shrunk to the app's 1280x720 units: the whole window on any TV. */
+.by-tv { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; z-index: 50; background: #000; zoom: .6667; }
+
+/* The own player (player/own-player.ts): over everything while a video plays, its info bar (base.css .osd) over the video */
+.by-tv-wait { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; z-index: 45; background: #000; }
+.by-player { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; z-index: 40; background: #000; }
+/* While looks are tried (main.ts trialsOut): the sections out of view (not the one behind Settings' choices over the app:
+   by-section--behind), and the player with no video, out of the display */
+.by-app--trying .by-section:not(.by-settings):not(.by-section--behind), .by-app--trying-player .by-player { display: none; }
+.by-player video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+/* The player's Settings › Zoom: a picture bigger than the screen cut at its edges (own-player.ts fit) */
+.by-player--fill:not(.by-player--peek) { overflow: hidden; }
+/* Over the video until it moves, then faded out (own-player.ts uncoverOnMove): a video's thumbnail (cover crops the
+   black bars of YouTube's 4:3 thumbnails; a preview's with the tile's corners; its background keeps the crop once the
+   video shows under it, else the browser draws the picture on its layer stretched), a start's frame from the storyboard */
+.by-player-poster { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; background-color: #000; }
+.by-player-poster--round { border-radius: 12px; }
+.by-player-frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-repeat: no-repeat; }
+.by-player-cover--out { opacity: 0; -webkit-transition: opacity .3s ease; }
+/* The clock in a top corner while a video plays (Settings › Clock in videos), under the side panels; when the video ends
+   under it (End time under the clock) */
+.by-video-corner { position: absolute; z-index: 1; display: none; white-space: nowrap; }
+.by-player--clock-left .by-video-corner, .by-player--clock-right .by-video-corner { display: block; }
+.by-video-clock { position: relative; display: inline-block; vertical-align: top; }
+.by-video-ends { display: table; margin: 0 auto; }
+.by-video-ends--none { display: none; }
+.by-video-end { position: relative; display: inline-block; vertical-align: middle; }
+.by-video-word { vertical-align: middle; }
+.by-video-sign { display: none; width: 1.15em; height: 1.15em; -webkit-margin-start: -1px; -webkit-margin-end: 5px; vertical-align: middle; }
+.by-video-ends--sign .by-video-sign { display: inline-block; }
+.by-video-ends--sign .by-video-word { display: none; }
+/* Shown only with the controls: a layer of its own, put away by by-standby with them as theirs is (nothing drawn anew) */
+.by-player--clock-bar .by-video-corner { will-change: transform; }
+
+/* Toasts (ui/toast.ts), over everything (YouTube's TV app too): they fade in and out */
+.by-toast { position: absolute; z-index: 60; white-space: nowrap; visibility: hidden; opacity: 0;
+            -webkit-transition: opacity .5s ease, visibility 0s linear .5s; }
+.by-toast--shown { visibility: visible; opacity: 1; -webkit-transition: opacity .4s ease-in-out; }
+.by-toast-icon, .by-toast-text { display: inline-block; vertical-align: middle; }
+
+/* The left rail (views/rail.ts): its items are placed by the theme's metrics; the clock is in it. Open, it pushes
+   the screens right (main.ts by-app--rail); Search has none (by-app--search: its back arrow instead) */
+.by-rail { position: absolute; left: 0; top: 0; width: 1280px; height: 0; z-index: 10; }
+/* Under a page over the whole screen in the screens' layer (Settings' Live chat settings: views/rail.ts cover), which
+   no z-index lifts over the rail since the screens are a layer of their own (.bd-stage) */
+.by-rail--covered { visibility: hidden; }
+/* (the screen slid by the open rail a layer of its own for good: made one only while it slid, the TV made it anew at
+   every open and close and drew the page under it again, ~20 ms of rasterizing a time; traced on the TV 2026-11-17) */
+.bd-stage { -webkit-transition: -webkit-transform .2s ease; will-change: transform; }
+.by-rail-divider { position: absolute; }
+/* What slides out of sight with Settings › Screens › Auto-hide's Sidebar (views/rail.ts): placed as the rail is, its
+   parts placed in it as they were in the rail (its moves: themes/youtube.css) */
+.by-rail-slide { position: absolute; left: 0; top: 0; width: 1280px; height: 0; }
+/* With that Sidebar hidden, a strip at the screen's left edge a pointer opens the rail by (views/rail.ts pointToOpen),
+   as Left does: nothing drawn (no paint, no layer), out of the layout with the setting off; under the open shade, and
+   not on Search or a page over a section, which have no rail to open there */
+.by-rail-edge { position: absolute; left: 0; top: 0; width: 12px; height: 720px; display: none; }
+.by-app--hide-side .by-rail-edge { display: block; }
+.by-app--search .by-rail-edge, .by-app--page .by-rail-edge { visibility: hidden; }
+.by-app--search .by-rail-item, .by-app--search .by-rail-logo, .by-app--search .by-rail-divider { display: none; }
+/* A page over a section (views/videos.ts page: History, a playlist) has no rail either (main.ts by-app--page): its back
+   arrow at the left, its buttons at the top right */
+.by-app--page .by-rail-item, .by-app--page .by-rail-logo, .by-app--page .by-rail-divider { display: none; }
+/* Nor the rail's strip, where a look gives the sidebar a colour of its own (ui/theme.ts sidebarRules): left drawn, it
+   lay empty over the page's left edge, a channel's picture and its first button cut by it (seen in the Android
+   emulator, 2026-11-25, with a dark sidebar on a white background). Hidden, not taken out: the shade stays the layer
+   it is, and stretches open as before when the rail is opened from there */
+.by-app--search .by-rail-shade, .by-app--page .by-rail-shade { visibility: hidden; }
+.by-page-buttons { position: absolute; white-space: nowrap; }
+.by-page-button { display: inline-block; position: relative; }
+.by-page-button-icon { display: inline-block; vertical-align: middle; }
+.by-page-byline { position: absolute; white-space: nowrap; }
+.by-page-byline-icon { display: inline-block; vertical-align: middle; line-height: 0; }
+.by-page-back { position: absolute; line-height: 0; }
+.by-rail-shade { position: absolute; left: 0; top: 0; height: 720px; }
+.by-rail-logo { position: absolute; background: center / contain no-repeat; }
+.by-rail-item { position: absolute; overflow: hidden; }
+.by-rail-icon { position: absolute; }
+.by-rail-icon svg { display: block; }
+.by-rail-label { position: absolute; white-space: nowrap; }
+/* Edit sidebar's parts (views/rail.ts edit) */
+.by-rail-dim, .by-rail-title, .by-rail-hint, .by-rail-mark, .by-rail-rule { position: absolute; }
+.by-rail-mark svg { display: block; }
+.by-rail-drop { position: absolute; }
+.by-clock { position: absolute; white-space: nowrap; }
+/* The clock's styles' parts (ui/clock.ts; Settings › Screens › Clock), in the screens' clock, the one over a video and
+   the Text size page's model alike: placed in em of the clock's own font size, so Text size › Clock scales them (their
+   box and look: themes/youtube.css) */
+.by-clock-mark, .by-clock-hour, .by-clock-minute, .by-clock-hub, .by-clock-seg, .by-clock-colon, .by-clock-pix, .by-clock-unlit,
+.by-clock-pix-colon, .by-clock-night, .by-clock-daylight, .by-clock-now { position: absolute; }
+/* Dial: four marks round the middle, the hands turned there from their foot (an inline transform), the hub */
+.by-clock-mark { left: .76em; top: .1em; width: .08em; height: .22em; -webkit-transform-origin: 50% .7em; }
+.by-clock-hour, .by-clock-minute { bottom: .8em; -webkit-transform-origin: 50% 100%; }
+.by-clock-hour { left: .735em; width: .13em; height: .44em; }
+.by-clock-minute { left: .755em; width: .09em; height: .66em; }
+.by-clock-hub { left: .69em; top: .69em; width: .22em; height: .22em; }
+/* Flip: two cards side by side, each its tint (:before) under its digits and its hinge (:after) across */
+.by-clock-card { position: relative; display: inline-block; vertical-align: top; height: 1.3em; line-height: 1.3em; padding: 0 .16em; z-index: 0; }
+.by-clock-card + .by-clock-card { margin-left: .14em; }
+.by-clock-card:before { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; }
+.by-clock-card:after { content: ''; position: absolute; left: 0; right: 0; top: .63em; height: .05em; }
+/* Segment and Pixel: a row of four digits (each placed by ui/clock.ts) and the colon; Segment's slanted */
+.by-clock-row { position: relative; height: 1em; }
+.by-clock--segment .by-clock-row { width: 2.88em; -webkit-transform: skewX(-6deg); }
+.by-clock-seg { top: 0; width: .56em; height: 1em; }
+.by-clock-seg:before, .by-clock-seg:after { content: ''; position: absolute; left: 0; width: .56em; height: .555em; -webkit-box-sizing: border-box;
+    box-sizing: border-box; }
+.by-clock-seg:before { top: 0; }
+.by-clock-seg:after { top: .445em; }
+.by-clock-colon { left: 1.37em; top: 0; width: .12em; height: 1em; }
+.by-clock-colon:before, .by-clock-colon:after { content: ''; position: absolute; left: 0; width: .12em; height: .12em; }
+.by-clock-colon:before { top: .24em; }
+.by-clock-colon:after { top: .64em; }
+.by-clock--pixel .by-clock-row { width: 3.36em; height: .96em; }
+.by-clock-pix, .by-clock-unlit, .by-clock-pix-colon { top: -.2em; width: .16em; height: .16em; }
+/* 12 hours (Settings › Screens › Time format): AM or PM small beside the digits. Segment's and Pixel's row then on a
+   line with it (as tall as the row: the clock no taller than in 24 hours), Flip's beside its cards, mid-height (its
+   hours' card two digits wide at 1-9 too: the clock does not move as the hour gains a digit), Day's on the digits' line */
+.by-clock--twelve .by-clock-row { display: inline-block; vertical-align: bottom; }
+.by-clock--twelve.by-clock--segment, .by-clock--twelve.by-clock--pixel { line-height: 1em; }
+.by-clock-half { display: inline-block; vertical-align: bottom; margin-left: .5em; font-size: .5em; line-height: 1; }
+.by-clock--flip .by-clock-half { vertical-align: top; line-height: 2.6em; }
+.by-clock--twelve .by-clock-card:first-child { min-width: 1.15em; text-align: center; }
+.by-clock--day .by-clock-half { vertical-align: baseline; }
+/* Day: the time, under it the day's line (its two nights' ends and the day between them) and the mark at now */
+.by-clock-time { display: block; line-height: 1em; }
+.by-clock-line { position: relative; width: 2.6em; height: .32em; margin: .1em auto 0; }
+.by-clock-night, .by-clock-daylight { top: .11em; height: .1em; }
+.by-clock-night { left: 0; width: .65em; }
+.by-clock-night--late { left: 1.95em; }
+.by-clock-daylight { left: .65em; width: 1.3em; }
+.by-clock-now { left: -.16em; top: 0; width: .32em; height: .32em; -webkit-box-sizing: border-box; box-sizing: border-box; }
+
+/* A screen's status line ("Loading …", nothing there), a page's name over its grid */
+.by-status { position: absolute; }
+.by-empty, .by-empty-tile, .by-empty-text { position: absolute; }
+.by-heading { position: absolute; left: 0; top: 0; }
+
+/* Settings (views/settings.ts), as YouTube's: the list on the left (it scrolls), a line, the focused setting on the
+   right (its column moves up when taller than the screen), YouTube's confirmation over everything (the rail too).
+   Settings itself (by-settings--split; its pages over it, as Shortcuts, have the list alone): the categories on the
+   left, a line, the focused category's settings in the middle (each category's list in the same place, one shown), a
+   second line, the setting on the right; the middle and its line shown only while the category has more than one
+   setting, the right side narrower then (by-settings-panel--narrow) */
+.by-settings { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
+.by-settings-title, .by-settings-line { position: absolute; }
+/* Settings › About › Latest problems (views/problems-page.ts): the device's facts, a hint, two buttons, then the lines
+   in a box that cuts them (the list moves in it), all in one column in the middle; what happened wraps in it */
+.by-settings-log-facts, .by-settings-log-hint, .by-settings-log-buttons, .by-settings-log-box, .by-settings-log-foot { position: absolute; }
+.by-settings-log-box { overflow: hidden; }
+.by-settings-log-text, .by-settings-log-raw { word-wrap: break-word; }
+.by-settings-menu { position: absolute; bottom: 0; overflow: hidden; }
+.by-settings-list { position: relative; }
+.by-settings-panel { position: absolute; top: 0; right: 0; height: 720px; overflow: hidden; }
+/* The colour under Settings' panel while it shows over the app (the Theme settings: by-settings--preview), a layer of its
+   own: a change of colour (ui/theme.ts) repaints this plain layer, not the panel's tiles over it */
+.by-settings-backdrop { display: none; position: absolute; top: 0; right: 0; width: 480px; height: 720px; -webkit-transform: translateZ(0); }
+.by-settings--preview > .by-settings-backdrop { display: block; }
+.by-settings-middle { position: absolute; bottom: 0; overflow: hidden; }
+.by-settings-middle > .by-settings-list { position: absolute; left: 0; right: 0; top: 0; }
+.by-settings-count { float: right; }
+.by-settings-name, .by-settings-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.by-settings-body { position: relative; text-align: center; }
+/* The right side shows the parts of the focused setting's kind: a picture, the steps to link a phone and the TV code;
+   empty texts take no room */
+.by-settings-picture, .by-settings-link, .by-settings-code, .by-settings-info,
+.by-settings-summary:empty, .by-settings-note:empty { display: none; }
+.by-settings-body--info .by-settings-info { display: block; }
+.by-settings-body--picture .by-settings-picture, .by-question .by-settings-picture { display: block; }
+.by-settings-body--steps .by-settings-link, .by-settings-body--code .by-settings-link { display: inline-block; vertical-align: top; }
+.by-settings-body--code .by-settings-code { display: block; }
+/* (a group's settings on the right are rows as the middle's: left-aligned there too) */
+.by-settings-link, .by-settings-button, .by-settings-buttons .by-settings-item { text-align: left; }
+.by-settings-button { position: relative; }
+/* The choices and their note: for a grid of tiles they alone scroll (by-settings-scroll, views/settings.ts
+   scrollPanel) under the setting's name and description, which stay, their box clipping them there; other settings
+   scroll whole */
+.by-settings-choices { position: relative; overflow: hidden; }
+.by-settings-scroll { position: relative; }
+.by-question { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; z-index: 20; text-align: center; }
+/* webOS 1's engine keeps these two's layer once they are hidden (core/dom.ts setShown), with nothing drawn in it: the
+   whole app black under it, its keys still working, until the app is closed (issue #48, seen in LG's webOS 1.2
+   emulator). There they leave the display; by-old-engine: promise.js, webOS 1 and 2 alone */
+.by-old-engine .by-question[style*="visibility: hidden"], .by-old-engine .by-chatset[style*="visibility: hidden"] { display: none; }
+/* Screen off: over everything, the player, YouTube's and the toasts too (ui/screen-off.ts); its effects' looks */
+/* Screen dimming (ui/dim.ts): a black veil over everything, its darkness set inline; slow to come, quick to go */
+.by-dim { position: fixed; left: 0; top: 0; width: 1280px; height: 720px; z-index: 90; background: #000; opacity: 0; pointer-events: none;
+    -webkit-transition: opacity .25s linear; transition: opacity .25s linear; }
+.by-dim--slow { -webkit-transition-duration: 4s; transition-duration: 4s; }
+.by-dim--quick { -webkit-transition-duration: .5s; transition-duration: .5s; }
+.by-screen-off { position: fixed; left: 0; top: 0; width: 1280px; height: 720px; z-index: 70; overflow: hidden; }
+.by-screen-off > * { position: absolute; left: 0; width: 1280px; }
+/* Each moving part a layer of its own once shown (a frame before it moves), not made one as it starts to move: that
+   first frame took the TV up to 80 ms */
+.by-screen-off-top, .by-screen-off-bottom, .by-screen-off-line, .by-screen-off-dot, .by-screen-off-curtain, .by-screen-off-blind,
+.by-screen-off-sweep { will-change: transform, opacity; }
+.by-screen-off-wash, .by-screen-off-black { will-change: opacity; }
+.by-screen-off-wash, .by-screen-off-black, .by-screen-off-canvas { top: 0; height: 720px; }
+.by-screen-off-wash { background: #f4f8ff; }
+.by-screen-off-top, .by-screen-off-bottom, .by-screen-off-black { background: #000; }
+/* Old TV: black closes in from the top and bottom, meeting under a 6 high line in the middle (it pulls in to the dot
+   over black, nothing of the page beside it) */
+.by-screen-off-top { top: 0; height: 360px; }
+.by-screen-off-bottom { top: 360px; height: 360px; }
+.by-screen-off-line { top: 357px; height: 6px; background: #fff; border-radius: 3px; box-shadow: 0 0 10px 3px rgba(190, 220, 255, .9), 0 0 34px 8px rgba(120, 170, 255, .55); }
+.by-screen-off-dot { left: 622px; top: 342px; width: 36px; height: 36px; border-radius: 50%;
+    background: radial-gradient(circle, #fff 0, #fff 18%, rgba(170, 205, 255, .85) 38%, rgba(90, 140, 255, 0) 70%); }
+/* Theatre curtain: red velvet folds (one 120 wide fold, tiled), darker towards the floor, the two overlapping in the
+   middle; no blurred shadows (the TV draws those for most of a second) */
+.by-screen-off .by-screen-off-curtain { top: 0; width: 680px; height: 720px;
+    background-image: linear-gradient(180deg, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, .55)), linear-gradient(90deg, #5e0b17 0, #330610 40%, #16020a 58%, #5e0b17 100%);
+    background-size: 100% 100%, 120px 100%; }
+.by-screen-off .by-screen-off-curtain--right { left: 600px; }
+/* Blinds: strips growing down from their tops; Sweep: black with a soft leading edge 200 wide */
+.by-screen-off-blind { background: #000; -webkit-transform-origin: 50% 0; transform-origin: 50% 0; }
+.by-screen-off .by-screen-off-sweep { top: 0; width: 1480px; height: 720px; background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0, #000 200px); }
+/* Setting a shortcut: over the app's question too (views/shortcuts.ts) */
+.by-shortcut-prompt { z-index: 21; }
+.by-shortcut-key { float: right; }
+.by-shortcut-name { display: block; overflow: hidden; text-overflow: ellipsis; }
+.by-shortcut-dot { display: inline-block; }
+/* Every button's lines: a box that cuts them while they are read, the list moved in it (ui/pager.ts) */
+.by-shortcut-overview { position: relative; overflow: hidden; text-align: left; }
+
+/* "Who's watching?" (views/accounts.ts): its title, and the accounts in a row that moves along; a picture in each
+   circle (or its name's first letter), the handle only under the focused one */
+.by-who { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; overflow: hidden; }
+.by-who-title { position: absolute; left: 0; right: 0; text-align: center; }
+.by-who-row { position: absolute; white-space: nowrap; -webkit-transition: -webkit-transform .2s ease; }
+.by-who-item { display: inline-block; vertical-align: top; text-align: center; white-space: normal; }
+.by-who-picture { position: relative; overflow: hidden; }
+.by-who-img { display: block; width: 100%; height: 100%; }
+.by-who-plus { position: absolute; left: 50%; top: 50%; line-height: 0; }
+.by-who-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.by-who-handle { visibility: hidden; }
+.by-who-item--focused .by-who-handle { visibility: visible; }
+
+/* "Add your Google Account" (views/signin.ts): YouTube's background over the whole screen (the rail too), the left
+   column, the QR code's column on the right */
+.by-signin { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; overflow: hidden; z-index: 20; }
+.by-signin-bg { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
+.by-signin-left, .by-signin-right { position: absolute; }
+.by-signin-right { text-align: center; }
+.by-signin-wordmark, .by-signin-qr { display: block; }
+.by-signin-qr { margin: 0 auto; }
+
+/* YouTube's message in place of a screen's rows (views/videos.ts by-nudge): centred, its buttons in a line */
+.by-nudge { position: absolute; right: 0; text-align: center; }
+.by-nudge-button, .by-nudge-or { display: inline-block; }
+/* A confirmation's longer text (YouTube's, in paragraphs) */
+.by-question .by-settings-summary { white-space: pre-line; }
+
+/* The watch page (player/watch-page.ts) over its video: the theme places and draws its parts */
+.by-watch { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; overflow: hidden; will-change: transform; }
+.by-watch-shade, .by-watch-dim, .by-watch-body { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
+.by-watch-top, .by-watch-controls, .by-watch-status { position: absolute; }
+.by-watch-times { position: relative; }
+.by-watch-time { float: left; }
+.by-watch-length { float: right; }
+.by-watch-bar { position: relative; clear: both; }
+/* The bar's fills are scaled (no layout as the video plays), the knob is its own */
+.by-watch-loaded, .by-watch-played { position: absolute; left: 0; top: 0; width: 100%; height: 100%; -webkit-transform-origin: 0 0; -webkit-transform: scaleX(0); }
+/* The info bar (player/osd.ts; base.css .osd: display none): laid out once shown (osd--kept), then put away below the
+   screen while hidden (core/dom.ts standsBy) and kept drawn on a layer of its own, so it shows again with nothing drawn
+   anew (on the TV, 2026-11-17: frames lost over four OK and two Right 559 -> 237 ms); display none again once the
+   player closes. A tile preview's player hides it all the same (by-player--peek, below; its "> *" alone would lose to
+   this rule) */
+.osd.osd--kept { display: block; will-change: transform; }
+.by-player--peek > .osd.osd--kept { display: none; }
+/* The info bar's loaded stretch (own-player.ts setLoaded), under its played part (positioned to stay over it) */
+.by-osd-loaded { position: absolute; left: 0; top: 0; width: 100%; height: 100%; -webkit-transform-origin: 0 0; -webkit-transform: scaleX(0); }
+.by-player .osd-fill { position: relative; }
+.by-watch-knob { position: absolute; display: none; }
+.by-watch--bar .by-watch-knob { display: block; }
+.by-watch-marker { position: absolute; }
+/* A smooth bar: the fills glide to each new place (a jump of 10 s, a held key's slide, every beat of play) instead of
+   stepping: the fills by transform (the GPU), the small knob and marker by left; a bar's glow is theirs (colour rules,
+   ui/highlight.gen.ts) */
+.by-watch-played, .by-watch-loaded, .by-osd-loaded, .by-player .osd-fill { -webkit-transition: -webkit-transform .28s linear; }
+.by-watch-knob, .by-watch-marker, .by-player .osd-marker { -webkit-transition: left .22s cubic-bezier(.2, .7, .3, 1); }
+/* The like and dislike counts: a small note under each button (player/watch-page.ts drawCount) */
+.by-watch-count { position: absolute; left: 50%; top: 100%; margin-top: 4px; -webkit-transform: translateX(-50%); font-size: 13px; line-height: 16px;
+                  font-weight: 500; white-space: nowrap; color: rgba(255, 255, 255, .85); text-shadow: 0 1px 3px rgba(0, 0, 0, .8); pointer-events: none; }
+/* The controls see-through (the MeeTube look: Settings › Theme; the page's class by-watch--glass): the buttons clear
+   glass, the shade over the video lighter and not tinted, the video showing through */
+.by-watch--glass .by-watch-button, .by-watch--glass .by-watch-group {
+    background-image: -webkit-linear-gradient(top, rgba(255, 255, 255, .3) 0, rgba(255, 255, 255, .08) 50%, rgba(255, 255, 255, .16) 100%);
+    background-color: rgba(255, 255, 255, .06);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3), inset 0 1px 0 rgba(255, 255, 255, .55), 0 6px 20px rgba(0, 0, 0, .3); }
+.by-watch--glass .by-watch-group .by-watch-button { background: transparent; box-shadow: none; }
+.by-watch--glass .by-watch-button--focused, .by-watch--glass .by-watch-group .by-watch-button--focused {
+    background-color: rgba(255, 255, 255, .93);
+    background-image: -webkit-linear-gradient(top, #fff 0, #e2e2e2 100%);
+    box-shadow: inset 0 1px 0 #fff, 0 0 22px rgba(255, 255, 255, .4), 0 6px 20px rgba(0, 0, 0, .3); }
+.by-watch--glass .by-watch-shade { background-image: -webkit-linear-gradient(top, rgba(0, 0, 0, .55) 0, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, .55) 85%, rgba(0, 0, 0, .75) 100%); }
+.by-watch--glass .by-watch-bar { background: rgba(255, 255, 255, .22); box-shadow: inset 0 1px 1px rgba(0, 0, 0, .3), 0 0 0 1px rgba(255, 255, 255, .2); }
+/* The subtitles go under the watch page (player/own-player.ts) */
+.by-player--watch .vod-subtitles { display: none; }
+/* (a subtitle size being chosen in the player's menu: the page under the video steps aside but its menu, the subtitles
+   show beside it, over the picture: their place there is the theme's, themes/youtube.css) */
+.by-player--sizing .by-watch-dim, .by-player--sizing .by-watch-body { visibility: hidden; }
+.by-player--watch.by-player--sizing .vod-subtitles { display: block; z-index: 1; }
+/* (the subtitles' colours over the menu they were opened from: .by-panel, 30) */
+.by-player > .by-colours { z-index: 31; }
+/* A live stream's chat (player/chat-view.ts): shown while the player is marked by-player--chat, not under the watch
+   page; its newest messages at the bottom, older ones cut at the top */
+.by-chat { position: absolute; overflow: hidden; display: none; }
+.by-player--chat .by-chat { display: block; }
+.by-player--watch .by-chat { display: none; }
+.by-chat-list { position: absolute; left: 0; right: 0; bottom: 0; }
+/* Beside the picture as a strip, the picture zoomed: the black band over what it covers beside the strip */
+.by-chat-matte { position: absolute; left: 0; right: 0; display: none; background: #000; }
+/* Along the bottom as a ticker or one at a time: one strip */
+.by-chat-ticker, .by-chat-one { position: absolute; display: none; white-space: nowrap; }
+.by-chat--ticker .by-chat-ticker, .by-chat--one .by-chat-one { display: block; }
+.by-chat-tick { display: inline-block; }
+/* Danmaku: the messages fly across the whole picture in lanes (player/chat-view.ts) */
+.by-chat-danmaku { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: none; }
+.by-chat--danmaku .by-chat-danmaku { display: block; }
+.by-chat--danmaku .by-chat-list { display: none; }
+.by-chat-fly { position: absolute; left: 0; white-space: nowrap; will-change: transform; }
+.by-chat-one-line { overflow: hidden; text-overflow: ellipsis; }
+/* Live chat settings (player/chat-settings.ts): over the player, or over everything with its example behind it */
+.by-chatset { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; z-index: 12; }
+.by-chatset-scene, .by-chatset-picture { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.by-chatset-note, .by-chatset-panel, .by-chatset-value { position: absolute; }
+.by-chatset-row { position: relative; white-space: nowrap; }
+.by-chatset-row--hidden { display: none; }
+.by-chatset-hint { position: absolute; display: none; text-align: center; }
+.by-chatset-hint-text { display: inline-block; }
+.by-chatset--arranging .by-chatset-panel, .by-chatset--arranging .by-chatset-note, .by-chatset--low .by-chatset-note { display: none; }
+.by-chatset--arranging .by-chatset-hint { display: block; }
+.by-watch-buttons { position: relative; }
+.by-watch-left, .by-watch-right { position: absolute; top: 0; white-space: nowrap; }
+.by-watch-left { left: 0; }
+.by-watch-right { right: 0; }
+/* (centred across the whole row, over the left buttons: only its own buttons take the Magic Remote's pointer) */
+.by-watch-center { position: absolute; left: 0; right: 0; top: 0; text-align: center; white-space: nowrap; pointer-events: none; }
+.by-watch-center > * { pointer-events: auto; }
+.by-watch-button, .by-watch-group { position: relative; display: inline-block; vertical-align: top; box-sizing: border-box; }
+.by-watch-button svg { display: block; }
+/* The Sound panel over the speaker (watch-page.ts): faded in; the volume's level scaled and its knob carried by layers
+   of their own, there from the start (nothing laid out or drawn as it moves); a line with nothing to set is away */
+.by-watch-sound { position: absolute; z-index: 1; visibility: hidden; opacity: 0; -webkit-transition: opacity .15s ease, visibility 0s linear .15s; }
+.by-watch-sound--open { visibility: visible; opacity: 1; -webkit-transition: opacity .12s ease-out; }
+.by-watch-sound-line { position: relative; white-space: nowrap; overflow: hidden; }
+.by-watch-sound-line--off { display: none; }
+.by-watch-sound-value { float: right; }
+.by-watch-sound-track, .by-watch-sound-knob { position: absolute; }
+.by-watch-sound-fill { height: 100%; -webkit-transform-origin: 0 0; will-change: transform; }
+.by-watch-sound-at { position: absolute; left: 0; top: 0; width: 100%; height: 100%; will-change: transform; }
+.by-watch-avatar { overflow: hidden; }
+.by-watch-avatar-img { display: block; width: 100%; height: 100%; }
+.by-watch-related { position: absolute; left: 0; width: 1280px; }
+
+/* The panel on the right of the watch page and a channel's page (ui/side-panel.ts) */
+/* A column: the title as tall as its lines, the list in the rest */
+.by-panel { position: absolute; top: 0; right: 0; height: 720px; overflow: hidden; z-index: 30;
+    display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+.by-panel-title { -webkit-flex: none; flex: none; }
+.by-panel-view { position: relative; -webkit-flex: 1; flex: 1; overflow: hidden; }
+.by-line { position: relative; }
+.by-check { position: absolute; }
+
+/* SponsorBlock segments and chapters on a bar (player/bar-marks.ts): stripes and gaps over the bar's track */
+.by-bar-marks { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.by-sb { position: absolute; top: 0; height: 100%; }
+.by-chapter-gap { position: absolute; top: 0; height: 100%; }
+.by-paid { position: relative; white-space: nowrap; }
+.by-paid.by-paid--none { display: none; }
+.by-paid-row { position: absolute; z-index: 3; white-space: nowrap; }
+.by-paid-icon { display: inline-block; vertical-align: middle; line-height: 0; }
+
+/* "Up next" at a video's end (player/up-next.ts) and stats for nerds (player/stats-box.ts) */
+.by-upnext { position: absolute; }
+.by-upnext-img { display: block; }
+.by-stats { position: absolute; white-space: pre; }
+
+/* Settings › Subtitles' "More languages" (ui/language-picker.ts): over Settings, the typed text, the languages that
+   match left of the keyboard */
+.by-langs { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; z-index: 5; }
+/* (over a video: a subtitle colour's code typed, over the colours' page (31)) */
+.by-langs--video { z-index: 32; }
+.by-langs-title, .by-langs-field, .by-langs-list, .by-langs-keys { position: absolute; }
+.by-langs-item { position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.by-langs-none { position: absolute; left: 0; top: 0; }
+.by-langs .bd-keyboard { margin: 0; }
+.bd-key--gap { visibility: hidden; }
+
+/* A channel's page (views/channel.ts): its banner behind, its header, its rows under it */
+.by-channel { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; overflow: hidden; }
+.by-channel-banner { position: absolute; }
+.by-channel-shade, .by-channel-rows { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
+.by-channel-head { position: absolute; }
+.by-channel-avatar { display: block; }
+.by-channel-buttons { white-space: nowrap; }
+
+/* A row's pills (ui/pills.ts): a channel's buttons, "Up next"'s */
+.by-pill { display: inline-block; }
+
+/* A page's tabs beside its name (views/videos.ts) */
+.by-tab { display: inline-block; }
+
+/* The loading sign (ui/fill-loader.ts): in the middle of the screen, a dimmed picture and a bright copy filling it */
+.by-loader { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; z-index: 5; }
+.by-loader-pulse { position: absolute; left: 50%; top: 50%; }
+.by-loader-box { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
+.by-loader-inner { width: 100%; height: 100%; }
+.by-loader-image { display: block; }
+.by-loader.by-loader--snap .by-loader-box, .by-loader.by-loader--snap .by-loader-inner { -webkit-transition: none; }
+/* The loading signs that turn (ui/spinner.ts): a point in the middle of the screen, as the loading sign's place, each
+   part placed from it (themes/youtube.css draws them); shown only with by-loader-spin--on, under which their animations
+   are named: hidden, nothing of theirs ticks. Never in a tile's preview (by-player--peek, below: its "> *" alone would
+   lose to the rule that shows it, as the info bar's) */
+.by-loader-spin { display: none; position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 5; }
+.by-loader-spin.by-loader-spin--on { display: block; }
+.by-player--peek > .by-loader-spin { display: none; }
+
+/* A live stream or a premiere not begun yet (player/live-wait.ts), laid out as YouTube's own TV app lays out its waiting
+   screen: the title at the top left, how far off and when under it, its channel and that it plays by itself, over its
+   slate's picture (the poster) darkened there (a slate's own lettering at its foot: nothing written over it) */
+/* (darker at the top under its words, and at the foot under its buttons: a slate's own lettering is often there) */
+.by-player-live { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: linear-gradient(to bottom, rgba(0, 0, 0, .8) 0%, rgba(0, 0, 0, .5) 28%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0) 66%, rgba(0, 0, 0, .55) 84%, rgba(0, 0, 0, .85) 100%); background-color: rgba(0, 0, 0, .2); }
+.by-player-live-title, .by-player-live-when, .by-player-live-channel, .by-player-live-note { position: absolute; left: 110px; right: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.by-player-live-title { top: 56px; font-size: 30px; line-height: 40px; font-weight: 600; color: #fff; }
+.by-player-live-when { top: 100px; font-size: 20px; line-height: 28px; font-weight: 500; color: #fff; }
+.by-player-live-channel { top: 130px; font-size: 18px; line-height: 26px; color: #c8c8c8; }
+.by-player-live-note { top: 162px; font-size: 16px; line-height: 24px; color: #a8a8a8; }
+/* (Play and Notify me at its foot, as YouTube's app has its Notify me) */
+.by-player-live-buttons { position: absolute; left: 110px; bottom: 72px; white-space: nowrap; }
+/* A song's music screen over its picture (player/song-screen.ts): a blur of the cover (a small
+   canvas made from it, stretched: no filter), darkened; the cover in the middle (a canvas of its size); its title
+   and artist under it */
+.by-player-music { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+.by-player-music-blur { position: absolute; left: 0; top: -280px; width: 1280px; height: 1280px; }
+.by-player-music-shade { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, .45); }
+.by-player-music-art { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.by-player-music-cover { position: absolute; left: 0; right: 0; top: 168px; text-align: center; line-height: 0; }
+/* (the cover in its own shape: each style sets its height, its width follows the picture's (a still upload's frame may
+   be wider than a square: player/song-screen.ts contentBox); the sleeve holds it and Vinyl's record, the clip rounds it
+   and holds Zoom's picture in) */
+.by-player-music-sleeve, .by-player-music-clip { display: inline-block; position: relative; vertical-align: top; }
+.by-player-music-clip { overflow: hidden; border-radius: 8px; }
+.by-player-music-pic { display: block; width: auto; height: 256px; }
+.by-player-music-title, .by-player-music-artist { position: absolute; left: 120px; right: 120px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.by-player-music-title { top: 448px; font-size: 26px; line-height: 34px; font-weight: 500; color: #fff; }
+.by-player-music-artist { top: 486px; font-size: 20px; line-height: 28px; color: #c8c8c8; }
+/* The song screen's styles (Settings › Screens › Song screen: player/song-screen.ts). Each keeps every sharp
+   part moving, so nothing stands still on an OLED screen; only transforms are animated, on layers of their own, and
+   only while the screen shows (Drift is the player's own small move each minute). The card holds the cover, title and
+   artist: Float moves the art one way and the card the other, a path that bounces round the screen. The art fills the
+   screen but is clear outside its parts, which the TV leaves undrawn: measured with it moving, the same video memory
+   as Drift (2026-12-06) */
+.by-player-music-card { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.by-player-music-disc { display: none; }
+/* The backgrounds (Settings › Screens › Song background): the blur, the colour or the gradient on the background's
+   canvas (a few pixels for the colour and the gradient, stretched smoothly), under the shade; black: neither */
+.by-player-music--black .by-player-music-blur, .by-player-music--black .by-player-music-shade { display: none; }
+/* Settings' preview of the song screen (views/song-preview.ts): the TV's screen made smaller (one transform, so its
+   moving parts are drawn small) in a window between the sidebar and Settings' narrowed choices, over the app */
+.by-song-preview { display: none; position: absolute; left: 84px; top: 162px; width: 704px; height: 396px; overflow: hidden; border-radius: 12px;
+    z-index: 4; box-shadow: 0 0 0 1px rgba(255, 255, 255, .16), 0 16px 48px rgba(0, 0, 0, .6); }
+.by-song-preview.by-song-preview--on { display: block; }
+/* (the choice's note under the window: what its look does, which Settings' own note shows only below its choices) */
+.by-song-preview-note { display: none; position: absolute; left: 84px; top: 574px; width: 672px; padding: 10px 16px; border-radius: 10px; z-index: 4;
+    font-size: 20px; line-height: 28px; text-align: center; color: #fff; background: rgba(0, 0, 0, .72); }
+.by-song-preview-note.by-song-preview--on { display: block; }
+.by-song-preview-screen { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; -webkit-transform: scale(.55); -webkit-transform-origin: 0 0;
+    transform: scale(.55); transform-origin: 0 0; }
+.by-player-music--breathe .by-player-music-art, .by-player-music--vinyl .by-player-music-art,
+.by-player-music--zoom .by-player-music-art { -webkit-animation: by-song-wander 240s linear infinite; animation: by-song-wander 240s linear infinite; }
+/* Breathe: a bigger cover slowly swelling and settling, its title and artist going down and back with its lower edge
+   (half of its 6% growth: 9.6 px), in the same time, so they stay under it */
+.by-player-music--breathe .by-player-music-cover { top: 120px; }
+.by-player-music--breathe .by-player-music-pic { height: 320px; }
+.by-player-music--breathe .by-player-music-clip { -webkit-animation: by-song-breathe 9s ease-in-out infinite; animation: by-song-breathe 9s ease-in-out infinite; }
+.by-player-music--breathe .by-player-music-title, .by-player-music--breathe .by-player-music-artist { -webkit-animation: by-song-breathe-under 9s ease-in-out infinite; animation: by-song-breathe-under 9s ease-in-out infinite; }
+.by-player-music--breathe .by-player-music-title, .by-player-music--vinyl .by-player-music-title, .by-player-music--zoom .by-player-music-title { top: 478px; }
+.by-player-music--breathe .by-player-music-artist, .by-player-music--vinyl .by-player-music-artist, .by-player-music--zoom .by-player-music-artist { top: 516px; }
+/* Zoom: the picture slowly zooming in and out inside the cover's still frame. Only the picture moves, a layer the
+   cover's size: an animated layer is drawn whole at the TV's own pixels (a 1920 window at twice its pixels: three
+   per layout px) and as large as it grows, so a picture filling the screen took ~200 MB of the TV's video memory and
+   the TV's web app manager with it (2026-12-06) */
+.by-player-music--zoom .by-player-music-cover { top: 110px; }
+.by-player-music--zoom .by-player-music-clip { border-radius: 0; }
+.by-player-music--zoom .by-player-music-pic { height: 340px; -webkit-animation: by-song-zoom 24s ease-in-out infinite alternate; animation: by-song-zoom 24s ease-in-out infinite alternate; }
+/* Float: a small card gliding round the screen */
+.by-player-music--float .by-player-music-art { -webkit-animation: by-song-float-x 37s linear infinite alternate; animation: by-song-float-x 37s linear infinite alternate; }
+.by-player-music--float .by-player-music-card { width: 360px; height: 300px; -webkit-animation: by-song-float-y 23s linear infinite alternate; animation: by-song-float-y 23s linear infinite alternate; }
+.by-player-music--float .by-player-music-cover { top: 0; }
+.by-player-music--float .by-player-music-pic { height: 200px; }
+.by-player-music--float .by-player-music-title, .by-player-music--float .by-player-music-artist { left: 0; right: 0; }
+.by-player-music--float .by-player-music-title { top: 216px; font-size: 22px; line-height: 30px; }
+.by-player-music--float .by-player-music-artist { top: 248px; font-size: 18px; line-height: 26px; }
+/* Vinyl: the cover as the sleeve, its record half out behind it at its right edge whatever its width, turning, the
+   cover small on its label; the sleeve and the record's part out (130 px) centred together */
+.by-player-music--vinyl .by-player-music-cover { top: 150px; padding-right: 130px; }
+.by-player-music--vinyl .by-player-music-pic { height: 300px; }
+.by-player-music--vinyl .by-player-music-clip { border-radius: 4px; -webkit-animation: by-song-sway 40s ease-in-out infinite alternate; animation: by-song-sway 40s ease-in-out infinite alternate; }
+.by-player-music--vinyl .by-player-music-disc { display: block; position: absolute; right: -130px; top: 10px; width: 280px; height: 280px; border-radius: 50%;
+    background-color: #111; background-image: -webkit-repeating-radial-gradient(center, circle, #111 0, #111 3px, #242424 4px, #111 5px); background-image: repeating-radial-gradient(circle, #111 0, #111 3px, #242424 4px, #111 5px);
+    -webkit-animation: by-song-spin 4s linear infinite; animation: by-song-spin 4s linear infinite; }
+.by-player-music-label { position: absolute; left: 50%; top: 50%; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; }
+@-webkit-keyframes by-song-wander { 0%, 100% { -webkit-transform: translate(0, 0); } 25% { -webkit-transform: translate(16px, -10px); } 50% { -webkit-transform: translate(0, 12px); } 75% { -webkit-transform: translate(-16px, -6px); } }
+@keyframes by-song-wander { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(16px, -10px); } 50% { transform: translate(0, 12px); } 75% { transform: translate(-16px, -6px); } }
+@-webkit-keyframes by-song-breathe { 0%, 100% { -webkit-transform: scale(1); } 50% { -webkit-transform: scale(1.06); } }
+@keyframes by-song-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@-webkit-keyframes by-song-breathe-under { 0%, 100% { -webkit-transform: translate(0, 0); } 50% { -webkit-transform: translate(0, 9.6px); } }
+@keyframes by-song-breathe-under { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(0, 9.6px); } }
+@-webkit-keyframes by-song-zoom { from { -webkit-transform: scale(1) translate(0, 0); } to { -webkit-transform: scale(1.25) translate(-12px, 8px); } }
+@keyframes by-song-zoom { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.25) translate(-12px, 8px); } }
+@-webkit-keyframes by-song-float-x { from { -webkit-transform: translate(40px, 0); } to { -webkit-transform: translate(880px, 0); } }
+@keyframes by-song-float-x { from { transform: translate(40px, 0); } to { transform: translate(880px, 0); } }
+@-webkit-keyframes by-song-float-y { from { -webkit-transform: translate(0, 40px); } to { -webkit-transform: translate(0, 380px); } }
+@keyframes by-song-float-y { from { transform: translate(0, 40px); } to { transform: translate(0, 380px); } }
+@-webkit-keyframes by-song-spin { from { -webkit-transform: rotate(0); } to { -webkit-transform: rotate(360deg); } }
+@keyframes by-song-spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+/* (Vinyl's sleeve moving a few pixels to and fro beside its turning record, as slowly as Drift: too little to see, enough
+   that its sharp edges never stand still) */
+@-webkit-keyframes by-song-sway { from { -webkit-transform: translate(-3px, 0); } to { -webkit-transform: translate(3px, 0); } }
+@keyframes by-song-sway { from { transform: translate(-3px, 0); } to { transform: translate(3px, 0); } }
+/* A tile's preview (player/preview.ts) in the player's own video (by-player--peek): the player clipped to the tile,
+   its video filling it (wider videos cropped), the rest of the player hidden and transparent, a ring over the
+   video's corners beside the player (themes: by-peek-ring) */
+.by-player--peek { background: transparent; overflow: hidden; }
+.by-player--peek > * { display: none; }
+.by-player--peek > video, .by-player--peek > .by-player-poster { display: block; }
+/* The Shorts screen (player/shorts.ts): the look's background under the video, the video in the upright box
+   (player/shorts.ts SHORTS_BOX: 394, 0, 405 x 720), nothing over it before its first frame, the player's clock, sign and
+   chip not shown, its bar fitted to the box's foot (times and the seek bar only, the play or pause sign beside them);
+   what is laid over the video (its corners, dim, ring, the progress line) at the same place */
+/* (the player see-through: the page's own background under it, the look's) */
+.by-player.by-player--shorts { background: transparent; }
+.by-player.by-player--shorts .osd { left: 394px; right: auto; width: 405px; bottom: 0; padding: 96px 20px 18px 64px; -webkit-box-sizing: border-box;
+    box-sizing: border-box; border-radius: 0 0 12px 12px; }
+.by-player.by-player--shorts .osd-head, .by-player.by-player--shorts .osd-now, .by-player.by-player--shorts .osd-meta,
+.by-player.by-player--shorts .osd-text, .by-player.by-player--shorts .osd-next, .by-player.by-player--shorts .osd-message { display: none; }
+.by-player.by-player--shorts .osd-bar { width: auto; }
+.by-player.by-player--shorts .by-video-corner, .by-player.by-player--shorts .by-paid-row,
+.by-player.by-player--shorts > .by-loader { display: none; }
+.by-player.by-player--shorts .vod-subtitles { left: 394px; right: 481px; bottom: 72px; }
+/* (their size or colours being chosen: beside the page, 540 px) */
+.by-player.by-player--shorts.by-player--sizing .vod-subtitles { right: 552px; }
+.by-shorts { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
+/* (the loading sign while Down waits for more Shorts on the last one: in the box's middle) */
+.by-player--shorts > .by-loader-spin { left: 596px; top: 360px; }
+/* (the video's corners: a piece over each, in the page's background (themes), cut round by a mask) */
+.by-shorts-corner { position: absolute; width: 12px; height: 12px; }
+.by-shorts-corner--tl { left: 394px; top: 0; -webkit-mask-image: radial-gradient(circle at 100% 100%, transparent 11.5px, currentColor 12px); }
+.by-shorts-corner--tr { left: 787px; top: 0; -webkit-mask-image: radial-gradient(circle at 0 100%, transparent 11.5px, currentColor 12px); }
+.by-shorts-corner--bl { left: 394px; top: 708px; -webkit-mask-image: radial-gradient(circle at 100% 0, transparent 11.5px, currentColor 12px); }
+.by-shorts-corner--br { left: 787px; top: 708px; -webkit-mask-image: radial-gradient(circle at 0 0, transparent 11.5px, currentColor 12px); }
+.by-shorts-dim, .by-shorts-ring { position: absolute; left: 394px; top: 0; width: 405px; height: 720px; border-radius: 12px; }
+/* (the ring fading after a while without a key, or none: Settings › Screens › Border around the Short) */
+.by-shorts-ring--rest { opacity: 0; -webkit-transition: opacity .8s; }
+.by-shorts-ring--off { display: none; }
+/* (the Short's picture drawn a few pixels small each side, stretched: Settings › Screens › Glow beside the Short) */
+.by-shorts-glow { position: absolute; top: 0; height: 720px; opacity: .95; -webkit-filter: saturate(1.6) brightness(1.2); -webkit-transform: translateZ(0); }
+.by-shorts-glow--left { left: 0; width: 394px; }
+.by-shorts-glow--right { left: 799px; width: 481px; }
+.by-shorts-dim { visibility: hidden; }
+.by-shorts--column .by-shorts-dim { visibility: inherit; }
+.by-shorts-progress { position: absolute; left: 394px; top: 717px; width: 405px; height: 3px; overflow: hidden; border-radius: 0 0 12px 12px; }
+.by-shorts-progress-fill { height: 100%; -webkit-transform-origin: 0 0; -webkit-transform: scaleX(0); }
+/* (the player's bar shown: its own line instead, the play or pause sign beside it) */
+.by-player--osd .by-shorts-progress { visibility: hidden; }
+.by-shorts-state { display: none; position: absolute; left: 414px; bottom: 20px; }
+.by-player--osd .by-shorts-state--pause, .by-player--osd.by-player--paused .by-shorts-state--play { display: block; }
+.by-player--osd.by-player--paused .by-shorts-state--pause { display: none; }
+/* (the hint's chevron on the middle of its line, as YouTube's) */
+.by-shorts-hint { position: absolute; right: 48px; top: 48px; white-space: nowrap; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+/* (no line of its own: the arrow inside its box, not on a line as tall as the hint's, 17 px lower) */
+.by-shorts-hint-icon { -webkit-flex: none; flex: none; line-height: 0; }
+.by-shorts-column { position: absolute; left: 836px; bottom: 37px; width: 408px; -webkit-transform: translate3d(0, 0, 0); }
+.by-shorts--opened .by-shorts-column, .by-shorts--opened .by-shorts-hint { visibility: hidden; }
+.by-shorts-item { position: relative; overflow: hidden; }
+.by-shorts-title-text, .by-shorts-age { overflow: hidden; }
+.by-shorts-badge { display: table; white-space: nowrap; }
+.by-shorts-badge-icon { display: inline-block; vertical-align: middle; line-height: 0; }
+.by-shorts-age { white-space: nowrap; text-overflow: ellipsis; }
+/* (a row of an icon or picture and its text: on one line, the text cut to what is left) */
+.by-shorts-link, .by-shorts-channel, .by-shorts-subscribe { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.by-shorts-item-icon, .by-shorts-avatar { -webkit-flex: none; flex: none; }
+.by-shorts-item-text { -webkit-flex: 1; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* (each button a pill: its icon and its number beside it; round without one) */
+.by-shorts-buttons { position: relative; white-space: nowrap; }
+.by-shorts-button { display: inline-block; position: relative; vertical-align: top; }
+.by-shorts-button-icon, .by-shorts-count { display: inline-block; vertical-align: top; }
+.by-shorts-count { max-width: 88px; overflow: hidden; text-overflow: ellipsis; }
+.by-shorts-count:empty { display: none; }
+.by-shorts-about, .by-shorts-remix { position: absolute; left: 836px; width: 408px; }
+.by-shorts-fact { display: inline-block; width: 33%; vertical-align: top; text-align: center; }
+.by-shorts .by-comments-dim { display: none; }
+/* Between two Shorts (player/shorts.ts SLIDE_MS) the video is replaced in place; the column's texts slide out over the
+   first half and back in over the second (drawn anew between them; Down moves them up, Up down), on a layer of their
+   own kept (the translate3d above), each half an animation of its own: a class anew starts it */
+.by-shorts-column--out-up { -webkit-animation: by-shorts-column-out-up .075s ease-in both; }
+.by-shorts-column--in-up { -webkit-animation: by-shorts-column-in-up .075s ease-out both; }
+.by-shorts-column--out-down { -webkit-animation: by-shorts-column-out-down .075s ease-in both; }
+.by-shorts-column--in-down { -webkit-animation: by-shorts-column-in-down .075s ease-out both; }
+@-webkit-keyframes by-shorts-column-out-up { from { -webkit-transform: translate3d(0, 0, 0); opacity: 1; } to { -webkit-transform: translate3d(0, -48px, 0); opacity: 0; } }
+@-webkit-keyframes by-shorts-column-in-up { from { -webkit-transform: translate3d(0, 48px, 0); opacity: 0; } to { -webkit-transform: translate3d(0, 0, 0); opacity: 1; } }
+@-webkit-keyframes by-shorts-column-out-down { from { -webkit-transform: translate3d(0, 0, 0); opacity: 1; } to { -webkit-transform: translate3d(0, 48px, 0); opacity: 0; } }
+@-webkit-keyframes by-shorts-column-in-down { from { -webkit-transform: translate3d(0, -48px, 0); opacity: 0; } to { -webkit-transform: translate3d(0, 0, 0); opacity: 1; } }
+/* Comments over the video (player/comments-view.ts): the watch page's own content hidden meanwhile */
+.by-watch--comments .by-watch-body, .by-watch--comments .by-watch-shade, .by-watch--comments .by-watch-dim { visibility: hidden; }
+.by-comments, .by-comments-dim { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
+.by-comments-dim { opacity: 0; -webkit-transition: opacity .25s ease; }
+.by-comments--replies .by-comments-dim { opacity: 1; }
+.by-comments-panel, .by-comments-head, .by-comments-body, .by-comments-list { position: absolute; }
+.by-comments-panel, .by-comments-body { overflow: hidden; }
+.by-comments-list { left: 0; top: 0; width: 100%; -webkit-transition: -webkit-transform .2s ease-out; }
+.by-comment { position: relative; }
+.by-comment-head, .by-comment--handoff { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.by-comment-by, .by-comment-handoff { -webkit-flex: 1; flex: 1; overflow: hidden; }
+.by-comment-by { white-space: nowrap; text-overflow: ellipsis; }
+.by-comment-handoff { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.by-comment-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; word-wrap: break-word; white-space: pre-line; }
+.by-comment--focal .by-comment-text { display: block; -webkit-line-clamp: none; }
+.by-comment-count-icon, .by-comment-button { display: inline-block; }
+.by-volume { position: absolute; z-index: 7; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+             visibility: hidden; opacity: 0; -webkit-transition: opacity .35s ease, visibility 0s linear .35s; }
+.by-volume--shown { visibility: visible; opacity: 1; -webkit-transition: opacity .2s ease-out; }
+/* The level is scaled on a layer of its own, there from the start: nothing laid out or drawn as it moves (a width
+   that glides is laid out and drawn per frame by the page, which a playing video keeps busy) */
+.by-volume-fill { height: 100%; -webkit-transform-origin: 0 0; will-change: transform; }
+.by-peek-ring { position: absolute; display: none; z-index: 41; }
+.by-peek-ring.by-peek-ring--on { display: block; }
+
+/* Search's suggestions beside the keyboard (views/search.ts), Home's search bar over its first row (views/videos.ts) */
+.by-suggestions { position: absolute; }
+.by-suggestion { position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.by-suggestion-icon, .by-suggestion-picture { position: absolute; line-height: 0; }
+.by-search--rows .bd-keyboard, .by-search--rows .by-suggestions { visibility: hidden; }
+.by-search-bar, .by-search-mic { position: absolute; }
+/* The bar's magnifier: only where the look draws the bar as a button (ui/theme.ts capsuleRules), else its word */
+.by-search-glyph { display: none; position: absolute; left: 10px; top: 10px; width: 24px; height: 24px; line-height: 0; }
+/* A playlist's page (views/list-stage.ts): the focused video's frame under the list, over it with Backdrop the shade and
+   the dark band behind the list, the video's details; while its preview fills the screen the page lies over the
+   player's video (bd-page--previewing: the player under the page) */
+.by-list-back, .by-list-frame, .by-list-shade, .by-list-band, .by-list-info, .bd-tile-rank { position: absolute; }
+.by-list-back { left: 0; top: 0; width: 1280px; height: 720px; }
+.by-list-frame { overflow: hidden; }
+.by-list-back, .by-list-info, .by-list-shade, .by-list-band { display: none; }
+.bd-page--list .by-list-back, .bd-page--list .by-list-info, .bd-page--backdrop .by-list-shade, .bd-page--backdrop .by-list-band { display: block; }
+.by-list-title, .by-list-about, .by-list-panel--side .by-list-item-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.by-list-about { -webkit-line-clamp: 3; }
+.by-list-line, .by-list-votes { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.by-list-vote-icon { display: inline-block; vertical-align: middle; line-height: 0; }
+.by-list-vote-icon svg { display: block; }
+/* (the preview fills the screen under the page, as a channel's banner video: by-player--under and bd-stage--over
+   below; the frame with the video's picture gives way to it, the shade, the band and all the page draws stay over it) */
+.bd-page--previewing .by-list-frame { visibility: hidden; }
+/* The playlist over the player (player/list-panel.ts): a strip across the bottom or a list at the side, over the
+   picture's layers (under the watch page), only the videos near the focus drawn */
+.by-list-panel, .by-list-panel-head, .by-list-panel-items, .by-list-item, .by-list-item-number, .by-list-item-label,
+.by-list-item-text { position: absolute; }
+.by-list-panel { z-index: 4; overflow: hidden; }
+.by-list-panel-items { -webkit-transition: -webkit-transform .2s ease-out; }
+.by-list-panel-head { white-space: nowrap; }
+.by-list-item-pic { position: relative; overflow: hidden; }
+.by-list-picture, .by-list-item-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.by-list-item-title, .by-list-item-line { overflow: hidden; text-overflow: ellipsis; }
+.by-list-panel--strip .by-list-item-title, .by-list-item-line { white-space: nowrap; }
+/* Play mix's preview plays in a channel's banner, the player under the page for it (the page is a layer of its own,
+   bd-stage, so nothing in it can be raised over the player): the player at the page's own level and the page one
+   above it meanwhile (bd-stage--over, set on the layer itself: a class on the app would have every element under it
+   looked at; over the background's canvas, under the sidebar and the panels as ever), the banner's picture gives
+   way, and what the page draws there (its shade, name, buttons, the search bar) is over the video */
+.by-player--under { z-index: 0; }
+.bd-stage--over { z-index: 1; }
+.by-channel--preview .by-channel-banner { visibility: hidden; }
+.by-feed-top { position: absolute; left: 0; top: 0; width: 1280px; }
+/* (a page's grid: over its lines that have scrolled up, under its title and buttons; the view sets its height) */
+.by-page-top { position: absolute; left: 0; top: 0; width: 1280px; display: none; }
+.by-search-top { position: absolute; left: 0; top: 0; width: 1280px; }
+.bd-search-query { position: absolute; }
+.by-search-back { position: absolute; line-height: 0; }
+
+/* Subscriptions (views/subscriptions.ts): the channels and the pills over its rows (they slide away in the rows) */
+.by-subs { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; overflow: hidden; }
+.by-subs-rows { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; -webkit-transition: -webkit-transform .25s cubic-bezier(.2, .7, .3, 1); }
+/* (over the videos: what has scrolled up past their top goes under it; under the channels and what else is at the top) */
+.by-subs-top { position: absolute; left: 0; top: 0; width: 1280px; }
+.by-subs-head { position: absolute; overflow: hidden; -webkit-transition: -webkit-transform .25s cubic-bezier(.2, .7, .3, 1), opacity .3s ease; }
+.by-subs-strip { position: relative; white-space: nowrap; -webkit-transition: -webkit-transform .2s ease; }
+.by-subs-channel { position: relative; display: inline-block; vertical-align: top; }
+.by-subs-picture { display: block; }
+.by-subs-dot { position: absolute; }
+.by-subs-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.by-subs-pills { white-space: nowrap; }
+.by-subs-pill { display: inline-block; }
+/* With the channels at the side (by-subs--side) the row at the top is not drawn; the screen's name, the column
+   (views/channel-column.ts: each item at its own place in a list that slides) and the line beside it show while the
+   focus is there, the videos' heading and "Visit channel" while it is in the videos (the screen hides the others) */
+.by-subs-title, .by-subs-column, .by-subs-rule, .by-subs-heading, .by-subs-visit { position: absolute; display: none; white-space: nowrap; }
+.by-subs--side .by-subs-title, .by-subs--side .by-subs-column, .by-subs--side .by-subs-rule, .by-subs--side .by-subs-heading,
+.by-subs--side .by-subs-visit { display: block; }
+.by-subs--side .by-subs-head { display: none; }
+.by-subs-column { overflow: hidden; }
+.by-subs-items { position: relative; -webkit-transition: -webkit-transform .2s ease; }
+.by-subs-item, .by-subs-label, .by-subs-item-picture, .by-subs-item-icon, .by-subs-item-dot, .by-subs-item-name { position: absolute; }
+.by-subs-item-name, .by-subs-label, .by-subs-heading-name, .by-subs-heading-handle { overflow: hidden; text-overflow: ellipsis; }
+.by-subs-heading-picture { position: absolute; display: none; }
+.by-subs-heading--channel .by-subs-heading-picture { display: block; }
+
+/* Library (views/library.ts): its cards over its rows (they slide away in the rows) */
+.by-library { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; overflow: hidden; }
+.by-library-rows { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; -webkit-transition: -webkit-transform .25s cubic-bezier(.2, .7, .3, 1); }
+.by-library-head { position: absolute; overflow: hidden; -webkit-transition: -webkit-transform .25s cubic-bezier(.2, .7, .3, 1), opacity .3s ease; }
+.by-library-strip { position: relative; white-space: nowrap; -webkit-transition: -webkit-transform .2s ease; }
+.by-library-card { display: inline-block; position: relative; vertical-align: top; overflow: hidden; }
+
+/* The seek preview over a bar (player/seek-preview.ts): above the bar and its time line, at the jump's place; on the
+   info bar the channel and title above the bar hidden while it shows (the description under the bar stays) */
+.by-seek-preview { position: absolute; left: 0; bottom: 44px; display: none; z-index: 2; }
+.by-player--seeking .osd-head, .by-player--seeking .osd-now { visibility: hidden; }
+.by-seek-preview.by-seek-preview--on { display: block; }
+.by-seek-preview-glow { position: absolute; left: 0; top: 0; }
+.by-seek-preview-frame { position: relative; background-color: #000; background-repeat: no-repeat; }
+.by-seek-preview-time { text-align: center; }
+
+/* The most replayed graph (player/replay-graph.ts): over the info bar's progress bar, its full width; the time over the
+   bar (its theme's margin too) and a jump's preview move up over it */
+.by-replays { display: none; position: absolute; left: 0; bottom: 100%; width: 100%; height: 56px; margin-bottom: 3px; }
+.by-player--replays .by-replays { display: block; }
+.by-player.by-player--replays .osd-time { margin-bottom: 71px; }
+.by-player--replays .osd-bar .by-seek-preview { bottom: 103px; }
+
+/* The chapter row on the info bar, over its time line (player/chapter-row.ts, which sizes the cards): the strip sliding
+   under it (the padding keeps the selected card's ring in view, the margin the cards in line with the bar) */
+.by-chapters { display: none; margin: 18px -6px 0; padding: 6px; overflow: hidden; }
+.by-chapters.by-chapters--open { display: block; }
+.by-chapters-strip { white-space: nowrap; -webkit-transition: -webkit-transform .2s ease; }
+.by-chapter { display: inline-block; vertical-align: top; white-space: normal; }
+.by-chapter-frame { position: relative; }
+.by-chapter-img { width: 100%; height: 100%; background-repeat: no-repeat; }
+.by-chapter-time { position: absolute; right: 5px; bottom: 5px; }
+
+/* object-fit's stand-in on an engine without it (webOS TV 1.x: core/dom.ts fitWatch has the account; the page is
+   marked bd-nofit there alone, each fitted picture bd-fit). The element's own drawing, which that engine stretches to
+   the box, is a clear picture; the picture is its background, and every object-fit rule of the three sheets has its
+   twin here, the same selector under bd-nofit, sizing that background as the rule's object-fit says. Every background
+   a sheet gives these pictures is on a single class, so the twins' two win over it. tests/youtube-old-fit.test.mjs
+   fails on an object-fit rule without its twin */
+.bd-nofit .bd-fit { content: url(data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7);
+    background-repeat: no-repeat; background-position: 50% 50%; }
+/* (a round variant's cover after its base's contain: they weigh the same) */
+.bd-nofit .by-settings-picture, .bd-nofit .by-settings-tile-picture, .bd-nofit .by-colours-tile-logo, .bd-nofit .by-loader-image { background-size: contain; }
+.bd-nofit .bd-tile-img, .bd-nofit .by-list-picture, .bd-nofit .by-list-item-img, .bd-nofit .by-player-poster, .bd-nofit .by-upnext-img,
+.bd-nofit .by-channel-banner, .bd-nofit .by-settings-tile-picture--round, .bd-nofit .by-loader--round .by-loader-image,
+.bd-nofit .by-loader--account .by-loader-image { background-size: cover; }
+/* And that engine reads the rendering hint on the tiles' pictures and the banner (-webkit-optimize-contrast: on the
+   2017 TV's Chrome a scaling without the smooth filter, measured faster there) as crisp edges, every pixel of a small
+   picture a block (issue #15: "very pixelated/blocky" at Standard, a 320 px picture on a 528 px tile; seen in the
+   emulator at every size): scaled smooth there */
+.bd-nofit .bd-tile-img, .bd-nofit .by-channel-banner { image-rendering: auto; }
+/* Search's opening glow (ui/glow.ts): Siri's colours turning once round the screen's edges, a line and a soft glow
+   inside it, fading in fast, held, out slowly */
+.by-glow { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; z-index: 100; overflow: hidden; pointer-events: none; opacity: 0;
+    -webkit-mask: linear-gradient(to right, #000 4px, rgba(0, 0, 0, .55) 7px, rgba(0, 0, 0, 0) 40px), linear-gradient(to left, #000 4px, rgba(0, 0, 0, .55) 7px, rgba(0, 0, 0, 0) 40px), linear-gradient(to bottom, #000 4px, rgba(0, 0, 0, .55) 7px, rgba(0, 0, 0, 0) 40px), linear-gradient(to top, #000 4px, rgba(0, 0, 0, .55) 7px, rgba(0, 0, 0, 0) 40px);
+    mask: linear-gradient(to right, #000 4px, rgba(0, 0, 0, .55) 7px, rgba(0, 0, 0, 0) 40px), linear-gradient(to left, #000 4px, rgba(0, 0, 0, .55) 7px, rgba(0, 0, 0, 0) 40px), linear-gradient(to bottom, #000 4px, rgba(0, 0, 0, .55) 7px, rgba(0, 0, 0, 0) 40px), linear-gradient(to top, #000 4px, rgba(0, 0, 0, .55) 7px, rgba(0, 0, 0, 0) 40px);
+    -webkit-animation: by-glow-fade 1.4s linear forwards; animation: by-glow-fade 1.4s linear forwards; }
+.by-glow-turn { position: absolute; left: -100px; top: -380px; width: 1480px; height: 1480px; will-change: transform;
+    background: conic-gradient(#ff6a88, #ffb86b, #b45cff, #5e9bff, #4fd8ff, #ff6a88);
+    -webkit-animation: by-glow-turn 1.4s linear forwards; animation: by-glow-turn 1.4s linear forwards; }
+@-webkit-keyframes by-glow-fade { 0% { opacity: 0; } 15%, 55% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes by-glow-fade { 0% { opacity: 0; } 15%, 55% { opacity: 1; } 100% { opacity: 0; } }
+@-webkit-keyframes by-glow-turn { to { -webkit-transform: rotate(360deg); } }
+@keyframes by-glow-turn { to { transform: rotate(360deg); } }
+
+/* Subscriptions' Search channels (main.ts searchChannels): the typing page's own layer; the row's search button */
+.by-subs-search { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
+.by-subs-find-icon { display: inline-block; width: 30px; height: 30px; vertical-align: middle; }
+
+/* The mini player (main.ts showMini): a thin grey edge and a shadow, the same on dark and light looks */
+.by-peek-ring.by-peek-ring--on.by-peek-ring--mini { border-radius: 0; box-shadow: 0 0 0 2px rgba(128, 128, 128, .7), 0 6px 24px rgba(0, 0, 0, .5); }
+
+/* Settings › Speed › Slide animations off (ui/theme.ts applySlides; issue #41): what slides or grows as the focus moves is at its
+   place at once, one frame drawn instead of some fifteen. Everything with a transition of a transform is here, but what
+   moves by itself: the loading sign's parts and the clock's hands; and what only fades beside a slide, which would
+   show for a moment at the place just left or be drawn on for its whole fade: the open rail's names, the watch page's
+   top, controls, rows and dimming, the comments' dimming, a channel's banner and top (tests/youtube-slides.test.mjs holds the list). A chat line's own
+   fade stays. Between two Shorts nothing slides then either (player/shorts.ts step) */
+.by-app--still .bd-stage, .by-app--still .bd-page-content, .by-app--still .bd-row-strip, .by-app--still .bd-tile-frame, .by-app--still .bd-menu-drop,
+.by-app--still .bd-search-content, .by-app--still .bd-key,
+.by-app--still .by-rail-shade, .by-app--still .by-rail-slide, .by-app--still .by-rail-item, .by-app--still .by-clock,
+.by-app--still .by-feed-top, .by-app--still .by-search-mic, .by-app--still .by-search-bar,
+.by-app--still .by-heading, .by-app--still .by-page-buttons, .by-app--still .by-channel-head, .by-app--still .by-channel-rows,
+.by-app--still .by-subs-rows, .by-app--still .by-subs-head, .by-app--still .by-subs-strip, .by-app--still .by-subs-items,
+.by-app--still .by-subs-column, .by-app--still .by-subs-rule,
+.by-app--still .by-library-rows, .by-app--still .by-library-head, .by-app--still .by-library-strip,
+.by-app--still .by-settings-list, .by-app--still .by-who-row, .by-app--still .by-who-picture,
+.by-app--still .by-watch-body, .by-app--still .by-watch-button, .by-app--still .by-watch-sound-fill, .by-app--still .by-watch-sound-at,
+.by-app--still .by-panel-list, .by-app--still .by-list-panel-items, .by-app--still .by-comments-list, .by-app--still .by-chapters-strip,
+.by-app--still .by-chat, .by-app--still .by-volume-fill,
+.by-app--still .by-rail-label, .by-app--still .by-rail-divider, .by-app--still .by-watch-top, .by-app--still .by-watch-controls,
+.by-app--still .by-watch-related .bd-row, .by-app--still .by-watch-dim, .by-app--still .by-comments-dim,
+.by-app--still .by-channel-banner, .by-app--still .by-channel-top { -webkit-transition: none !important; }
+.by-app--still .by-chat--faded { -webkit-transition: opacity .6s ease !important; }

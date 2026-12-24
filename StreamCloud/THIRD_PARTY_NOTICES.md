@@ -33,3 +33,11 @@ Phone builds include MeeTube (https://github.com/yashoncode/meetube) by yashonco
 SmartTube by yuliskov, under the GNU General Public License v3.0. The source, upstream commit and
 StreamCloud's changes are listed in `StreamCloud/meetube/README.md`; license texts and MeeTube's own
 third-party notices are in `StreamCloud/meetube/`.
+
+## Android TV YouTube tab
+
+The Android TV YouTube tab includes the Android TV client from
+https://github.com/yashoncode/meetube-tv by yashoncode, under the GNU General Public License v3.0.
+StreamCloud vendors upstream commit `9396ad297b967d983fd6d61f51115418ce9e1863`; the source, build
+instructions, and StreamCloud-specific changes are in `StreamCloud/meetube-tv/`. The upstream license
+is included at `StreamCloud/meetube-tv/upstream/LICENSE`.

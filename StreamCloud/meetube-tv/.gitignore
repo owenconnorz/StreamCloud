@@ -1,0 +1,8 @@
+upstream/node_modules/
+upstream/build/
+upstream/apps/meetube/app.js
+upstream/apps/meetube/parse.js
+upstream/apps/meetube/app-start.js
+upstream/apps/meetube/app-rest.js
+upstream/apps/meetube/app-more.js
+upstream/android/app/src/main/assets/

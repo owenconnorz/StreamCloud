@@ -1,0 +1,1695 @@
+/* "YouTube": YouTube's dark TV look, as YouTube's TV app draws it
+   (measured at 1920x1080; here two thirds of that, the 1280x720 layout).
+   Layout sizes are the theme's metrics (src/youtube/ui/themes/youtube.ts). */
+body { font-family: 'Roboto', 'Inter', sans-serif; }
+
+html, body { background: #0f0f0f; }
+/* Settings › Background: another colour wherever the screens' own grey shows, and in the rings that cut a gap to it
+   around focused things, is given by ui/theme.ts (backgroundRules); a light one takes youtube-light.css, made from this
+   one by tools/light_theme.mjs */
+
+/* The rail, as YouTube's: the logo, the sections' icons (grey; the current one white), Settings at the foot; with
+   focus their names, a line under Library (the entries above move up for it), the screen pushed right. Only moves,
+   fades and the shade's scale animate (a changing width or colour made the TV paint the rail on every frame): the
+   entries' pills and colours change at once. Open, as narrow as its names allow (views/rail.ts fit, ui/theme.ts
+   setRailWidth: its pills as wide as the widest name, the same room on both sides); below, the width until that is
+   measured, as it was before (YouTube's own, tried 2026-11-17, took too much of the screen) */
+/* (The pointer, core/pointer.ts: the closed rail's shade over the screen's edge takes no clicks, a page's back arrow is
+   under it; what is hidden or only drawn over the screen takes none either) */
+.by-rail-shade { width: 104px; -webkit-transform-origin: 0 0; -webkit-transition: -webkit-transform .2s ease; pointer-events: none;
+                 will-change: transform; }
+.by-rail--open .by-rail-shade { -webkit-transform: scaleX(2.596); background-color: #0f0f0f; pointer-events: auto; }
+.by-app--rail .bd-stage { -webkit-transform: translate3d(188px, 0, 0); }
+/* A section's rows (main.ts by-section; they start at the rail's edge) are cut off 98 px from the left, 6 short of their
+   margin (a focused first tile's ring), so a tile moving past it goes out of sight there instead of fading out (each
+   fade made the TV paint the tile on a layer of its own) */
+.by-section .bd-row { margin-left: 98px; width: 1182px; }
+.by-section .bd-row-title, .by-section .bd-row-strip { margin-left: -98px; }
+.by-section .bd-tile--gone { opacity: 1; }
+/* Settings › Screens › Auto-hide (main.ts autoHide; one class on the app each, changed only as the setting is):
+   The sidebar hidden (by-app--hide-side): its sliding part (views/rail.ts by-rail-slide: all but the clock and edit
+   mode's parts) off the screen's left edge by one transform, back with the focus (by-rail--open, edit mode too) at the
+   rail's own pace; a layer of its own for good while the setting is on, as the shade and the screen it slides with
+   (made a layer only while it moved, the TV made the layers anew at each open and close: app.css bd-stage). The
+   screens beside the rail start near the screen's edge (Settings › Screens › Left margin, 16 by default: the owner's
+   "very small" of 2026-12-08; their tiles by main.ts sidePad, laid out anew once as it changes; their right margin the
+   page's as ever). What follows the rows' margin there (the rows cut 6 short of it, the titles, statuses, the search
+   bar, Subscriptions' and Library's heads, Settings' columns, the empty screen, and the open rail's further push,
+   by-app--bare) is written from the margin chosen, in a style element of the app's own: ui/theme.ts bareRules */
+.by-app--hide-side .by-rail-slide { -webkit-transform: translate3d(-104px, 0, 0); -webkit-transition: -webkit-transform .2s ease; will-change: transform; }
+.by-app--hide-side .by-rail--open .by-rail-slide { -webkit-transform: translate3d(0, 0, 0); }
+/* Subscriptions' channels hidden with it (views/subscriptions.ts by-subs--hide: the column at the side): the column and
+   its line slide in from the left with the videos as the focus goes to them (one transform each, by the view, at the
+   videos' pace: app.css by-subs-rows), layers of their own for good there */
+.by-subs--hide .by-subs-column, .by-subs--hide .by-subs-rule { -webkit-transition: -webkit-transform .25s cubic-bezier(.2, .7, .3, 1);
+                                                               will-change: transform; }
+/* The search bar and the clock hidden (by-app--hide-top): Home's and the topic screens' strip (its cover, microphone
+   and bar: three of their own, each by a transform at the rows' pace, base.css bd-page-content) up out of sight, down
+   with the focus on the bar (views/videos.ts by-strip--down, the rows down with it); the clock up and faded out, in
+   sight with the menus: the rail open, the search bar focused (views/rail.ts by-clock--menus); by itself where the
+   rail is not (Search, a page over a section), as ever. Only transforms and opacity: drawn by the compositor alone */
+.by-app--hide-top .by-section .by-feed-top, .by-app--hide-top .by-section .by-search-mic, .by-app--hide-top .by-section .by-search-bar,
+.by-app--hide-top .by-section .by-search-pills, .by-app--scroll-top .by-section .by-feed-top, .by-app--scroll-top .by-section .by-search-mic,
+.by-app--scroll-top .by-section .by-search-bar, .by-app--scroll-top .by-section .by-search-pills {
+    -webkit-transform: translate3d(0, -104px, 0); -webkit-transition: -webkit-transform .25s cubic-bezier(.2, .7, .3, 1); }
+.by-app--hide-top .by-section .by-strip--down, .by-app--scroll-top .by-section .by-strip--down { -webkit-transform: translate3d(0, 0, 0); }
+.by-app--hide-top .by-clock, .by-app--scroll-top .by-clock { -webkit-transition: opacity .2s ease, -webkit-transform .2s ease; }
+.by-app--hide-top .by-clock, .by-app--scrolled .by-clock { opacity: 0; -webkit-transform: translate3d(0, -48px, 0); }
+.by-app--hide-top.by-app--rail .by-clock, .by-app--hide-top.by-app--search .by-clock, .by-app--hide-top.by-app--page .by-clock,
+.by-app--hide-top .by-clock--menus, .by-app--scrolled.by-app--rail .by-clock,
+.by-app--scrolled.by-app--search .by-clock, .by-app--scrolled.by-app--page .by-clock { opacity: 1; -webkit-transform: translate3d(0, 0, 0); }
+.by-rail-logo { left: 16px; top: 30px; width: 72px; height: 60px; border-radius: 10px; }
+.by-rail-logo--focused { box-shadow: 0 0 0 4px #f1f1f1; }
+/* No logo chosen: its place is empty, an empty square while focused (it still opens the menu) */
+.by-rail-logo--none.by-rail-logo--focused { background-color: rgba(255, 255, 255, .12); }
+/* The account's picture as the logo (ui/logo.ts): a circle the box's height, centred in it (its ring round too) */
+.by-rail-logo--round { left: 22px; width: 60px; border-radius: 30px; background-size: cover; }
+.by-rail-item { left: 22px; width: 60px; height: 52px; border-radius: 12px; color: #b7b7b7; -webkit-transition: -webkit-transform .2s ease; }
+.by-rail-item--selected { color: #f1f1f1; }
+.by-rail--open .by-rail-item { width: 226px; color: #f1f1f1; }
+.by-rail--open .by-rail-item--top { -webkit-transform: translateY(-27px); }
+.by-rail-item--focused { background-color: #f1f1f1; color: #0f0f0f; }
+.by-rail--open .by-rail-item--focused { color: #0f0f0f; }
+.by-rail-icon { left: 18px; top: 14px; width: 24px; height: 24px; }
+.by-rail-label { left: 56px; top: 0; line-height: 52px; font-size: 18px; font-weight: 500; opacity: 0; -webkit-transition: opacity .15s ease;
+                 will-change: opacity; }
+/* (the shade and the names layers of their own for good, as the screen they slide over (app.css bd-stage): made layers
+   only while they moved, the TV made some 35 layers anew at each open and close and rasterized them again; for good,
+   ~7: rasterizing 165-210 ms an open or close down to ~100, the uploads 63-79 to ~33, traced on the TV 2026-11-17) */
+.by-rail--open .by-rail-label { opacity: 1; }
+.by-rail-divider { left: 22px; width: 226px; height: 2px; background: #3f3f3f; opacity: 0; -webkit-transition: opacity .15s ease; pointer-events: none; }
+.by-rail--open .by-rail-divider { opacity: 1; }
+.by-rail-drop { left: 100px; top: 30px; }
+/* Edit sidebar (views/rail.ts edit): the screen dimmed behind the open sidebar, its title, every entry in closer rows
+   with an eye at the right, the one carried the focused one moved a little right (its eye the move
+   arrows), hidden ones dimmed, the line's row a short line in its text where an icon would be, the keys' hints in a pill */
+.by-rail-dim { left: 0; top: 0; width: 1280px; height: 720px; background: rgba(0, 0, 0, .6); }
+.by-rail-title { left: 22px; top: 26px; font-size: 22px; font-weight: 500; color: #f1f1f1; }
+/* (the rows' and the shade's width: ui/theme.ts setRailWidth, from metrics rail.editWidth) */
+.by-rail--edit .by-rail-item { height: 42px; }
+.by-rail--edit .by-rail-icon { top: 9px; }
+.by-rail--edit .by-rail-label { line-height: 42px; font-size: 17px; }
+.by-rail--edit .by-rail-logo { visibility: hidden; }
+.by-rail-mark { right: 12px; top: 9px; width: 24px; height: 24px; color: #aaa; visibility: hidden; }
+.by-rail--edit .by-rail-mark { visibility: inherit; }
+.by-rail-item--focused .by-rail-mark { color: #0f0f0f; }
+.by-rail-mark--delete { right: 48px; }
+.by-rail--open .by-rail-item--carried { -webkit-transform: translateX(10px); }
+.by-rail-item--hidden .by-rail-icon, .by-rail-item--hidden .by-rail-label, .by-rail-item--hidden .by-rail-rule { opacity: .4; }
+.by-rail-rule { left: 18px; top: 20px; width: 24px; height: 2px; background-color: currentColor; }
+.by-rail-hint { left: 380px; top: 652px; height: 44px; line-height: 44px; padding: 0 20px; border-radius: 12px; background: #272727;
+                font-size: 17px; color: #f1f1f1; white-space: nowrap; }
+
+/* The clock: top right, in a dim pill; over a video, in the corner Settings › Clock in videos sets, when the video ends
+   under it in the same pill, as the date is */
+.by-clock, .by-video-corner, .by-sizes-clock-time { top: 16px; }
+.by-clock, .by-video-clock, .by-sizes-clock-time { padding: 4px 8px; border-radius: 8px; font-size: 19px; color: #fff; }
+.by-clock, .by-player--clock-right .by-video-corner, .by-sizes-clock-time { right: 32px; }
+.by-player--clock-left .by-video-corner { left: 32px; }
+/* (its clock's own backing is the line's) */
+.by-video-ends .by-video-end { padding: 0; }
+.by-video-ends { margin-top: 1px; font-size: 14px; line-height: 1.3; color: #fff; opacity: .8; }
+.by-video-ends--sign { margin-top: 4px; font-size: 16px; }
+.by-video-corner.by-video-pill .by-video-clock { padding: 0; background: none; box-shadow: none; }
+/* Darker over a video, to read on its brightest scenes */
+.by-clock, .by-sizes-clock-time { background: rgba(0, 0, 0, .3); }
+/* On the logo's middle line (y 60) on every screen: the pill with the date (its default) is 50 px tall, the others about 30 */
+.by-clock { top: 45px; pointer-events: none; -webkit-transition: opacity .2s ease; }
+.by-clock.by-clock--date { top: 35px; }
+/* Search has no logo: its field (y 44 to 92) is the line the clock sits on */
+.by-app--search .by-clock { top: 53px; }
+.by-app--search .by-clock.by-clock--date { top: 43px; }
+.by-video-clock, .by-video-pill { background: rgba(0, 0, 0, .6); }
+/* (the date pill's glass over it, ui/theme.ts: dark under the glass too, read over a white picture) */
+.by-video-clock.by-clock--date, .by-video-corner.by-video-pill { background-color: rgba(0, 0, 0, .6); }
+/* The clock's styles (ui/clock.ts; Settings › Screens › Clock; their parts' places: app.css): each its box, the backing
+   as the pill's above (a card each for Flip), and its parts drawn in the text's colour (currentColor), so a look's
+   text and one's own reach every part. Motion only at the minute, once: Dial's hands and Day's mark slide there, a
+   Flip card whose number changes turns in */
+/* Time and date: the time over the day, a rounded pill */
+.by-clock--date { padding: 6px 18px 7px; border-radius: 26px; text-align: center; }
+.by-clock-date { font-size: .72em; line-height: 1.3; opacity: .8; }
+.by-clock--dial { width: 1.6em; height: 1.6em; padding: 0; border-radius: 50%; }
+.by-clock-mark { border-radius: .04em; background: currentColor; opacity: .55; }
+.by-clock-hour, .by-clock-minute { background: currentColor; -webkit-transition: -webkit-transform .4s ease-out; }
+.by-clock-hour { border-radius: .065em; }
+.by-clock-minute { border-radius: .045em; }
+.by-clock-hub { border-radius: 50%; background: currentColor; }
+.by-clock--flip { height: 1.3em; padding: 0; border-radius: 0; }
+.by-clock-card, .by-clock-card:before { border-radius: .16em; }
+.by-clock-card { font-weight: 500; }
+.by-clock-card:before { background: currentColor; opacity: .13; }
+.by-clock-card--a { -webkit-animation: by-clock-turn-a .32s ease-out; }
+.by-clock-card--b { -webkit-animation: by-clock-turn-b .32s ease-out; }
+@-webkit-keyframes by-clock-turn-a { from { -webkit-transform: perspective(4em) rotateX(70deg); opacity: .3; } to { -webkit-transform: none; opacity: 1; } }
+@-webkit-keyframes by-clock-turn-b { from { -webkit-transform: perspective(4em) rotateX(70deg); opacity: .3; } to { -webkit-transform: none; opacity: 1; } }
+/* (Segment: each segment a border of a digit's half, their mitred corners its pointed ends; one off a transparent one) */
+.by-clock--segment { padding: .22em .42em; border-radius: .3em; }
+.by-clock-seg:before, .by-clock-seg:after { border: .11em solid currentColor; }
+.by-clock-seg:after { border-top-color: transparent; }
+.by-clock-colon:before, .by-clock-colon:after { background: currentColor; }
+.by-clock-seg--0:before { border-bottom-color: transparent; }
+.by-clock-seg--1:before { border-top-color: transparent; border-bottom-color: transparent; border-left-color: transparent; }
+.by-clock-seg--1:after { border-bottom-color: transparent; border-left-color: transparent; }
+.by-clock-seg--2:before { border-left-color: transparent; }
+.by-clock-seg--2:after { border-right-color: transparent; }
+.by-clock-seg--3:before { border-left-color: transparent; }
+.by-clock-seg--3:after { border-left-color: transparent; }
+.by-clock-seg--4:before { border-top-color: transparent; }
+.by-clock-seg--4:after { border-bottom-color: transparent; border-left-color: transparent; }
+.by-clock-seg--5:before { border-right-color: transparent; }
+.by-clock-seg--5:after { border-left-color: transparent; }
+.by-clock-seg--6:before { border-right-color: transparent; }
+.by-clock-seg--7:before { border-bottom-color: transparent; border-left-color: transparent; }
+.by-clock-seg--7:after { border-bottom-color: transparent; border-left-color: transparent; }
+.by-clock-seg--9:after { border-left-color: transparent; }
+/* (12 hours: the hour's first digit blank before 10 (Pixel's: no dot lit, the unlit ones behind it); AM or PM beside) */
+.by-clock-seg--off:before, .by-clock-seg--off:after { border-color: transparent; }
+.by-clock-half { font-weight: 500; }
+/* (Pixel: a digit's lit dots its box's sharp copies, box-shadows of the text's colour; the unlit ones faint behind) */
+.by-clock--pixel { padding: .27em .42em; border-radius: .2em; }
+.by-clock-pix, .by-clock-unlit, .by-clock-pix-colon { border-radius: .03em; }
+.by-clock-pix--0 { box-shadow: .2em .2em, .4em .2em, .6em .2em, .2em .4em, .6em .4em, .2em .6em, .6em .6em, .2em .8em, .6em .8em, .2em 1em, .4em 1em, .6em 1em; }
+.by-clock-pix--1 { box-shadow: .4em .2em, .2em .4em, .4em .4em, .4em .6em, .4em .8em, .2em 1em, .4em 1em, .6em 1em; }
+.by-clock-pix--2 { box-shadow: .2em .2em, .4em .2em, .6em .2em, .6em .4em, .2em .6em, .4em .6em, .6em .6em, .2em .8em, .2em 1em, .4em 1em, .6em 1em; }
+.by-clock-pix--3 { box-shadow: .2em .2em, .4em .2em, .6em .2em, .6em .4em, .2em .6em, .4em .6em, .6em .6em, .6em .8em, .2em 1em, .4em 1em, .6em 1em; }
+.by-clock-pix--4 { box-shadow: .2em .2em, .6em .2em, .2em .4em, .6em .4em, .2em .6em, .4em .6em, .6em .6em, .6em .8em, .6em 1em; }
+.by-clock-pix--5 { box-shadow: .2em .2em, .4em .2em, .6em .2em, .2em .4em, .2em .6em, .4em .6em, .6em .6em, .6em .8em, .2em 1em, .4em 1em, .6em 1em; }
+.by-clock-pix--6 { box-shadow: .2em .2em, .4em .2em, .6em .2em, .2em .4em, .2em .6em, .4em .6em, .6em .6em, .2em .8em, .6em .8em, .2em 1em, .4em 1em, .6em 1em; }
+.by-clock-pix--7 { box-shadow: .2em .2em, .4em .2em, .6em .2em, .6em .4em, .6em .6em, .6em .8em, .6em 1em; }
+.by-clock-pix--8 { box-shadow: .2em .2em, .4em .2em, .6em .2em, .2em .4em, .6em .4em, .2em .6em, .4em .6em, .6em .6em, .2em .8em, .6em .8em, .2em 1em, .4em 1em, .6em 1em; }
+.by-clock-pix--9 { box-shadow: .2em .2em, .4em .2em, .6em .2em, .2em .4em, .6em .4em, .2em .6em, .4em .6em, .6em .6em, .6em .8em, .2em 1em, .4em 1em, .6em 1em; }
+.by-clock-unlit { box-shadow: .2em .2em, .4em .2em, .6em .2em, .2em .4em, .4em .4em, .6em .4em, .2em .6em, .4em .6em, .6em .6em, .2em .8em, .4em .8em, .6em .8em, .2em 1em, .4em 1em, .6em 1em; opacity: .1; }
+.by-clock-pix-colon { box-shadow: .2em .4em, .2em .8em; }
+.by-clock--day { padding: .08em .4em .1em; border-radius: .3em; text-align: center; }
+.by-clock-night, .by-clock-daylight { background: currentColor; }
+.by-clock-night { opacity: .3; border-radius: .05em 0 0 .05em; }
+.by-clock-night--late { border-radius: 0 .05em .05em 0; }
+.by-clock-daylight { opacity: .75; }
+.by-clock-now { border-radius: 50%; background: currentColor; -webkit-transition: -webkit-transform .4s ease-out; }
+.by-clock-now--night { border: .07em solid currentColor; }
+/* (Flip: its cards the backing, the box none) */
+.by-clock.by-clock--flip, .by-video-clock.by-clock--flip, .by-sizes-clock-time.by-clock--flip { background: none; }
+.by-clock .by-clock-card, .by-sizes-clock-time .by-clock-card { background: rgba(0, 0, 0, .3); }
+.by-video-clock .by-clock-card { background: rgba(0, 0, 0, .6); }
+/* (Flip's hinge and Day's mark at night, a ring: the page's colour, a gap through the card and the line (the light
+   page's and a background of one's own: ui/theme.ts backgroundRules); over a video or a picture, black) */
+.by-clock .by-clock-card:after, .by-clock .by-clock-now--night { background: #0f0f0f; }
+.by-video-clock .by-clock-card:after, .by-video-ends .by-clock-card:after, .by-sizes-clock-time .by-clock-card:after { background: rgba(0, 0, 0, .6); }
+.by-video-clock .by-clock-now--night, .by-sizes-clock-time .by-clock-now--night { background: #000; }
+@media (prefers-reduced-motion: reduce) {
+    .by-clock-hour, .by-clock-minute, .by-clock-now { -webkit-transition: none; }
+    .by-clock-card--a, .by-clock-card--b { -webkit-animation: none; }
+}
+/* (over a video the minute's change is drawn at once: nothing moves beside the video's frames) */
+.by-video-clock .by-clock-hour, .by-video-clock .by-clock-minute, .by-video-clock .by-clock-now,
+.by-video-ends .by-clock-hour, .by-video-ends .by-clock-minute { -webkit-transition: none; }
+.by-video-clock .by-clock-card--a, .by-video-clock .by-clock-card--b,
+.by-video-ends .by-clock-card--a, .by-video-ends .by-clock-card--b { -webkit-animation: none; }
+
+/* Rows: the shelf's name, then the tiles: picture with rounded corners, the length on it,
+   the title (two lines at most), the channel and "views • age" under it; focus: a light ring. As YouTube's: only the
+   focused row's name and the focused tile's title are white, the others grey */
+/* Row names as YouTube's on every screen (30 px, medium, #b7b7b7, 42 px lines at 1920; Inter has no 500, so 600) */
+.bd-row-title { position: relative; top: 8px; padding-left: 104px; line-height: 28px; font-size: 20px; font-weight: 500; color: #b7b7b7; }
+/* Home's rows: names lower (metrics.lineRows) */
+.bd-page--big .bd-row-title { top: 18px; }
+.bd-row--active .bd-row-title { color: #f1f1f1; }
+/* A row's line under its name ("Based on your Subscriptions and History") and the round icon before it (a game's) */
+.bd-row-title.bd-row-title--sub { top: 0; line-height: 24px; font-size: 20px; }
+/* Home's big focused row: its heading 28 px over its tiles (YouTube's) */
+.bd-row--big .bd-row-title { top: 24px; }
+/* A name with a line under it (the topic screens' "Based on…") in the row at the top of a screen of big tiles (the
+   focused row; the big one while the focus is in the search bar): 15 px lower, clear of the search bar's band over the
+   rows raised by metrics.bigUp, its line still clear of the tiles (lowered by 24 it would run into them; TV, 2026-12-03) */
+.bd-page--big .bd-row--active .bd-row-title.bd-row-title--sub, .bd-page--big .bd-row--big .bd-row-title.bd-row-title--sub { top: 15px; }
+.bd-row-subtitle { margin-top: 4px; max-width: 780px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 18px;
+                   font-weight: 500; color: #aaa; }
+.bd-row-icon { width: 32px; height: 32px; margin: -4px 10px 0 0; border-radius: 16px; vertical-align: middle; background: #272727; }
+/* A playlist's or a mix's tile: the edges of the stack over its picture (their colours YouTube's) */
+.bd-tile-stack { position: absolute; top: -5px; left: 10px; right: 10px; height: 5px; border-radius: 6px 6px 0 0;
+                 background-color: rgba(241, 241, 241, .28); }
+.bd-tile-stack--1 { top: -10px; left: 20px; right: 20px; background-color: rgba(241, 241, 241, .14); }
+.bd-tile-frame { background: #212121; border-radius: 12px; }
+/* Sharper pictures are 4:3 with the 16:9 picture in the middle: cropped to it. The background keeps the crop
+   while a picture fades in: the TV's browser draws a bare picture on its own layer (as during the fade) whole and
+   squeezed, then snaps it to the crop */
+/* Scaled without the smooth filter: with it the TV takes ~700 ms to draw a screen's pictures, ~250 ms without (640 px
+   pictures shrink a little; the difference shows only in fine text) */
+.bd-tile-img { object-fit: cover; background: #212121; image-rendering: -webkit-optimize-contrast; }
+/* The focus ring: an element of its own over the focused tile's picture, 6 px beyond it (ui/tile-row.ts placeRing) */
+.bd-ring { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; }
+.bd-ring-edge { width: 100%; height: 100%; box-sizing: border-box; border: 6px solid #f1f1f1; border-radius: 18px; }
+.bd-ring--round .bd-ring-edge { border-radius: 999px; }
+/* The ring pops onto the tile the focus comes to: up to its own size, never past it (a row cuts what stands out of it).
+   Not on YouTube's own page colours, where it stands still as on YouTube (ui/tile-row.ts ringPops, #48).
+   The ring alone, and it, the rows and the page each a layer kept for good: a tile scaled with it took the row's layer
+   apart and together again at every press, all its tiles painted anew (the TV, 2026-12-16: a third more drawing, 35
+   frames lost in a walk of 16 presses against 29) */
+.bd-page-content, .bd-row-strip, .bd-ring, .bd-ring-edge { will-change: transform; }
+@-webkit-keyframes by-pop { 0% { -webkit-transform: scale(.9); } 60% { -webkit-transform: scale(1.04); } 100% { -webkit-transform: scale(1); } }
+@-webkit-keyframes by-pop2 { 0% { -webkit-transform: scale(.9); } 60% { -webkit-transform: scale(1.04); } 100% { -webkit-transform: scale(1); } }
+.bd-ring--pop .bd-ring-edge { -webkit-animation: by-pop .22s ease-out; }
+.bd-ring--pop2 .bd-ring-edge { -webkit-animation: by-pop2 .22s ease-out; }
+/* OK down on a video tile (main.ts pressTile): it gives a little at once (not animated: a layer of its own for that) */
+.by-tile--pressed { -webkit-transform: scale(.97); -webkit-transition: none; }
+/* A tile's preview: the focus ring over the video's corners (the TV's video layer draws them square) */
+.by-peek-ring { border-radius: 12px; box-shadow: 0 0 0 6px #f1f1f1; }
+.bd-tile-title { margin-top: 16px; font-size: 24px; font-weight: 700; line-height: 32px; color: #ababab; overflow: hidden;
+                 display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-height: 64px; word-wrap: break-word; }
+/* (a word too long for its tile broken onto the next line, not cut mid-letter at the edge; a round channel's or a game's
+   name of one word on one line, ending in an ellipsis: ui/tile-row.ts oneWord) */
+/* (and a title alone, Settings › Theme › Tile size's Text under tiles: bd-page--title below) */
+.bd-tile-title.bd-tile-title--word, .bd-page--title .bd-row:not(.bd-row--wide) .bd-tile-title { display: block; white-space: nowrap; text-overflow: ellipsis; }
+.bd-tile--focused .bd-tile-title { color: #f3f3f3; }
+/* A title too long for its tile gliding to its end and back once the focus rests on it (Settings › Screens › Long titles,
+   ui/long-title.ts, which sets how long): its box as it was, the text moved whole on a layer of its own. The waits are
+   the transition's own: before it goes, and at its end */
+.bd-tile-title.bd-tile-title--runs { display: block; }
+.bd-tile-title-run { -webkit-transition: -webkit-transform 0s linear .7s; }
+.bd-tile-title-run--back { -webkit-transition-delay: 2s; }
+/* A Short's tile (bd-row--short): its upright picture narrower, so its title smaller, as on YouTube's Shorts shelves */
+.bd-row--short .bd-tile-title { margin-top: 12px; font-size: 20px; line-height: 26px; max-height: 52px; }
+.bd-tile-line { font-size: 16px; line-height: 24px; color: #aaa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Settings › Theme › Tile size's Text under tiles (views/videos.ts, the screen's page class; a playlist's lines keep
+   theirs): the title alone, on one line (bd-page--title); none (bd-page--bare), the focused tile's title over the foot of
+   its picture on a dark fade, kept dark on a light page (tools/light_theme.mjs OVER), its length at the top meanwhile.
+   A key changes the focused tile's class alone: nothing is laid out anew but those two tiles' text. Movies' posters
+   (bd-row--wide) keep their own words over their focused poster */
+.bd-page--title .bd-tile-line, .bd-page--bare .bd-tile-line, .bd-page--bare .bd-tile-title { display: none; }
+.bd-page--bare .bd-row:not(.bd-row--wide) .bd-tile--focused .bd-tile-title { display: block; position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; margin: 0;
+    padding: 0 10px 8px; white-space: nowrap; text-overflow: ellipsis; color: #f1f1f1; }
+.bd-page--bare .bd-row:not(.bd-row--wide) .bd-tile--focused .bd-tile-frame:after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 60%;
+    background-image: -webkit-linear-gradient(top, rgba(0, 0, 0, 0), rgba(0, 0, 0, .75)); }
+.bd-page--bare .bd-row:not(.bd-row--wide) .bd-tile--focused .bd-tile-label { top: 8px; bottom: auto; }
+/* YouTube's chips before the views ("4K", "New") */
+.bd-tile-chip { display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: 4px; background: #303030; font-size: 14px;
+                line-height: 20px; color: #f1f1f1; }
+/* A paid film's offer ("Buy or rent"), in YouTube's green */
+.bd-tile-chip--offer { background: rgba(43, 166, 64, .2); color: #3ccf5a; }
+/* A channel's tile (in results): its picture round (the tile row makes it as wide as tall), the ring round it, its
+   name and lines centred, the lines smaller (as YouTube draws it) */
+.bd-tile--round .bd-tile-frame, .bd-tile--round .bd-tile-img { border-radius: 999px; }
+.bd-tile--round .bd-tile-title, .bd-tile--round .bd-tile-line { text-align: center; }
+.bd-tile--round .bd-tile-line { font-size: 15px; }
+.bd-tile-label, .by-chapter-time { padding: 0 4px; border-radius: 4px; background: rgba(6, 6, 6, .85); font-weight: 700; color: #f1f1f1; }
+.bd-tile-label { position: absolute; right: 8px; bottom: 8px; height: 22px; line-height: 22px; font-size: 16px; white-space: nowrap;
+                 overflow: hidden; text-overflow: ellipsis; }
+/* YouTube's icons before the word on a tile's picture (as in its overlay): a live stream's broadcast icon on
+   YouTube's red, a playlist's lines, a mix's */
+.bd-tile-label--live, .bd-tile-label--playlist, .bd-tile-label--mix { padding-left: 24px; }
+.bd-tile-label--live { background: #e0002c; }
+.bd-tile-label--live:before, .bd-tile-label--playlist:before, .bd-tile-label--mix:before { content: ''; position: absolute; left: 5px; top: 3px;
+    width: 16px; height: 16px; background-repeat: no-repeat; background-position: center; background-size: 16px 16px; }
+.bd-tile-label--live:before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='2.2' fill='white' stroke='none'/%3E%3Cpath d='M8.6 8.6a4.8 4.8 0 0 0 0 6.8M15.4 8.6a4.8 4.8 0 0 1 0 6.8M5.5 5.5a9.2 9.2 0 0 0 0 13M18.5 5.5a9.2 9.2 0 0 1 0 13'/%3E%3C/svg%3E"); }
+.bd-tile-label--playlist:before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M3 5h15v2.2H3zM3 10.4h15v2.2H3zM3 15.8h9v2.2H3zM15 14.6v6.8l5.6-3.4z'/%3E%3C/svg%3E"); }
+.bd-tile-label--mix:before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M4 5h2.6v14H4zM9.5 5v14l10.5-7z'/%3E%3C/svg%3E"); }
+.bd-tile-progress { left: 0; right: 0; bottom: 0; height: 4px; border-radius: 0; background: rgba(255, 255, 255, .3); }
+.bd-tile-progress-fill { height: 4px; background: #f00; }
+
+/* Movies (bd-row--wide): posters without words; the focused one wide, its title, line and chips over its picture's foot
+   on a shade (20 px in, as YouTube's), its length at the right */
+.bd-row--wide .bd-tile-title, .bd-row--wide .bd-tile-line, .bd-row--wide .bd-tile-label { display: none; }
+.bd-row--wide .bd-tile--focused .bd-tile-title, .bd-row--wide .bd-tile--focused .bd-tile-line { display: block; position: absolute;
+    left: 20px; right: 120px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bd-row--wide .bd-tile--focused .bd-tile-title { top: 215px; max-height: none; color: #f1f1f1; }
+.bd-row--wide .bd-tile--focused .bd-tile-line { top: 251px; color: #d0d0d0; }
+.bd-row--wide .bd-tile--focused .bd-tile-line--next { top: 275px; }
+.bd-row--wide .bd-tile--focused .bd-tile-label { display: block; z-index: 1; }
+.bd-row--wide .bd-tile--focused .bd-tile-frame:after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 55%;
+    background-image: -webkit-linear-gradient(top, rgba(0, 0, 0, 0), rgba(0, 0, 0, .75)); }
+
+/* Settings › Theme › Text size (ui/text-sizes.ts): each kind of text at another size is its rules here written again,
+   scaled (tools/text_sizes.mjs makes the table of them: a rule that sizes text belongs to a kind or is kept on purpose).
+   The text under a tile grows the room under it (ui/theme.ts metrics: the rows and grids that much further apart); a
+   poster's words stand from its picture's foot up (ui/text-sizes.ts posterRules) */
+
+/* A grid's lines (no heading) start a little higher, so the focus ring is not cut off */
+.bd-row--bare { margin-top: -8px; padding-top: 8px; }
+
+/* A page without a picture (Library's History, Watch later, …; a row's "More"): its name on a grey tile */
+.bd-tile-more { background: #272727; }
+.bd-tile-more-title { font-size: 24px; font-weight: 700; color: #f1f1f1; }
+
+/* Status lines; a page's name over its grid */
+.by-status { left: 104px; top: 320px; width: 1100px; font-size: 21px; color: #aaa; }
+/* An empty page as YouTube's (Library's Movies & TV): faint tiles where its rows would be, fading into the page,
+   its words in the middle over them */
+.by-empty { left: 0; top: 0; width: 1280px; height: 720px; }
+.by-empty-tile { top: 125px; width: 352px; height: 208px; border-radius: 12px; background: -webkit-linear-gradient(top, #1f1f1f, rgba(31, 31, 31, 0)); }
+.by-empty-tile--0 { left: 104px; }
+.by-empty-tile--1 { left: 480px; }
+.by-empty-tile--2 { left: 856px; }
+.by-empty-tile--3 { left: 1232px; }
+.by-empty-text { left: 104px; right: 0; top: 270px; line-height: 26px; text-align: center; font-size: 20px; color: #a9a9a9; }
+.by-heading { padding-left: 104px; line-height: 38px; font-size: 32px; font-weight: 700; color: #f1f1f1; white-space: nowrap; }
+/* A page over everything, as YouTube's History: its name smaller at the top, its buttons at the top
+   right as pills with an icon, the round back arrow at the left (as Search's) */
+.bd-page--page .by-heading { line-height: 48px; font-size: 24px; font-weight: 500; }
+/* A page with chips (Library's Music): its name bigger and lower, the chips beside it (as YouTube's) */
+.bd-page--tabs .by-heading { padding-top: 12px; font-size: 28px; }
+/* Moves up with the grid, at its pace */
+.bd-page--page .by-heading, .bd-page--page .by-page-buttons { -webkit-transition: -webkit-transform .25s cubic-bezier(.2, .7, .3, 1); }
+/* (left of the clock, top right on the logo's line) */
+.by-page-buttons { right: 152px; top: 45px; }
+.by-page-button { margin-left: 17px; height: 44px; line-height: 44px; padding: 0 20px; border-radius: 22px; background: #303030;
+                  font-size: 16px; font-weight: 500; color: #f1f1f1; }
+.by-page-button--focused { background: #f1f1f1; color: #0f0f0f; }
+.by-page-button-icon { width: 24px; height: 24px; margin: -3px 10px 0 -4px; }
+/* A playlist's page (bd-page--list) as YouTube's (its Watch later): its name, line and round buttons
+   in a column at the left, its videos one to a line at the right, each one's words beside its picture */
+.bd-page--list .by-heading { padding-left: 96px; font-size: 32px; line-height: 44px; overflow: hidden; text-overflow: ellipsis; }
+.by-page-byline { left: 96px; top: 150px; font-size: 15px; line-height: 22px; color: #aaa; }
+.by-page-byline-icon { width: 16px; height: 16px; margin: -3px 6px 0 0; }
+.bd-page--list .by-page-buttons { left: 79px; right: auto; top: 192px; }
+.bd-page--list .by-page-button { width: 48px; height: 48px; padding: 0; border-radius: 24px; }
+.bd-page--list .by-page-button span { display: none; }
+.bd-page--list .by-page-button-icon { margin: 12px; }
+.bd-page--list .bd-tile { width: 560px !important; }
+/* (a row clips nothing here, one video to a line: the focused one's ring shows whole, over the rows next to it) */
+.bd-page--list .bd-row { overflow: visible; }
+.bd-page--list .bd-row--active { z-index: 1; }
+.bd-page--list .bd-tile-frame { float: left; margin-right: 16px; }
+.bd-page--list .bd-tile-title { margin-top: 0; font-size: 22px; line-height: 30px; max-height: 60px; color: #f1f1f1; }
+.bd-page--list .by-page-back { display: none; }
+.bd-page--list .bd-tile-line { font-size: 15px; line-height: 22px; }
+/* Its frame (views/list-stage.ts), as YouTube's: its name, line and buttons above the focused video's frame at the left,
+   the video's place, title and line under it. The buttons round but Play all (with its name), the focused one's name
+   under it, the Repeat switch's dot while on. The numbers before the videos big on a chart. */
+.bd-page--stage .by-heading { top: -56px; width: 460px; font-size: 28px; line-height: 38px; }
+.bd-page--stage .by-page-byline { top: 82px; }
+.bd-page--stage .by-page-buttons { right: 72px; top: 118px; }
+.by-list-frame { left: 96px; top: 206px; width: 460px; height: 259px; border-radius: 12px; background: #272727; }
+.by-list-info { left: 96px; top: 481px; width: 460px; }
+.by-list-title { max-height: 60px; font-size: 22px; line-height: 30px; font-weight: 500; color: #f1f1f1; }
+.by-list-line { margin-top: 4px; font-size: 15px; line-height: 22px; color: #aaa; }
+.by-list-votes { margin-top: 8px; font-size: 15px; line-height: 22px; color: #f1f1f1; }
+.by-list-vote { margin-right: 22px; }
+.by-list-vote-icon { width: 18px; height: 18px; margin: -3px 7px 0 0; }
+.by-list-about { margin-top: 8px; max-height: 66px; font-size: 15px; line-height: 22px; color: #aaa; }
+.by-peek-ring.by-peek-ring--stage { box-shadow: 0 0 0 6px #0f0f0f; }
+.bd-page--list .by-page-button--wide { width: auto; padding-right: 22px; }
+.bd-page--list .by-page-button--wide .by-page-button-icon { margin: 12px 8px 12px 14px; }
+.bd-page--list .by-page-button--wide span { display: inline-block; vertical-align: middle; font-size: 17px; }
+.bd-page--list .by-page-button--focused:not(.by-page-button--wide) span { display: block; position: absolute; left: 50%; top: 56px;
+    -webkit-transform: translateX(-50%); transform: translateX(-50%); font-size: 14px; line-height: 20px; color: #f1f1f1; white-space: nowrap; }
+.by-page-button--on:after { content: ''; position: absolute; left: 21px; bottom: 5px; width: 6px; height: 6px; border-radius: 3px; background: #3ea6ff; }
+.bd-tile-rank { left: -64px; top: 0; width: 52px; height: 110px; line-height: 110px; text-align: right; font-size: 18px; color: #8a8a8a; }
+.bd-page--chart .bd-tile-rank { font-size: 26px; font-weight: 700; color: #b8b8b8; }
+.bd-tile--focused .bd-tile-rank { color: #fff; }
+/* The playlist over the player (player/list-panel.ts): the strip across the bottom on a shade, its tiles as the rows'
+   (the focused one ringed, the one playing marked); the list at the side on a dark panel (solid beside the picture),
+   numbered, the focused line lit */
+.by-list-panel--strip { left: 0; top: 458px; width: 1280px; height: 262px; background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, .86) 34%); }
+.by-list-panel--strip .by-list-panel-head { left: 48px; right: 48px; top: 36px; font-size: 20px; line-height: 28px; color: #f1f1f1; }
+.by-list-panel-name { font-weight: 500; }
+.by-list-panel-place { margin-left: 14px; color: #aaa; }
+.by-list-panel--strip .by-list-panel-hint { position: absolute; right: 0; top: 0; color: #ccc; font-size: 17px; }
+.by-list-panel--strip .by-list-panel-items { left: 48px; top: 80px; }
+.by-list-panel--strip .by-list-item { top: 0; width: 236px; }
+.by-list-panel--strip .by-list-item-pic { width: 236px; height: 133px; border-radius: 10px; background: #272727; }
+.by-list-panel--strip .by-list-item-number { left: 8px; top: 6px; z-index: 1; font-size: 18px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px #000; }
+.by-list-panel--strip .by-list-item-text { left: 0; right: 0; top: 141px; }
+.by-list-item-title { font-size: 17px; line-height: 22px; }
+.by-list-panel--strip .by-list-item-title { color: #ddd; }
+.by-list-panel--strip .by-list-item--focused .by-list-item-title { color: #fff; font-weight: 500; }
+.by-list-item--focused .by-list-item-pic { box-shadow: 0 0 0 3px #0f0f0f, 0 0 0 7px #f1f1f1; }
+.by-list-item-label { right: 6px; bottom: 6px; padding: 1px 5px; border-radius: 4px; background: rgba(0, 0, 0, .78); font-size: 13px; font-weight: 500; color: #fff; }
+.by-list-panel--side { right: 0; top: 0; width: 420px; height: 720px; background: rgba(15, 15, 15, .86); }
+.by-list-panel--beside { background: #0f0f0f; }
+.by-list-panel--side .by-list-panel-head { left: 28px; right: 24px; top: 34px; font-size: 15px; line-height: 22px; color: #aaa; }
+.by-list-panel--side .by-list-panel-name { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 22px; line-height: 30px; color: #f1f1f1; }
+.by-list-panel--side .by-list-panel-place { margin: 0 12px 0 0; }
+.by-list-panel--side .by-list-panel-items { left: 0; right: 0; top: 112px; }
+.by-list-panel--side .by-list-item { left: 0; width: 420px; height: 92px; }
+.by-list-panel--side .by-list-item-number { left: 8px; top: 0; width: 30px; height: 92px; line-height: 92px; text-align: right; font-size: 17px; color: #8a8a8a; }
+.by-list-panel--side .by-list-item--playing .by-list-item-number { color: #ff4e45; }
+.by-list-panel--side .by-list-item-pic { position: absolute; left: 50px; top: 10px; width: 128px; height: 72px; border-radius: 8px; background: #272727; }
+.by-list-panel--side .by-list-item-text { left: 192px; right: 20px; top: 12px; }
+.by-list-panel--side .by-list-item-title { max-height: 44px; font-weight: 500; color: #f1f1f1; }
+.by-list-panel--side .by-list-item-line { font-size: 14px; line-height: 20px; color: #aaa; }
+.by-list-panel--side .by-list-item--focused { background: rgba(241, 241, 241, .14); }
+.by-list-panel--side .by-list-item--focused .by-list-item-pic { box-shadow: 0 0 0 2px #0f0f0f, 0 0 0 5px #f1f1f1; }
+/* Backdrop: the focused video behind the page, shaded at the top, the bottom and the left, a dark band behind the list;
+   the name, line and buttons higher, the video's details big at the bottom left */
+.bd-page--backdrop .by-heading { top: -36px; width: 440px; text-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
+.bd-page--backdrop .by-page-byline { top: 110px; color: #ddd; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.bd-page--backdrop .by-page-buttons { right: 72px; top: 148px; }
+.bd-page--backdrop .by-page-button { background: rgba(48, 48, 48, .85); }
+.bd-page--backdrop .by-page-button--focused { background: #f1f1f1; }
+.bd-page--backdrop .by-list-frame { left: 0; top: 0; width: 1280px; height: 720px; border-radius: 0; background: #0f0f0f; }
+.by-list-shade { left: 0; top: 0; width: 1280px; height: 720px; background: linear-gradient(to bottom, rgba(0, 0, 0, .7), rgba(0, 0, 0, 0) 34%),
+    linear-gradient(to top, rgba(0, 0, 0, .85), rgba(0, 0, 0, 0) 46%), linear-gradient(to right, rgba(0, 0, 0, .6), rgba(0, 0, 0, .15) 50%); }
+.by-list-band { left: 560px; top: 0; width: 720px; height: 720px; background: linear-gradient(to right, rgba(15, 15, 15, 0), rgba(15, 15, 15, .82) 64px, rgba(15, 15, 15, .9)); }
+.bd-page--backdrop .by-list-info { top: 392px; width: 440px; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.bd-page--backdrop .by-list-votes { font-size: 18px; line-height: 26px; }
+.bd-page--backdrop .by-list-about { max-height: 72px; font-size: 16px; line-height: 24px; color: #d0d0d0; }
+.bd-page--backdrop .by-list-title { max-height: 76px; font-size: 30px; line-height: 38px; font-weight: 700; text-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
+.bd-page--backdrop .by-list-line { font-size: 18px; line-height: 26px; color: #d0d0d0; }
+.by-page-back, .by-search-back { left: 28px; top: 336px; width: 24px; height: 24px; padding: 12px; border-radius: 24px; background: #303030; color: #f1f1f1; }
+.by-page-back--focused, .by-search-back--focused { background: #f1f1f1; color: #0f0f0f; }
+
+/* Search, as YouTube's TV app draws it: the field as a pill at the top (no microphone: there is no voice
+   search), YouTube's keyboard under it (plain letters, the focused one on a light square; Delete, &123 and the
+   language key at the row ends, Delete and the language as icons; Space, Clear and Search as grey keys, as wide as
+   their words), its suggestions left of it (what is typed plain, the rest bold), the results under them */
+.bd-search-query { left: 104px; top: 44px; width: 676px; height: 48px; line-height: 48px; padding: 0 20px; border-radius: 24px;
+                   background: #303030; font-size: 24px; font-weight: 700; color: #f1f1f1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bd-search-query--empty { color: #8a8a8a; }
+.by-search-top { height: 112px; background: #0f0f0f; }
+.bd-keyboard { margin: 116px 0 0 480px; }
+.bd-keyboard-line { height: 44px; white-space: nowrap; font-size: 0; }
+.bd-key { width: 44px; height: 44px; line-height: 44px; margin: 0; border-radius: 8px; background: transparent;
+          font-size: 24px; font-weight: 400; color: #f1f1f1; text-transform: uppercase; vertical-align: top; }
+.bd-key--wide2 { width: auto; min-width: 88px; height: 36px; line-height: 36px; margin: 12px 8px 0 0; padding: 0 12px;
+                 box-sizing: border-box; background: #303030; font-size: 16px; font-weight: 700; }
+/* (after the wide keys' own background, so a focused Space, Clear or Done shows the focus) */
+.bd-key--focused { background: #f1f1f1; color: #0f0f0f; }
+.bd-keyboard-line:last-child .bd-key:first-child { margin-left: 10px; }
+.bd-key[data-side] { width: 64px; font-size: 18px; font-weight: 500; color: #f1f1f1; }
+.bd-key--focused[data-side] { color: #0f0f0f; }
+.bd-key-icon { display: inline-block; width: 28px; height: 28px; vertical-align: middle; }
+.bd-search-status { margin: 24px 0 0 104px; height: 28px; line-height: 28px; font-size: 19px; color: #aaa; }
+.by-suggestions { left: 104px; top: 112px; width: 360px; }
+.by-suggestion { height: 44px; line-height: 44px; padding: 0 12px 0 46px; border-radius: 8px; font-size: 20px; color: #f1f1f1; }
+.by-suggestion--focused { background: #f1f1f1; color: #0f0f0f; }
+.by-suggestion-icon, .by-suggestion-picture { left: 12px; top: 10px; width: 24px; height: 24px; }
+.by-suggestion-picture { border-radius: 12px; }
+.by-suggestion-typed { font-weight: 400; }
+.by-suggestion-rest { font-weight: 700; }
+.by-suggestion-line { margin-left: 10px; font-size: 15px; color: #aaa; }
+.by-suggestion--focused .by-suggestion-line { color: #606060; }
+/* Settings › Subtitles' "More languages": as Search (its field, its keyboard, the languages as its suggestions) */
+.by-langs { background: #0f0f0f; }
+.by-langs-title { left: 104px; top: 40px; font-size: 32px; line-height: 42px; font-weight: 700; color: #f1f1f1; }
+.by-langs-field { left: 104px; top: 104px; width: 676px; height: 48px; line-height: 48px; padding: 0 20px;
+                  border-radius: 24px; background: #303030; font-size: 24px; font-weight: 700; color: #f1f1f1; }
+.by-langs-field--empty { color: #8a8a8a; font-weight: 400; }
+/* The real text field the TV's own keyboard types into: the shown field's look, with the caret */
+.by-langs-input { box-sizing: content-box; margin: 0; border: 0; outline: 0; font-family: inherit; }
+.by-langs-list { left: 104px; top: 176px; width: 340px; }
+.by-langs-item { height: 44px; line-height: 44px; padding: 0 48px 0 16px; border-radius: 8px; font-size: 20px; color: #f1f1f1; }
+.by-langs-item--focused { background: #f1f1f1; color: #0f0f0f; }
+.by-langs-none { padding: 0 16px; line-height: 44px; font-size: 20px; color: #aaa; }
+.by-langs-keys { left: 480px; top: 176px; }
+/* The page a text is typed on (ui/text-page.ts: a custom logo's address, the home screen name), on the same page:
+   the keys in their own case (an address's path may need either), the field on one line */
+.by-address .bd-key { text-transform: none; }
+.by-address .by-langs-field { white-space: nowrap; overflow: hidden; }
+
+/* Home's search bar, as YouTube's over its rows, which go up under it (a magnifier in it, as there is no microphone) */
+.by-feed-top { height: 104px; background: #0f0f0f; }
+.by-page-top { background: #0f0f0f; }
+/* As YouTube's: its microphone's circle at the left (drawn only: no voice search here), the pill beside it,
+   "Search" in it without a magnifier */
+.by-search-mic { left: 104px; top: 44px; width: 24px; height: 24px; padding: 12px; border-radius: 24px; background: #303030; color: #f1f1f1; }
+.by-search-bar { left: 164px; top: 44px; width: 379px; height: 48px; line-height: 48px; padding: 0 20px 0 21px; border-radius: 24px;
+                 background: #303030; font-size: 22px; font-weight: 500; color: #aaa; }
+.by-search-bar--focused, .by-search-mic--focused { background: #f1f1f1; color: #0f0f0f; }
+/* The topic pills beside the bar (views/videos.ts SearchBar): the one for the screen shown ringed, the focused one white */
+.by-search-pills { position: absolute; left: 604px; top: 44px; height: 48px; white-space: nowrap; }
+.by-search-pill { display: inline-block; height: 48px; line-height: 48px; margin-right: 6px; padding: 0 14px; border-radius: 24px; background: #303030;
+                  font-size: 20px; font-weight: 500; color: #f1f1f1; }
+.by-search-pill--on { box-shadow: inset 0 0 0 2px #f1f1f1; }
+.by-search-pill--focused { background: #f1f1f1; color: #0f0f0f; }
+
+/* Settings, as YouTube's: the title by the logo; the list (a white box on the focused
+   setting, a grey one on it while the focus is elsewhere; the groups' names small, grey, in capitals); a thin line;
+   on the right the focused setting's picture, name, what it does, its choices (round grey buttons, the focused one
+   white, a tick on the one set) and a grey note; linking a phone: the steps (and the code, blue) */
+.by-settings-title { left: 115px; top: 39px; font-size: 32px; line-height: 42px; font-weight: 700; color: #f1f1f1; }
+.by-settings-menu { left: 98px; top: 128px; width: 282px; }
+.by-settings-list { -webkit-transition: -webkit-transform .2s ease; }
+.by-settings-group { height: 34px; padding: 8px 12px 0; line-height: 34px; font-size: 16px; font-weight: 500; color: #aaa;
+                     text-transform: uppercase; }
+.by-settings-group, .by-settings-item, .by-settings-button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.by-settings-item { height: 52px; padding: 0 12px; border-radius: 11px; line-height: 52px; font-size: 20px; color: #f1f1f1; }
+.by-settings-item--at { background: #272727; }
+.by-settings-line { left: 393px; top: 128px; bottom: 0; width: 1px; background: #303030; }
+.by-settings-panel { left: 394px; }
+.by-settings-body { width: 712px; margin: 0 auto; padding: 122px 0 24px; }
+.by-settings-picture { width: 150px; height: 150px; margin: 0 auto 16px; object-fit: contain; }
+.by-settings-heading { font-size: 40px; line-height: 48px; font-weight: 700; color: #f1f1f1; }
+.by-settings-summary { margin-top: 8px; font-size: 20px; line-height: 28px; color: #aaa; }
+.by-settings-buttons { margin-top: 56px; }
+.by-settings-button { width: 417px; height: 64px; margin: 0 auto 8px; padding: 0 64px 0 40px; box-sizing: border-box;
+                      border-radius: 32px; background: #3f3f3f; line-height: 64px; font-size: 20px; color: #f1f1f1; }
+.by-settings-button .by-check { right: 28px; }
+/* An icon's style may draw a little past its box (Bubble's badge, App tiles' tile, Glass's disc): not cut there */
+[data-icon] svg, .by-icons-sample svg, .by-icons-cell svg { overflow: visible; }
+/* Glass icons (ui/icons.ts glass) in a round button: their disc (r 15 round a 24 icon) grown to the button's edge, the
+   icon being half the button's width in each, so the whole button is the glass and not a smaller disc on it (a viewer,
+   2026-12-18) */
+.by-watch-button:not(.by-watch-pill) .by-glass-disc, .bd-page--list .by-page-button:not(.by-page-button--wide) .by-glass-disc, .by-page-back .by-glass-disc,
+.by-search-back .by-glass-disc, .by-search-mic .by-glass-disc, .by-comment-button .by-glass-disc,
+.by-shorts-button .by-glass-disc, .by-colours-panels-button .by-glass-disc {
+    -webkit-transform: translate(12px, 12px) scale(1.6) translate(-12px, -12px); transform: translate(12px, 12px) scale(1.6) translate(-12px, -12px); }
+/* (Home's bar as glass capsules, ui/theme.ts capsuleRules: the microphone and the magnifier buttons 44 round a 24 icon) */
+.by-search--capsule .by-search-mic .by-glass-disc, .by-search--capsule .by-search-glyph .by-glass-disc {
+    -webkit-transform: translate(12px, 12px) scale(1.47) translate(-12px, -12px); transform: translate(12px, 12px) scale(1.47) translate(-12px, -12px); }
+/* After the item's and button's own colours, which it replaces */
+/* (the logo's menu too: base.css draws it white; here, so the highlight's rules are made for it: tools/light_theme.mjs) */
+.by-settings-item--focused, .by-settings-button--focused, .bd-menu-drop-item--focused { background: #f1f1f1; color: #0f0f0f; }
+.by-settings-button--off { opacity: 0.4; }
+.by-settings-note { margin-top: 27px; font-size: 17px; line-height: 24px; color: #aaa; }
+/* About's lines, under its description */
+.by-settings-info { margin: 40px auto 0; max-width: 620px; font-size: 20px; line-height: 28px; color: #aaa; }
+.by-settings-fact { margin-bottom: 14px; }
+.by-settings-fact:first-child { font-size: 24px; color: #f1f1f1; }
+.by-settings-link { width: 380px; margin-top: 22px; }
+.by-settings-steps { margin: 0; padding-left: 32px; font-size: 18px; line-height: 26px; color: #aaa; }
+.by-settings-step { margin-bottom: 8px; padding-left: 6px; }
+.by-settings-code { margin-top: 24px; font-size: 32px; line-height: 40px; font-weight: 500; letter-spacing: 1px; color: #3ea6ff;
+                    white-space: nowrap; }
+.by-settings-code--said { font-size: 18px; line-height: 26px; letter-spacing: 0; color: #aaa; white-space: normal; }
+/* Settings' three columns: the categories, each with how many settings it has (grey, on the right; a page's arrow);
+   the middle's settings two lines high, how each is set grey under its name, small grey headings in capitals among
+   them; the setting on the right smaller there (its picture, name and buttons). A category of one setting: the right
+   side as wide as the list's was */
+.by-settings--split > .by-settings-menu { width: 300px; }
+.by-settings--split > .by-settings-line { left: 410px; }
+.by-settings--split > .by-settings-panel { left: 411px; }
+.by-settings-count { margin-left: 12px; font-size: 16px; color: #8e8e8e; }
+.by-settings-item--focused .by-settings-count, .by-settings-item--focused .by-settings-value { color: #606060; }
+.by-settings-middle { left: 426px; top: 128px; width: 380px; }
+.by-settings--split > .by-settings-line--middle { left: 818px; }
+/* (beside the middle the right side starts at the columns' top too, so its scrolled choices stop there) */
+.by-settings--split > .by-settings-panel--narrow { left: 819px; top: 128px; height: 592px; }
+/* (as tall as its two lines: a larger text size's rule for .by-settings-item, written later with a height of its own,
+   took this row's height and cut its second line, issue #25; named twice so that rule cannot) */
+.by-settings-item.by-settings-item--two { height: auto; min-height: 64px; padding: 9px 12px; box-sizing: border-box; line-height: normal; }
+.by-settings-name { font-size: 20px; line-height: 26px; }
+.by-settings-value { font-size: 15px; line-height: 20px; color: #aaa; }
+/* (its name alone, set nowhere: in the middle of its row, which keeps the height of the rows around it: its empty
+   second line still takes its place, the name half that line lower) */
+.by-settings-item--one .by-settings-name { position: relative; top: .5em; }
+.by-settings-item--one .by-settings-value:before { content: "\00a0"; }
+/* (as tall as its line: at a larger text size its line outgrew a height of 32 and its letters' feet were cut) */
+.by-settings-middle .by-settings-group { height: auto; min-height: 32px; padding: 10px 12px 0; box-sizing: border-box; font-size: 14px; line-height: 22px;
+                                        letter-spacing: .04em; color: #8a8a8a; }
+.by-settings-panel--narrow .by-settings-body { width: 420px; padding-top: 0; }
+.by-settings-panel--narrow .by-settings-picture { width: 120px; height: 120px; margin-bottom: 14px; }
+.by-settings-panel--narrow .by-settings-heading { font-size: 32px; line-height: 40px; }
+.by-settings-panel--narrow .by-settings-summary { font-size: 18px; line-height: 26px; }
+.by-settings-panel--narrow .by-settings-buttons { margin-top: 36px; }
+.by-settings-panel--narrow .by-settings-button { width: 380px; height: 58px; padding: 0 60px 0 34px; border-radius: 29px;
+                                                line-height: 58px; font-size: 19px; }
+.by-settings-panel--narrow .by-settings-button .by-check { right: 24px; }
+.by-settings-panel--narrow .by-settings-note { margin-top: 22px; font-size: 16px; line-height: 22px; }
+/* Lines to read (About) beside the middle column: closer set under a smaller picture, so that a newer version's two
+   lines more fit too; where they still do not (a language of longer words), without the picture */
+.by-settings-panel--narrow .by-settings-body--info .by-settings-picture { width: 96px; height: 96px; margin-bottom: 12px; }
+.by-settings-panel--narrow .by-settings-info { margin-top: 24px; font-size: 18px; line-height: 24px; }
+.by-settings-panel--narrow .by-settings-fact { margin-bottom: 10px; }
+.by-settings-panel--narrow .by-settings-fact:first-child { font-size: 22px; }
+.by-settings-panel--narrow .by-settings-body--tight .by-settings-picture { display: none; }
+/* A Branding setting (its choices a grid of tiles): its top, the name and the description, is half a setting's usual,
+   so the tiles have the room. Tile colour has a picture there: the chosen logo on the colour focused, as the home
+   screen's tile would show it */
+.by-settings-body--grid .by-settings-picture, .by-settings-panel--narrow .by-settings-body--grid .by-settings-picture {
+    width: 108px; height: 91px; margin-bottom: 6px; border-radius: 12px; }
+.by-settings-body--grid .by-settings-heading, .by-settings-panel--narrow .by-settings-body--grid .by-settings-heading {
+    font-size: 18px; line-height: 22px; }
+.by-settings-body--grid .by-settings-summary, .by-settings-panel--narrow .by-settings-body--grid .by-settings-summary {
+    margin-top: 4px; font-size: 14px; line-height: 19px; }
+.by-settings-body--grid .by-settings-buttons, .by-settings-panel--narrow .by-settings-body--grid .by-settings-buttons { margin-top: 18px; }
+/* A list that grows (Theme's looks, Who's watching): a smaller picture and slimmer buttons, beside the middle or over
+   the app alike */
+.by-settings-panel .by-settings-body--compact .by-settings-picture { width: 72px; height: 72px; margin-bottom: 8px; }
+.by-settings-panel .by-settings-body--compact .by-settings-heading { font-size: 30px; line-height: 38px; }
+.by-settings-panel .by-settings-body--compact .by-settings-summary { font-size: 17px; line-height: 24px; }
+.by-settings-panel .by-settings-body--compact .by-settings-buttons { margin-top: 20px; }
+.by-settings-panel .by-settings-body--compact .by-settings-button { height: 46px; line-height: 46px; border-radius: 23px; margin-bottom: 6px;
+                                                                  font-size: 18px; }
+.by-settings-panel .by-settings-body--compact .by-settings-note { margin-top: 14px; }
+/* A Branding setting's choices as a grid of tiles (ui/choice-button.ts choiceTile): a logo's picture, a plus (add one)
+   or a struck circle (none); the focused one white, the set one ticked in its corner; four across */
+.by-settings-buttons--grid { width: 420px; margin-left: auto; margin-right: auto; font-size: 0; text-align: left; }
+.by-settings-tile { display: inline-block; position: relative; width: 96px; height: 80px; margin: 0 12px 12px 0; border-radius: 14px;
+                    background: #3f3f3f; vertical-align: top; }
+.by-settings-buttons--grid4 .by-settings-tile:nth-child(4n) { margin-right: 0; }
+.by-settings-tile.by-settings-button--focused { box-shadow: 0 0 0 4px #f1f1f1; }
+.by-settings-tile-picture { position: absolute; left: 12px; top: 10px; width: 72px; height: 60px; object-fit: contain; }
+.by-settings-tile-picture--round { left: 18px; width: 60px; border-radius: 30px; object-fit: cover; }
+.by-settings-tile-sign { position: absolute; left: 30px; top: 22px; width: 36px; height: 36px; color: #aaa; }
+.by-settings-tile-sign svg { display: block; width: 36px; height: 36px; }
+.by-settings-tile-sign--none { box-sizing: border-box; border: 3px solid currentColor; border-radius: 18px;
+                               background: linear-gradient(to top right, transparent 45%, currentColor 45%, currentColor 55%, transparent 55%); }
+.by-settings-button--focused .by-settings-tile-sign { color: #0f0f0f; }
+.by-settings-tile .by-check { right: 4px; top: 4px; width: 20px; height: 20px; margin-top: 0; border-radius: 10px; background: #0f0f0f;
+                              color: #f1f1f1; }
+.by-settings-tile .by-check svg { width: 20px; height: 20px; }
+/* A Theme setting's choices shown on the app (views/settings.ts preview): Settings narrows to them, at the right on the
+   page's own colour (ui/theme.ts gives a chosen background), over Home brought into view behind it */
+.by-settings--preview { z-index: 2; }
+/* (the screen behind fading in as the preview starts: main.ts fadeIn) */
+.by-fade-in-now { -webkit-animation: by-fade-in .25s ease; }
+.by-settings--preview .by-settings-title, .by-settings--preview .by-settings-menu, .by-settings--preview .by-settings-line,
+.by-settings--preview .by-settings-middle { visibility: hidden; }
+.by-settings--preview > .by-settings-panel { left: auto; top: 0; height: 720px; width: 480px; box-shadow: -24px 0 48px rgba(0, 0, 0, .5); }
+.by-settings-backdrop { background: #0f0f0f; }
+.by-settings--preview .by-settings-body { width: 420px; padding-top: 72px; }
+/* Settings › Theme › Colours (views/colour-page.ts): a panel at the right over the app, YouTube's grey whatever the look
+   (kept dark: tools/light_theme.mjs OVER). Settings' own parts hidden meanwhile (by-settings--colours). Its tabs as
+   pills; the named, logo and recent colours as round swatches; the colour slider a rainbow with a mark that slides (a
+   transform); the 54 shades in nine columns; the focus a white ring, the set colour ticked with a dot in the colour
+   that reads on it. Its name on a line of its own left of the clock, its tabs on the line under it */
+.by-settings--colours > .by-settings-panel, .by-settings--colours > .by-settings-backdrop { visibility: hidden; }
+.by-colours { position: absolute; right: 0; top: 0; width: 540px; height: 720px; box-sizing: border-box; padding: 26px 40px 0;
+              background: #212121; color: #f1f1f1; will-change: transform; }
+/* (no blurred shadow under the page, nor under the Icons page's window: on the TV a blurred shadow is drawn anew with
+   every change near it, about half of what its keys lost, 2026-11-17: 1257-1548 ms lost a walk with them, 625-649
+   without; each its own layer (will-change), put away by by-standby (a transform: nothing drawn anew), not hidden:
+   both, 372-448 ms) */
+.by-colours-head { margin-bottom: 10px; white-space: nowrap; font-size: 0; }
+.by-colours-title { display: inline-block; vertical-align: middle; margin-right: 18px; font-size: 28px; font-weight: 500; line-height: 40px; }
+/* (nine tabs: on three lines in every language (measured in a browser, 2026-11-26: on four in a few at 16 px), the
+   shades under them a little lower and their rows 2 px less tall for the room) */
+.by-colours-tabs { margin-top: 10px; white-space: normal; }
+.by-colours-tab { display: inline-block; margin: 0 8px 7px 0; padding: 0 12px; height: 30px; line-height: 30px; border-radius: 15px;
+                  background: #333; color: #ddd; font-size: 15px; font-weight: 500; }
+.by-colours-tab--on { background: #f1f1f1; color: #0f0f0f; }
+.by-colours-tile { display: none; vertical-align: middle; width: 56px; height: 56px; margin-top: -8px; border-radius: 10px; }
+.by-colours--tile .by-colours-tile { display: inline-block; }
+.by-colours-tile-logo { width: 44px; height: 44px; margin: 6px; object-fit: contain; }
+.by-colours-groups { white-space: nowrap; font-size: 0; }
+.by-colours-group { display: inline-block; vertical-align: top; margin-right: 36px; }
+/* (the style's row and the recent one each a line of their own, also where the style's row is empty) */
+.by-colours > .by-colours-group { display: block; margin-right: 0; }
+.by-colours-label { margin-bottom: 4px; font-size: 14px; line-height: 20px; color: #aaa; }
+.by-colours-swatches { height: 42px; margin-bottom: 8px; white-space: nowrap; font-size: 0; }
+.by-colours-swatch { display: inline-block; position: relative; width: 40px; height: 40px; margin-right: 14px; border-radius: 20px;
+                     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
+.by-colours-swatch--same { background-image: repeating-linear-gradient(135deg, #444 0, #444 5px, #2c2c2c 5px, #2c2c2c 10px); color: #f1f1f1 !important; }
+/* (the subtitles': no styles' row; the highlight's swatch striped in the highlight itself) */
+.by-colours--captions > .by-colours-group--style { display: none; }
+/* (its dot in a ring: seen on the stripes, whatever the highlight) */
+.by-colours--captions .by-colours-swatch--same.by-colours--set:before { background: #0f0f0f; box-shadow: 0 0 0 3px #f1f1f1; }
+.by-colours--captions .by-colours-swatch--same { background-image: repeating-linear-gradient(135deg, transparent 0, transparent 7px, rgba(0, 0, 0, .55) 7px, rgba(0, 0, 0, .55) 10px); }
+.by-colours-slider-name { width: 460px; margin: 4px 0 6px; font-size: 14px; line-height: 20px; color: #aaa; }
+.by-colours-degrees { float: right; color: #f1f1f1; }
+.by-colours-track { position: relative; width: 460px; height: 26px; margin-bottom: 16px; border-radius: 13px;
+                    background: linear-gradient(to right, #f00 0%, #ff0 16.67%, #0f0 33.33%, #0ff 50%, #00f 66.67%, #f0f 83.33%, #f00 100%); }
+.by-colours-mark { position: absolute; left: -7px; top: -5px; width: 14px; height: 36px; box-sizing: border-box; border: 3px solid #fff;
+                   border-radius: 7px; box-shadow: 0 0 0 2px #000; }
+.by-colours-shades { width: 460px; height: 161px; margin-bottom: 8px; font-size: 0; }
+.by-colours-shade { display: inline-block; position: relative; width: 44px; height: 21px; margin: 0 8px 7px 0; border-radius: 7px;
+                    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.by-colours-shade:nth-child(9n) { margin-right: 0; }
+.by-colours-styles { height: 62px; margin-bottom: 6px; white-space: nowrap; font-size: 0; }
+.by-colours-style { display: inline-block; vertical-align: top; width: 64px; margin-right: 12px; text-align: center; }
+.by-colours-style-square { position: relative; width: 64px; height: 38px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+.by-colours-style-name { margin-top: 3px; font-size: 13px; line-height: 18px; color: #bbb; }
+.by-colours-style.by-colours--focused .by-colours-style-name { color: #f1f1f1; }
+.by-colours-foot { height: 44px; white-space: nowrap; font-size: 0; }
+.by-colours-code { display: inline-block; vertical-align: middle; height: 42px; line-height: 42px; padding: 0 18px; border-radius: 21px;
+                   background: #333; font-size: 17px; font-weight: 500; }
+/* (the text's switch, "Sidebar too", in the styles' place: as the code's button, ticked while on) */
+.by-colours-toggle { margin-top: 10px; }
+.by-colours-toggle--on:after { content: '  \2713'; }
+/* (the subtitles' colours alone: how see-through, its track the part's colour fading out over a chequered ground; Reset) */
+.by-colours-track--clear { overflow: visible; background-color: #ccc;
+                           background-image: linear-gradient(45deg, #777 25%, transparent 25%, transparent 75%, #777 75%), linear-gradient(45deg, #777 25%, transparent 25%, transparent 75%, #777 75%);
+                           background-size: 14px 14px; background-position: 0 0, 7px 7px; }
+.by-colours-track-fill { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 13px;
+                         -webkit-mask-image: linear-gradient(to right, #000, transparent); }
+.by-colours-reset { margin-left: 12px; }
+.by-colours:not(.by-colours--captions) .by-colours-clear, .by-colours:not(.by-colours--captions) .by-colours-reset { display: none; }
+.by-colours-now { display: inline-block; vertical-align: middle; width: 30px; height: 30px; margin-left: 24px; border-radius: 8px;
+                  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.by-colours-now-text { display: inline-block; vertical-align: middle; margin-left: 10px; font-size: 16px; }
+/* (the subtitles': two buttons there, so the colour's name on a line under them, whatever its length) */
+.by-colours--captions .by-colours-foot { position: relative; margin-top: 26px; }
+.by-colours--captions .by-colours-now, .by-colours--captions .by-colours-now-text { position: absolute; left: 0; top: 60px; margin: 0; line-height: 30px; }
+.by-colours--captions .by-colours-now-text { left: 42px; }
+/* (the focus: a ring round a swatch, a shade or the slider; the code's button white, as a focused button) */
+.by-colours-swatch.by-colours--focused:after { content: ''; position: absolute; left: -7px; top: -7px; right: -7px; bottom: -7px;
+                                               border-radius: 27px; box-shadow: 0 0 0 3px #f1f1f1; }
+.by-colours-style.by-colours--focused .by-colours-style-square:after { content: ''; position: absolute; left: -6px; top: -6px; right: -6px; bottom: -6px;
+                                                                      border-radius: 12px; box-shadow: 0 0 0 3px #f1f1f1; }
+.by-colours-shade.by-colours--focused:after { content: ''; position: absolute; left: -6px; top: -6px; right: -6px; bottom: -6px;
+                                              border-radius: 11px; box-shadow: 0 0 0 3px #f1f1f1; }
+.by-colours-track.by-colours--focused, .by-colours-tab.by-colours--focused { box-shadow: 0 0 0 3px #212121, 0 0 0 6px #f1f1f1; }
+.by-colours-code.by-colours--focused { background: #f1f1f1; color: #0f0f0f; }
+/* (the set one: a dot in its middle, in the colour that reads on it) */
+.by-colours--set:before { content: ''; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px;
+                          border-radius: 5px; background: currentColor; }
+.by-colours-shade.by-colours--set:before { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 4px; }
+/* Settings › Theme › Icons (views/icon-page.ts): the Tile size page's (by-tilepage: it follows the theme and the
+   highlight), its sets in rows, each its name and five of its icons, the chosen one ticked; under them the focused
+   one's line. On System, a window over the app with all the icons in the focused set (kept dark, as the Text size page's
+   models: tools/light_theme.mjs OVER). Each tab's rows in a box of their own, one over the other, the shown tab's in
+   sight; the list as tall as the page leaves it, its rows scrolling inside it (a track slid by a transform,
+   views/icon-page.ts scroll), the focused set's line in a place of its own under it */
+.by-icons { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+.by-icons > .by-tilepage-head, .by-icons > .by-tilepage-tabs { -webkit-flex-shrink: 0; flex-shrink: 0; }
+.by-icons-list { position: relative; margin: 10px 0 0; -webkit-flex: 1; flex: 1; min-height: 0; overflow: hidden; }
+.by-icons-rows { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
+.by-icons-track { will-change: transform; }
+.by-icons-set { position: relative; height: 56px; margin-bottom: 8px; padding: 0 16px; border-radius: 12px;
+                color: #f1f1f1; white-space: nowrap; font-size: 0; }
+.by-icons-name { display: inline-block; vertical-align: middle; width: 160px; overflow: hidden; text-overflow: ellipsis;
+                 font-size: 18px; line-height: 56px; }
+.by-icons-samples { display: inline-block; vertical-align: middle; height: 30px; }
+.by-icons-sample { display: inline-block; vertical-align: middle; width: 26px; height: 26px; margin-right: 22px; }
+.by-icons-set--set .by-icons-name:after { content: '  \2713'; }
+.by-icons-note { -webkit-flex-shrink: 0; flex-shrink: 0; height: 44px; margin: 6px 0 20px; overflow: hidden; font-size: 16px; line-height: 22px;
+                 color: #aaa; white-space: normal; }
+/* (centred between the closed sidebar's 104 px and the page at 740 px: clear of both; ten icons a row take 538 px) */
+.by-icons-all { position: absolute; left: 112px; top: 80px; width: 620px; box-sizing: border-box; padding: 24px 30px 10px; border-radius: 18px;
+                background: #181818; color: #f1f1f1; will-change: transform; }
+.by-icons-all-title { margin-bottom: 20px; font-size: 22px; font-weight: 500; line-height: 30px; }
+.by-icons-grid { font-size: 0; }
+.by-icons-cell { display: inline-block; width: 34px; height: 34px; margin: 0 22px 22px 0; color: #f1f1f1; }
+.by-icons-cell:nth-child(10n) { margin-right: 0; }
+/* Settings › Theme › Text size (views/text-size-page.ts): the Tile size page's (by-tilepage: it follows the theme and the
+   highlight), a tab for each kind of text; under them what the kind covers, its size between − and + (the focus on it:
+   − and + in the highlight, as a button focused), its default, Reset; at the foot Save and Reset all to defaults over
+   the keys' hint: the Tile size page's parts, placed for this page (.by-sizes). The page's own text keeps its size
+   (tools/text_sizes.mjs FIXED) */
+.by-sizes .by-tilepage-covers { height: 44px; margin-top: 10px; font-size: 16px; line-height: 22px; white-space: normal; }
+.by-sizes-row { margin-top: 18px; white-space: nowrap; font-size: 0; }
+.by-sizes-step { display: inline-block; vertical-align: middle; width: 56px; height: 56px; border-radius: 28px;
+                 text-align: center; font-size: 30px; line-height: 56px; color: #f1f1f1; }
+.by-sizes-value { display: inline-block; vertical-align: middle; width: 200px; text-align: center; font-size: 44px; font-weight: 500;
+                  line-height: 56px; color: #f1f1f1; }
+.by-sizes .by-tilepage-note { margin-top: 8px; max-height: none; font-size: 15px; line-height: 20px; }
+.by-sizes .by-tilepage-reset { margin-top: 28px; }
+.by-sizes .by-tilepage-foot { bottom: 66px; }
+.by-sizes .by-tilepage-hint { bottom: 22px; }
+/* Settings › Theme › Tile size (views/tile-size-page.ts): a page at the right over the app in Settings' own look (it
+   follows the theme: the page's background (ui/theme.ts backgroundRules), its text, its boxes on the page's greys, the
+   focus the highlight's box as a Settings item's), laid out as Text size's: its title, its presets a line over the tabs,
+   what the tab covers on one line and its four lines, each a box with its name over its value (a screen's that are
+   All's: the value dimmer); Reset; the note of what the sizes cost, as Settings' notes; Save and Reset all to defaults at
+   the foot over the keys' hint. Its own text keeps its size (tools/text_sizes.mjs FIXED). No blurred shadow (drawn anew
+   at every change near it on the TV: by-colours) */
+.by-tilepage { position: absolute; right: 0; top: 0; width: 540px; height: 720px; box-sizing: border-box; padding: 26px 40px 0;
+               background: #0f0f0f; color: #f1f1f1; will-change: transform; }
+.by-tilepage-head { margin-bottom: 10px; white-space: nowrap; font-size: 28px; font-weight: 500; line-height: 40px; }
+.by-tilepage-tabs { margin-top: 8px; }
+.by-tilepage-tab { display: inline-block; margin: 0 8px 7px 0; padding: 0 12px; height: 30px; line-height: 30px; border-radius: 15px;
+                   color: #f1f1f1; font-size: 15px; font-weight: 500; }
+.by-tilepage-tab--on { box-shadow: inset 0 0 0 2px #aaa; }
+.by-tilepage-covers { margin-top: 8px; height: 20px; overflow: hidden; font-size: 15px; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; color: #aaa; }
+.by-tilepage-line { margin-top: 6px; padding: 2px 16px 3px; border-radius: 12px; }
+.by-tilepage-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 16px; color: #aaa; }
+.by-tilepage-choice { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; font-weight: 500; line-height: 22px; color: #f1f1f1; }
+.by-tilepage-line--same:not(.by-tilepage-line--focused) .by-tilepage-choice { color: #aaa; }
+.by-tilepage-reset { margin-top: 12px; font-size: 0; }
+.by-tilepage-button { display: inline-block; vertical-align: middle; height: 42px; line-height: 42px; padding: 0 18px; margin-right: 12px;
+                      border-radius: 21px; font-size: 17px; font-weight: 500; }
+.by-tilepage-note { margin-top: 10px; max-height: 85px; overflow: hidden; font-size: 13px; line-height: 17px; color: #aaa; }
+.by-tilepage-foot { position: absolute; left: 40px; bottom: 42px; white-space: nowrap; font-size: 0; }
+.by-tilepage-hint { position: absolute; left: 40px; right: 40px; bottom: 12px; font-size: 14px; line-height: 20px; color: #aaa; }
+/* (the boxes on the page's grey: the Theme pages' tabs, lines and buttons, Icons' sets, Text size's − and +) */
+.by-tilepage-tab, .by-tilepage-line, .by-tilepage-button, .by-icons-set, .by-sizes-step { background: #272727; }
+/* (the focus: the highlight's box, as a Settings item's, each part's own state (the colours made from these: the light
+   page's, the text's, keep off it, tools/light_theme.mjs); a line's name on it in its grey; Icons' set its name and
+   icons in the highlight's text; Text size's size: − and + lit, as a button focused) */
+.by-tilepage-tab--focused, .by-tilepage-line--focused, .by-tilepage-button--focused, .by-icons-set--focused,
+.by-sizes-row--focused .by-sizes-step { background: #f1f1f1; color: #0f0f0f; }
+.by-tilepage-line--focused .by-tilepage-choice { color: #0f0f0f; }
+.by-tilepage-line--focused .by-tilepage-name { color: #606060; }
+/* Settings & menus: Settings itself in view behind the page, on the page's own colour (ui/theme.ts backgroundRules) */
+.by-settings--sizes .by-settings-title, .by-settings--sizes .by-settings-menu, .by-settings--sizes .by-settings-line,
+.by-settings--sizes .by-settings-middle { visibility: visible; }
+.by-settings--sizes > .by-settings-backdrop { visibility: visible; width: 1280px; z-index: -1; }
+/* The models of the screen (by-sizes-<kind>-...: their text is their kind's, sized as the app's by tools/text_sizes.mjs's
+   table), each a layer of its own put away by by-standby while another shows (no shadow, as the Icons page's window):
+   in a window over the app as the Icons page's, between the closed sidebar and the page; what is over a video or a
+   picture as the player draws it (the Sidebar tab opens the app's own sidebar instead: main.ts onRailOpen) */
+.by-sizes-model { position: absolute; overflow: hidden; color: #f1f1f1; will-change: transform; }
+.by-sizes-player, .by-sizes-headers, .by-sizes-watch, .by-sizes-clock, .by-sizes-subs { left: 112px; top: 80px; width: 620px; height: 400px; box-sizing: border-box;
+    border-radius: 18px; background: #181818; }
+.by-sizes-player { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: flex-end;
+    justify-content: flex-end; padding: 0 36px 34px; background: linear-gradient(to bottom, #3c5241, #1c2a20 55%, #050806); }
+.by-sizes-player-channel { font-size: 17px; font-weight: 600; color: rgba(255, 255, 255, .6); }
+.by-sizes-player-title { margin-top: 10px; font-size: 34px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.by-sizes-player-time { margin-top: 12px; font-size: 19px; color: rgba(255, 255, 255, .85); }
+.by-sizes-player-bar { margin-top: 12px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .25); }
+.by-sizes-player-fill { width: 18%; height: 5px; border-radius: 3px; background: #f00; }
+.by-sizes-headers { padding: 0 36px; }
+.by-sizes-headers-banner { height: 150px; margin: 0 -36px 24px; background: linear-gradient(135deg, #2b4a63, #17222d); }
+.by-sizes-headers-name { font-size: 24px; font-weight: 700; line-height: 30px; }
+.by-sizes-headers-line { font-size: 16px; line-height: 22px; color: #ccc; }
+.by-sizes-headers-about { margin-top: 18px; max-height: 52px; overflow: hidden; font-size: 18px; line-height: 26px; }
+.by-sizes-watch { padding: 28px 36px 0; background: linear-gradient(to bottom, #24343e, #0d1418); }
+.by-sizes-watch-title { max-height: 76px; overflow: hidden; font-size: 28px; font-weight: 700; line-height: 38px; }
+.by-sizes-watch-meta { margin-top: 6px; font-size: 16px; line-height: 22px; }
+.by-sizes-watch-pills { margin-top: 14px; white-space: nowrap; font-size: 0; }
+.by-sizes-watch-pill { display: inline-block; margin-right: 10px; padding: 0 22px; border-radius: 24px; background: #373737; font-size: 16px;
+                       font-weight: 500; line-height: 48px; }
+.by-sizes-watch-comments { margin-top: 18px; padding: 18px; border-radius: 16px; background: #171717; }
+.by-sizes-watch-head { font-size: 24px; font-weight: 700; line-height: 32px; }
+.by-sizes-watch-comment { margin-top: 12px; padding: 14px 16px; border-radius: 12px; background: #363636; }
+.by-sizes-watch-by { font-size: 15px; line-height: 22px; color: #aaa; }
+.by-sizes-watch-text { margin-top: 6px; font-size: 16px; line-height: 23px; }
+.by-sizes-clock { background: linear-gradient(160deg, #3c4a6a, #181e2e 60%, #0a0c14); }
+/* (the clock's own rules draw it: its pill and size, with the clock's) */
+.by-sizes-clock-time { position: absolute; white-space: nowrap; }
+.by-sizes-subs { background: linear-gradient(160deg, #6a5a3c, #2e2618 60%, #14100a); }
+.by-sizes-subs-line { position: absolute; left: 24px; right: 24px; bottom: 44px; text-align: center; }
+/* Settings › Theme › Colours' models (views/colour-models.ts): on Progress bar, Loading spinner and Player panels a window
+   over the app between the closed sidebar and the page, as the Icons page's (put away by by-standby, its own layer; no blurred shadow), showing what
+   the app behind does not: the player with its bar and the other bars the colour reaches; the loading sign on the
+   start's black plate; the watch page with its comments. Drawn in YouTube's own colours (the bars red, the panels its
+   greys), which the look's rules made from this sheet colour as they colour the app's (tools/light_theme.mjs PROGRESS,
+   PANELS: by-colours-bar-*, by-colours-comment*, by-colours-panels-*); no picture loaded, a video's picture its colours
+   alone. Kept dark on a light page (by-colours: tools/light_theme.mjs OVER) */
+.by-colours-model { position: absolute; left: 112px; top: 24px; width: 620px; height: 672px; border-radius: 18px; overflow: hidden;
+                    background: #0f0f0f; color: #f1f1f1; will-change: transform; }
+.by-colours-model-box { position: absolute; left: 0; top: 0; width: 620px; height: 672px; }
+.by-colours-picture { position: absolute; left: 0; top: 0; width: 620px; height: 349px; overflow: hidden;
+                      background: linear-gradient(135deg, #2c3e2f, #4f6b3f 55%, #75804a); }
+.by-colours-picture--whole { height: 672px; background: linear-gradient(160deg, #1d2a33, #2f4858 45%, #3d4a3a); }
+.by-colours-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 190px; background: linear-gradient(to top, rgba(0, 0, 0, .85), rgba(0, 0, 0, 0)); }
+.by-colours-picture--whole .by-colours-fade { height: 330px; }
+.by-colours-time { position: absolute; left: 32px; bottom: 46px; font-size: 16px; font-weight: 500; line-height: 22px; color: #f1f1f1; }
+.by-colours-bar { position: absolute; left: 32px; right: 32px; bottom: 28px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .3); }
+.by-colours-bar-loaded { position: absolute; left: 0; top: 0; width: 58%; height: 100%; border-radius: 3px; }
+.by-colours-bar-fill { position: absolute; left: 0; top: 0; width: 34%; height: 100%; border-radius: 3px; background: #f00; }
+.by-colours-bar-marker { position: absolute; left: 34%; top: -5px; width: 16px; height: 16px; margin-left: -8px; border-radius: 8px; background: #f00; }
+/* (the other bars the colour reaches, each named under it: the watched part under a tile, Shorts', the watch page's
+   bar and knob) */
+.by-colours-uses { position: absolute; left: 32px; top: 381px; white-space: nowrap; font-size: 0; }
+.by-colours-use { display: inline-block; vertical-align: top; margin-right: 32px; }
+.by-colours-use-name { margin-top: 12px; font-size: 16px; line-height: 22px; color: #aaa; }
+.by-colours-use-tile, .by-colours-use-short { position: relative; width: 200px; height: 113px; border-radius: 12px; overflow: hidden;
+                                              background: linear-gradient(135deg, #5a4a3c, #8a6d4e); }
+.by-colours-use-short { width: 64px; background: linear-gradient(160deg, #4a3f5c, #6d5a86); }
+.by-colours-use-track { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, .3); }
+.by-colours-use-short .by-colours-use-track { height: 3px; }
+.by-colours-use-watch { position: relative; width: 200px; height: 113px; }
+.by-colours-use-watch .by-colours-use-track { bottom: 55px; border-radius: 2px; }
+.by-colours-bar-line { height: 100%; background: #f00; }
+.by-colours-bar-knob { position: absolute; left: 50%; top: -6px; width: 16px; height: 16px; margin-left: -8px; border-radius: 8px; background: #f00; }
+/* (the loading sign on the start's black plate in the middle, as Loading spinner's preview shows it: the plate and the
+   sign's own classes; the channel's picture's sign as big as the window, its picture in the plate's middle) */
+.by-colours-model .by-loader { width: 100%; height: 100%; }
+/* (its moving parts paused SHOW_MS after the colour last tried, and while its tab is away: nothing ticks meanwhile) */
+.by-colours-model--still .by-loader-spin > div { -webkit-animation-play-state: paused; }
+.by-colours-sign-name { position: absolute; left: 0; right: 0; top: 476px; text-align: center; font-size: 18px; line-height: 26px; color: #aaa; }
+.by-colours-sign-note { position: absolute; left: 80px; right: 80px; top: 96px; text-align: center; font-size: 18px; line-height: 26px; color: #aaa;
+                        white-space: normal; }
+/* (a subtitle over a bright picture and a dark one, side by side: colours alone, as the others' pictures; its text in the
+   player's own class, .subtitle-text) */
+.by-colours-day, .by-colours-night { position: absolute; top: 0; width: 310px; height: 672px; }
+.by-colours-day { left: 0; background: radial-gradient(circle at 92px 130px, #fff3b0 0, #fff3b0 45px, rgba(255, 243, 176, 0) 47px),
+                                       linear-gradient(to bottom, #a9d8f0 0, #d9edf7 440px, #f4fafd 442px, #fff 672px); }
+.by-colours-night { right: 0; background: radial-gradient(circle at 220px 120px, #e8ecff 0, #e8ecff 29px, rgba(232, 236, 255, 0) 31px),
+                                          linear-gradient(to bottom, #0a1230 0, #1c2750 440px, #0e1530 442px, #070b1c 672px); }
+.by-colours-caption { position: absolute; left: 24px; right: 24px; bottom: 60px; text-align: center; }
+/* (the watch page: its round buttons over the video, its comments at the right, each a card: lines for its words) */
+.by-colours-panels-buttons { position: absolute; left: 32px; bottom: 40px; font-size: 0; }
+.by-colours-panels-button { display: inline-block; width: 48px; height: 48px; margin-right: 10px; padding: 12px; box-sizing: border-box; border-radius: 24px;
+                            background: #373737; color: #f1f1f1; }
+.by-colours-panels-icon { width: 24px; height: 24px; }
+.by-colours-comments { position: absolute; right: 20px; top: 20px; width: 300px; height: 632px; box-sizing: border-box; padding: 20px; border-radius: 20px;
+                       background: #171717; }
+.by-colours-comments-head { margin-bottom: 16px; font-size: 22px; font-weight: 700; line-height: 30px; color: #f1f1f1; }
+.by-colours-comment { position: relative; margin-bottom: 12px; padding: 14px 14px 16px 60px; border-radius: 12px; background: #363636; color: #f1f1f1; }
+.by-colours-comment-avatar { position: absolute; left: 14px; top: 14px; width: 32px; height: 32px; border-radius: 16px; background: #555; }
+.by-colours-comment-by { width: 90px; height: 10px; margin: 2px 0 12px; border-radius: 5px; background: currentColor; color: #aaa; }
+.by-colours-comment-line { height: 10px; margin-top: 8px; border-radius: 5px; background: currentColor; opacity: .8; }
+.by-colours-comment-line + .by-colours-comment-line { width: 70%; }
+.by-question { padding-top: 122px; box-sizing: border-box; background: #0f0f0f; }
+/* Settings › Shortcuts: Settings' look, its list wider for each entry's button (on the right, small and grey, a colour
+   button's dot before it), "Now:" in white under what it does, every button's two places as lines; setting one: as
+   the app's questions, a warning note in yellow */
+.by-shortcuts { background: #0f0f0f; }
+.by-shortcuts .by-settings-menu { width: 400px; }
+.by-shortcuts .by-settings-line { left: 511px; }
+.by-shortcuts .by-settings-panel { left: 512px; }
+.by-shortcuts .by-settings-body { width: 680px; }
+.by-shortcut-key { margin-left: 12px; font-size: 16px; color: #aaa; }
+.by-settings-item--focused .by-shortcut-key { color: #606060; }
+.by-shortcut-dot { width: 12px; height: 12px; margin-right: 8px; border-radius: 6px; }
+.by-shortcut-now { margin-top: 20px; font-size: 20px; line-height: 28px; color: #f1f1f1; }
+.by-shortcut-overview { margin: 32px auto 0; max-width: 600px; font-size: 19px; line-height: 27px; color: #ccc; }
+.by-shortcut-line { margin-bottom: 8px; }
+.by-shortcut-prompt .by-settings-picture { width: 120px; height: 120px; }
+.by-shortcut-warn { color: #ffcf6b; }
+/* Settings › About › Latest problems: the app's own notes of what went wrong, for a photo of the screen, in Settings'
+   look and the chosen font. One column in the middle of the screen: the title, the device's facts, a hint, two of
+   Settings' buttons (smaller, side by side), then the lines, a thin rule between them: each its time, level and part
+   small and grey above what happened (a failure's level white and bold; the player's own steps around one all grey
+   and smaller) */
+.by-settings-log { background: #0f0f0f; }
+/* Settings > About > Support MeeTube (views/donate-page.ts): two codes side by side on white, as a phone reads them */
+.by-donate { padding-top: 72px; box-sizing: border-box; text-align: center; }
+.by-donate-cards { margin-top: 32px; font-size: 0; }
+.by-donate-card { display: inline-block; margin: 0 16px; padding: 22px 22px 18px; border-radius: 24px; background: rgba(128, 128, 128, .18); }
+.by-donate-code { display: block; width: 320px; height: 340px; padding: 14px; box-sizing: border-box; border-radius: 16px; background: #fff; object-fit: contain; }
+.by-donate-name { margin-top: 16px; font-size: 24px; line-height: 30px; font-weight: 700; }
+.by-donate .by-donate-card .by-settings-summary { margin-top: 2px; }
+.by-settings-log .by-settings-title { left: 160px; }
+.by-settings-log-facts { left: 160px; top: 94px; width: 960px; font-size: 17px; line-height: 24px; color: #aaa; }
+.by-settings-log-hint { left: 160px; top: 122px; width: 960px; font-size: 17px; line-height: 24px; color: #aaa; }
+.by-settings-log-buttons { left: 160px; top: 164px; }
+.by-settings-log-button { display: inline-block; width: auto; height: 46px; margin: 0 12px 0 0; padding: 0 28px; border-radius: 23px;
+                          line-height: 46px; font-size: 18px; }
+.by-settings-log-button--switch { padding-right: 56px; }
+.by-settings-log-button .by-check { right: 20px; }
+.by-settings-log-box { left: 160px; width: 960px; top: 232px; bottom: 48px; }
+.by-settings-log-line { padding: 10px 0 12px; border-top: 1px solid #303030; }
+.by-settings-log-head { font-size: 15px; line-height: 20px; color: #aaa; }
+.by-settings-log-level { margin: 0 14px; font-weight: 700; color: #f1f1f1; }
+.by-settings-log-text { margin-top: 3px; font-size: 18px; line-height: 26px; color: #f1f1f1; }
+.by-settings-log-raw { margin-top: 2px; font-size: 14px; line-height: 19px; color: #aaa; }
+.by-settings-log-line--info { padding: 6px 0 8px; }
+.by-settings-log-line--now .by-settings-log-head { font-weight: 700; color: #f1f1f1; }
+.by-settings-log-empty--after { padding-top: 24px; border-top: 1px solid #303030; }
+.by-settings-log-line--info .by-settings-log-level { font-weight: 400; color: #aaa; }
+.by-settings-log-line--info .by-settings-log-text { font-size: 16px; line-height: 22px; color: #aaa; }
+.by-settings-log-run { padding: 14px 0 12px; border-top: 1px solid #303030; font-size: 16px; line-height: 22px; color: #aaa; }
+.by-settings-log-empty { padding-top: 40px; font-size: 20px; line-height: 28px; color: #aaa; }
+.by-settings-log-foot { right: 160px; bottom: 14px; font-size: 16px; line-height: 22px; color: #aaa; }
+
+/* "Who's watching?", as YouTube's: a big plain title, large round pictures, the
+   focused one ringed in white and a little larger, its name white; Add account a grey circle with a plus (white when
+   focused) */
+.by-who-title { top: 108px; font-size: 43px; line-height: 54px; color: #f1f1f1; }
+.by-who-row { left: 120px; top: 200px; }
+.by-who-item { width: 213px; margin-right: 27px; }
+.by-who-picture { width: 197px; height: 197px; margin: 8px; box-sizing: border-box; border-radius: 50%; background: #3f3f3f;
+                  line-height: 197px; font-size: 96px; color: #f1f1f1; -webkit-transition: -webkit-transform .15s ease; }
+.by-who-item--focused .by-who-picture { box-shadow: 0 0 0 5px #f1f1f1; -webkit-transform: scale(1.05); }
+.by-who-name { margin-top: 12px; font-size: 23px; line-height: 30px; color: #aaa; }
+.by-who-item--focused .by-who-name { color: #f1f1f1; }
+.by-who-handle { margin-top: 2px; font-size: 16px; line-height: 22px; color: #aaa; }
+.by-who-add .by-who-picture { background: #272727; }
+.by-who-add.by-who-item--focused .by-who-picture { background: #f1f1f1; color: #0f0f0f; }
+.by-who-plus { width: 64px; height: 64px; margin: -32px 0 0 -32px; }
+/* The account in the logo's list: its round picture before its name */
+.by-rail-drop-picture { width: 28px; height: 28px; margin: -4px 10px 0 0; border-radius: 14px; vertical-align: middle; }
+.by-question-round { border-radius: 50%; }
+
+/* "Add your Google Account", as YouTube's: the wordmark, a big title, grey text, the way
+   as a white pill; on the right the QR code on white with round corners, small grey lines, the address and the code
+   big and white */
+.by-signin-left { left: 96px; top: 84px; width: 440px; }
+.by-signin-wordmark { height: 26px; margin-bottom: 52px; }
+.by-signin-title { font-size: 40px; line-height: 50px; font-weight: 700; color: #f1f1f1; }
+.by-signin-text { margin-top: 18px; font-size: 18px; line-height: 26px; color: #aaa; }
+.by-signin-way { margin-top: 40px; height: 56px; padding: 0 24px; border-radius: 12px; background: #f1f1f1; line-height: 56px;
+                 font-size: 20px; font-weight: 500; color: #0f0f0f; }
+.by-signin-right { left: 728px; top: 112px; width: 352px; }
+.by-signin-qr { width: 330px; height: 330px; border-radius: 18px; }
+.by-signin-small { margin-top: 18px; font-size: 16px; line-height: 22px; color: #ccc; }
+.by-signin-big { margin-top: 4px; font-size: 24px; line-height: 30px; font-weight: 700; color: #f1f1f1; }
+.by-signin-code { margin-top: 4px; font-size: 30px; line-height: 38px; font-weight: 700; letter-spacing: 2px; color: #f1f1f1; }
+
+/* Toasts, as YouTube's: a dark box with round corners at the top right, a white icon
+   before light text */
+/* The Shorts screen as YouTube's TV app draws it (player/shorts.ts): the look's background under it (the page's, the
+   player see-through), the highlight's ring round the video while it has the focus, the video dimmed while the column has
+   it; the column's rows plain on the background, boxes once the column has the focus, its buttons always pills, white when
+   focused. Comments, the description and Remix's QR code in the column's place; More in the side panel there */
+.by-shorts-corner { background-color: #0f0f0f; }
+.by-shorts-ring--focused { box-shadow: 0 0 0 4px #f1f1f1; }
+.by-shorts-dim { background: rgba(0, 0, 0, .4); }
+.by-shorts-hint { height: 68px; padding: 0 24px 0 18px; border-radius: 12px; background: #212121; font-size: 20px; line-height: 68px; color: #f1f1f1; }
+.by-shorts-hint-icon { width: 24px; height: 24px; margin-right: 20px; }
+.by-shorts-progress { background: rgba(255, 255, 255, .3); }
+.by-shorts-progress-fill { background: #f00; }
+.by-shorts-state { width: 32px; height: 32px; color: #f1f1f1; }
+.by-shorts-item { margin-top: 8px; padding: 12px 16px; border-radius: 12px; font-size: 20px; line-height: 36px; color: #f1f1f1; }
+.by-shorts-title-text { font-size: 22px; font-weight: 700; line-height: 32px; max-height: 96px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.by-shorts-age { margin-top: 2px; font-size: 16px; line-height: 22px; color: #aaa; }
+/* YouTube's AI label over a Short's title, as its TV app has it (measured on the TV 2026-12-09, in its 1920 layout: a box
+   33 high with 6 px corners, 24 px words of weight 500 in its grey with the info icon, the title's text 33 below; two
+   thirds of that here), on the column's own fill so it shows on every look (YouTube's near-black box stands on the
+   Short's own colour there, this screen on the look's background) */
+.by-shorts-badge { margin: 0 0 2px 16px; padding: 0 4px; height: 22px; line-height: 22px; border-radius: 4px; background: rgba(255, 255, 255, .1);
+    font-size: 16px; font-weight: 500; color: #aaa; }
+.by-shorts-badge-icon { width: 16px; height: 16px; margin: -2px 4px 0 0; }
+.by-shorts-item--focused .by-shorts-age { color: #606060; }
+.by-shorts-item-icon { width: 24px; height: 24px; margin: 0 24px 0 6px; }
+.by-shorts-avatar { width: 36px; height: 36px; margin-right: 12px; border-radius: 50%; background: #3f3f3f; }
+.by-shorts-buttons { margin-top: 12px; padding: 0 0 12px; }
+.by-shorts-button { height: 48px; padding: 0 12px; margin-right: 8px; border-radius: 24px; background: rgba(255, 255, 255, .1); color: #f1f1f1; }
+.by-shorts-button-icon { width: 24px; height: 24px; margin-top: 12px; }
+.by-shorts-count { margin: 0 4px 0 8px; font-size: 17px; font-weight: 500; line-height: 48px; }
+.by-shorts--column .by-shorts-item { background: rgba(255, 255, 255, .1); }
+.by-shorts--column .by-shorts-item.by-shorts-item--focused, .by-shorts .by-shorts-button.by-shorts-item--focused { background: #f1f1f1; color: #0f0f0f; }
+.by-shorts-about { top: 24px; color: #f1f1f1; }
+.by-shorts-about-title { font-size: 22px; font-weight: 700; line-height: 32px; max-height: 96px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical; }
+.by-shorts-facts { margin: 24px 0; white-space: nowrap; }
+.by-shorts-fact-value { font-size: 20px; font-weight: 700; line-height: 28px; }
+.by-shorts-fact-label { font-size: 14px; line-height: 20px; color: #aaa; }
+.by-shorts-about-box { padding: 16px; border-radius: 12px; }
+.by-shorts-about-box.by-shorts-item--focused { background: #f1f1f1; color: #0f0f0f; }
+.by-shorts-about-label { font-size: 16px; font-weight: 700; line-height: 24px; }
+.by-shorts-about-text { margin-top: 6px; font-size: 16px; line-height: 22px; max-height: 66px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical; }
+.by-shorts-remix { top: 140px; text-align: center; color: #f1f1f1; }
+.by-shorts-qr { width: 300px; height: 300px; border-radius: 16px; }
+.by-shorts-remix-title { margin-top: 24px; font-size: 22px; font-weight: 700; line-height: 30px; }
+.by-shorts-remix-under { margin-top: 10px; font-size: 16px; line-height: 22px; color: #aaa; }
+.by-shorts-remix-link { margin-top: 6px; font-size: 20px; line-height: 28px; }
+.by-shorts .by-comments-panel { left: 820px; width: 440px; }
+.by-shorts .by-panel { width: 460px; }
+/* Comments as YouTube's TV player shows them: a floating panel at the right, each comment a card, white when focused */
+.by-comments-dim { background: rgba(0, 0, 0, .55); }
+.by-comments-panel { left: 800px; top: 24px; width: 456px; height: 672px; border-radius: 20px; background: #171717; }
+.by-comments-head { left: 24px; top: 24px; font-size: 24px; line-height: 32px; color: #f1f1f1; }
+.by-comments-title { font-weight: 700; }
+.by-comments-count { margin-left: 10px; font-weight: 500; }
+.by-comments-body { left: 24px; top: 80px; width: 408px; height: 592px; }
+/* (the focus's colours change at once on the comments and the watch page's buttons, no fade: a fade repainted them every
+   frame; the buttons' walk 944-1382 ms of frames lost with it, 738-915 without) */
+.by-comment { margin-bottom: 12px; padding: 16px; border-radius: 12px; background: #363636; color: #f1f1f1; }
+.by-comment--focused { background: #f1f1f1; color: #0f0f0f; }
+.by-comment-avatar { width: 36px; height: 36px; margin-right: 16px; border-radius: 50%; background: #555; }
+.by-comment-by { font-size: 15px; line-height: 22px; color: #aaa; }
+.by-comment--focused .by-comment-by { color: #606060; }
+.by-comment-pin { width: 24px; height: 24px; margin-left: 10px; }
+.by-comment-text { margin-top: 12px; font-size: 16px; line-height: 23px; }
+.by-comment-counts { margin-top: 14px; font-size: 13px; line-height: 18px; color: #aaa; }
+.by-comment--focused .by-comment-counts { color: #606060; }
+.by-comment-count-icon { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+.by-comment-count { margin-right: 18px; }
+.by-comment--handoff { padding: 12px 16px; }
+.by-comment-handoff { font-size: 15px; line-height: 21px; }
+.by-comment-handoff-icon { width: 24px; height: 24px; margin-left: 10px; }
+.by-comment--focal { padding: 12px 16px 16px; background: transparent; }
+.by-comment-buttons { margin-top: 16px; }
+.by-comment-button { width: 24px; height: 24px; margin-right: 10px; padding: 12px; border-radius: 24px; background: #373737; color: #f1f1f1; }
+.by-comment-button--focused { background: #f1f1f1; color: #0f0f0f; }
+.by-comments-note { padding: 16px; font-size: 17px; color: #aaa; }
+
+/* A live stream's chat beside the picture (player/chat-view.ts; placed in app.css). Where, how big and its background
+   as Live chat settings say (by-chat--*): at the right, between the top and the controls by default (tall); the app
+   places a box of the viewer's own (custom), moves it up above the player's controls while they show, and moves the
+   subtitles (and, beside the picture, the video) out of its way. Its size sets its text's, which its lines take */
+.by-chat { top: 120px; right: 40px; bottom: 170px; width: 420px; color: #fff; font-size: 20px; line-height: 28px;
+           -webkit-transition: -webkit-transform .2s ease; }
+.by-chat--left { right: auto; left: 40px; }
+.by-chat--full { top: 40px; bottom: 40px; }
+.by-chat--half { top: 360px; }
+.by-chat--custom { right: auto; bottom: auto; }
+/* Beside the picture: a column of its own */
+.by-chat--beside { top: 40px; right: 20px; bottom: 40px; }
+.by-chat--beside.by-chat--left { right: auto; left: 20px; }
+.by-chat--arranging { outline: 3px dashed #fff; outline-offset: 5px; }
+.by-chat--tiny { width: 280px; font-size: 14px; line-height: 20px; }
+.by-chat--small { width: 340px; font-size: 17px; line-height: 24px; }
+.by-chat--large { width: 500px; font-size: 24px; line-height: 34px; }
+/* Along the bottom: a strip (a ticker, or one at a time) or a band of three lines, as tall as its text makes them */
+.by-chat--bottom { top: auto; left: 40px; right: 40px; bottom: 28px; width: auto; height: 44px; }
+.by-chat--bottom.by-chat--tiny { height: 36px; }
+.by-chat--bottom.by-chat--small { height: 40px; }
+.by-chat--bottom.by-chat--large { height: 50px; }
+.by-chat--band { height: 160px; }
+.by-chat--band.by-chat--tiny { height: 100px; }
+.by-chat--band.by-chat--small { height: 130px; }
+.by-chat--band.by-chat--large { height: 196px; }
+.by-chat--band .by-chat-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Beside the picture at the top: the strip or band there */
+.by-chat--top { top: 28px; bottom: auto; }
+.by-chat--ticker, .by-chat--one { border-radius: 12px; background: rgba(15, 15, 15, .72); }
+.by-chat--ticker.by-chat--none, .by-chat--one.by-chat--none { background: none; }
+.by-chat-ticker, .by-chat-one { top: 8px; }
+.by-chat-ticker { left: 0; }
+.by-chat-tick { padding-right: 64px; }
+.by-chat-one { left: 18px; right: 18px; }
+.by-chat-one-line { -webkit-animation: by-chat-in .3s ease both; }
+@-webkit-keyframes by-chat-in { from { opacity: 0; -webkit-transform: translate3d(0, 12px, 0); } to { opacity: 1; -webkit-transform: none; } }
+.by-chat-tick--paid .by-chat-amount, .by-chat-one-line--paid .by-chat-amount { padding: 0 8px; border-radius: 6px; background: rgba(255, 78, 69, .95); }
+.by-chat-line { margin-top: 8px; padding: 8px 14px; border-radius: 12px; background: rgba(15, 15, 15, .72); word-wrap: break-word; }
+.by-chat--tiny .by-chat-line { margin-top: 4px; padding: 4px 10px; }
+.by-chat--small .by-chat-line { margin-top: 6px; padding: 6px 12px; }
+.by-chat--large .by-chat-line { margin-top: 10px; padding: 10px 16px; }
+.by-chat-line--paid { background: rgba(255, 78, 69, .85); }
+/* Danmaku over the picture: the whole screen, the messages as text with a shadow, no box */
+.by-chat--danmaku { top: 0; left: 0; right: 0; bottom: 0; width: auto; }
+.by-chat-fly { padding: 2px 6px; font-weight: 500; text-shadow: 0 1px 3px rgba(0, 0, 0, .9), 0 0 6px rgba(0, 0, 0, .6); }
+.by-chat-fly--shade { padding: 3px 12px; border-radius: 999px; background: rgba(0, 0, 0, .45); text-shadow: none; }
+.by-chat-fly--paid { border-radius: 8px; background: rgba(255, 78, 69, .85); text-shadow: none; }
+.by-chat-fly--paid .by-chat-author { color: #fff; }
+.by-chat-author { margin-right: 10px; font-weight: 500; color: #aaa; }
+.by-chat-line--paid .by-chat-author { color: #fff; }
+.by-chat-amount { margin-right: 10px; font-weight: 700; }
+.by-chat-emoji { width: 24px; height: 24px; margin: 0 2px; vertical-align: -5px; }
+.by-chat--tiny .by-chat-emoji { width: 17px; height: 17px; vertical-align: -3px; }
+.by-chat--small .by-chat-emoji { width: 20px; height: 20px; vertical-align: -4px; }
+.by-chat--large .by-chat-emoji { width: 30px; height: 30px; vertical-align: -6px; }
+/* Each message's time and its author's picture (made only when Settings show them) */
+.by-chat-time { margin-right: 8px; font-size: .85em; color: #aaa; }
+.by-chat-line--paid .by-chat-time, .by-chat-tick--paid .by-chat-time, .by-chat-one-line--paid .by-chat-time { color: rgba(255, 255, 255, .85); }
+.by-chat-avatar { display: inline-block; width: 26px; height: 26px; margin-right: 8px; border-radius: 50%; vertical-align: -7px; }
+.by-chat--tiny .by-chat-avatar { width: 18px; height: 18px; margin-right: 6px; vertical-align: -4px; }
+.by-chat--small .by-chat-avatar { width: 22px; height: 22px; vertical-align: -6px; }
+.by-chat--large .by-chat-avatar { width: 32px; height: 32px; vertical-align: -8px; }
+/* One panel behind them all (as tall as they are), or none: the text outlined (a Super Chat keeps its colour instead) */
+.by-chat--panel .by-chat-list { padding: 4px 14px 12px; border-radius: 16px; background: rgba(15, 15, 15, .72); }
+.by-chat--panel .by-chat-list:empty { padding: 0; }
+.by-chat--panel .by-chat-line, .by-chat--none .by-chat-line { padding: 0; border-radius: 0; background: none; }
+.by-chat--none { text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+.by-chat--none .by-chat-author, .by-chat--none .by-chat-time { color: #ddd; }
+.by-chat--panel .by-chat-line--paid, .by-chat--none .by-chat-line--paid { padding: 6px 12px; border-radius: 10px; background: rgba(255, 78, 69, .85);
+                                                                          text-shadow: none; }
+/* How solid the background is (Settings' Opacity; none at 75: the .72 above): each bubble (a Super Chat's keeps its
+   colour), the one panel, or the strip */
+.by-chat--a90:not(.by-chat--panel) .by-chat-line:not(.by-chat-line--paid), .by-chat--a90.by-chat--panel .by-chat-list,
+.by-chat--a90.by-chat--ticker, .by-chat--a90.by-chat--one { background: rgba(15, 15, 15, .9); }
+.by-chat--a50:not(.by-chat--panel) .by-chat-line:not(.by-chat-line--paid), .by-chat--a50.by-chat--panel .by-chat-list,
+.by-chat--a50.by-chat--ticker, .by-chat--a50.by-chat--one { background: rgba(15, 15, 15, .5); }
+.by-chat--a25:not(.by-chat--panel) .by-chat-line:not(.by-chat-line--paid), .by-chat--a25.by-chat--panel .by-chat-list,
+.by-chat--a25.by-chat--ticker, .by-chat--a25.by-chat--one { background: rgba(15, 15, 15, .25); }
+/* Faded: a message, or one at a time the whole strip */
+.by-chat-line--gone, .by-chat--faded { opacity: 0; -webkit-transition: opacity .6s ease; }
+
+/* Live chat settings (player/chat-settings.ts): see-through, on the side away from the chat; over Settings an example
+   picture behind it (a night sky over snow: the chat's text over dark and bright). The page follows the look: its panel
+   the page's colour see-through, its text the text's and its steps, its focus the highlight; the example and the chat
+   stay as over a video (OVER). Over a stream (in by-player) it is the player's, dark on every look, its focus the
+   highlight's (INSIDE). How see-through, one pair in three places, kept the same: the panel .6 on a dark page (here),
+   .85 on a light one (youtube-light-own.css), Move and resize's hint .9 (here); a colour of one's own the same
+   (ui/theme.ts backgroundRules) */
+.by-chatset-panel { left: 40px; top: 60px; width: 520px; padding: 18px 0 14px; border-radius: 16px; background: rgba(15, 15, 15, .6);
+                    color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
+.by-chatset--right .by-chatset-panel { left: auto; right: 40px; }
+.by-chatset--low .by-chatset-panel { top: auto; bottom: 16px; }
+.by-chatset-title { padding: 0 24px 10px; font-size: 24px; font-weight: 500; }
+.by-chatset-row { height: 44px; padding: 0 24px; font-size: 20px; line-height: 44px; }
+.by-chatset-value { top: 0; right: 14px; color: #d0d0d0; }
+.by-chatset-arrow { display: inline-block; width: 24px; text-align: center; font-size: 26px; opacity: 0; }
+.by-chatset-row--focused { background: #f1f1f1; color: #0f0f0f; text-shadow: none; }
+.by-chatset-row--focused .by-chatset-value { color: #0f0f0f; }
+.by-chatset-row--focused .by-chatset-arrow { opacity: 1; }
+.by-chatset-row--focused .by-chatset-arrow--end { opacity: .25; }
+.by-chatset-row--focused.by-chatset-row--action .by-chatset-arrow { opacity: 0; }
+/* Move and resize as Custom is chosen: a soft warm glint sweeping across it twice */
+.by-chatset-row--shine { overflow: hidden; }
+.by-chatset-row--shine::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%;
+                                background: linear-gradient(90deg, rgba(255, 196, 64, 0), rgba(255, 196, 64, .55) 50%, rgba(255, 196, 64, 0));
+                                -webkit-animation: by-chatset-shine 1.1s ease-in-out 2; }
+@-webkit-keyframes by-chatset-shine { from { -webkit-transform: translate3d(-110%, 0, 0); } to { -webkit-transform: translate3d(230%, 0, 0); } }
+.by-chatset-keys { padding: 12px 24px 0; font-size: 16px; line-height: 22px; color: #c8c8c8; }
+.by-chatset-scene { background: #000; }
+.by-chatset-picture { background: radial-gradient(ellipse 50% 28% at 42% 30%, rgba(90, 255, 170, .5), rgba(90, 255, 170, 0) 70%),
+                                  radial-gradient(ellipse 34% 18% at 72% 20%, rgba(170, 120, 255, .35), rgba(170, 120, 255, 0) 70%),
+                                  linear-gradient(#030712 0%, #0a2235 52%, #12364a 66%, #cfdde5 67%, #f4f8fa 100%); }
+.by-chatset-note { left: 0; right: 0; top: 24px; text-align: center; font-size: 18px; color: rgba(255, 255, 255, .75); }
+.by-chatset-hint { left: 40px; right: 40px; top: 24px; }
+.by-chatset-hint-text { padding: 10px 22px; border-radius: 10px; background: rgba(15, 15, 15, .9); color: #fff; font-size: 20px; line-height: 28px; }
+
+/* The phone's volume while casting, as Apple TV shows a volume: a dark capsule top right, a speaker and a level bar */
+.by-volume { top: 32px; right: 40px; height: 44px; padding: 0 20px 0 16px; border-radius: 22px; background: rgba(44, 44, 46, .92);
+             box-shadow: 0 8px 28px rgba(0, 0, 0, .45); }
+.by-volume-icon { width: 24px; height: 24px; margin-right: 14px; color: #fff; }
+.by-volume-track { width: 150px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .28); }
+.by-volume-fill { border-radius: 3px; background: #fff; -webkit-transition: -webkit-transform .15s ease-out; }
+/* Under the clock when that is top right */
+.by-player--clock-right .by-volume { top: 64px; }
+.by-toast { top: 48px; right: 48px; max-width: 640px; padding: 22px 16px 22px 24px; border-radius: 12px; background: #181818; }
+.by-toast-icon { width: 24px; height: 24px; margin-right: 22px; color: #fff; }
+.by-toast-text { font-size: 19px; line-height: 24px; font-weight: 500; color: #fff; white-space: normal; }
+/* The kind as a left edge: red for a problem, a SponsorBlock skip in its category's colour (SponsorBlock's own);
+   the text stays in place without one */
+.by-toast--edge { border-left: 6px solid #fff; padding-left: 18px; }
+.by-toast--problem { border-left-color: #ff4e45; }
+.by-toast--sb-sponsor { border-left-color: #00d400; }
+.by-toast--sb-selfpromo { border-left-color: #ffff00; }
+.by-toast--sb-interaction { border-left-color: #cc00ff; }
+.by-toast--sb-intro { border-left-color: #00ffff; }
+.by-toast--sb-outro { border-left-color: #0202ed; }
+.by-toast--sb-preview { border-left-color: #008fd6; }
+.by-toast--sb-hook { border-left-color: #395699; }
+.by-toast--sb-filler { border-left-color: #7300ff; }
+.by-toast--sb-music_offtopic { border-left-color: #ff9900; }
+
+/* YouTube's message in place of Home's rows ("Make YouTube your own"): a big title, grey text, round grey buttons (the
+   focused one white) with a grey "or" between them */
+.by-nudge { left: 104px; top: 230px; }
+.by-nudge-title { font-size: 36px; line-height: 44px; font-weight: 700; color: #f1f1f1; }
+.by-nudge-text { width: 640px; margin: 12px auto 0; font-size: 20px; line-height: 28px; color: #aaa; }
+.by-nudge-buttons { margin-top: 40px; }
+.by-nudge-button { height: 48px; padding: 0 28px; border-radius: 24px; background: #3f3f3f; line-height: 48px; font-size: 20px;
+                   font-weight: 500; color: #f1f1f1; }
+.by-nudge-button--focused { background: #f1f1f1; color: #0f0f0f; }
+.by-nudge-or { margin: 0 20px; font-size: 20px; color: #aaa; }
+.by-question .by-settings-summary { width: 760px; margin-left: auto; margin-right: auto; }
+
+/* The own player (player/own-player.ts): the shared info bar (base.css .osd) in YouTube's red */
+.by-player .osd-fill, .by-player .osd-marker { background: #f00; }
+.by-player .osd-marker { box-shadow: 0 0 12px 4px rgba(255, 0, 0, .8); }
+/* The time, with the segment's or chapter's name, on a line above the bar; the bar the full width */
+.by-player .osd-time-line { height: auto; margin-top: 12px; }
+.by-player .osd-time { display: block; width: auto; margin-bottom: 12px; white-space: nowrap; font-size: 19px; color: rgba(255, 255, 255, .85); }
+/* The small lines (the channel, views and age, the time, what comes next) as solid as Settings › Screens ›
+   Info bar text says (player/osd.ts --osd-text), with a shadow under them: YouTube's 60% white was lost over a bright
+   picture (a viewer's photo, 2026-12-19) */
+.by-player .osd-channel, .by-player .osd-meta, .by-player .osd-time, .by-player .osd-next { color: #fff; color: rgba(255, 255, 255, var(--osd-text, 1));
+    text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
+/* A light picture behind the bar (player/own-player.ts lightOsd): its fade darker from the title down; a picture not
+   known (a live stream: no storyboard to read): a soft shadow under the text instead */
+.by-player .osd--light { background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, .6) 110px, rgba(0, 0, 0, .9)); }
+.by-player .osd--unknown .osd-channel, .by-player .osd--unknown .osd-now, .by-player .osd--unknown .osd-time { text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
+.by-player .osd-bar { display: block; width: 1168px; }
+
+/* The most replayed graph: a light grey hill, as on YouTube */
+.by-replays path { fill: rgba(241, 241, 241, .38); }
+
+/* The chapter row's cards: YouTube's picture with rounded corners and the start time on it in a tile's badge (with
+   .bd-tile-label), the name under it in a tile's grey; the selected card ringed white with its name white, as a
+   focused tile */
+.by-chapter-frame, .by-chapter-img { border-radius: 8px; }
+.by-chapter-frame { background: #212121; }
+.by-chapter--selected .by-chapter-frame { box-shadow: 0 0 0 4px #f1f1f1; }
+.by-chapter-time { height: 20px; line-height: 20px; font-size: 14px; }
+.by-chapter-title { margin-top: 10px; max-height: 42px; overflow: hidden; font-size: 16px; font-weight: 500; line-height: 21px; color: #ababab;
+                    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.by-chapter--selected .by-chapter-title { color: #f3f3f3; }
+
+/* The watch page (player/watch-page.ts), as YouTube's TV watch page: the title, channel, views and age
+   at the top; the time, the bar and round grey buttons at the bottom (the focused one white, play-pause
+   bigger), the related videos under them; a shade over the video, darker at the bottom. In the related
+   videos the page slides up, the rest fades and the shade darkens. Lists open in a grey panel on the right. */
+.by-watch-shade { background-image: -webkit-linear-gradient(top, rgba(0, 0, 0, .7) 0, rgba(0, 0, 0, .1) 30%, rgba(0, 0, 0, .1) 50%, rgba(12, 17, 15, .92) 80%, rgba(15, 21, 19, .97) 100%); }
+/* In the related videos a flat dark layer fades in over the shade (its opacity: no repaint over the video) */
+.by-watch-dim { background: rgba(15, 15, 15, .85); opacity: 0; -webkit-transition: opacity .3s ease; }
+.by-watch--related .by-watch-dim { opacity: 1; }
+.by-watch-body { -webkit-transition: -webkit-transform .25s cubic-bezier(.2, .7, .3, 1); }
+.by-watch-top, .by-watch-controls { -webkit-transition: opacity .3s ease; }
+.by-watch--related .by-watch-top, .by-watch--related .by-watch-controls { opacity: 0; pointer-events: none; }
+.by-watch-related .bd-row { -webkit-transition: opacity .3s ease; }
+/* (the playlist's row: its name at the rows' margin) */
+.by-watch-related .bd-row-title { top: 4px; padding-left: 64px; }
+.by-watch-above { opacity: 0; pointer-events: none; }
+.by-watch-top { left: 64px; top: 56px; width: 780px; }
+.by-watch-title { font-size: 28px; font-weight: 700; line-height: 38px; color: #f1f1f1; overflow: hidden; max-height: 76px;
+                  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-shadow: 0 1px 6px rgba(0, 0, 0, .5); }
+.by-watch-meta { margin-top: 8px; font-size: 16px; line-height: 22px; color: #f1f1f1; text-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+.by-watch-controls { left: 64px; top: 438px; width: 1152px; }
+/* (Settings › Screens › Related videos: hidden until Down: the controls at the screen's foot, the rows below it) */
+.by-watch--low .by-watch-controls { top: auto; bottom: 56px; }
+.by-watch-times { height: 22px; font-size: 14px; line-height: 22px; color: #e6e6e6; }
+.by-watch-bar { margin-top: 10px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .3); }
+.by-watch-loaded, .by-osd-loaded, .by-colours-bar-loaded { background: rgba(255, 255, 255, .45); }
+.by-osd-loaded { border-radius: 3px; }
+/* (the played part in the chosen colour always, not white until the bar has the focus as on YouTube: asked for in
+   issue 9 and chosen 2026-12-01; the knob alone tells that the bar has the focus) */
+.by-watch-played { background: #f00; }
+.by-watch-knob { top: -5px; width: 16px; height: 16px; margin-left: -8px; border-radius: 8px; background: #f00; box-shadow: 0 0 14px 5px rgba(255, 0, 0, .8); }
+.by-watch-marker { top: -5px; width: 16px; height: 16px; margin-left: -8px; border-radius: 8px; background: rgba(255, 0, 0, .6); box-shadow: 0 0 10px 3px rgba(255, 0, 0, .45); }
+.by-watch-buttons { margin-top: 22px; height: 64px; }
+.by-watch-left, .by-watch-right { top: 8px; }
+.by-watch-button { width: 48px; height: 48px; padding: 12px; border-radius: 24px; background: #373737; color: #f1f1f1;
+                   -webkit-transition: -webkit-transform .2s ease-out; }
+.by-watch-left .by-watch-button { margin-right: 10px; }
+.by-watch-right .by-watch-button, .by-watch-group { margin-left: 10px; }
+/* The channel's picture inset in the round button, as YouTube's: the button's ring shows the focus, white, the
+   picture grown a little */
+.by-watch-avatar { padding: 6px; }
+.by-watch-avatar-img { border-radius: 50%; }
+.by-watch-avatar.by-watch-button--focused { -webkit-transform: scale(1.1); }
+.by-watch-pill { width: auto; padding: 0 22px; line-height: 48px; font-size: 16px; font-weight: 500; }
+.by-watch-center .by-watch-button { margin: 8px 8px 0; }
+.by-watch-center .by-watch-play { width: 64px; height: 64px; padding: 16px; margin-top: 0; border-radius: 32px; }
+.by-watch-group { border-radius: 24px; background: #373737; }
+.by-watch-group .by-watch-button { margin: 0; background: transparent; }
+.by-watch-button--focused, .by-watch-group .by-watch-button--focused { background: #f1f1f1; color: #0f0f0f; }
+/* The Sound panel: a dark card over the speaker, ending where the settings button begins (48 wide with 10 before it);
+   the focused line light as a focused button, the volume's slider white on the dark and dark on the light */
+.by-watch-sound { right: 58px; bottom: 58px; width: 340px; padding: 8px 0; border-radius: 16px; background: #282828; box-shadow: 0 8px 28px rgba(0, 0, 0, .5); }
+.by-watch-sound-line { height: 48px; padding: 0 18px; line-height: 48px; font-size: 16px; color: #f1f1f1; }
+.by-watch-sound-value { color: #aaa; }
+.by-watch-sound-line--focused { background: #f1f1f1; color: #0f0f0f; }
+.by-watch-sound-line--focused .by-watch-sound-value { color: #606060; }
+.by-watch-sound-track { left: 130px; right: 26px; top: 21px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .3); }
+.by-watch-sound-fill { border-radius: 3px; background: #f1f1f1; }
+.by-watch-sound-fill, .by-watch-sound-at { -webkit-transition: -webkit-transform .1s ease-out; }
+.by-watch-sound-knob { left: -8px; top: -5px; width: 16px; height: 16px; border-radius: 8px; background: #f1f1f1; }
+.by-watch-sound-line--focused .by-watch-sound-track { background: rgba(15, 15, 15, .25); }
+.by-watch-sound-line--focused .by-watch-sound-fill, .by-watch-sound-line--focused .by-watch-sound-knob { background: #0f0f0f; }
+.by-watch-button--on:after { content: ''; position: absolute; left: 13px; right: 13px; bottom: 8px; height: 3px; border-radius: 2px; background: #f00; }
+.by-watch-status { left: 64px; font-size: 18px; line-height: 26px; color: #aaa; }
+/* Info, Search and Home under the last related row, as on YouTube's TV app (watch-page.ts end; #47) */
+.by-watch-end { left: 64px; }
+
+/* The panel on the right (ui/side-panel.ts): grey, its lines in a column; a focused choice white, focused text lighter */
+.by-panel { width: 520px; background: #212121; box-shadow: -24px 0 48px rgba(0, 0, 0, .5); }
+/* (the subtitles while a size is chosen in that menu: in the picture beside it, as wide as is left of it) */
+.by-player--sizing .vod-subtitles { left: 60px; right: 580px; }
+/* Its title: two lines at most, the list below it */
+.by-panel-title { margin: 36px 40px 24px; font-size: 24px; font-weight: 700; line-height: 32px; color: #f1f1f1; overflow: hidden; max-height: 64px;
+                  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.by-panel-list { padding: 0 24px 24px; -webkit-transition: -webkit-transform .2s ease; }
+.by-line { margin-bottom: 4px; padding: 12px 16px; border-radius: 12px; color: #f1f1f1; }
+.by-line--choice { padding-right: 56px; }
+.by-line-label { font-size: 18px; font-weight: 500; line-height: 26px; white-space: pre-line; word-wrap: break-word; }
+.by-line--heading { padding-top: 16px; padding-bottom: 4px; }
+.by-line--heading .by-line-label { font-size: 14px; font-weight: 700; line-height: 20px; color: #aaa; }
+.by-line--plain .by-line-label { font-size: 16px; font-weight: 400; line-height: 24px; }
+.by-line-under { font-size: 14px; line-height: 20px; color: #aaa; }
+.by-line-under { margin-top: 4px; }
+.by-check { right: 16px; top: 50%; width: 24px; height: 24px; margin-top: -12px; }
+.by-check svg { display: block; }
+.by-line--focused { background: #f1f1f1; color: #0f0f0f; }
+.by-line--focused .by-line-under { color: #555; }
+.by-line--plain.by-line--focused { background: rgba(255, 255, 255, .12); color: #f1f1f1; }
+.by-line--plain.by-line--focused .by-line-under { color: #aaa; }
+
+/* SponsorBlock segments on both bars, in SponsorBlock's own colours */
+.by-sb { opacity: .9; }
+.by-sb--sponsor { background: #00d400; }
+.by-sb--selfpromo { background: #ffff00; }
+.by-sb--interaction { background: #cc00ff; }
+.by-sb--intro { background: #00ffff; }
+.by-sb--outro { background: #0202ed; }
+.by-sb--music_offtopic { background: #ff9900; }
+.by-sb--preview { background: #008fd6; }
+.by-sb--hook { background: #395699; }
+.by-sb--filler { background: #7300ff; }
+.by-player .osd-bar .by-bar-marks { border-radius: 3px; overflow: hidden; }
+/* The bar cut into its chapters (YouTube's: a small gap where each begins) */
+.by-chapter-gap { width: 4px; margin-left: -2px; background: rgba(15, 15, 15, .9); }
+/* YouTube's "Includes paid promotion" and its AI label: each its icon and words on a dark box with a blue edge, side by
+   side under the title, and over the picture's top left for their first seconds, as its TV app's notice there (measured
+   on the TV 2026-12-09, in its 1920 layout: at 96, 96, 72 high, a 6 px edge, rgb(6, 6, 6), 24 px words, a 36 px icon
+   and 18 px gap; two thirds of that here) */
+.by-paid { display: inline-block; margin: 12px 12px 0 0; padding: 0 14px 0 10px; height: 34px; line-height: 34px; border-left: 3px solid #3ea6ff;
+           background: rgba(15, 15, 15, .85); font-size: 15px; color: #f1f1f1; }
+.by-paid-icon { width: 20px; height: 20px; margin: -3px 10px 0 0; }
+.by-paid-row { left: 64px; top: 64px; }
+.by-paid-row .by-paid { margin-top: 0; padding: 0 16px 0 12px; height: 48px; line-height: 48px; border-left-width: 4px; background: #060606; font-size: 16px; }
+.by-paid-row .by-paid-icon { width: 24px; height: 24px; margin-right: 12px; }
+
+/* "Up next": a dark card at the bottom right with the next video's picture, its title, the countdown and two pills */
+.by-upnext { right: 64px; bottom: 64px; width: 400px; padding: 20px; border-radius: 16px; background: rgba(15, 15, 15, .92);
+             box-shadow: 0 8px 32px rgba(0, 0, 0, .6); color: #f1f1f1; }
+.by-upnext-label { font-size: 16px; font-weight: 500; color: #aaa; margin-bottom: 12px; }
+.by-upnext-img { width: 400px; height: 225px; border-radius: 12px; background: #212121; object-fit: cover; }
+.by-upnext-title { margin-top: 12px; font-size: 20px; font-weight: 700; line-height: 28px; overflow: hidden; max-height: 56px;
+                   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.by-upnext-channel { margin-top: 4px; font-size: 16px; color: #aaa; }
+.by-upnext-count { margin-top: 8px; font-size: 16px; color: #f1f1f1; }
+.by-upnext-buttons { margin-top: 16px; }
+
+
+/* Stats for nerds: YouTube's dark box at the top left */
+.by-stats { left: 32px; top: 32px; padding: 12px 16px; border-radius: 8px; background: rgba(0, 0, 0, .7);
+            font-family: monospace; font-size: 14px; line-height: 20px; color: #fff; z-index: 2; }
+/* Under the clock when that is top left */
+.by-player--clock-left .by-stats { top: 64px; }
+/* (and the paid promotion's sign; on the right the volume: under the end time where the clock has it; below Time and date, the
+   tallest style; a larger clock: ui/text-sizes.ts UNDER_ENDS) */
+.by-player--clock-left.by-player--clock-two .by-stats, .by-player--clock-left.by-player--clock-two .by-paid-row, .by-player--clock-right.by-player--clock-two .by-volume { top: 108px; }
+
+/* A channel's page, as YouTube's TV app: over everything, its banner across the top
+   (to 573), the search bar over it, its picture small beside its name, handle and subscribers, three lines of its
+   description and "...more", Play mix and Subscribe as pills; its rows 64 px from the left. In its rows the header and the
+   banner go, the search bar stays over the rows on the dark. */
+/* (its background, the page's colour: the TV's browser draws a bare picture that is a layer of its own, as while it
+   fades or under the banner's video, whole and squeezed into its box, then snaps it to the crop; with a background
+   it is drawn as laid out) */
+/* (its box: ui/themes/youtube.ts metrics channel.cover, which views/channel.ts reads it by) */
+/* (scaled by the cheap filter, as the tiles' pictures: the smooth one took the TV ~0.5 s to draw a banner for the first
+   time, this one ~0.1 s; no difference to see in a 1280 px picture shown 1.5 times its size) */
+.by-channel-banner { left: 0; top: 0; width: 1280px; height: 573px; object-fit: cover; background-color: #0f0f0f; image-rendering: -webkit-optimize-contrast;
+                     -webkit-transition: opacity .3s ease; }
+.by-channel-shade { height: 573px; background-image: -webkit-linear-gradient(left, rgba(0, 0, 0, .35), rgba(0, 0, 0, 0) 720px); }
+.by-channel--rows .by-channel-banner, .by-channel--rows .by-channel-shade { opacity: 0; }
+/* A light cover: a darker fade behind the name and buttons, so the white text stays readable (views/channel.ts reads
+   the cover there); Settings › Screens › Channel banner: Black: a plain dark band in the cover's place (not while the banner's video plays). Both on the
+   shade itself, which stays dark in every look, as the cover and the white text over it do */
+.by-channel-shade--light { background-image: -webkit-linear-gradient(left, rgba(0, 0, 0, .72), rgba(0, 0, 0, .5) 640px, rgba(0, 0, 0, 0) 1000px); }
+.by-channel-shade--plain { background: #0f0f0f; }
+/* (while the header's video plays, the shade lies over it, app.css: the band would hide the video, so it is the fade
+   again) */
+.by-channel--preview .by-channel-shade--plain { background: -webkit-linear-gradient(left, rgba(0, 0, 0, .35), rgba(0, 0, 0, 0) 720px); }
+.by-channel-banner, .by-channel-shade, .by-channel-top { pointer-events: none; }
+.by-channel-top { left: 0; top: 0; width: 1280px; height: 112px; background: #0f0f0f; opacity: 0; -webkit-transition: opacity .3s ease; }
+.by-channel--rows .by-channel-top { opacity: 1; }
+.by-channel-head { left: 64px; top: 300px; width: 1100px; -webkit-transition: -webkit-transform .25s cubic-bezier(.2, .7, .3, 1), opacity .3s ease; }
+.by-channel--rows .by-channel-head { opacity: 0; pointer-events: none; }
+.by-channel-rows { -webkit-transition: -webkit-transform .25s cubic-bezier(.2, .7, .3, 1); }
+.by-channel-rows .bd-row-title { padding-left: 64px; }
+.by-channel-named { white-space: nowrap; }
+.by-channel-avatar { display: inline-block; vertical-align: middle; width: 48px; height: 48px; border-radius: 24px; background: #272727; }
+.by-channel-lines { display: inline-block; vertical-align: middle; margin-left: 12px; }
+.by-channel-name { font-size: 24px; font-weight: 700; line-height: 30px; color: #f1f1f1; }
+.by-channel-subtitle { min-height: 22px; font-size: 16px; line-height: 22px; color: #ccc; }
+.by-channel-description { margin: 21px 0 0 -8px; padding: 0 8px; width: 600px; border-radius: 8px; font-size: 18px; line-height: 26px; color: #f1f1f1; }
+.by-channel-description--focused { background: rgba(255, 255, 255, .2); }
+.by-channel-buttons { margin-top: 35px; }
+.by-channel-buttons .by-pill { margin-right: 17px; height: 48px; line-height: 48px; padding: 0 24px; font-size: 17px; }
+.by-channel-buttons .by-pill--on { background: rgba(15, 15, 15, .55); color: #f1f1f1; }
+.by-channel-buttons .by-pill--focused { background: #f1f1f1; color: #0f0f0f; }
+/* (the drawing a block: left in the pill's 48 px line it hung 6 px under its box) */
+.by-pill-icon { display: inline-block; width: 24px; height: 24px; margin: -3px 8px 0 -4px; vertical-align: middle; }
+.by-pill-icon svg { display: block; }
+/* (Subscribed's bell: there while subscribed) */
+.by-pill-bell { display: none; }
+.by-pill--on .by-pill-bell { display: inline-block; }
+.by-channel-mic { left: 64px; }
+.by-channel-bar { left: 124px; }
+
+/* Pills (a channel's buttons, "Up next"'s): grey, Subscribed darker, the focused one white */
+.by-pill { margin-right: 10px; padding: 0 22px; height: 44px; line-height: 44px; border-radius: 22px; background: #373737;
+           font-size: 16px; font-weight: 500; color: #f1f1f1; }
+.by-pill--on { background: #272727; color: #aaa; }
+.by-pill--focused { background: #f1f1f1; color: #0f0f0f; }
+
+/* Chips beside a page's name, as YouTube's (its Music library's; a channel's Videos:
+   Latest, Popular, Oldest): grey with YouTube's icon before the name, the chosen one lighter, the focused one white */
+.by-tabs { margin-left: 21px; }
+.by-tab { margin-right: 15px; padding: 0 16px; height: 48px; line-height: 48px; border-radius: 11px; background: #363636;
+          font-size: 17px; font-weight: 500; color: #f1f1f1; vertical-align: middle; }
+.by-tab--chosen { background: #5f5f5f; }
+.by-tab--focused { background: #f1f1f1; color: #0f0f0f; }
+.by-tab-icon { display: inline-block; width: 22px; height: 22px; margin-right: 11px; vertical-align: -5px; }
+
+/* The loading sign: the app's logo (a screen loading) or the channel's round picture (a video
+   starting) dimmed, a bright copy filling in from the left; the logo pulses gently (a custom one of another shape
+   fitted in its box) */
+.by-loader-pulse { width: 216px; height: 181px; margin: -90px 0 0 -108px; -webkit-animation: by-pulse 2s ease-in-out infinite; }
+.by-loader-image { width: 216px; height: 181px; object-fit: contain; }
+.by-loader-pulse > .by-loader-image { opacity: .2; }
+.by-loader-box, .by-loader-inner { -webkit-transition: -webkit-transform 1.2s cubic-bezier(.2, .7, .3, 1); }
+/* A video's start: no pulse; its fill one slide, its length and easing set by the player (player/own-player.ts: nearly
+   full when the video is due, full as the picture comes); the channel's picture in a light ring (as the focus ring)
+   with a black line round it */
+.by-loader--round .by-loader-pulse { width: 128px; height: 128px; margin: -64px 0 0 -64px; -webkit-animation: none;
+                                     border-radius: 64px; box-shadow: 0 0 0 4px #f1f1f1, 0 0 0 7px #000; }
+.by-loader--round .by-loader-box, .by-loader--round .by-loader-inner { -webkit-transition: -webkit-transform .2s linear; }
+.by-loader--round .by-loader-image { width: 128px; height: 128px; border-radius: 64px; object-fit: cover; }
+/* Your logo at a video's start (Settings › Theme › Loading spinner): the logo in its own shape, still, as the channel's
+   picture there; its fill one slide as that */
+.by-loader--still .by-loader-pulse { -webkit-animation: none; }
+/* The account's picture as the logo: a circle the logo box's height, centred */
+.by-loader--account .by-loader-pulse { width: 181px; margin-left: -90px; }
+.by-loader--account .by-loader-image { width: 181px; border-radius: 91px; object-fit: cover; }
+@-webkit-keyframes by-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .65; } }
+
+/* The loading signs that turn while a video starts (Settings › Theme › Loading spinner; ui/spinner.ts; their place: app.css
+   by-loader-spin): each a theme's own art in its own colours, as a logo is (YouTube's white as YouTube's), the same on
+   every look, unless Settings › Theme › Colours › Loading spinner gives it others (rules made from these:
+   tools/light_theme.mjs SIGN_COLOURS, signRules). As their sketches, their sizes times 1.6 (about the channel's picture's 128). While a
+   video starts the page draws next to nothing, so a moving part only turns, slides or fades (-webkit-transform,
+   opacity: the compositor runs it alone), each a layer of its own from the frame it shows (will-change) painted once;
+   a still part a layer of its own too (translateZ), painted once, so that nothing is painted again as the others move.
+   A glow is a gradient: no blurred shadow (the TV takes most of a second to draw one: app.css by-screen-off). A chase or a
+   blink is held keyframes, not steps(): Chrome 38 runs steps() on the page's thread, which a start keeps busy; each jump
+   a thousandth of a per cent long (~10 µs), so no frame lands in the middle of one (a tenth's: one frame in fourteen had
+   the bulbs between their places, seen in a still). Their
+   animations only under by-loader-spin--on (hidden: none ticks). Measured on the TV: ui/spinner.ts */
+/* Settings › Theme › Loading spinner's preview (views/sign-preview.ts): the sign on a black plate, as on the player's black
+   screen at a start, whatever the look behind (a layer of its own, painted once); a spinner inside it, cut off at its
+   edge (VHS's tracking bar rolled across the whole app there, seen on the TV 2026-11-17) */
+.by-loader-plate { display: none; position: absolute; left: 50%; top: 50%; width: 240px; height: 240px; margin: -120px 0 0 -120px; border-radius: 28px;
+                   background: #000; z-index: 4; overflow: hidden; -webkit-transform: translateZ(0); }
+.by-loader-plate.by-loader-plate--on { display: block; }
+/* YouTube: a white arc turning on a faint ring. 1 part, turning */
+.by-loader-spin-youtube-ring { position: absolute; left: -44px; top: -44px; width: 74px; height: 74px; border: 7px solid rgba(255, 255, 255, .15);
+                               border-top-color: #fff; border-radius: 50%; will-change: transform; }
+.by-loader-spin--on .by-loader-spin-youtube-ring { -webkit-animation: by-spin-turn .9s linear infinite; }
+@-webkit-keyframes by-spin-turn { from { -webkit-transform: rotate(0deg); } to { -webkit-transform: rotate(360deg); } }
+/* Midnight: two soft rings breathing out of a glowing dot. 3 parts: the dot still, the rings growing and fading in
+   turn */
+.by-loader-spin-midnight-glow { position: absolute; left: -50px; top: -50px; width: 100px; height: 100px; -webkit-transform: translateZ(0);
+                                background: radial-gradient(circle, #9fc0ff 11px, rgba(79, 140, 255, .55) 13px, rgba(79, 140, 255, .18) 30px, rgba(79, 140, 255, 0) 50px); }
+.by-loader-spin-midnight-ring, .by-loader-spin-midnight-ring2 { position: absolute; left: -56px; top: -56px; width: 106px; height: 106px;
+                                                                border: 3px solid #7aa7ff; border-radius: 50%; opacity: 0; will-change: transform, opacity; }
+.by-loader-spin--on .by-loader-spin-midnight-ring { -webkit-animation: by-spin-breathe 2s ease-out infinite; }
+.by-loader-spin--on .by-loader-spin-midnight-ring2 { -webkit-animation: by-spin-breathe 2s ease-out 1s infinite; }
+@-webkit-keyframes by-spin-breathe { from { opacity: .9; -webkit-transform: scale(.25); } to { opacity: 0; -webkit-transform: scale(1.1); } }
+/* Arcade: eight pixel blocks round a square, one lit at a time chasing round. 2 parts: the eight dim blocks still (one
+   element, its copies hard shadows), the lit one jumping from place to place */
+.by-loader-spin-arcade-blocks, .by-loader-spin-arcade-lit { position: absolute; left: -50px; top: -50px; width: 22px; height: 22px; background: #ff2e88; }
+.by-loader-spin-arcade-blocks { opacity: .25; -webkit-transform: translateZ(0);
+                                box-shadow: 37px 0 #ff2e88, 74px 0 #ff2e88, 74px 37px #ff2e88, 74px 74px #ff2e88, 37px 74px #ff2e88, 0 74px #ff2e88, 0 37px #ff2e88,
+                                            5px 5px #ffe066, 42px 5px #ffe066, 79px 5px #ffe066, 79px 42px #ffe066, 79px 79px #ffe066, 42px 79px #ffe066,
+                                            5px 79px #ffe066, 5px 42px #ffe066; }
+.by-loader-spin-arcade-lit { box-shadow: 5px 5px #ffe066; will-change: transform; }
+.by-loader-spin--on .by-loader-spin-arcade-lit { -webkit-animation: by-spin-chase .8s linear infinite; }
+@-webkit-keyframes by-spin-chase {
+    0%, 12.499% { -webkit-transform: translate3d(0, 0, 0); } 12.5%, 24.999% { -webkit-transform: translate3d(37px, 0, 0); }
+    25%, 37.499% { -webkit-transform: translate3d(74px, 0, 0); } 37.5%, 49.999% { -webkit-transform: translate3d(74px, 37px, 0); }
+    50%, 62.499% { -webkit-transform: translate3d(74px, 74px, 0); } 62.5%, 74.999% { -webkit-transform: translate3d(37px, 74px, 0); }
+    75%, 87.499% { -webkit-transform: translate3d(0, 74px, 0); } 87.5%, 100% { -webkit-transform: translate3d(0, 37px, 0); } }
+/* VHS: the recorder's PLAY (VT323's letters as paths: no font loaded) in its phosphor green, a red and a blue copy
+   either side; its triangle blinking, a faint tracking bar rolling down the screen. 3 parts: the word still, the
+   triangle fading on and off, the bar sliding */
+.by-loader-spin-vhs-word, .by-loader-spin-vhs-play { position: absolute; top: -17px; height: 34px; }
+.by-loader-spin-vhs-word { left: -82px; width: 112px; -webkit-transform: translateZ(0); }
+.by-loader-spin-vhs-play { left: 51px; width: 32px; will-change: opacity; }
+.by-loader-spin-vhs-pixels { display: block; width: 100%; height: 100%; }
+.by-loader-spin-vhs-green { fill: #9cf2b0; }
+.by-loader-spin-vhs-red { fill: rgba(255, 0, 80, .5); }
+.by-loader-spin-vhs-blue { fill: rgba(0, 200, 255, .5); }
+.by-loader-spin-vhs-bar { position: absolute; left: -640px; top: -360px; width: 1280px; height: 130px; background: rgba(255, 255, 255, .06);
+                          -webkit-transform: translate3d(0, -130px, 0); will-change: transform; }
+.by-loader-spin--on .by-loader-spin-vhs-play { -webkit-animation: by-spin-blink 1s linear infinite; }
+.by-loader-spin--on .by-loader-spin-vhs-bar { -webkit-animation: by-spin-roll 2.6s linear infinite; }
+@-webkit-keyframes by-spin-blink { 0%, 49.999% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@-webkit-keyframes by-spin-roll { from { -webkit-transform: translate3d(0, -130px, 0); } to { -webkit-transform: translate3d(0, 720px, 0); } }
+/* Mission Control: a small moon orbiting a planet. 3 parts: the dashed orbit and the planet still, the moon (its glow a
+   gradient) turning round the planet's middle */
+.by-loader-spin-mission-orbit { position: absolute; left: -59px; top: -59px; width: 114px; height: 114px; border: 2px dashed rgba(0, 209, 255, .45);
+                                border-radius: 50%; -webkit-transform: translateZ(0); }
+.by-loader-spin-mission-planet { position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%;
+                                 background: radial-gradient(circle at 35% 30%, #7ff0ff, #00839e); -webkit-transform: translateZ(0); }
+.by-loader-spin-mission-moon { position: absolute; left: -20px; top: -79px; width: 40px; height: 40px; -webkit-transform-origin: 20px 79px; will-change: transform;
+                               background: radial-gradient(circle, #d9f6ff 7px, rgba(0, 209, 255, .6) 9px, rgba(0, 209, 255, 0) 20px); }
+.by-loader-spin--on .by-loader-spin-mission-moon { -webkit-animation: by-spin-turn 1.6s linear infinite; }
+/* Paper: three ink dots rising and settling in turn. 3 parts, each sliding, growing and fading */
+.by-loader-spin-paper-dot, .by-loader-spin-paper-dot2, .by-loader-spin-paper-dot3 { position: absolute; left: -55px; top: -13px; width: 26px; height: 26px;
+                                                                                    border-radius: 50%; background: #c2410c; opacity: .35; will-change: transform, opacity; }
+.by-loader-spin-paper-dot2 { left: -13px; }
+.by-loader-spin-paper-dot3 { left: 29px; }
+.by-loader-spin--on .by-loader-spin-paper-dot { -webkit-animation: by-spin-drop 1.2s ease-in-out infinite; }
+.by-loader-spin--on .by-loader-spin-paper-dot2 { -webkit-animation: by-spin-drop 1.2s ease-in-out .15s infinite; }
+.by-loader-spin--on .by-loader-spin-paper-dot3 { -webkit-animation: by-spin-drop 1.2s ease-in-out .3s infinite; }
+@-webkit-keyframes by-spin-drop { 0%, 100% { opacity: .35; -webkit-transform: translate3d(0, 0, 0) scale(1); }
+                                  40% { opacity: 1; -webkit-transform: translate3d(0, -19px, 0) scale(1.15); } }
+/* Cinema: twelve gold marquee bulbs round a ring, the lit ones chasing round. 2 parts: the twelve dim bulbs still (one
+   element, its copies hard shadows), the lit bulb and its fading tail (one element) turning a bulb at a time round the
+   ring's middle */
+.by-loader-spin-cinema-bulbs, .by-loader-spin-cinema-lit { position: absolute; left: 44px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: #e8b04b; }
+.by-loader-spin-cinema-bulbs { opacity: .25; -webkit-transform: translateZ(0);
+                               box-shadow: -6.8px 25.5px #e8b04b, -25.5px 44.2px #e8b04b, -51px 51px #e8b04b, -76.5px 44.2px #e8b04b, -95.2px 25.5px #e8b04b,
+                                           -102px 0 #e8b04b, -95.2px -25.5px #e8b04b, -76.5px -44.2px #e8b04b, -51px -51px #e8b04b, -25.5px -44.2px #e8b04b,
+                                           -6.8px -25.5px #e8b04b; }
+.by-loader-spin-cinema-lit { -webkit-transform-origin: -44px 7px; will-change: transform;
+                             box-shadow: -6.8px -25.5px rgba(232, 176, 75, .72), -25.5px -44.2px rgba(232, 176, 75, .44), -51px -51px rgba(232, 176, 75, .16); }
+.by-loader-spin--on .by-loader-spin-cinema-lit { -webkit-animation: by-spin-marquee 1.2s linear infinite; }
+@-webkit-keyframes by-spin-marquee {
+    0%, 8.332% { -webkit-transform: rotate(0deg); } 8.333%, 16.666% { -webkit-transform: rotate(30deg); } 16.667%, 24.999% { -webkit-transform: rotate(60deg); }
+    25%, 33.332% { -webkit-transform: rotate(90deg); } 33.333%, 41.666% { -webkit-transform: rotate(120deg); } 41.667%, 49.999% { -webkit-transform: rotate(150deg); }
+    50%, 58.332% { -webkit-transform: rotate(180deg); } 58.333%, 66.666% { -webkit-transform: rotate(210deg); } 66.667%, 74.999% { -webkit-transform: rotate(240deg); }
+    75%, 83.332% { -webkit-transform: rotate(270deg); } 83.333%, 91.666% { -webkit-transform: rotate(300deg); } 91.667%, 100% { -webkit-transform: rotate(330deg); } }
+
+/* Subscriptions with the channels at the top, as in YouTube's phone app: round channel pictures in a row (a blue dot
+   on those with new videos, All at its end in blue), the pills under them (the chosen one white, the focused one
+   ringed) */
+.by-subs-head { left: 104px; top: 76px; width: 1176px; padding-top: 6px; }
+.by-subs--rows .by-subs-head { opacity: 0; pointer-events: none; }
+.by-subs-channel { width: 100px; margin-right: 12px; border-radius: 12px; text-align: center; }
+.by-subs-picture { width: 72px; height: 72px; margin: 4px auto 0; border-radius: 36px; background: #272727; }
+.by-subs-channel--focused .by-subs-picture { box-shadow: 0 0 0 4px #f1f1f1; }
+.by-subs-dot { left: 72px; top: 60px; width: 14px; height: 14px; border-radius: 7px; background: #3ea6ff; box-shadow: 0 0 0 3px #0f0f0f; }
+.by-subs-name { margin-top: 8px; font-size: 15px; line-height: 20px; color: #f1f1f1; }
+.by-subs-all { width: 72px; line-height: 80px; font-size: 20px; font-weight: 700; color: #3ea6ff; }
+.by-subs-all.by-subs-channel--focused { background: #f1f1f1; color: #0f0f0f; }
+.by-subs-pills { margin: 22px 0 6px 6px; }
+.by-subs-pill { height: 40px; line-height: 40px; padding: 0 18px; margin-right: 10px; border-radius: 8px; background: #272727;
+                font-size: 18px; font-weight: 500; color: #f1f1f1; }
+.by-subs-pill--chosen { background: #f1f1f1; color: #0f0f0f; }
+.by-subs-pill--focused { box-shadow: 0 0 0 2px #0f0f0f, 0 0 0 5px #f1f1f1; }
+/* Its videos, as YouTube's TV app lays them out: the name of the row over the grid at the row's top (the screen
+   places it: metrics.subs); the lines that have scrolled up go under a band of the screen's colour */
+.by-subs .bd-row-title { top: 0; }
+.by-subs-top { background: #0f0f0f; }
+/* With the channels at the side, as YouTube's TV app (measured at 1920; here two thirds): the screen's name as
+   Settings'; the column's items with round corners, the focused one white with dark words (grey while the rail has
+   the focus), a small round picture and the name beside it, a blue dot at the picture's foot ringed in the colour
+   behind it, "All" with a list icon, "A-Z" small and grey; a thin line right of the column. Over the videos their
+   heading (a channel's: its picture, its name and its handle) and "Visit channel", a pill at the right */
+.by-subs-title { left: 114px; top: 40px; font-size: 32px; line-height: 42px; font-weight: 700; color: #f1f1f1; }
+.by-subs-column { left: 98px; top: 128px; width: 294px; height: 592px; }
+.by-subs-item { left: 0; width: 280px; height: 52px; border-radius: 12px; color: #f1f1f1; }
+.by-subs-item--at { background: #272727; }
+.by-subs-item--focused { background: #f1f1f1; color: #0f0f0f; }
+.by-subs-item-picture { left: 12px; top: 8px; width: 36px; height: 36px; border-radius: 18px; background: #272727; }
+.by-subs-item-icon { left: 18px; top: 14px; width: 24px; height: 24px; }
+.by-subs-item-dot { left: 40px; top: 36px; width: 8px; height: 8px; border-radius: 4px; background: #3ea6ff; box-shadow: 0 0 0 2px #0f0f0f; }
+.by-subs-item--at .by-subs-item-dot { box-shadow: 0 0 0 2px #272727; }
+.by-subs-item--focused .by-subs-item-dot { box-shadow: 0 0 0 2px #f1f1f1; }
+.by-subs-item-name { left: 60px; top: 12px; width: 204px; font-size: 20px; line-height: 28px; font-weight: 500; }
+.by-subs-label { left: 12px; width: 258px; padding-top: 16px; font-size: 16px; line-height: 22px; font-weight: 700; color: #aaa; }
+.by-subs-rule { left: 392px; top: 128px; width: 2px; height: 592px; background: #212121; }
+.by-subs-heading { left: 104px; top: 50px; width: 900px; }
+.by-subs-heading-name { font-size: 20px; line-height: 28px; font-weight: 500; color: #f1f1f1; }
+.by-subs-heading-handle { font-size: 14px; line-height: 20px; color: #b7b7b7; }
+.by-subs-heading-picture { left: 0; top: 0; width: 48px; height: 48px; border-radius: 24px; background: #272727; }
+.by-subs-heading--channel .by-subs-heading-name, .by-subs-heading--channel .by-subs-heading-handle { margin-left: 64px; }
+.by-subs-visit { right: 152px; top: 44px; height: 48px; padding: 0 24px; border-radius: 24px; background: #272727; line-height: 48px;
+                 font-size: 16px; font-weight: 500; color: #f1f1f1; }
+.by-subs-visit--focused { background: #f1f1f1; color: #0f0f0f; }
+/* A channel's list: its tiles' one line (views and age) a little lower under the title, as YouTube's */
+.bd-page--channel .bd-tile-line { margin-top: 3px; }
+/* (beside the column the videos stand further right: a message in their place is narrower) */
+.by-subs--side .by-status { width: 820px; }
+
+/* Library, as YouTube's: coloured cards at the top (the name at the bottom left), its rows under them */
+.by-library-head { left: 96px; top: 52px; width: 1184px; padding: 8px; }
+.by-library--rows .by-library-head { opacity: 0; pointer-events: none; }
+/* Its rows' names a little lower in their rows, as YouTube's Library's */
+.by-library .bd-row-title { top: 10px; }
+.by-library .bd-row-title.bd-row-title--sub { top: 0; }
+.by-library-card { width: 154px; height: 38px; margin-right: 24px; padding: 74px 20px 0; border-radius: 12px; line-height: 26px;
+                   font-size: 24px; font-weight: 700; color: #fff; white-space: nowrap; }
+.by-library-card--focused { box-shadow: 0 0 0 4px #0f0f0f, 0 0 0 7px #f1f1f1; }
+.by-library-card--0 { background-image: -webkit-linear-gradient(left, #4a15ad, #7438d8); }
+.by-library-card--1 { background-image: -webkit-linear-gradient(left, #0a5f86, #1290b8); }
+.by-library-card--2 { background-image: -webkit-linear-gradient(left, #0a6b5e, #15937c); }
+.by-library-card--3 { background-image: -webkit-linear-gradient(left, #8f2f0c, #d65219); }
+.by-library-card--4 { background-image: -webkit-linear-gradient(left, #7a5a06, #b08a14); }
+.by-library-card--5 { background-image: -webkit-linear-gradient(left, #8a1538, #c4295a); }
+/* A page fading in as its rows come (no sign while it loads) */
+@-webkit-keyframes by-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.by-fade-in { -webkit-animation: by-fade-in .15s ease-out; }
+
+/* The seek preview: the frame with rounded corners, a light edge and a soft dark glow around it (the TV's video layer
+   cannot be blurred), its time under it */
+.by-seek-preview-frame { border-radius: 8px; box-shadow: 0 0 0 2px #f1f1f1; }
+.by-seek-preview-glow { border-radius: 8px; box-shadow: 0 0 28px 10px rgba(0, 0, 0, .55); }
+.by-seek-preview-time { margin-top: 8px; font-size: 18px; font-weight: 500; color: #f1f1f1; text-shadow: 0 1px 3px rgba(0, 0, 0, .9); }
+
+/* The Magic Remote's pointer (core/pointer.ts: bd-pointer on <html> while it shows), as YouTube's TV app on LG: what is
+   under it lit grey (a fill where the focus is white, a ring where it rings), the keys' focus staying white; the rail,
+   the progress bars, the panel's text and the watch page's like group none (as YouTube's guide, seek bar and cards) */
+.bd-pointer .bd-tile:not(.bd-tile--focused):hover .bd-tile-frame { box-shadow: 0 0 0 6px #909090; }
+.bd-pointer .by-page-button:not(.by-page-button--focused):hover,
+.bd-pointer .by-page-back:not(.by-page-back--focused):hover,
+.bd-pointer .by-search-back:not(.by-search-back--focused):hover,
+.bd-pointer .bd-key:not(.bd-key--focused):not(.bd-key--gap):hover,
+.bd-pointer .by-search-bar:not(.by-search-bar--focused):hover,
+.bd-pointer .by-search-mic:not(.by-search-mic--focused):hover,
+.bd-pointer .by-settings-button:not(.by-settings-button--focused):hover,
+.bd-pointer .by-comment-button:not(.by-comment-button--focused):hover,
+.bd-pointer .by-nudge-button:not(.by-nudge-button--focused):hover,
+.bd-pointer .by-watch-left .by-watch-button:not(.by-watch-button--focused):hover,
+.bd-pointer .by-watch-center .by-watch-button:not(.by-watch-button--focused):hover,
+.bd-pointer .by-watch-right > .by-watch-button:not(.by-watch-button--focused):hover,
+.bd-pointer .by-pill:not(.by-pill--focused):hover,
+.bd-pointer .by-tab:not(.by-tab--focused):hover,
+.bd-pointer .by-subs-visit:not(.by-subs-visit--focused):hover,
+.bd-pointer .by-subs-all:not(.by-subs-channel--focused):hover { background: #606060; color: #f1f1f1; }
+.bd-pointer .by-suggestion:not(.by-suggestion--focused):hover,
+.bd-pointer .by-langs-item:not(.by-langs-item--focused):hover,
+.bd-pointer .by-settings-item:not(.by-settings-item--focused):hover,
+.bd-pointer .by-subs-item:not(.by-subs-item--focused):hover,
+.bd-pointer .bd-menu-drop-item:not(.bd-menu-drop-item--focused):hover,
+.bd-pointer .by-line--choice:not(.by-line--focused):hover,
+.bd-pointer .by-comment:not(.by-comment--focused):hover { background: #373737; }
+.bd-pointer .by-who-item:not(.by-who-item--focused):hover .by-who-picture,
+.bd-pointer .by-subs-channel:not(.by-subs-channel--focused):hover .by-subs-picture { box-shadow: 0 0 0 4px #909090; }
+.bd-pointer .by-subs-pill:not(.by-subs-pill--focused):hover { box-shadow: 0 0 0 2px #0f0f0f, 0 0 0 5px #909090; }
+.bd-pointer .by-library-card:not(.by-library-card--focused):hover { box-shadow: 0 0 0 4px #0f0f0f, 0 0 0 7px #909090; }
+.bd-pointer .by-channel-description:not(.by-channel-description--focused):hover { background: rgba(255, 255, 255, .12); }

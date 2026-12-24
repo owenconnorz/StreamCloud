@@ -215,11 +215,21 @@ jobs:
           --tests 'com.streamcloud.app.torrent.TorrentMemoryPolicyTest'
           --no-daemon --stacktrace --no-build-cache
 
+      - name: Set up Node for TV UI assets
+        if: matrix.flavor == 'tv'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: StreamCloud/meetube-tv/upstream/package-lock.json
+
       - name: Build TV release APK
         if: matrix.flavor == 'tv'
-        run: >-
-          bash ../.github/scripts/gradle-retry.sh ${{ matrix.assemble_task }}
-          --no-daemon --stacktrace --no-build-cache
+        run: |
+          cd meetube-tv/upstream
+          npm ci
+          cd ../..
+          bash ../.github/scripts/gradle-retry.sh ${{ matrix.assemble_task }} --no-daemon --stacktrace --no-build-cache
 
       - name: Build Wear OS release APK
         if: matrix.flavor == 'wear'

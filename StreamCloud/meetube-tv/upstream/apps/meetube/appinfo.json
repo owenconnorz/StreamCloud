@@ -1,0 +1,14 @@
+{
+    "id": "com.streamcloud.app",
+    "version": "1.0.0",
+    "vendor": "StreamCloud",
+    "type": "web",
+    "main": "index.html",
+    "title": "StreamCloud",
+    "icon": "icon-1-80.png",
+    "largeIcon": "icon-1-130.png",
+    "iconColor": "#0d0d12",
+    "disableBackHistoryAPI": true,
+    "dialAppName": "youtube",
+    "mediaExtension": { "mse": { "enableAV1": true } }
+}

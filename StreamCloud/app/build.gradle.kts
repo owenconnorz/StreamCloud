@@ -46,6 +46,9 @@ val nuvioEngineDocuments = listOf(
 val nuvioGeneratedSources = layout.buildDirectory.dir("generated/nuvio-engine/sources")
 val nuvioGeneratedJniLibs = layout.buildDirectory.dir("generated/nuvio-engine/jniLibs")
 val nuvioGeneratedAssets = layout.buildDirectory.dir("generated/nuvio-engine/assets")
+val meetubeTvRoot = rootProject.file("meetube-tv/upstream")
+val meetubeTvJava = meetubeTvRoot.resolve("android/app/src/main/java")
+val meetubeTvAssets = meetubeTvRoot.resolve("android/app/src/main/assets")
 val prepareNuvioEngine = tasks.register("prepareNuvioEngine") {
     inputs.property("nuvioEngineVersion", nuvioEngineVersion)
     inputs.property("nuvioEngineCommit", nuvioEngineCommit)
@@ -167,6 +170,27 @@ val prepareNuvioEngine = tasks.register("prepareNuvioEngine") {
             }
         }
     }
+}
+
+val buildMeetubeTvAssets = tasks.register<Exec>("buildMeetubeTvAssets") {
+    group = "build"
+    description = "Build the embedded YouTube UI assets for StreamCloud's TV tab."
+    workingDir(meetubeTvRoot)
+    commandLine("npm", "run", "build")
+    inputs.files(fileTree(meetubeTvRoot.resolve("src")) {
+        include("**/*.ts", "**/*.txt")
+    })
+    inputs.files(fileTree(meetubeTvRoot.resolve("apps/meetube")) {
+        exclude("app.js", "parse.js", "app-start.js", "app-rest.js", "app-more.js")
+    })
+    inputs.files(fileTree(meetubeTvRoot.resolve("tools")))
+    inputs.files(
+        meetubeTvRoot.resolve("build.mjs"),
+        meetubeTvRoot.resolve("package.json"),
+        meetubeTvRoot.resolve("package-lock.json"),
+        meetubeTvRoot.resolve("tsconfig.json"),
+    )
+    outputs.dir(meetubeTvAssets)
 }
 
 android {
@@ -296,6 +320,12 @@ android {
     sourceSets.getByName("main").java.srcDir(nuvioGeneratedSources)
     sourceSets.getByName("main").jniLibs.srcDir(nuvioGeneratedJniLibs)
     sourceSets.getByName("main").assets.srcDir(nuvioGeneratedAssets)
+    sourceSets.getByName("tv").java.srcDir(meetubeTvJava)
+    sourceSets.getByName("tv").assets.srcDir(meetubeTvAssets)
+}
+
+tasks.matching { it.name.startsWith("mergeTv") && it.name.endsWith("Assets") }.configureEach {
+    dependsOn(buildMeetubeTvAssets)
 }
 
 tasks.configureEach {

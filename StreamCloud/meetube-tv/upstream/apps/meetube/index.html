@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>StreamCloud</title>
+<script>
+  // Layout is written in 1280x720 units; draw it at the window the TV gives: appinfo names no resolution, so it is
+  // the TV's graphics, 1920x1080 on a 4K TV and 1280x720 on an HD or Full HD one (a 1920x1080 app there is cut off).
+  // Measured again as the window changes and as the app comes back to the screen, not at this first moment alone: a
+  // 2014 4K TV (webOS TV 1.4, issue #14) now and then had the page drawn 1280 wide in the corner of its 1920 window
+  // for the app's whole run, opened again too (the TV keeps the page), so its window was not yet the screen's here.
+  // A window with no width yet is not one to draw at; the zoom is written only as it changes (a layout of the page).
+  // The old engine's own name for being shown is listened to here too: promise.js tells the standard one on there, but
+  // it loads after the stylesheets, and a launch's first "shown" can come before it
+  (function () {
+      var drawn = 0;
+      var fit = function () {
+          var width = window.innerWidth;
+          var zoom = Math.max(1, width / 1280);
+          if (width && zoom !== drawn) {
+              document.documentElement.style.zoom = drawn = zoom;
+          }
+      };
+      fit();
+      window.addEventListener('resize', fit);
+      document.addEventListener('visibilitychange', fit);
+      document.addEventListener('webkitvisibilitychange', fit);
+      document.addEventListener('webOSRelaunch', fit);
+  })();
+</script>
+<link rel="stylesheet" href="themes/base.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" id="theme-css" href="themes/youtube.css">
+</head>
+<body>
+<div id="app"></div>
+<!-- A youtube.com page that API requests are sent from (src/youtube/api/youtube.ts); it loads alongside the app's script -->
+<iframe id="youtube" class="by-hidden" sandbox="allow-scripts allow-same-origin" src="https://www.youtube.com/robots.txt" onload="this.setAttribute('data-loaded', '1')"></iframe>
+<!-- webOS TV 1.x-2.x's old engine (WebKit: webOS 3 and later name their Chrome) with its early Promise: promise.js
+     stands in for it there, and never anywhere else -->
+<script>if (!/Chrome\//.test(navigator.userAgent) && !(window.Promise && Promise.all && Promise.race)) { document.write('<script src="promise.js"><\/script>'); }</script>
+<!-- webOS TV 1.x's engine has only the draft Media Source (WebKitMediaSource): old-mse.js gives it the standard's shape
+     there, and is never loaded anywhere else -->
+<script>if (!window.MediaSource && window.WebKitMediaSource) { document.write('<script src="old-mse.js"><\/script>'); }</script>
+<!-- The first screen's letters asked for now, before the app's script is read: the fonts of the look in use at the last
+     start, as the app kept them for this (src/youtube/ui/theme.ts keepStartFonts: a font's faces where the app writes
+     them itself, and what to ask for). Found by the first layout, a font's file was taken in only after it, and the
+     whole first screen was styled and laid out a second time before its first frame. After the youtube.com page's
+     tag: before it that page came 0.3 s later (a script here waits for the stylesheets, and the tags after it with
+     it). Nothing kept: the look as it comes, YouTube's Roboto. Nothing where the engine has no FontFaceSet (webOS TV
+     1.x-2.x); a font that does not come is found missing by the layout, as before -->
+<script>
+  (function () {
+      try {
+          var set = document.fonts;
+          if (!set || !set.load) {
+              return;
+          }
+          var kept = JSON.parse(window.localStorage.getItem('meetube.v1.youtube.startFonts') || 'null') ||
+              { css: '', fonts: ["400 1em 'Roboto'", "500 1em 'Roboto'", "700 1em 'Roboto'"] };
+          if (kept.css) {
+              var faces = document.createElement('style');
+              faces.id = 'by-faces';
+              faces.textContent = kept.css;
+              document.head.appendChild(faces);
+          }
+          for (var i = 0; i < kept.fonts.length; i++) {
+              set.load(kept.fonts[i], 'a').then(null, function () { return undefined; });
+          }
+      } catch (e) {
+          // (no storage, or a note that does not read: nothing asked for ahead)
+      }
+  })();
+</script>
+<!-- The app's script. On a webOS TV with a Chrome engine (webOS TV 3 and later) it comes as three: app-start.js, with
+     what a start of the app runs, then app-more.js (what a start on another start page runs besides) and
+     app-rest.js, which app-start.js reads itself, once the first screen is shown or where a start needs them first
+     (tools/split.mjs, src/youtube/core/rest.ts): the 2017 TV reads a script at 88 ms per 1,000 functions before its
+     first line runs, and a start runs a tenth of them. Everywhere else it comes whole, as app.js (the same program:
+     the Android app, webOS TV 1.x-2.x's old engine, a browser) -->
+<script>document.write('<script src="' + (/Web0S/.test(navigator.userAgent) && /Chrome\//.test(navigator.userAgent) ? 'app-start.js' : 'app.js') + '"><\/script>');</script>
+</body>
+</html>
