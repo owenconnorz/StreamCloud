@@ -149,6 +149,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -4132,11 +4133,6 @@ private fun TvPeacockTopNav(
     modifier: Modifier = Modifier,
 ) {
     val route = currentRoute.orEmpty()
-    val accentContentColor = if (accentColor.luminance() > 0.179f) {
-        Color.Black
-    } else {
-        Color.White
-    }
     val profileContentDescription = profileName
         .takeIf { it.isNotBlank() }
         ?.let { "Choose profile for $it" }
@@ -4179,8 +4175,14 @@ private fun TvPeacockTopNav(
     var pendingDownFocusHandoff by remember { mutableStateOf(false) }
     var downFocusAttempt by remember { mutableIntStateOf(0) }
     val focusManager = LocalFocusManager.current
+    var now by remember { mutableStateOf(java.util.Date()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000L - (System.currentTimeMillis() % 60_000L))
+            now = java.util.Date()
+        }
+    }
     val firstDestinationFocusRequester = remember { FocusRequester() }
-    val lastDestinationFocusRequester = remember { FocusRequester() }
     val profileFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(currentRoute, navHasFocus, selectedKey) {
@@ -4298,210 +4300,212 @@ private fun TvPeacockTopNav(
                 }
             },
     ) {
-        Box(
-            Modifier
+        // Laid out as streamcloudYTTV's top row: profile, one glass capsule holding
+        // Search and the destinations, then the time and date.
+        Row(
+            modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(
-                    horizontal = TvOverscanPadding + 10.dp,
-                    vertical = 4.dp,
-                ),
+                .padding(horizontal = TvOverscanPadding, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .widthIn(max = 620.dp)
-                    .fillMaxWidth()
-                    .height(38.dp)
-                    .padding(horizontal = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(32.dp)
-                        .focusRequester(searchFocusRequester)
-                        .focusProperties { right = firstDestinationFocusRequester }
-                        .onFocusChanged {
-                            searchFocused = it.isFocused
-                            if (it.isFocused) {
-                                destinationHasFocus = false
-                                focusedDestinationKey = null
-                            }
+                    .size(36.dp)
+                    .focusRequester(profileFocusRequester)
+                    .focusProperties { right = searchFocusRequester }
+                    .onFocusChanged {
+                        profileFocused = it.isFocused
+                        if (it.isFocused) {
+                            destinationHasFocus = false
+                            focusedDestinationKey = null
                         }
-                        .clip(CircleShape)
-                        .background(
-                            if (searchFocused) accentColor
-                            else Color.Transparent,
-                        )
-                        .tvFocusBorder(CircleShape, showOutline = false)
-                        .clickable(onClick = onSearchClick),
-                ) {
-                    Icon(
-                        imageVector = MaterialIcons.Filled.Search,
-                        contentDescription = "Search",
-                        tint = if (searchFocused) accentContentColor else Color.White,
-                        modifier = Modifier.size(19.dp),
+                    }
+                    .clip(CircleShape)
+                    .border(
+                        width = if (profileFocused) 2.dp else 0.dp,
+                        color = if (profileFocused) accentColor else Color.Transparent,
+                        shape = CircleShape,
+                    )
+                    .clickable(onClick = onProfileClick),
+            ) {
+                when {
+                    profileAvatarUrl.isNotBlank() -> AsyncImage(
+                        model = profileAvatarUrl,
+                        contentDescription = profileContentDescription,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    profileAvatarSeed.isNotBlank() -> Image(
+                        painter = painterResource(profileAvatarDrawable(profileAvatarSeed)),
+                        contentDescription = profileContentDescription,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    else -> Icon(
+                        MaterialIcons.Filled.AccountCircle,
+                        contentDescription = profileContentDescription,
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp),
                     )
                 }
+            }
 
-                if (destinations.isNotEmpty()) {
-                    BoxWithConstraints(
+            Box(Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier
+                        .height(40.dp)
+                        .tvGlassSurface(RoundedCornerShape(20.dp))
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .weight(1f)
-                            .height(34.dp),
-                    ) {
-                        val slotWidth = (maxWidth / destinations.size).coerceAtMost(104.dp)
-                        val navRowWidth = slotWidth * destinations.size
-                        val navRowOffset = (maxWidth - navRowWidth) / 2
-                        val focusedPillOffset =
-                            navRowOffset + slotWidth * activeDestinationIndex
-                        val animatedFocusedPillOffset by animateDpAsState(
-                            targetValue = focusedPillOffset,
-                            animationSpec = tween(durationMillis = 220),
-                            label = "tvNavigationFocusOffset",
-                        )
-                        if (activeDestinationIndex >= 0) {
-                            Box(
-                                Modifier
-                                    .align(Alignment.CenterStart)
-                                    .offset(x = animatedFocusedPillOffset)
-                                    .width(slotWidth)
-                                    .height(28.dp)
-                                    .padding(horizontal = 3.dp)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(Color.White),
-                            )
-                        }
-                        Row(
-                            Modifier
-                                .align(Alignment.Center)
-                                .width(navRowWidth)
-                                .height(34.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            destinations.forEachIndexed { index, destination ->
-                                val active = index == activeDestinationIndex
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                        .then(
-                                            if (index == 0) {
-                                                Modifier
-                                                    .focusRequester(firstDestinationFocusRequester)
-                                                    .focusProperties { left = searchFocusRequester }
-                                            } else {
-                                                Modifier
-                                            },
-                                        )
-                                        .then(
-                                            if (index == focusRequesterIndex) {
-                                                Modifier.focusRequester(firstTabFocus)
-                                            } else {
-                                                Modifier
-                                            },
-                                        )
-                                        .then(
-                                            if (index == destinations.lastIndex) {
-                                                Modifier
-                                                    .focusRequester(lastDestinationFocusRequester)
-                                                    .focusProperties { right = profileFocusRequester }
-                                            } else {
-                                                Modifier
-                                            },
-                                        )
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .onFocusChanged { focus ->
-                                            if (focus.isFocused) {
-                                                focusedDestinationKey = destination.key
-                                                destinationHasFocus = true
-                                            }
-                                        }
-                                        .clickable {
-                                            focusedDestinationKey = destination.key
-                                            destination.route?.let(onTabSelected)
-                                        },
-                                ) {
-                                    Text(
-                                        text = destination.label,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = if (active || destination.selected) {
-                                            FontWeight.SemiBold
-                                        } else {
-                                            FontWeight.Medium
-                                        },
-                                        color = if (active) {
-                                            Color(0xFF111216)
-                                        } else if (destination.selected) {
-                                            accentColor
-                                        } else {
-                                            Color.White.copy(alpha = 0.94f)
-                                        },
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
+                            .size(30.dp)
+                            .focusRequester(searchFocusRequester)
+                            .focusProperties {
+                                left = profileFocusRequester
+                                right = firstDestinationFocusRequester
+                            }
+                            .onFocusChanged {
+                                searchFocused = it.isFocused
+                                if (it.isFocused) {
+                                    destinationHasFocus = false
+                                    focusedDestinationKey = null
                                 }
                             }
-                        }
+                            .tvGlassPill(focused = searchFocused, chosen = false)
+                            .clickable(onClick = onSearchClick),
+                    ) {
+                        Icon(
+                            imageVector = MaterialIcons.Filled.Search,
+                            contentDescription = "Search",
+                            tint = if (searchFocused) TvGlassDarkText else Color.White,
+                            modifier = Modifier.size(19.dp),
+                        )
                     }
-                }
 
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(30.dp)
-                        .focusRequester(profileFocusRequester)
-                        .focusProperties {
-                            left = lastDestinationFocusRequester
+                    destinations.forEachIndexed { index, destination ->
+                        val active = index == activeDestinationIndex
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .height(30.dp)
+                                .then(
+                                    if (index == 0) {
+                                        Modifier
+                                            .focusRequester(firstDestinationFocusRequester)
+                                            .focusProperties { left = searchFocusRequester }
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .then(
+                                    if (index == focusRequesterIndex) {
+                                        Modifier.focusRequester(firstTabFocus)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .onFocusChanged { focus ->
+                                    if (focus.isFocused) {
+                                        focusedDestinationKey = destination.key
+                                        destinationHasFocus = true
+                                    }
+                                }
+                                .tvGlassPill(focused = active, chosen = destination.selected)
+                                .clickable {
+                                    focusedDestinationKey = destination.key
+                                    destination.route?.let(onTabSelected)
+                                }
+                                .padding(horizontal = 14.dp),
+                        ) {
+                            Text(
+                                text = destination.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (active || destination.selected) {
+                                    TvGlassDarkText
+                                } else {
+                                    Color.White.copy(alpha = 0.94f)
+                                },
+                                maxLines = 1,
+                            )
                         }
-                        .clip(CircleShape)
-                        .background(
-                            if (profileFocused) accentColor.copy(alpha = 0.18f)
-                            else Color.Transparent,
-                        )
-                        .onFocusChanged {
-                            profileFocused = it.isFocused
-                            if (it.isFocused) {
-                                destinationHasFocus = false
-                                focusedDestinationKey = null
-                            }
-                        }
-                        .tvFocusBorder(CircleShape, showOutline = false)
-                        .border(
-                            width = if (profileFocused) 2.dp else 0.dp,
-                            color = if (profileFocused) accentColor else Color.Transparent,
-                            shape = CircleShape,
-                        )
-                        .clickable(onClick = onProfileClick),
-                ) {
-                    when {
-                        profileAvatarUrl.isNotBlank() -> AsyncImage(
-                            model = profileAvatarUrl,
-                            contentDescription = profileContentDescription,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        profileAvatarSeed.isNotBlank() -> Image(
-                            painter = painterResource(profileAvatarDrawable(profileAvatarSeed)),
-                            contentDescription = profileContentDescription,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        else -> Icon(
-                            MaterialIcons.Filled.AccountCircle,
-                            contentDescription = profileContentDescription,
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp),
-                        )
                     }
                 }
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .tvGlassSurface(RoundedCornerShape(20.dp))
+                    .padding(horizontal = 14.dp, vertical = 3.dp),
+            ) {
+                val context = LocalContext.current
+                Text(
+                    text = android.text.format.DateFormat.getTimeFormat(context).format(now),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                )
+                Text(
+                    text = java.text.SimpleDateFormat("EEE MMM d", java.util.Locale.getDefault())
+                        .format(now),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.85f),
+                )
             }
         }
     }
 }
+
+private val TvGlassDarkText = Color(0xFF14171C)
+
+/**
+ * streamcloudYTTV's glass (ui/theme.ts GLASS_FILL and GLASS_EDGE): a see-through white
+ * fill lit from above with a fine light edge and no blur. The dark base underneath is
+ * ours, so the labels stay readable over bright film artwork.
+ */
+private fun Modifier.tvGlassSurface(shape: androidx.compose.ui.graphics.Shape): Modifier =
+    shadow(6.dp, shape, clip = false)
+        .clip(shape)
+        .background(Color.Black.copy(alpha = 0.32f))
+        .background(
+            Brush.verticalGradient(
+                0f to Color.White.copy(alpha = 0.30f),
+                0.5f to Color.White.copy(alpha = 0.12f),
+                1f to Color.White.copy(alpha = 0.19f),
+            ),
+        )
+        .border(1.dp, Color.White.copy(alpha = 0.28f), shape)
+
+/** The capsule's pills: focused is white, ringed and 6% larger; the open tab is pale. */
+private fun Modifier.tvGlassPill(focused: Boolean, chosen: Boolean): Modifier =
+    graphicsLayer {
+        scaleX = if (focused) 1.06f else 1f
+        scaleY = if (focused) 1.06f else 1f
+    }
+        .then(
+            if (focused) {
+                Modifier.border(1.5.dp, Color.White.copy(alpha = 0.5f), CircleShape).padding(1.5.dp)
+            } else {
+                Modifier
+            },
+        )
+        .clip(CircleShape)
+        .background(
+            when {
+                focused -> Color.White
+                chosen -> Color(0xFFE3E8F1)
+                else -> Color.Transparent
+            },
+        )
 
 @Composable
 private fun TvSideNavigationDrawer(
