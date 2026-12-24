@@ -1,3 +1,23 @@
+## Release update — Changes since V2869
+
+### Phone
+- **YouTube on the navigation bar** — moved from the source menu to its own tab, which can be hidden or reordered.
+- **Translucent navigation bar** — on by default with a lighter blur and a glow under the selected tab. A saved "off" setting is kept.
+- **Four visible tabs** — up to four tabs fit before the bar scrolls.
+
+### Android TV
+- **New top bar** — profile, a glass capsule with search and tabs, and the time and date, following the YouTube TV layout.
+
+### Fixes
+- **Profile remembered** — the chosen profile is kept when Android rebuilds the app; a fresh start still asks.
+- **YouTube task** — opening YouTube on a phone stays in StreamCloud's task.
+
+### Internal
+- Renamed the bundled YouTube source folders to streamcloudYT and streamcloudYTTV.
+
+### Validation
+- GitHub builds passed for mobile release and unit tests, Android TV, and Wear OS. The new layouts have not been checked on a device.
+
 ## Release update — Changes since V2841
 
 ### YouTube

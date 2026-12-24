@@ -1,18 +1,13 @@
 # What's new in StreamCloud
 
-## YouTube
-- Expanded mobile browsing with video search filters and settings, channel and playlist pages, and a library.
-- Added a StreamCloud-branded YouTube browsing and playback experience for Android TV.
-- Sign-in errors give clearer guidance, and YouTube opens the same source picker as Music.
+## Phone
+- YouTube is back on the navigation bar, and replaces the YouTube entry in the source menu.
+- The navigation bar is now see-through with a soft blur and a glow under the selected tab. If you turned this setting off before, it stays off.
+- Up to four tabs fit on the bar before you need to swipe. You can hide or reorder YouTube in the navigation bar settings.
 
-## Sources and playback
-- Configure source priority across supported providers and choose from observed source links.
-- Refresh source links and resume playback when switching away from a failed link.
-- Reduced seek-preview work and stale episode state.
+## Android TV
+- New top bar in the YouTube TV style: your profile, a glass capsule with search and your tabs, then the time and date.
 
-## TV and app
-- TV home focus follows the selected appearance color.
-- Updated the donation link in About.
-
-## Validation
-- Mobile release and unit tests, Android TV, and Wear OS builds passed.
+## Fixes
+- The app should keep your chosen profile when Android rebuilds it, for example after using YouTube, instead of asking again.
+- Opening YouTube on a phone now keeps it in the same task as StreamCloud.
