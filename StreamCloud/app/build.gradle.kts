@@ -328,6 +328,14 @@ tasks.matching { it.name.startsWith("mergeTv") && it.name.endsWith("Assets") }.c
     dependsOn(buildMeetubeTvAssets)
 }
 
+// The release lint model reads the TV asset source directory before the asset
+// merge task runs, so wire its producer explicitly as well.
+tasks.matching {
+    it.name.startsWith("generateTv") && it.name.endsWith("LintVitalReportModel")
+}.configureEach {
+    dependsOn(buildMeetubeTvAssets)
+}
+
 tasks.configureEach {
     if (
         (name.startsWith("compile") && name.endsWith("Kotlin")) ||
