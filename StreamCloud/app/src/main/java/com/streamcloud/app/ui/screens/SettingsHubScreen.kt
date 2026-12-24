@@ -266,7 +266,7 @@ fun SettingsHubScreen(
     var dynamicPaletteStyle by remember { mutableStateOf("dynamic") }
     var dynamicMiniTheme    by remember { mutableStateOf(true) }
     var navLabels           by remember { mutableStateOf(true) }
-    var navLiquidGlass      by remember { mutableStateOf(false) }
+    var navLiquidGlass      by remember { mutableStateOf(true) }
     var newPlayerDesign     by remember { mutableStateOf(true) }
     var skipSilence         by remember { mutableStateOf(false) }
     var keepScreenOn        by remember { mutableStateOf(false) }
@@ -1335,8 +1335,8 @@ fun SettingsHubScreen(
                     SettingDivider()
                     SettingToggle(
                         icon = Icons.Default.Layers, tint = MaterialTheme.colorScheme.primary,
-                        title = "Liquid glass navigation bar",
-                        subtitle = "Frosted-glass blur behind the navigation pill (like Nuvio)",
+                        title = "Transparent navigation bar",
+                        subtitle = "YouTube-style frosted glass with an 8 dp blur",
                         checked = navLiquidGlass,
                         onChange = { navLiquidGlass = it; scope.launch { sl.settings.setNavLiquidGlass(it) } },
                     )

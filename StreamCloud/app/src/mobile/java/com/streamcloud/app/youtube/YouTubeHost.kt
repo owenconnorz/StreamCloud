@@ -1,6 +1,8 @@
 package com.streamcloud.app.youtube
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.util.Log
 import androidx.work.Configuration
@@ -49,8 +51,19 @@ object YouTubeApp {
     const val AVAILABLE = true
 
     fun open(context: Context) {
-        context.startActivity(
-            Intent(context, SplashActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
+        val intent = Intent(context, SplashActivity::class.java)
+        if (!context.hasActivityInBaseChain()) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }
+
+    private fun Context.hasActivityInBaseChain(): Boolean {
+        var current = this
+        while (true) {
+            if (current is Activity) return true
+            val wrapper = current as? ContextWrapper ?: return false
+            current = wrapper.baseContext
+        }
     }
 }
