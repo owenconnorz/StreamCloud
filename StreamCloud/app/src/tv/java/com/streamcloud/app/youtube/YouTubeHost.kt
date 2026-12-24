@@ -30,7 +30,7 @@ open class YouTubeHostApplication : Application() {
         }
     }
 
-    protected fun inMeeTubeProcess(): Boolean = youtubeProcess
+    protected fun inYouTubeClientProcess(): Boolean = youtubeProcess
 }
 
 object YouTubeApp {
