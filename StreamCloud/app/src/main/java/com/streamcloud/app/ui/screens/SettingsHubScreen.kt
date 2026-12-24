@@ -5628,6 +5628,7 @@ private fun NavOrderDialog(onDismiss: () -> Unit) {
             NavItem("music",       "Music",       Icons.Default.MusicNote),
             NavItem("library",     "Library",     Icons.Default.FormatListBulleted),
             NavItem("movies",      "Movies",      Icons.Default.PlayArrow),
+            NavItem("youtube",     "YouTube",     Icons.Default.PlayCircle),
             NavItem("search",      "Search",      Icons.Default.Search),
             NavItem("local_files", "Local Files", Icons.Default.Folder),
             NavItem("live_tv",     "Live TV",     Icons.Default.LiveTv),

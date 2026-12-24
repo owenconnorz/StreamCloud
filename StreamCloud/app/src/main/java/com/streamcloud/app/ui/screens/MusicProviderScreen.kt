@@ -273,7 +273,7 @@ fun MusicScreen(
                                 }
                             },
                         )
-                        if (provider == MusicProvider.YouTubeMusic) {
+                        if (isTv && provider == MusicProvider.YouTubeMusic) {
                             YouTubeVideoSourceOptionRow(
                                 onClick = {
                                     showProviders = false

@@ -431,7 +431,7 @@ fun StreamCloudApp(
         val pool: Map<String, Tab> = buildMap {
             put(Tab.Movies.route, Tab.Movies)
             put(Tab.Music.route, Tab.Music)
-            if (isTvFormFactor) {
+            if (Tab.YouTube.route !in hiddenRoutes) {
                 put(Tab.YouTube.route, Tab.YouTube)
             }
             put(Tab.Library.route, Tab.Library)
@@ -4755,7 +4755,7 @@ private fun navigateToTab(nav: NavHostController, route: String) {
 }
 
 /**
- * Mobile navigation shows three equal slots at a time. Additional tabs stay in the same pill
+ * Mobile navigation shows up to four equal slots at a time. Additional tabs stay in the same pill
  * and can be reached with a horizontal swipe, instead of shrinking every item to fit.
  */
 @Composable
@@ -4850,12 +4850,14 @@ private fun MobileNavTabScroller(
     }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val expandedItemWidth = (maxWidth - 8.dp) / 3
+        // Up to four tabs fit before the bar has to scroll.
+        val visibleSlots = entries.size.coerceIn(3, 4)
+        val expandedItemWidth = (maxWidth - 8.dp) / visibleSlots
         LazyRow(
             state = listState,
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 4.dp, vertical = navPillVPad),
-            userScrollEnabled = entries.size > 3,
+            userScrollEnabled = entries.size > visibleSlots,
         ) {
             itemsIndexed(
                 items = entries,
