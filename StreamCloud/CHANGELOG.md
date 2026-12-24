@@ -1,23 +1,23 @@
 ## Release update — Changes since V2841
 
-    ### YouTube
-    - **Expanded mobile browsing** — added video search filters and settings, channel and playlist pages, and a dedicated video API.
-    - **YouTube on Android TV** — added a StreamCloud-branded browsing and playback experience inside the TV app.
-    - **Clearer sign-in and source selection** — sign-in errors give more useful guidance, and YouTube opens the same source picker as Music.
+### YouTube
+- **Expanded mobile browsing** — added video search filters and settings, channel and playlist pages, and a dedicated video API.
+- **YouTube on Android TV** — added a StreamCloud-branded browsing and playback experience inside the TV app.
+- **Clearer sign-in and source selection** — sign-in errors give more useful guidance, and YouTube opens the same source picker as Music.
 
-    ### Movies and TV playback
-    - **Flexible source priorities** — configure extractor preferences across supported providers and choose from observed source links.
-    - **More reliable source switching** — refresh links in the source menu and resume playback when switching away from a failed link.
-    - **Lower seek overhead** — limit seek-preview work and clear stale episode state.
+### Movies and TV playback
+- **Flexible source priorities** — configure extractor preferences across supported providers and choose from observed source links.
+- **More reliable source switching** — refresh links in the source menu and resume playback when switching away from a failed link.
+- **Lower seek overhead** — limit seek-preview work and clear stale episode state.
 
-    ### TV and app
-    - **Accent-matched focus** — focused TV home cards use the selected appearance color.
-    - **Updated About link** — refreshed the donation destination.
+### TV and app
+- **Accent-matched focus** — focused TV home cards use the selected appearance color.
+- **Updated About link** — refreshed the donation destination.
 
-    ### Validation
-    - Android CI passed for mobile release and unit tests, Android TV, and Wear OS.
+### Validation
+- Android CI passed for mobile release and unit tests, Android TV, and Wear OS.
 
-    ## Release update — Changes since V2833
+## Release update — Changes since V2833
 
 ### Playback
 - **Start from the first eligible source** — Fastest source first starts playback as soon as a filtered provider result is ready, while discovery continues to find fallback links. Turn it off to use the configured provider-priority order.
