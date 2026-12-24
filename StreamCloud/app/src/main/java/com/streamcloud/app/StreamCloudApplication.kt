@@ -46,8 +46,8 @@ class StreamCloudApplication : com.streamcloud.app.youtube.YouTubeHostApplicatio
     override fun onCreate() {
         installCrashCapture()
         super.onCreate()
-        // MeeTube's processes run MeeTube's start-up (in super) and none of StreamCloud's.
-        if (inMeeTubeProcess()) return
+        // The YouTube client process runs its own startup (in super), not StreamCloud's main startup.
+        if (inYouTubeClientProcess()) return
         UpdateApkCleanup.cleanupAbandonedDownloadsOnStartup(this)
         registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) {

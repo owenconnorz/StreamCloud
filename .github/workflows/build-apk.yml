@@ -221,12 +221,12 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: StreamCloud/meetube-tv/upstream/package-lock.json
+          cache-dependency-path: StreamCloud/streamcloudYTTV/upstream/package-lock.json
 
       - name: Build TV release APK
         if: matrix.flavor == 'tv'
         run: |
-          cd meetube-tv/upstream
+          cd streamcloudYTTV/upstream
           npm ci
           cd ../..
           bash ../.github/scripts/gradle-retry.sh ${{ matrix.assemble_task }} --no-daemon --stacktrace --no-build-cache

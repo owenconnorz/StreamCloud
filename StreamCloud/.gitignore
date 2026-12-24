@@ -9,6 +9,11 @@ captures/
 .cxx/
 *.apk
 *.aab
+streamcloudYTTV/upstream/apps/youtube-client/app.js
+streamcloudYTTV/upstream/apps/youtube-client/parse.js
+streamcloudYTTV/upstream/apps/youtube-client/app-start.js
+streamcloudYTTV/upstream/apps/youtube-client/app-rest.js
+streamcloudYTTV/upstream/apps/youtube-client/app-more.js
 
 # --- Release signing — NEVER commit these ---
 keystore.properties

@@ -46,9 +46,9 @@ val nuvioEngineDocuments = listOf(
 val nuvioGeneratedSources = layout.buildDirectory.dir("generated/nuvio-engine/sources")
 val nuvioGeneratedJniLibs = layout.buildDirectory.dir("generated/nuvio-engine/jniLibs")
 val nuvioGeneratedAssets = layout.buildDirectory.dir("generated/nuvio-engine/assets")
-val meetubeTvRoot = rootProject.file("meetube-tv/upstream")
-val meetubeTvJava = meetubeTvRoot.resolve("android/app/src/main/java")
-val meetubeTvAssets = meetubeTvRoot.resolve("android/app/src/main/assets")
+val streamcloudYTTVRoot = rootProject.file("streamcloudYTTV/upstream")
+val streamcloudYTTVJava = streamcloudYTTVRoot.resolve("android/app/src/main/java")
+val streamcloudYTTVAssets = streamcloudYTTVRoot.resolve("android/app/src/main/assets")
 val prepareNuvioEngine = tasks.register("prepareNuvioEngine") {
     inputs.property("nuvioEngineVersion", nuvioEngineVersion)
     inputs.property("nuvioEngineCommit", nuvioEngineCommit)
@@ -172,25 +172,25 @@ val prepareNuvioEngine = tasks.register("prepareNuvioEngine") {
     }
 }
 
-val buildMeetubeTvAssets = tasks.register<Exec>("buildMeetubeTvAssets") {
+val buildStreamcloudYTTVAssets = tasks.register<Exec>("buildStreamcloudYTTVAssets") {
     group = "build"
     description = "Build the embedded YouTube UI assets for StreamCloud's TV tab."
-    workingDir(meetubeTvRoot)
+    workingDir(streamcloudYTTVRoot)
     commandLine("npm", "run", "build")
-    inputs.files(fileTree(meetubeTvRoot.resolve("src")) {
+    inputs.files(fileTree(streamcloudYTTVRoot.resolve("src")) {
         include("**/*.ts", "**/*.txt")
     })
-    inputs.files(fileTree(meetubeTvRoot.resolve("apps/meetube")) {
+    inputs.files(fileTree(streamcloudYTTVRoot.resolve("apps/youtube-client")) {
         exclude("app.js", "parse.js", "app-start.js", "app-rest.js", "app-more.js")
     })
-    inputs.files(fileTree(meetubeTvRoot.resolve("tools")))
+    inputs.files(fileTree(streamcloudYTTVRoot.resolve("tools")))
     inputs.files(
-        meetubeTvRoot.resolve("build.mjs"),
-        meetubeTvRoot.resolve("package.json"),
-        meetubeTvRoot.resolve("package-lock.json"),
-        meetubeTvRoot.resolve("tsconfig.json"),
+        streamcloudYTTVRoot.resolve("build.mjs"),
+        streamcloudYTTVRoot.resolve("package.json"),
+        streamcloudYTTVRoot.resolve("package-lock.json"),
+        streamcloudYTTVRoot.resolve("tsconfig.json"),
     )
-    outputs.dir(meetubeTvAssets)
+    outputs.dir(streamcloudYTTVAssets)
 }
 
 android {
@@ -320,19 +320,19 @@ android {
     sourceSets.getByName("main").java.srcDir(nuvioGeneratedSources)
     sourceSets.getByName("main").jniLibs.srcDir(nuvioGeneratedJniLibs)
     sourceSets.getByName("main").assets.srcDir(nuvioGeneratedAssets)
-    sourceSets.getByName("tv").java.srcDir(meetubeTvJava)
-    sourceSets.getByName("tv").assets.srcDir(meetubeTvAssets)
+    sourceSets.getByName("tv").java.srcDir(streamcloudYTTVJava)
+    sourceSets.getByName("tv").assets.srcDir(streamcloudYTTVAssets)
 }
 
 tasks.matching { it.name.startsWith("mergeTv") && it.name.endsWith("Assets") }.configureEach {
-    dependsOn(buildMeetubeTvAssets)
+    dependsOn(buildStreamcloudYTTVAssets)
 }
 
 // TV release lint model and analysis tasks both read the generated TV assets.
 tasks.matching {
     it.name.contains("Tv") && it.name.contains("LintVital", ignoreCase = true)
 }.configureEach {
-    dependsOn(buildMeetubeTvAssets)
+    dependsOn(buildStreamcloudYTTVAssets)
 }
 
 tasks.configureEach {
@@ -374,8 +374,8 @@ configurations.all {
 }
 
 dependencies {
-    // MeeTube's YouTube app, phones only.
-    "mobileImplementation"(project(":meetube"))
+    // Embedded phone YouTube client.
+    "mobileImplementation"(project(":streamcloudYT"))
 
     testImplementation("junit:junit:4.13.2")
 

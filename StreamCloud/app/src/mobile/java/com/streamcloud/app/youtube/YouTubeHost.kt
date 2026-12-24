@@ -12,31 +12,31 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity
 import com.newtube.mobile.MobileMainApplication
 
 /**
- * Phones: YouTube is MeeTube's own app (meetube/), running in the ":youtube" process.
- * MeeTube's Application class does nothing in StreamCloud's other processes.
+ * The phone YouTube client runs in StreamCloud's isolated ":youtube" process.
+ * Its upstream Application startup stays out of StreamCloud's main process.
  */
 open class YouTubeHostApplication : MobileMainApplication(), Configuration.Provider {
     /** ":youtube", or the ":phoenix" helper that restarts it. */
-    protected fun inMeeTubeProcess(): Boolean = isYouTubeProcess || isPhoenixProcess
+    protected fun inYouTubeClientProcess(): Boolean = isYouTubeProcess || isPhoenixProcess
 
     override val workManagerConfiguration: Configuration
-        get() = Configuration.Builder().setWorkerFactory(SkipMeeTubeWorkers).build()
+        get() = Configuration.Builder().setWorkerFactory(SkipYouTubeClientWorkers).build()
 }
 
 /**
- * WorkManager runs jobs in StreamCloud's main process, where MeeTube is not started and its
- * settings must not be written. MeeTube's background jobs are therefore switched off.
+ * WorkManager runs jobs in StreamCloud's main process, where the YouTube client is not started
+ * and its settings must not be written. Its background jobs are therefore switched off.
  */
-private object SkipMeeTubeWorkers : WorkerFactory() {
+private object SkipYouTubeClientWorkers : WorkerFactory() {
     override fun createWorker(
         appContext: Context,
         workerClassName: String,
         workerParameters: WorkerParameters,
     ): ListenableWorker? {
-        val meeTube = workerClassName.startsWith("com.liskovsoft.") ||
+        val isYouTubeClientWorker = workerClassName.startsWith("com.liskovsoft.") ||
             workerClassName.startsWith("com.newtube.")
-        if (!meeTube) return null // WorkManager creates it as usual.
-        Log.w("YouTubeHost", "MeeTube background job is not supported yet: $workerClassName")
+        if (!isYouTubeClientWorker) return null // WorkManager creates it as usual.
+        Log.w("YouTubeHost", "YouTube client background job is not supported yet: $workerClassName")
         return SkippedWorker(appContext, workerParameters)
     }
 }

@@ -18,9 +18,9 @@ rootProject.name = "StreamCloud"
 include(":app")
 include(":wear")
 
-// MeeTube (GPL-3.0), used as the phone YouTube experience. See meetube/README.md.
+// Embedded phone YouTube modules. Upstream attribution is in streamcloudYT/README.md.
 mapOf(
-    "meetube" to "mobile",
+    "streamcloudYT" to "mobile",
     "common" to "common",
     "sharedutils" to "sharedutils",
     "mediaserviceinterfaces" to "mediaserviceinterfaces",
@@ -32,5 +32,5 @@ mapOf(
     "appupdatechecker2" to "appupdatechecker2",
 ).forEach { (name, directory) ->
     include(":$name")
-    project(":$name").projectDir = file("meetube/$directory")
+    project(":$name").projectDir = file("streamcloudYT/$directory")
 }
