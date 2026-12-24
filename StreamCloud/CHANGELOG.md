@@ -1,3 +1,12 @@
+## Release update — Changes since V2878
+
+### Android TV
+- **Centred top navigation** — the profile icon and glass navigation capsule now sit together at the centre, while the clock stays on the right.
+- **Uncovered hero titles** — moved the featured hero details lower so they are no longer hidden by the navigation bar.
+
+### Validation
+- Mobile release and unit tests, Android TV release, and Wear OS release builds passed.
+
 ## Release update — Changes since V2869
 
 ### Phone
