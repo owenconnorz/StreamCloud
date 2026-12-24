@@ -4304,12 +4304,17 @@ private fun TvPeacockTopNav(
         // Search and the destinations, then the time and date.
         Row(
             modifier = Modifier
+                .align(Alignment.TopCenter)
+                .widthIn(max = 760.dp)
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .padding(horizontal = TvOverscanPadding, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // Balance the clock on the right so the profile and tab capsule
+            // read as one centred group rather than leaning left.
+            Spacer(Modifier.width(88.dp))
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier

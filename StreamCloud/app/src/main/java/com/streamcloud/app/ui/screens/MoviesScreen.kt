@@ -3295,6 +3295,7 @@ private fun TvHeroBackdrop(
                 visible = detailsVisible && focusedItem == null,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
+                    .offset(y = 40.dp)
                     .padding(
                         start = 92.dp,
                         end = LocalConfiguration.current.screenWidthDp.dp * 0.42f,
