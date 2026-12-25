@@ -494,6 +494,7 @@ fun StreamCloudApp(
         isMusicRoute -> MaterialTheme.colorScheme.surfaceContainer
         else -> MaterialTheme.colorScheme.surface
     }
+    val navGlassSurfaceColor = MaterialTheme.colorScheme.surface
     val animatedNavPillColor by animateColorAsState(
         targetValue = navPillColor,
         animationSpec = tween(450),
@@ -2982,10 +2983,10 @@ fun StreamCloudApp(
                                                         .fillMaxHeight()
                                                         .clip(RoundedCornerShape(50))
                                                         .hazeEffect(state = hazeState) {
-                                                            blurRadius = 8.dp
+                                                            blurRadius = 18.dp
                                                         }
                                                         .background(
-                                                            animatedNavPillColor.copy(alpha = 0.72f),
+                                                            navGlassSurfaceColor.copy(alpha = 0.84f),
                                                         )
                                                         .border(
                                                             width = 1.dp,
@@ -3035,7 +3036,11 @@ fun StreamCloudApp(
                                             }
                                             if (mobileSearchEnabled) {
                                                 MobileSearchNavButton(
-                                                    navPillColor = animatedNavPillColor,
+                                                    navPillColor = if (navLiquidGlass) {
+                                                        navGlassSurfaceColor
+                                                    } else {
+                                                        animatedNavPillColor
+                                                    },
                                                     hazeState = hazeState,
                                                     liquidGlass = navLiquidGlass,
                                                     onClick = openContextualSearch,
@@ -3053,15 +3058,19 @@ fun StreamCloudApp(
                                                 .then(
                                                     if (navLiquidGlass) {
                                                         Modifier.hazeEffect(state = hazeState) {
-                                                            blurRadius = 8.dp
+                                                            blurRadius = 18.dp
                                                         }
                                                     } else {
                                                         Modifier
                                                     },
                                                 )
                                                 .background(
-                                                    animatedNavPillColor.copy(
-                                                        alpha = if (navLiquidGlass) 0.72f else 1f,
+                                                    (if (navLiquidGlass) {
+                                                        navGlassSurfaceColor
+                                                    } else {
+                                                        animatedNavPillColor
+                                                    }).copy(
+                                                        alpha = if (navLiquidGlass) 0.84f else 1f,
                                                     ),
                                                 )
                                                 .then(
@@ -4778,12 +4787,12 @@ private fun MobileSearchNavButton(
             .clip(buttonShape)
             .then(
                 if (liquidGlass) {
-                    Modifier.hazeEffect(state = hazeState) { blurRadius = 8.dp }
+                    Modifier.hazeEffect(state = hazeState) { blurRadius = 18.dp }
                 } else {
                     Modifier
                 },
             )
-            .background(navPillColor.copy(alpha = if (liquidGlass) 0.72f else 1f))
+            .background(navPillColor.copy(alpha = if (liquidGlass) 0.84f else 1f))
             .then(
                 if (liquidGlass) {
                     Modifier.border(1.dp, Color.White.copy(alpha = 0.12f), buttonShape)
