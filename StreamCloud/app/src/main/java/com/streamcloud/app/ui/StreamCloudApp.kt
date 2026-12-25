@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.WindowInsets
@@ -198,6 +199,15 @@ import com.streamcloud.app.data.ytmusic.YouTubeVideoOpenRequest
 import androidx.compose.ui.focus.onFocusChanged
 import java.net.URLDecoder
 import java.net.URLEncoder
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.TransformOrigin
+import kotlinx.coroutines.flow.filterNotNull
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sin
 
 private sealed class Tab(
     val route: String,
@@ -474,6 +484,24 @@ fun StreamCloudApp(
 
     val navLiquidGlass by sl.settings.navLiquidGlass.collectAsState(initial = true)
     val hazeState = remember { HazeState() }
+    val navJellyProgress = remember { Animatable(0f) }
+    var previousJellyRoute by remember { mutableStateOf(currentRoute) }
+    var navJellyDirection by remember { mutableStateOf(1f) }
+    LaunchedEffect(currentRoute, navigationTabs) {
+        val fromIndex = navigationTabs.indexOfFirst { it.route == previousJellyRoute }
+        val toIndex = navigationTabs.indexOfFirst { it.route == currentRoute }
+        val routeChanged = previousJellyRoute != currentRoute
+        previousJellyRoute = currentRoute
+        if (routeChanged && fromIndex >= 0 && toIndex >= 0) {
+            navJellyDirection = if (toIndex >= fromIndex) 1f else -1f
+            navJellyProgress.snapTo(0f)
+            navJellyProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 550, easing = LinearEasing),
+            )
+            navJellyProgress.snapTo(0f)
+        }
+    }
 
     val showNavLabels by sl.settings.navLabels.collectAsState(initial = true)
     val navAccentColor = remember(
@@ -499,14 +527,12 @@ fun StreamCloudApp(
     val youtubeNavAccentColor = Color(0xFFFF453A)
     val youtubeNavInactiveColor =
         if (isDarkNavigationTheme) Color(0xADFFFFFF) else Color(0x99000000)
-    val youtubeNavGlassAlpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0xB3 else 0xEB
+    val youtubeNavGlassAlpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0xB8 else 0xEB
+    val youtubeNavGlassBaseColor =
+        if (isDarkNavigationTheme) Color(0xFF1C1C1E) else Color(0xFFF4F4F6)
     val youtubeNavGlassSurfaceColor =
-        if (isDarkNavigationTheme) Color(0xFF0A0A0A).copy(alpha = youtubeNavGlassAlpha / 255f)
-        else Color(0xFFF7F7F8).copy(alpha = youtubeNavGlassAlpha / 255f)
-    val youtubeNavSolidSurfaceColor =
-        if (isDarkNavigationTheme) Color(0xFF0A0A0A) else Color(0xFFF7F7F8)
-    val youtubeNavRimColor =
-        if (isDarkNavigationTheme) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.10f)
+        youtubeNavGlassBaseColor.copy(alpha = youtubeNavGlassAlpha / 255f)
+    val youtubeNavSolidSurfaceColor = youtubeNavGlassBaseColor
     val youtubeNavSurfaceColor =
         if (navLiquidGlass) youtubeNavGlassSurfaceColor else youtubeNavSolidSurfaceColor
     val animatedNavPillColor by animateColorAsState(
@@ -2993,28 +3019,35 @@ fun StreamCloudApp(
                                                     .fillMaxHeight()
                                                     .shadow(6.dp, RoundedCornerShape(50))
                                                     .clip(RoundedCornerShape(50))
-                                                    .then(
-                                                        if (navLiquidGlass) {
-                                                            Modifier.hazeEffect(state = hazeState) {
-                                                                blurRadius = 8.dp
-                                                                backgroundColor = youtubeNavGlassSurfaceColor
-                                                            }
+                                                    .graphicsLayer {
+                                                        val wobble = navJellyWobble(navJellyProgress.value)
+                                                        translationX = navJellyDirection * 4.dp.toPx() * wobble
+                                                        scaleX = 1f + 0.03f * wobble
+                                                        scaleY = 1f - 0.02f * wobble
+                                                        transformOrigin = if (navJellyDirection > 0f) {
+                                                            TransformOrigin(0f, 0.5f)
                                                         } else {
-                                                            Modifier.background(youtubeNavSurfaceColor)
-                                                        },
-                                                    )
-                                                    .then(
-                                                        if (navLiquidGlass) {
-                                                            Modifier.border(
-                                                                1.dp,
-                                                                youtubeNavRimColor,
-                                                                RoundedCornerShape(50),
-                                                            )
-                                                        } else {
-                                                            Modifier
-                                                        },
-                                                    ),
+                                                            TransformOrigin(1f, 0.5f)
+                                                        }
+                                                    },
                                             ) {
+                                                // Keep blur and tint in separate siblings so the translucent
+                                                // tint reliably sits above the captured backdrop.
+                                                if (navLiquidGlass) {
+                                                    Box(
+                                                        Modifier
+                                                            .matchParentSize()
+                                                            .hazeEffect(state = hazeState) {
+                                                                blurRadius = 8.dp
+                                                                backgroundColor = Color.Transparent
+                                                            },
+                                                    )
+                                                }
+                                                Box(
+                                                    Modifier
+                                                        .matchParentSize()
+                                                        .background(youtubeNavSurfaceColor),
+                                                )
                                                 MobileNavTabScroller(
                                                     tabs = navigationTabs,
                                                     navOrderCsv = navOrderCsv,
@@ -3027,14 +3060,12 @@ fun StreamCloudApp(
                                                     onTabSelected = { route ->
                                                         navigateToTab(nav, route)
                                                     },
-                                                    glassActive = navLiquidGlass,
                                                 )
                                             }
                                             if (mobileSearchEnabled) {
                                                 MobileSearchNavButton(
                                                     surfaceColor = youtubeNavSurfaceColor,
                                                     inactiveColor = youtubeNavInactiveColor,
-                                                    rimColor = youtubeNavRimColor,
                                                     hazeState = hazeState,
                                                     liquidGlass = navLiquidGlass,
                                                     onClick = openContextualSearch,
@@ -3049,27 +3080,6 @@ fun StreamCloudApp(
                                                     alpha = dockFoldProgress
                                                 }
                                                 .clip(CircleShape)
-                                                .then(
-                                                    if (navLiquidGlass) {
-                                                        Modifier.hazeEffect(state = hazeState) {
-                                                            blurRadius = 8.dp
-                                                            backgroundColor = youtubeNavGlassSurfaceColor
-                                                        }
-                                                    } else {
-                                                        Modifier.background(youtubeNavSurfaceColor)
-                                                    },
-                                                )
-                                                .then(
-                                                    if (navLiquidGlass) {
-                                                        Modifier.border(
-                                                            1.dp,
-                                                            youtubeNavRimColor,
-                                                            CircleShape,
-                                                        )
-                                                    } else {
-                                                        Modifier
-                                                    },
-                                                )
                                                 .clickable(
                                                     enabled = bottomDockCollapsed &&
                                                         dockFoldProgress > 0.9f,
@@ -3079,6 +3089,21 @@ fun StreamCloudApp(
                                                 },
                                             contentAlignment = Alignment.Center,
                                         ) {
+                                            if (navLiquidGlass) {
+                                                Box(
+                                                    Modifier
+                                                        .matchParentSize()
+                                                        .hazeEffect(state = hazeState) {
+                                                            blurRadius = 8.dp
+                                                            backgroundColor = Color.Transparent
+                                                        },
+                                                )
+                                            }
+                                            Box(
+                                                Modifier
+                                                    .matchParentSize()
+                                                    .background(youtubeNavSurfaceColor),
+                                            )
                                             Icon(
                                                 imageVector = selectedTab?.icon ?: Tab.Movies.icon,
                                                 contentDescription = selectedTab?.label ?: "Navigation",
@@ -4746,6 +4771,13 @@ private fun TvNavRow(
     }
 }
 
+private fun navJellyWobble(progress: Float): Float =
+    if (progress >= 1f) {
+        0f
+    } else {
+        (1.57 * exp(-4.0 * progress) * sin(4.0 * PI * progress)).toFloat()
+    }
+
 private fun navigateToTab(nav: NavHostController, route: String) {
     nav.navigate(route) {
         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
@@ -4758,7 +4790,6 @@ private fun navigateToTab(nav: NavHostController, route: String) {
 private fun MobileSearchNavButton(
     surfaceColor: Color,
     inactiveColor: Color,
-    rimColor: Color,
     hazeState: HazeState,
     liquidGlass: Boolean,
     onClick: () -> Unit,
@@ -4770,29 +4801,27 @@ private fun MobileSearchNavButton(
             .size(56.dp)
             .shadow(6.dp, buttonShape)
             .clip(buttonShape)
-            .then(
-                if (liquidGlass) {
-                    Modifier.hazeEffect(state = hazeState) {
-                        blurRadius = 8.dp
-                        backgroundColor = surfaceColor
-                    }
-                } else {
-                    Modifier.background(surfaceColor)
-                },
-            )
-            .then(
-                if (liquidGlass) {
-                    Modifier.border(1.dp, rimColor, buttonShape)
-                } else {
-                    Modifier
-                },
-            )
             .clickable {
                 hapticView.performSystemClickHaptic()
                 onClick()
             },
         contentAlignment = Alignment.Center,
     ) {
+        if (liquidGlass) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .hazeEffect(state = hazeState) {
+                        blurRadius = 8.dp
+                        backgroundColor = Color.Transparent
+                    },
+            )
+        }
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(surfaceColor),
+        )
         Icon(
             imageVector = MaterialIcons.Filled.Search,
             contentDescription = "Search",
@@ -4813,7 +4842,6 @@ private fun MobileNavTabScroller(
     navPillVPad: androidx.compose.ui.unit.Dp,
     onOpenPlugins: () -> Unit,
     onTabSelected: (String) -> Unit,
-    glassActive: Boolean = false,
 ) {
     val hapticView = LocalView.current
     val listState = rememberLazyListState()
@@ -4841,12 +4869,41 @@ private fun MobileNavTabScroller(
         }
         orderedEntries
     }
+    val selectedIndex = entries.indexOfFirst {
+        (it as? MobileNavEntry.Destination)?.tab?.route == currentRoute
+    }.takeIf { it >= 0 } ?: 0
+    val spotlightCenter = remember { Animatable(0f) }
+    val spotlightMotion = remember { Animatable(0f) }
+    var hasSpotlightCenter by remember { mutableStateOf(false) }
     LaunchedEffect(entries, currentRoute) {
-        val selectedIndex = entries.indexOfFirst {
-            (it as? MobileNavEntry.Destination)?.tab?.route == currentRoute
-        }
-        if (selectedIndex >= 0) {
+        if (entries.isNotEmpty()) {
             listState.animateScrollToItem(selectedIndex)
+            val targetCenter = snapshotFlow {
+                listState.layoutInfo.visibleItemsInfo
+                    .firstOrNull { it.index == selectedIndex }
+                    ?.let { it.offset + it.size / 2f }
+            }.filterNotNull().first()
+            if (hasSpotlightCenter) {
+                spotlightMotion.snapTo(0f)
+                val motion = launch {
+                    spotlightMotion.animateTo(
+                        targetValue = 1f,
+                        animationSpec = tween(durationMillis = 280, easing = LinearEasing),
+                    )
+                    spotlightMotion.snapTo(0f)
+                }
+                spotlightCenter.animateTo(
+                    targetValue = targetCenter,
+                    animationSpec = tween(
+                        durationMillis = 280,
+                        easing = CubicBezierEasing(1f / 3f, 0f, 2f / 3f, 1f),
+                    ),
+                )
+                motion.join()
+            } else {
+                spotlightCenter.snapTo(targetCenter)
+            }
+            hasSpotlightCenter = true
         }
     }
 
@@ -4854,9 +4911,37 @@ private fun MobileNavTabScroller(
         val maxVisibleSlots = if (maxWidth >= 280.dp) 4 else 3
         val visibleSlots = entries.size.coerceAtMost(maxVisibleSlots).coerceAtLeast(1)
         val expandedItemWidth = (maxWidth - 8.dp) / visibleSlots
+        val spotlightColor =
+            if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color.White else accentColor
         LazyRow(
             state = listState,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    if (hasSpotlightCenter) {
+                        val motion = spotlightMotion.value
+                        val squish = sin(PI.toFloat() * motion)
+                        val radiusX = expandedItemWidth.toPx() * 0.65f * (1f + 0.15f * squish)
+                        val radiusY = size.height * 0.46f * (1f - 0.15f * squish)
+                        val center = Offset(spotlightCenter.value, size.height / 2f)
+                        scale(
+                            scaleX = 1f,
+                            scaleY = radiusY / radiusX,
+                            pivot = center,
+                        ) {
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(0x38, 0x31, 0x1A, 0x07, 0x00)
+                                        .map { spotlightColor.copy(alpha = it / 255f) },
+                                    center = center,
+                                    radius = radiusX,
+                                ),
+                                radius = radiusX,
+                                center = center,
+                            )
+                        }
+                    }
+                },
             contentPadding = PaddingValues(horizontal = 4.dp, vertical = navPillVPad),
             userScrollEnabled = entries.size > visibleSlots,
         ) {
@@ -4872,7 +4957,6 @@ private fun MobileNavTabScroller(
                             ProfileNavItem(
                                 selected = selected,
                                 showLabel = showLabel,
-                                glassActive = glassActive,
                                 accentColor = accentColor,
                                 inactiveColor = inactiveColor,
                                 modifier = Modifier.width(expandedItemWidth),
@@ -4888,7 +4972,6 @@ private fun MobileNavTabScroller(
                                 label = tab.label,
                                 selected = selected,
                                 showLabel = showLabel,
-                                glassActive = glassActive,
                                 accentColor = accentColor,
                                 inactiveColor = inactiveColor,
                                 modifier = Modifier.width(expandedItemWidth),
@@ -5010,31 +5093,12 @@ private fun LibraryModeBottomSelector(
     }
 }
 
-/** The YouTube bar's soft glow under the lit tab (NavBloom.drawSpotlight). */
-private fun Modifier.navSpotlight(visible: Boolean, color: Color): Modifier =
-    if (!visible) this else drawBehind {
-        val radiusX = size.width * 0.65f
-        val radiusY = size.height * 0.46f
-        scale(scaleX = 1f, scaleY = radiusY / radiusX, pivot = center) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(0x38, 0x31, 0x1A, 0x07, 0x00).map { color.copy(alpha = it / 255f) },
-                    center = center,
-                    radius = radiusX,
-                ),
-                radius = radiusX,
-                center = center,
-            )
-        }
-    }
-
 @Composable
 private fun NuvioNavItem(
     icon: ImageVector,
     label: String,
     selected: Boolean,
     showLabel: Boolean = true,
-    glassActive: Boolean = false,
     accentColor: Color = MaterialTheme.colorScheme.primary,
     inactiveColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     modifier: Modifier = Modifier,
@@ -5048,12 +5112,6 @@ private fun NuvioNavItem(
         },
         label = "navIconTint",
     )
-    val selectedBg by animateColorAsState(
-        targetValue = if (selected) accentColor.copy(alpha = 0.12f) else Color.Transparent,
-        label = "navItemBg",
-    )
-    val spotlightColor =
-        if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color.White else accentColor
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
@@ -5061,9 +5119,7 @@ private fun NuvioNavItem(
             .animateContentSize(
                 animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
             )
-            .navSpotlight(glassActive && selected, spotlightColor)
             .clip(RoundedCornerShape(50))
-            .background(if (glassActive) Color.Transparent else selectedBg)
             .tvFocusBorder(RoundedCornerShape(50))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -5093,7 +5149,6 @@ private fun NuvioNavItem(
 private fun ProfileNavItem(
     selected: Boolean,
     showLabel: Boolean,
-    glassActive: Boolean = false,
     accentColor: Color = MaterialTheme.colorScheme.primary,
     inactiveColor: Color = Color(0xFFB1B1B7),
     modifier: Modifier = Modifier,
@@ -5142,21 +5197,13 @@ private fun ProfileNavItem(
         targetValue = if (selected) accentColor else inactiveColor,
         label = "profileNavIconTint",
     )
-    val selectedBg by animateColorAsState(
-        targetValue = if (selected) accentColor.copy(alpha = 0.24f) else Color.Transparent,
-        label = "profileNavItemBg",
-    )
-    val spotlightColor =
-        if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color.White else accentColor
     val itemLabel = if (avatar.isNotBlank()) "Profile" else "Settings"
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .fillMaxWidth()
-            .navSpotlight(glassActive && selected, spotlightColor)
             .clip(RoundedCornerShape(50))
-            .background(if (glassActive) Color.Transparent else selectedBg)
             .tvFocusBorder(RoundedCornerShape(50))
             .clickable { showAccountMenu = true }
             .padding(horizontal = 8.dp, vertical = 4.dp),
