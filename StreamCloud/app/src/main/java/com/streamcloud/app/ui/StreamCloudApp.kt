@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.Theaters
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.Icons as MaterialIcons
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -213,11 +214,12 @@ private sealed class Tab(
     val label: String,
     val icon: ImageVector,
     val outlinedIcon: ImageVector,
+    val navigationIconResource: Int? = null,
 ) {
-    data object Movies   : Tab("movies", "Movies", Icons.Filled.Theaters, Icons.Outlined.Theaters)
-    data object Music    : Tab("music", "Music", Icons.Filled.MusicNote, Icons.Outlined.MusicNote)
+    data object Movies   : Tab("movies", "Movies", Icons.Filled.Theaters, Icons.Outlined.Theaters, com.streamcloud.app.R.drawable.ic_streamcloud_movies)
+    data object Music    : Tab("music", "Music", Icons.Filled.MusicNote, Icons.Outlined.MusicNote, com.streamcloud.app.R.drawable.ic_streamcloud_music)
     data object YouTube  : Tab("youtube", "YouTube", Icons.Filled.OndemandVideo, Icons.Outlined.OndemandVideo)
-    data object Library  : Tab("library", "Library", Icons.Filled.Bookmarks, Icons.Outlined.Bookmarks)
+    data object Library  : Tab("library", "Library", Icons.Filled.Bookmarks, Icons.Outlined.Bookmarks, com.streamcloud.app.R.drawable.ic_streamcloud_library)
     data object LocalFiles : Tab("local_files", "Local Files", Icons.Filled.Folder, Icons.Outlined.Folder)
     data object LiveTv   : Tab("live_tv", "Live TV", Icons.Filled.LiveTv, Icons.Outlined.LiveTv)
     data object Adult    : Tab("adult", "Adult", Icons.Filled.Whatshot, Icons.Outlined.Whatshot)
@@ -796,7 +798,18 @@ fun StreamCloudApp(
                                 navigateToTab(nav, tab.route)
                             },
                             modifier = if (idx == 0) Modifier.focusRequester(firstRailFocus) else Modifier,
-                            icon = { Icon(if (currentRoute == tab.route) tab.icon else tab.outlinedIcon, contentDescription = tab.label) },
+                            icon = {
+                                val resource = tab.navigationIconResource
+                                if (resource != null) {
+                                    Icon(
+                                        painter = painterResource(resource),
+                                        contentDescription = tab.label,
+                                        tint = LocalContentColor.current,
+                                    )
+                                } else {
+                                    Icon(if (selected) tab.icon else tab.outlinedIcon, contentDescription = tab.label)
+                                }
+                            },
                             label = { Text(tab.label, style = MaterialTheme.typography.labelLarge) },
                             colors = NavigationRailItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.onPrimary,
@@ -3517,6 +3530,7 @@ private fun TvPrimeSideNav(
                     val selected = tabIsSelected(tab)
                     RailAction(
                         icon = if (selected) tab.icon else tab.outlinedIcon,
+                        iconResource = tab.navigationIconResource,
                         label = tab.label,
                         selected = selected,
                         focused = focusedDestinationKey == tab.route,
@@ -3541,6 +3555,7 @@ private fun TvPrimeSideNav(
 @Composable
 private fun RailAction(
     icon: ImageVector,
+    iconResource: Int? = null,
     label: String,
     selected: Boolean,
     focused: Boolean,
@@ -3576,10 +3591,7 @@ private fun RailAction(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (expanded) 12.dp else 0.dp),
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = if (referencePurpleStyle) {
+            val iconTint = if (referencePurpleStyle) {
                     when {
                         focused -> Color.White
                         selected -> Color(0xFFC06DE5)
@@ -3589,9 +3601,22 @@ private fun RailAction(
                     Color(0xFF111216)
                 } else {
                     Color.White.copy(alpha = 0.88f)
-                },
-                modifier = Modifier.size(19.dp),
-            )
+                }
+            if (iconResource != null) {
+                Icon(
+                    painter = painterResource(iconResource),
+                    contentDescription = label,
+                    tint = iconTint,
+                    modifier = Modifier.size(19.dp),
+                )
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = iconTint,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
             AnimatedVisibility(
                 visible = expanded,
                 enter = expandHorizontally(
@@ -4675,6 +4700,7 @@ private fun TvSideNavigationDrawer(
                     if (firstTab != null) {
                         TvNavRow(
                             icon = firstTab.icon,
+                            iconResource = firstTab.navigationIconResource,
                             label = if (firstTab.route == Tab.Movies.route) "Home" else firstTab.label,
                             selected = currentRoute == firstTab.route,
                             selectedColor = selectedTabColor,
@@ -4698,6 +4724,7 @@ private fun TvSideNavigationDrawer(
                     remainingTabs.forEach { tab ->
                         TvNavRow(
                             icon = tab.icon,
+                            iconResource = tab.navigationIconResource,
                             label = tab.label,
                             selected = currentRoute == tab.route,
                             selectedColor = selectedTabColor,
@@ -4721,6 +4748,7 @@ private fun TvSideNavigationDrawer(
 @Composable
 private fun TvNavRow(
     icon: ImageVector,
+    iconResource: Int? = null,
     label: String,
     selected: Boolean,
     modifier: Modifier = Modifier,
@@ -4773,7 +4801,16 @@ private fun TvNavRow(
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(24.dp))
+        if (iconResource != null) {
+            Icon(
+                painter = painterResource(iconResource),
+                contentDescription = label,
+                tint = tint,
+                modifier = Modifier.size(24.dp),
+            )
+        } else {
+            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(24.dp))
+        }
         Spacer(Modifier.width(16.dp))
         Text(
             label,
@@ -4985,6 +5022,7 @@ private fun MobileNavTabScroller(
                         } else {
                             NuvioNavItem(
                                 icon = if (selected) tab.icon else tab.outlinedIcon,
+                                iconResource = tab.navigationIconResource,
                                 label = tab.label,
                                 selected = selected,
                                 showLabel = showLabel,
@@ -5112,6 +5150,7 @@ private fun LibraryModeBottomSelector(
 @Composable
 private fun NuvioNavItem(
     icon: ImageVector,
+    iconResource: Int? = null,
     label: String,
     selected: Boolean,
     showLabel: Boolean = true,
@@ -5140,12 +5179,21 @@ private fun NuvioNavItem(
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
-        Icon(
-            icon,
-            contentDescription = label,
-            tint = iconTint,
-            modifier = Modifier.size(24.dp),
-        )
+        if (iconResource != null) {
+            Icon(
+                painter = painterResource(iconResource),
+                contentDescription = label,
+                tint = iconTint,
+                modifier = Modifier.size(24.dp),
+            )
+        } else {
+            Icon(
+                icon,
+                contentDescription = label,
+                tint = iconTint,
+                modifier = Modifier.size(24.dp),
+            )
+        }
         if (showLabel) {
             Spacer(Modifier.height(3.dp))
             Text(
