@@ -1,6 +1,7 @@
 package com.streamcloud.app.ui
 
 import android.app.Activity
+import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -498,8 +499,10 @@ fun StreamCloudApp(
     val youtubeNavAccentColor = Color(0xFFFF453A)
     val youtubeNavInactiveColor =
         if (isDarkNavigationTheme) Color(0xADFFFFFF) else Color(0x99000000)
+    val youtubeNavGlassAlpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0xB3 else 0xEB
     val youtubeNavGlassSurfaceColor =
-        if (isDarkNavigationTheme) Color(0xEB0A0A0A) else Color(0xEBF7F7F8)
+        if (isDarkNavigationTheme) Color(0xFF0A0A0A).copy(alpha = youtubeNavGlassAlpha / 255f)
+        else Color(0xFFF7F7F8).copy(alpha = youtubeNavGlassAlpha / 255f)
     val youtubeNavSolidSurfaceColor =
         if (isDarkNavigationTheme) Color(0xFF0A0A0A) else Color(0xFFF7F7F8)
     val youtubeNavRimColor =
@@ -2994,12 +2997,12 @@ fun StreamCloudApp(
                                                         if (navLiquidGlass) {
                                                             Modifier.hazeEffect(state = hazeState) {
                                                                 blurRadius = 8.dp
+                                                                backgroundColor = youtubeNavGlassSurfaceColor
                                                             }
                                                         } else {
-                                                            Modifier
+                                                            Modifier.background(youtubeNavSurfaceColor)
                                                         },
                                                     )
-                                                    .background(youtubeNavSurfaceColor)
                                                     .then(
                                                         if (navLiquidGlass) {
                                                             Modifier.border(
@@ -3050,12 +3053,12 @@ fun StreamCloudApp(
                                                     if (navLiquidGlass) {
                                                         Modifier.hazeEffect(state = hazeState) {
                                                             blurRadius = 8.dp
+                                                            backgroundColor = youtubeNavGlassSurfaceColor
                                                         }
                                                     } else {
-                                                        Modifier
+                                                        Modifier.background(youtubeNavSurfaceColor)
                                                     },
                                                 )
-                                                .background(youtubeNavSurfaceColor)
                                                 .then(
                                                     if (navLiquidGlass) {
                                                         Modifier.border(
@@ -4769,12 +4772,14 @@ private fun MobileSearchNavButton(
             .clip(buttonShape)
             .then(
                 if (liquidGlass) {
-                    Modifier.hazeEffect(state = hazeState) { blurRadius = 8.dp }
+                    Modifier.hazeEffect(state = hazeState) {
+                        blurRadius = 8.dp
+                        backgroundColor = surfaceColor
+                    }
                 } else {
-                    Modifier
+                    Modifier.background(surfaceColor)
                 },
             )
-            .background(surfaceColor)
             .then(
                 if (liquidGlass) {
                     Modifier.border(1.dp, rimColor, buttonShape)
