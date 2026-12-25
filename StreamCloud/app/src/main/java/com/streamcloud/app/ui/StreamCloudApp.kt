@@ -494,7 +494,9 @@ fun StreamCloudApp(
         isMusicRoute -> MaterialTheme.colorScheme.surfaceContainer
         else -> MaterialTheme.colorScheme.surface
     }
-    val navGlassSurfaceColor = MaterialTheme.colorScheme.surface
+    val navGlassSurfaceColor = MaterialTheme.colorScheme.surface.copy(
+        alpha = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 0.78f else 0.85f,
+    )
     val animatedNavPillColor by animateColorAsState(
         targetValue = navPillColor,
         animationSpec = tween(450),
@@ -2964,88 +2966,67 @@ fun StreamCloudApp(
                                     Box(
                                         modifier = Modifier
                                             .layoutId("mobileToolbar")
-                                            .clip(RoundedCornerShape(50)),
+                                            .widthIn(max = 480.dp)
+                                            .shadow(6.dp, RoundedCornerShape(34.dp))
+                                            .clip(RoundedCornerShape(34.dp))
+                                            .then(
+                                                if (navLiquidGlass) {
+                                                    Modifier.hazeEffect(state = hazeState) {
+                                                        blurRadius = 8.dp
+                                                    }
+                                                } else {
+                                                    Modifier
+                                                },
+                                            )
+                                            .background(
+                                                if (navLiquidGlass) {
+                                                    navGlassSurfaceColor
+                                                } else {
+                                                    animatedNavPillColor
+                                                },
+                                            )
+                                            .then(
+                                                if (navLiquidGlass) {
+                                                    Modifier.border(
+                                                        width = 1.dp,
+                                                        color = Color.White.copy(alpha = 0.14f),
+                                                        shape = RoundedCornerShape(34.dp),
+                                                    )
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ),
                                     ) {
                                         Row(
                                             modifier = Modifier
-                                                .requiredWidth(expandedToolbarWidth)
+                                                .fillMaxWidth()
                                                 .fillMaxHeight()
                                                 .graphicsLayer {
                                                     alpha = 1f - dockFoldProgress
-                                                },
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                }
+                                                .padding(6.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(0.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            if (navLiquidGlass) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .fillMaxHeight()
-                                                        .clip(RoundedCornerShape(50))
-                                                        .hazeEffect(state = hazeState) {
-                                                            blurRadius = 18.dp
-                                                        }
-                                                        .background(
-                                                            navGlassSurfaceColor.copy(alpha = 0.84f),
-                                                        )
-                                                        .border(
-                                                            width = 1.dp,
-                                                            color = Color.White.copy(alpha = 0.12f),
-                                                            shape = RoundedCornerShape(50),
-                                                        ),
-                                                ) {
-                                                    MobileNavTabScroller(
-                                                        glassActive = true,
-                                                        tabs = navigationTabs,
-                                                        navOrderCsv = navOrderCsv,
-                                                        currentRoute = currentRoute,
-                                                        showLabel = showNavLabels,
-                                                        navAccentColor = navAccentColor,
-                                                        musicNavAccentColor = musicNavAccentColor,
-                                                        navPillVPad = navPillVPad,
-                                                        onOpenPlugins = { nav.navigate("plugins") },
-                                                        onTabSelected = { route ->
-                                                            navigateToTab(nav, route)
-                                                        },
-                                                    )
-                                                }
-                                            } else {
-                                                Surface(
-                                                    shape = RoundedCornerShape(50),
-                                                    color = animatedNavPillColor,
-                                                    shadowElevation = 10.dp,
-                                                    tonalElevation = 0.dp,
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .fillMaxHeight(),
-                                                ) {
-                                                    MobileNavTabScroller(
-                                                        tabs = navigationTabs,
-                                                        navOrderCsv = navOrderCsv,
-                                                        currentRoute = currentRoute,
-                                                        showLabel = showNavLabels,
-                                                        navAccentColor = navAccentColor,
-                                                        musicNavAccentColor = musicNavAccentColor,
-                                                        navPillVPad = navPillVPad,
-                                                        onOpenPlugins = { nav.navigate("plugins") },
-                                                        onTabSelected = { route ->
-                                                            navigateToTab(nav, route)
-                                                        },
-                                                    )
-                                                }
-                                            }
-                                            if (mobileSearchEnabled) {
-                                                MobileSearchNavButton(
-                                                    navPillColor = if (navLiquidGlass) {
-                                                        navGlassSurfaceColor
-                                                    } else {
-                                                        animatedNavPillColor
-                                                    },
-                                                    hazeState = hazeState,
-                                                    liquidGlass = navLiquidGlass,
-                                                    onClick = openContextualSearch,
-                                                )
-                                            }
+                                            MobileNavTabScroller(
+                                                tabs = navigationTabs,
+                                                navOrderCsv = navOrderCsv,
+                                                currentRoute = currentRoute,
+                                                showLabel = showNavLabels,
+                                                navAccentColor = navAccentColor,
+                                                musicNavAccentColor = musicNavAccentColor,
+                                                navPillVPad = navPillVPad,
+                                                mobileSearchEnabled = mobileSearchEnabled,
+                                                onSearchClick = {
+                                                    hapticView.performSystemClickHaptic()
+                                                    openContextualSearch()
+                                                },
+                                                onOpenPlugins = { nav.navigate("plugins") },
+                                                onTabSelected = { route ->
+                                                    navigateToTab(nav, route)
+                                                },
+                                                glassActive = navLiquidGlass,
+                                            )
                                         }
                                         Box(
                                             modifier = Modifier
@@ -3058,26 +3039,24 @@ fun StreamCloudApp(
                                                 .then(
                                                     if (navLiquidGlass) {
                                                         Modifier.hazeEffect(state = hazeState) {
-                                                            blurRadius = 18.dp
+                                                            blurRadius = 8.dp
                                                         }
                                                     } else {
                                                         Modifier
                                                     },
                                                 )
                                                 .background(
-                                                    (if (navLiquidGlass) {
+                                                    if (navLiquidGlass) {
                                                         navGlassSurfaceColor
                                                     } else {
                                                         animatedNavPillColor
-                                                    }).copy(
-                                                        alpha = if (navLiquidGlass) 0.84f else 1f,
-                                                    ),
+                                                    },
                                                 )
                                                 .then(
                                                     if (navLiquidGlass) {
                                                         Modifier.border(
                                                             1.dp,
-                                                            Color.White.copy(alpha = 0.12f),
+                                                            Color.White.copy(alpha = 0.14f),
                                                             CircleShape,
                                                         )
                                                     } else {
@@ -4768,53 +4747,6 @@ private fun navigateToTab(nav: NavHostController, route: String) {
     }
 }
 
-/**
- * Mobile navigation shows up to four equal slots at a time. Additional tabs stay in the same pill
- * and can be reached with a horizontal swipe, instead of shrinking every item to fit.
- */
-@Composable
-private fun MobileSearchNavButton(
-    navPillColor: Color,
-    hazeState: HazeState,
-    liquidGlass: Boolean,
-    onClick: () -> Unit,
-) {
-    val hapticView = LocalView.current
-    val buttonShape = CircleShape
-    Box(
-        modifier = Modifier
-            .size(56.dp)
-            .clip(buttonShape)
-            .then(
-                if (liquidGlass) {
-                    Modifier.hazeEffect(state = hazeState) { blurRadius = 18.dp }
-                } else {
-                    Modifier
-                },
-            )
-            .background(navPillColor.copy(alpha = if (liquidGlass) 0.84f else 1f))
-            .then(
-                if (liquidGlass) {
-                    Modifier.border(1.dp, Color.White.copy(alpha = 0.12f), buttonShape)
-                } else {
-                    Modifier
-                },
-            )
-            .clickable {
-                hapticView.performSystemClickHaptic()
-                onClick()
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = MaterialIcons.Filled.Search,
-            contentDescription = "Search",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp),
-        )
-    }
-}
-
 @Composable
 private fun MobileNavTabScroller(
     tabs: List<Tab>,
@@ -4824,6 +4756,8 @@ private fun MobileNavTabScroller(
     navAccentColor: Color,
     musicNavAccentColor: Color,
     navPillVPad: androidx.compose.ui.unit.Dp,
+    mobileSearchEnabled: Boolean,
+    onSearchClick: () -> Unit,
     onOpenPlugins: () -> Unit,
     onTabSelected: (String) -> Unit,
     glassActive: Boolean = false,
@@ -4854,9 +4788,14 @@ private fun MobileNavTabScroller(
         }
         orderedEntries
     }
-    LaunchedEffect(entries, currentRoute) {
-        val selectedIndex = entries.indexOfFirst {
-            (it as? MobileNavEntry.Destination)?.tab?.route == currentRoute
+    val searchSelected = currentRoute?.endsWith("-search") == true
+    LaunchedEffect(entries, currentRoute, mobileSearchEnabled) {
+        val selectedIndex = if (searchSelected && mobileSearchEnabled) {
+            entries.size
+        } else {
+            entries.indexOfFirst {
+                (it as? MobileNavEntry.Destination)?.tab?.route == currentRoute
+            }
         }
         if (selectedIndex >= 0) {
             listState.animateScrollToItem(selectedIndex)
@@ -4864,14 +4803,15 @@ private fun MobileNavTabScroller(
     }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // Up to four tabs fit before the bar has to scroll.
-        val visibleSlots = entries.size.coerceIn(3, 4)
+        // Match YouTube's five evenly sized destinations inside one glass capsule.
+        val itemCount = entries.size + if (mobileSearchEnabled) 1 else 0
+        val visibleSlots = itemCount.coerceIn(3, 5)
         val expandedItemWidth = (maxWidth - 8.dp) / visibleSlots
         LazyRow(
             state = listState,
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 4.dp, vertical = navPillVPad),
-            userScrollEnabled = entries.size > visibleSlots,
+            userScrollEnabled = itemCount > visibleSlots,
         ) {
             itemsIndexed(
                 items = entries,
@@ -4918,6 +4858,20 @@ private fun MobileNavTabScroller(
                     }
                 }
             }
+            if (mobileSearchEnabled) {
+                item(key = "mobile-search") {
+                    NuvioNavItem(
+                        icon = MaterialIcons.Filled.Search,
+                        label = "Search",
+                        selected = searchSelected,
+                        showLabel = showLabel,
+                        glassActive = glassActive,
+                        accentColor = navAccentColor,
+                        modifier = Modifier.width(expandedItemWidth),
+                        onClick = onSearchClick,
+                    )
+                }
+            }
         }
     }
 }
@@ -4938,7 +4892,7 @@ private fun mobileBottomDockConstraintSet(
             } else {
                 end.linkTo(parent.end, margin = 16.dp)
                 width = Dimension.fillToConstraints
-                height = Dimension.value(64.dp)
+                height = Dimension.value(68.dp)
             }
         }
         if (showMiniPlayer) {

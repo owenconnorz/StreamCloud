@@ -1336,7 +1336,7 @@ fun SettingsHubScreen(
                     SettingToggle(
                         icon = Icons.Default.Layers, tint = MaterialTheme.colorScheme.primary,
                         title = "Transparent navigation bar",
-                        subtitle = "YouTube-style dark frosted glass with a background blur",
+                        subtitle = "YouTube's floating glass capsule with background blur",
                         checked = navLiquidGlass,
                         onChange = { navLiquidGlass = it; scope.launch { sl.settings.setNavLiquidGlass(it) } },
                     )
