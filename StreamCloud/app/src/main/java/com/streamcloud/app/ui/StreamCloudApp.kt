@@ -801,7 +801,6 @@ fun StreamCloudApp(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .hazeSource(hazeState)
                     .nestedScroll(navScrollConnection)
                     .pointerInput(swipeableTabs, currentRoute, settingsHasSubPage, showMiniPlayer, useRail) {
                         val edgePx = 52.dp.toPx()
@@ -884,6 +883,10 @@ fun StreamCloudApp(
                              nuvioUserId.ifBlank { "signed-out" },
                          ) {
                          NavHost(
+                 modifier = Modifier
+                     .fillMaxSize()
+                     // Keep the glass and mini-player outside the page backdrop source.
+                     .hazeSource(hazeState),
                  navController = nav,
                  startDestination = startRoute,
                   enterTransition = {
@@ -4917,27 +4920,30 @@ private fun MobileNavTabScroller(
             modifier = Modifier
                 .fillMaxWidth()
                 .drawBehind {
-                    if (hasSpotlightCenter) {
+                    // The list may draw once before constraints arrive; avoid a zero-radius shader.
+                    if (hasSpotlightCenter && size.width > 0f && size.height > 0f) {
                         val motion = spotlightMotion.value
                         val squish = sin(PI.toFloat() * motion)
                         val radiusX = expandedItemWidth.toPx() * 0.65f * (1f + 0.15f * squish)
                         val radiusY = size.height * 0.46f * (1f - 0.15f * squish)
-                        val center = Offset(spotlightCenter.value, size.height / 2f)
-                        scale(
-                            scaleX = 1f,
-                            scaleY = radiusY / radiusX,
-                            pivot = center,
-                        ) {
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(0x38, 0x31, 0x1A, 0x07, 0x00)
-                                        .map { spotlightColor.copy(alpha = it / 255f) },
-                                    center = center,
+                        if (radiusX > 0f && radiusY > 0f) {
+                            val center = Offset(spotlightCenter.value, size.height / 2f)
+                            scale(
+                                scaleX = 1f,
+                                scaleY = radiusY / radiusX,
+                                pivot = center,
+                            ) {
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(0x38, 0x31, 0x1A, 0x07, 0x00)
+                                            .map { spotlightColor.copy(alpha = it / 255f) },
+                                        center = center,
+                                        radius = radiusX,
+                                    ),
                                     radius = radiusX,
-                                ),
-                                radius = radiusX,
-                                center = center,
-                            )
+                                    center = center,
+                                )
+                            }
                         }
                     }
                 },
