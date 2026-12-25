@@ -19,7 +19,7 @@ while (( attempt <= max_attempts )); do
   fi
 
   if (( attempt == max_attempts )) ||
-    ! grep -Eqi 'Too Many Requests|status code 429|HTTP 429|status code 5[0-9]{2}|HTTP 5[0-9]{2}' "$log_file"; then
+    ! grep -Eqi 'Too Many Requests|status code 429|HTTP 429|HTTP response code: 429|status code 5[0-9]{2}|HTTP 5[0-9]{2}|HTTP response code: 5[0-9]{2}' "$log_file"; then
     exit "$status"
   fi
 

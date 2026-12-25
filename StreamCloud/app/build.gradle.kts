@@ -7,6 +7,8 @@ plugins {
 }
 
 import java.net.URL
+import java.net.HttpURLConnection
+import java.io.IOException
 import java.security.MessageDigest
 import java.util.Properties
 import java.util.zip.ZipFile
@@ -68,12 +70,45 @@ val prepareNuvioEngine = tasks.register("prepareNuvioEngine") {
                 .joinToString("") { "%02x".format(it) }
 
         fun download(url: String): ByteArray {
-            val connection = URL(url).openConnection().apply {
-                connectTimeout = 30_000
-                readTimeout = 120_000
-                setRequestProperty("User-Agent", "StreamCloud-Gradle")
+            val maxAttempts = 3
+            for (attempt in 1..maxAttempts) {
+                val connection = URL(url).openConnection().apply {
+                    connectTimeout = 30_000
+                    readTimeout = 120_000
+                    setRequestProperty("User-Agent", "StreamCloud-Gradle")
+                }
+                try {
+                    return connection.getInputStream().use { it.readBytes() }
+                } catch (failure: IOException) {
+                    val responseCode = (connection as? HttpURLConnection)
+                        ?.let { runCatching { it.responseCode }.getOrNull() }
+                    val isTransient = responseCode == null ||
+                        responseCode == 408 ||
+                        responseCode == 429 ||
+                        responseCode in 500..599
+                    if (!isTransient) {
+                        throw IOException(
+                            "Download failed with HTTP $responseCode for $url.",
+                            failure,
+                        )
+                    }
+                    if (attempt == maxAttempts) {
+                        throw IOException(
+                            "Download failed after $maxAttempts attempts for $url.",
+                            failure,
+                        )
+                    }
+                    val waitMillis = 1_000L * attempt
+                    logger.warn(
+                        "Transient download failure${responseCode?.let { " (HTTP $it)" } ?: ""}; " +
+                            "retrying in ${waitMillis / 1_000}s ($attempt/$maxAttempts).",
+                    )
+                    Thread.sleep(waitMillis)
+                } finally {
+                    (connection as? HttpURLConnection)?.disconnect()
+                }
             }
-            return connection.getInputStream().use { it.readBytes() }
+            error("Unreachable download retry state for $url.")
         }
 
         val aarFile = layout.buildDirectory
