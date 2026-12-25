@@ -1871,11 +1871,20 @@ public class MobileBrowseActivity extends MobileActivity
         if (mNavScroll == null || mBottomNav == null || mNavScroll.getWidth() <= 0) {
             return;
         }
+        float density = getResources().getDisplayMetrics().density;
+        int minYoutubeNavWidth = Math.round(280 * density);
+        int peekWidth = Math.min(Math.round(48 * density),
+                Math.max(0, mNavScroll.getWidth() - minYoutubeNavWidth));
+        int youtubeNavWidth = Math.max(minYoutubeNavWidth, mNavScroll.getWidth() - peekWidth);
         ViewGroup.LayoutParams params = mBottomNav.getLayoutParams();
-        if (params.width != mNavScroll.getWidth()) {
-            params.width = mNavScroll.getWidth();
+        if (params.width != youtubeNavWidth) {
+            // Leave a visible slice of Music at the right edge so the extra destinations are
+            // discoverable; the horizontal pill still scrolls to show all eight tabs.
+            params.width = youtubeNavWidth;
             mBottomNav.setLayoutParams(params);
         }
+        mNavScroll.setHorizontalFadingEdgeEnabled(true);
+        mNavScroll.setFadingEdgeLength(Math.round(24 * density));
     }
 
     private void addStreamCloudNavTab(LinearLayout container, String label, int icon, String route) {
