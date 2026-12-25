@@ -499,7 +499,7 @@ fun StreamCloudApp(
     val youtubeNavInactiveColor =
         if (isDarkNavigationTheme) Color(0xADFFFFFF) else Color(0x99000000)
     val youtubeNavGlassSurfaceColor =
-        if (isDarkNavigationTheme) Color(0xC70A0A0A) else Color(0xD9F7F7F8)
+        if (isDarkNavigationTheme) Color(0xEB0A0A0A) else Color(0xEBF7F7F8)
     val youtubeNavSolidSurfaceColor =
         if (isDarkNavigationTheme) Color(0xFF0A0A0A) else Color(0xFFF7F7F8)
     val youtubeNavRimColor =
@@ -2963,7 +2963,11 @@ fun StreamCloudApp(
                                     val selectedTab = navigationTabs.firstOrNull {
                                         it.route == currentRoute
                                     } ?: navigationTabs.firstOrNull()
-                                    val selectedTabAccent = youtubeNavAccentColor
+                                    val selectedTabAccent = if (isMusicRoute) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        youtubeNavAccentColor
+                                    }
                                     Box(
                                         modifier = Modifier
                                             .layoutId("mobileToolbar")
@@ -3013,7 +3017,7 @@ fun StreamCloudApp(
                                                     navOrderCsv = navOrderCsv,
                                                     currentRoute = currentRoute,
                                                     showLabel = showNavLabels,
-                                                    accentColor = youtubeNavAccentColor,
+                                                    accentColor = selectedTabAccent,
                                                     inactiveColor = youtubeNavInactiveColor,
                                                     navPillVPad = navPillVPad,
                                                     onOpenPlugins = { nav.navigate("plugins") },
