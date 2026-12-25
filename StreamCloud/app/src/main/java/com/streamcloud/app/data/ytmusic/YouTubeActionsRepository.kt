@@ -132,7 +132,7 @@ object YouTubeActionsRepository {
                 .header("Referer", "$ORIGIN/")
                 .header("X-YouTube-Client-Name", "1")
                 .header("X-YouTube-Client-Version", clientVersion)
-                .header("X-Goog-AuthUser", "0")
+                .header("X-Goog-AuthUser", YtMusicAuth.authUserIndex.toString())
                 .apply {
                     visitorData?.takeIf(String::isNotBlank)
                         ?.let { header("X-Goog-Visitor-Id", it) }
@@ -415,7 +415,7 @@ object YouTubeActionsRepository {
                 .header("Referer", "$ORIGIN/")
                 .header("X-YouTube-Client-Name", "1")
                 .header("X-YouTube-Client-Version", clientVersion)
-                .header("X-Goog-AuthUser", "0")
+                .header("X-Goog-AuthUser", YtMusicAuth.authUserIndex.toString())
                 .apply {
                     visitorData?.takeIf(String::isNotBlank)
                         ?.let { header("X-Goog-Visitor-Id", it) }

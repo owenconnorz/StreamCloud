@@ -7,6 +7,7 @@ import androidx.annotation.Nullable;
 import com.liskovsoft.googlecommon.service.oauth.YouTubeAccount;
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AccountSelectionPresenter;
 
 import java.util.List;
 import java.util.Locale;
@@ -34,6 +35,35 @@ public final class OneAccount {
         if (web != null && web.slot != WebSignInState.selectedSlot(context)) {
             WebSignInState.select(context, web.slot);
         }
+        if (web != null) {
+            YouTubeMusicSessionBridge.syncSelectedAsync(context);
+        }
+    }
+
+    /** Select the same web account from a Music account row. */
+    public static boolean selectWebAccount(android.app.Activity activity, int slot) {
+        WebSignInState.Account web = null;
+        for (WebSignInState.Account candidate : WebSignInState.accounts(activity)) {
+            if (candidate.slot == slot) {
+                web = candidate;
+                break;
+            }
+        }
+        if (web == null) return false;
+
+        for (Account account : accounts()) {
+            WebSignInState.Account linked = webFor(activity, account);
+            if (linked != null && linked.slot == slot) {
+                AccountSelectionPresenter.instance(activity).selectAccount(account);
+                WebSignInState.select(activity, slot);
+                YouTubeMusicSessionBridge.syncSelectedAsync(activity);
+                return true;
+            }
+        }
+
+        WebSignInState.select(activity, slot);
+        YouTubeMusicSessionBridge.syncSelectedAsync(activity);
+        return true;
     }
 
     @Nullable

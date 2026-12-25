@@ -115,6 +115,13 @@ class StreamCloudApplication : com.streamcloud.app.youtube.YouTubeHostApplicatio
 
         scope.launch {
             val settings = ServiceLocator.get(this@StreamCloudApplication).settings
+            val authUserFlow = settings.activeYtMusicAuthUser
+            com.streamcloud.app.data.ytmusic.YtMusicAuth.authUserIndex = authUserFlow.first()
+            launch {
+                authUserFlow.collectLatest { authUser ->
+                    com.streamcloud.app.data.ytmusic.YtMusicAuth.authUserIndex = authUser.coerceAtLeast(0)
+                }
+            }
             val qualityFlow = settings.audioQuality
             com.streamcloud.app.data.ytmusic.YtPlayerUtils.audioQuality = qualityFlow.first()
             launch {

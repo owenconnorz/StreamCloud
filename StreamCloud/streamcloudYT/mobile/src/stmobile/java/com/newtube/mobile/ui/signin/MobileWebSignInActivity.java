@@ -210,6 +210,9 @@ public class MobileWebSignInActivity extends MobileActivity {
                 if (account == null) throw new IllegalStateException("no account");
                 WebSession.WebAccount found = account;
                 CookieManager.getInstance().flush();
+                // StreamCloud Music consumes the same selected Google web login. Keep the
+                // session handoff inside the app UID; never log or expose the cookie.
+                YouTubeMusicSessionBridge.sync(this, slot[0], found.name, found.photo);
                 runOnUiThread(() -> {
                     if (active(attempt)) {
                         WebSignInState.signedIn(this, slot[0], found.name, found.photo);

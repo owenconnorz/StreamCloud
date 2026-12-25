@@ -11,6 +11,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import com.streamcloud.app.data.ytmusic.YtMusicPremiumDetector
+import com.streamcloud.app.data.ytmusic.YtMusicAuth
 import org.json.JSONException
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -91,7 +92,7 @@ object GoogleAccountHelper {
             conn.setRequestProperty("Cookie", cookie)
             conn.setRequestProperty("Origin", "https://music.youtube.com")
             conn.setRequestProperty("Referer", "https://music.youtube.com/")
-            conn.setRequestProperty("X-Goog-AuthUser", "0")
+            conn.setRequestProperty("X-Goog-AuthUser", YtMusicAuth.authUserIndex.toString())
             conn.setRequestProperty(
                 "User-Agent",
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +

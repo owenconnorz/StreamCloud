@@ -5198,9 +5198,6 @@ private fun ProfileNavItem(
                 )
             },
             onSwitchAccount = {
-                runCatching {
-                    android.webkit.CookieManager.getInstance().removeAllCookies(null)
-                }
                 showAccountMenu = false
                 context.startActivity(
                     android.content.Intent(
@@ -5210,19 +5207,30 @@ private fun ProfileNavItem(
                 )
             },
             onSelectAccount = { accountId ->
-                scope.launch {
-                    sl.settings.setActiveYtMusicAccount(accountId)
+                val account = ytAccounts.firstOrNull { it.id == accountId }
+                if (account != null &&
+                    com.streamcloud.app.ui.account.selectSharedYouTubeAccount(context, account.authUser)
+                ) {
                     showAccountMenu = false
+                } else {
+                    scope.launch {
+                        sl.settings.setActiveYtMusicAccount(accountId)
+                        showAccountMenu = false
+                    }
                 }
             },
             onSignOut = {
-                scope.launch {
-                    sl.settings.clearYtMusicAccount()
-                    com.streamcloud.app.data.newpipe.NewPipeDownloader.instance.ytMusicCookie = ""
-                    runCatching {
-                        android.webkit.CookieManager.getInstance().removeAllCookies(null)
-                    }
+                if (com.streamcloud.app.ui.account.openSharedYouTubeAccountManager(context)) {
                     showAccountMenu = false
+                } else {
+                    scope.launch {
+                        sl.settings.clearYtMusicAccount()
+                        com.streamcloud.app.data.newpipe.NewPipeDownloader.instance.ytMusicCookie = ""
+                        runCatching {
+                            android.webkit.CookieManager.getInstance().removeAllCookies(null)
+                        }
+                        showAccountMenu = false
+                    }
                 }
             },
             onOpenSettings = {

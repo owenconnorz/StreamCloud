@@ -161,6 +161,7 @@ object YouTubeCommentsRepository {
             .header("Accept", "text/html,application/xhtml+xml")
             .header("Accept-Language", "en-GB,en;q=0.9")
             .header("Referer", "$ORIGIN/")
+            .header("X-Goog-AuthUser", YtMusicAuth.authUserIndex.toString())
             .apply { if (cookie.isNotBlank()) header("Cookie", cookie) }
             .build()
 
@@ -232,7 +233,7 @@ object YouTubeCommentsRepository {
             .header("X-YouTube-Client-Name", "1")
             .header("X-YouTube-Client-Version", clientVersion)
             .header("X-Goog-Api-Format-Version", "1")
-            .header("X-Goog-AuthUser", "0")
+            .header("X-Goog-AuthUser", YtMusicAuth.authUserIndex.toString())
             .apply {
                 requestVisitorData
                     ?.let { header("X-Goog-Visitor-Id", it) }
@@ -424,6 +425,7 @@ object YouTubeCommentsRepository {
                 .header("X-YouTube-Client-Name", "1")
                 .header("X-YouTube-Client-Version", clientVersion)
                 .header("X-Goog-Api-Format-Version", "1")
+                .header("X-Goog-AuthUser", YtMusicAuth.authUserIndex.toString())
                 .apply {
                     visitorData?.let { header("X-Goog-Visitor-Id", it) }
                 }

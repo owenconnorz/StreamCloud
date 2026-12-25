@@ -1239,6 +1239,9 @@ object YtPlayerUtils {
         val cookie = webSessionSnapshot?.cookie ?: ytMusicCookie
         if (cookie.isNotBlank() && client.supportsAuth) {
             reqBuilder.header("Cookie", cookie)
+            if (client.useWebAuth) {
+                reqBuilder.header("X-Goog-AuthUser", YtMusicAuth.authUserIndex.toString())
+            }
             reqBuilder.header("Origin", requestOrigin)
             // SAPISIDHASH is a browser/web auth mechanism. Android and iOS app clients
             // return HTTP 400 when it is present — only send it for web clients (useWebAuth).

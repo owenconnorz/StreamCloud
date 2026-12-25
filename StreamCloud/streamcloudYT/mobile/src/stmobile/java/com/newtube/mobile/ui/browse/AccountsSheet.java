@@ -21,6 +21,8 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.ui.common.Haptics;
 import com.newtube.mobile.ui.signin.WebSignInSheet;
 import com.newtube.mobile.ui.signin.OneAccount;
+import com.newtube.mobile.ui.signin.YouTubeMusicSessionBridge;
+import com.newtube.mobile.ui.signin.WebSignInState;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 
 import java.util.List;
@@ -185,6 +187,8 @@ public final class AccountsSheet {
                                        Runnable onAccountsChanged) {
         String who = account.getEmail() != null ? account.getEmail() :
                 account.getName() != null ? account.getName() : "";
+        WebSignInState.Account webAccount = OneAccount.webFor(activity, account);
+        int removedAuthUser = webAccount != null ? webAccount.slot : -1;
 
         Haptics.watch(new MaterialAlertDialogBuilder(activity, R.style.MobileAlertDialog)
                 .setTitle(R.string.mobile_accounts_sign_out_title)
@@ -195,6 +199,11 @@ public final class AccountsSheet {
                     YouTubeServiceManager.instance().getSignInService().removeAccount(account);
                     if (last) {
                         WebSignInSheet.signOutQuietly(activity); // no account left anywhere
+                    } else {
+                        if (removedAuthUser >= 0) {
+                            YouTubeMusicSessionBridge.clearAsync(activity, removedAuthUser);
+                        }
+                        OneAccount.follow(activity); // update Music to the remaining selected account
                     }
                     BrowsePresenter.instance(activity).refresh(false);
                     onAccountsChanged.run();

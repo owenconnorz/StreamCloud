@@ -141,6 +141,7 @@ object YtMusicPlaylistRepository {
                 .post(ByteArray(0).toRequestBody(null))
                 .header("Authorization", authHeader)
                 .header("Cookie", cookie)
+                .header("X-Goog-AuthUser", YtMusicAuth.authUserIndex.toString())
                 .header("Origin", YtMusicAuth.ORIGIN)
                 .header("Referer", "${YtMusicAuth.ORIGIN}/")
                 .header("User-Agent", ua)
@@ -172,6 +173,7 @@ object YtMusicPlaylistRepository {
                 .post(imageBytes.toRequestBody(mimeType.toMediaType()))
                 .header("Authorization", authHeader)
                 .header("Cookie", cookie)
+                .header("X-Goog-AuthUser", YtMusicAuth.authUserIndex.toString())
                 .header("Origin", YtMusicAuth.ORIGIN)
                 .header("Referer", "${YtMusicAuth.ORIGIN}/")
                 .header("User-Agent", ua)
@@ -324,6 +326,7 @@ object YtMusicPlaylistRepository {
                 .header("X-Youtube-Client-Name", "67")
                 .header("X-Youtube-Client-Version", CLIENT_VERSION)
                 .header("Cookie", cookie)
+                .header("X-Goog-AuthUser", YtMusicAuth.authUserIndex.toString())
                 .apply {
                     YtMusicAuth.sapisidHashHeader(cookie)?.let { header("Authorization", it) }
                 }

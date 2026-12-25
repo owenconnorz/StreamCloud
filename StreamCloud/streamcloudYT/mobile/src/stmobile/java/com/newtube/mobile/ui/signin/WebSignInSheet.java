@@ -40,6 +40,7 @@ public final class WebSignInSheet {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.mobile_accounts_sign_out, (dialog, which) ->
                         Completable.fromAction(() -> {
+                            YouTubeMusicSessionBridge.clearAll(activity);
                             WebSignInState.clearCookies();
                             WebSignInState.clear(activity);
                         }).subscribeOn(Schedulers.io())
@@ -52,6 +53,7 @@ public final class WebSignInSheet {
     /** MEETUBE(one sign-in): the web sign-in ends with the last account, no question asked. */
     public static void signOutQuietly(Activity activity) {
         Completable.fromAction(() -> {
+            YouTubeMusicSessionBridge.clearAll(activity);
             WebSignInState.clearCookies();
             WebSignInState.clear(activity);
         }).subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread()).subscribe(() -> { }, error -> { });

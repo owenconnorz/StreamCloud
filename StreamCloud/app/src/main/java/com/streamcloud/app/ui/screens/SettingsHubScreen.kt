@@ -5407,10 +5407,12 @@ private fun YtMusicAccountRow() {
         }
         if (signedIn) {
             TextButton(onClick = {
-                scope.launch {
-                    sl.settings.clearYtMusicAccount()
-                    com.streamcloud.app.data.newpipe.NewPipeDownloader.instance.ytMusicCookie = ""
-                    runCatching { android.webkit.CookieManager.getInstance().removeAllCookies(null) }
+                if (!com.streamcloud.app.ui.account.openSharedYouTubeAccountManager(context)) {
+                    scope.launch {
+                        sl.settings.clearYtMusicAccount()
+                        com.streamcloud.app.data.newpipe.NewPipeDownloader.instance.ytMusicCookie = ""
+                        runCatching { android.webkit.CookieManager.getInstance().removeAllCookies(null) }
+                    }
                 }
             }) { Text("Sign out") }
         } else {

@@ -99,6 +99,12 @@
             android:label="YouTube Music Sign-In"
             android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|uiMode" />
 
+        <provider
+            android:name=".data.auth.YouTubeMusicAuthBridgeProvider"
+            android:authorities="${applicationId}.youtube-auth-bridge"
+            android:exported="false"
+            android:grantUriPermissions="false" />
+
         <activity
             android:name=".ui.account.SpotifyLoginActivity"
             android:exported="false"

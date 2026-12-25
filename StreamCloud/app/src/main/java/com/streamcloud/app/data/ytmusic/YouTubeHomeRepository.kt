@@ -242,6 +242,7 @@ object YouTubeHomeRepository {
                     .header("Accept", "text/html,application/xhtml+xml")
                     .header("Accept-Language", "en-GB,en;q=0.9")
                     .header("Referer", "$ORIGIN/")
+                    .header("X-Goog-AuthUser", YtMusicAuth.authUserIndex.toString())
                     .header("Cookie", cookie)
                     .build()
                 http.newCall(request).execute().use { response ->
@@ -268,6 +269,7 @@ object YouTubeHomeRepository {
                 .header("Accept", "text/html,application/xhtml+xml")
                 .header("Accept-Language", "en-GB,en;q=0.9")
                 .header("Referer", "$ORIGIN/")
+                .header("X-Goog-AuthUser", YtMusicAuth.authUserIndex.toString())
                 .header("Cookie", cookie)
                 .build()
             http.newCall(request).execute().use { response ->
@@ -308,6 +310,7 @@ object YouTubeHomeRepository {
                     .header("Accept", "text/html,application/xhtml+xml")
                     .header("Accept-Language", "en-GB,en;q=0.9")
                     .header("Referer", "$ORIGIN/")
+                    .header("X-Goog-AuthUser", YtMusicAuth.authUserIndex.toString())
                     .header("Cookie", cookie)
                     .build()
                 http.newCall(request).execute().use { response ->
@@ -547,7 +550,7 @@ object YouTubeHomeRepository {
                 .header("Referer", "$ORIGIN/")
                 .header("X-YouTube-Client-Name", "1")
                 .header("X-YouTube-Client-Version", clientVersion)
-                .header("X-Goog-AuthUser", "0")
+                .header("X-Goog-AuthUser", YtMusicAuth.authUserIndex.toString())
                 .apply {
                     visitorData?.takeIf(String::isNotBlank)
                         ?.let { header("X-Goog-Visitor-Id", it) }

@@ -30,6 +30,7 @@
             
             </activity>
         <activity android:name="com.newtube.mobile.ui.browse.MobileBrowseActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:supportsPictureInPicture="true" android:launchMode="singleTop" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="unspecified" android:theme="@style/Theme.NewTube" android:process=":youtube" />
+        <activity android:name="com.newtube.mobile.ui.signin.SharedYouTubeAccountActivity" android:exported="false" android:theme="@style/Theme.NewTube" android:process=":youtube" />
         <activity android:name="com.newtube.mobile.ui.playback.MobilePlaybackActivity" android:enableOnBackInvokedCallback="true" android:exported="false" android:launchMode="singleTop" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="user" android:theme="@style/Theme.NewTube.Player" android:process=":youtube" />
         <activity android:name="com.newtube.mobile.ui.playback.TaskRootFix" android:exported="false" android:enableOnBackInvokedCallback="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.NoDisplay" android:process=":youtube" />
         <service android:name="com.newtube.mobile.ui.playback.MobilePlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" android:process=":youtube" />

@@ -1381,9 +1381,6 @@ fun YouTubeMusicHome(
                     )
                 },
                 onSwitchAccount = {
-                    runCatching {
-                        android.webkit.CookieManager.getInstance().removeAllCookies(null)
-                    }
                     showAccountMenu = false
                     context.startActivity(
                         android.content.Intent(
@@ -1393,19 +1390,30 @@ fun YouTubeMusicHome(
                     )
                 },
                 onSelectAccount = { accountId ->
-                    dlScope.launch {
-                        settings.setActiveYtMusicAccount(accountId)
+                    val account = ytMusicAccounts.firstOrNull { it.id == accountId }
+                    if (account != null &&
+                        com.streamcloud.app.ui.account.selectSharedYouTubeAccount(context, account.authUser)
+                    ) {
                         showAccountMenu = false
+                    } else {
+                        dlScope.launch {
+                            settings.setActiveYtMusicAccount(accountId)
+                            showAccountMenu = false
+                        }
                     }
                 },
                 onSignOut = {
-                    dlScope.launch {
-                        settings.clearYtMusicAccount()
-                        com.streamcloud.app.data.newpipe.NewPipeDownloader.instance.ytMusicCookie = ""
-                        runCatching {
-                            android.webkit.CookieManager.getInstance().removeAllCookies(null)
-                        }
+                    if (com.streamcloud.app.ui.account.openSharedYouTubeAccountManager(context)) {
                         showAccountMenu = false
+                    } else {
+                        dlScope.launch {
+                            settings.clearYtMusicAccount()
+                            com.streamcloud.app.data.newpipe.NewPipeDownloader.instance.ytMusicCookie = ""
+                            runCatching {
+                                android.webkit.CookieManager.getInstance().removeAllCookies(null)
+                            }
+                            showAccountMenu = false
+                        }
                     }
                 },
                 onOpenSettings = onProfileClick,

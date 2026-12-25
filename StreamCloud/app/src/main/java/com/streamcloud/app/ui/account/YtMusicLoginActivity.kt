@@ -19,6 +19,20 @@ class YtMusicLoginActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Phones use the same Google web session as the embedded YouTube client.
+        // The TV build has a separate client and keeps its existing Music login flow.
+        if (!com.streamcloud.app.BuildConfig.TV_BUILD) {
+            runCatching {
+                val sharedSignIn = android.content.Intent().setClassName(
+                    packageName,
+                    "com.newtube.mobile.ui.signin.MobileWebSignInActivity",
+                ).putExtra("add_account", true)
+                startActivity(sharedSignIn)
+                finish()
+                return
+            }
+        }
+
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(

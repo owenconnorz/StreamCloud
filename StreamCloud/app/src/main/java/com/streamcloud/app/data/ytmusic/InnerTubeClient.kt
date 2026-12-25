@@ -105,7 +105,7 @@ internal class InnerTubeClient(private val cookie: String) {
                 .header("Content-Type", "application/json")
                 .header("X-Youtube-Client-Name", "67")
                 .header("X-Youtube-Client-Version", CLIENT_VERSION)
-                .header("X-Goog-AuthUser", "0")
+                .header("X-Goog-AuthUser", YtMusicAuth.authUserIndex.toString())
 
             if (cookie.isNotBlank()) reqBuilder.header("Cookie", cookie)
             YtMusicAuth.sapisidHashHeader(cookie)?.let { reqBuilder.header("Authorization", it) }

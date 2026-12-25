@@ -52,6 +52,7 @@ data class YtMusicAccountInfo(
     val id: String,
     val name: String,
     val avatar: String,
+    val authUser: Int = 0,
 )
 
 internal fun preserveYtMusicAvatar(candidate: String, existing: String?): String =
@@ -63,6 +64,7 @@ private data class StoredYtMusicAccount(
     val name: String,
     val avatar: String,
     val cookie: String,
+    val authUser: Int = 0,
 )
 
 private val ytMusicAccountsJson = Json {
@@ -651,7 +653,7 @@ class SettingsRepository(private val context: Context) {
 
     val ytMusicAccounts: Flow<List<YtMusicAccountInfo>> = context.dataStore.data.map { prefs ->
         storedYtMusicAccounts(prefs).map {
-            YtMusicAccountInfo(id = it.id, name = it.name, avatar = it.avatar)
+            YtMusicAccountInfo(id = it.id, name = it.name, avatar = it.avatar, authUser = it.authUser)
         }
     }
     val activeYtMusicAccountId: Flow<String?> = context.dataStore.data.map {
@@ -659,6 +661,9 @@ class SettingsRepository(private val context: Context) {
     }
     val ytMusicCookie: Flow<String> = context.dataStore.data.map {
         activeStoredYtMusicAccount(it)?.cookie.orEmpty()
+    }.distinctUntilChanged()
+    val activeYtMusicAuthUser: Flow<Int> = context.dataStore.data.map {
+        activeStoredYtMusicAccount(it)?.authUser ?: 0
     }.distinctUntilChanged()
     val ytMusicUserName: Flow<String> = context.dataStore.data.map {
         activeStoredYtMusicAccount(it)?.name.orEmpty()
@@ -773,16 +778,21 @@ class SettingsRepository(private val context: Context) {
     suspend fun setGoogleDeviceAvatar(avatar: String) =
         context.dataStore.edit { it[SettingsKeys.GOOGLE_DEVICE_AVATAR] = avatar }
 
-    suspend fun saveYtMusicAccount(cookie: String, name: String, avatar: String) =
+    suspend fun saveYtMusicAccount(cookie: String, name: String, avatar: String, authUser: Int = 0) =
         context.dataStore.edit { prefs ->
             if (cookie.isBlank()) return@edit
             val accounts = storedYtMusicAccounts(prefs).toMutableList()
-            val existing = accounts.firstOrNull { it.cookie == cookie }
+            val normalizedAuthUser = authUser.coerceAtLeast(0)
+            val existing = accounts.firstOrNull {
+                it.cookie == cookie && it.authUser == normalizedAuthUser
+            }
             val account = StoredYtMusicAccount(
-                id = existing?.id ?: "yt-${cookie.hashCode().toUInt().toString(16)}",
+                id = existing?.id
+                    ?: "yt-${(cookie + "|" + normalizedAuthUser).hashCode().toUInt().toString(16)}",
                 name = name,
                 avatar = preserveYtMusicAvatar(avatar, existing?.avatar),
                 cookie = cookie,
+                authUser = normalizedAuthUser,
             )
             accounts.removeAll { it.id == account.id }
             accounts.add(account)
@@ -813,6 +823,25 @@ class SettingsRepository(private val context: Context) {
         } else {
             prefs[SettingsKeys.YT_MUSIC_ACCOUNTS] = ytMusicAccountsJson.encodeToString(remaining)
             prefs[SettingsKeys.YT_MUSIC_ACTIVE_ACCOUNT_ID] = remaining.first().id
+        }
+    }
+
+    suspend fun clearYtMusicAccountForAuthUser(authUser: Int) = context.dataStore.edit { prefs ->
+        val accounts = storedYtMusicAccounts(prefs)
+        val active = activeStoredYtMusicAccount(prefs)
+        val user = authUser.coerceAtLeast(0)
+        val remaining = accounts.filterNot { it.authUser == user }
+        if (remaining.isEmpty()) {
+            prefs.remove(SettingsKeys.YT_MUSIC_ACCOUNTS)
+            prefs.remove(SettingsKeys.YT_MUSIC_ACTIVE_ACCOUNT_ID)
+            prefs.remove(SettingsKeys.YT_MUSIC_COOKIE)
+            prefs.remove(SettingsKeys.YT_MUSIC_USER_NAME)
+            prefs.remove(SettingsKeys.YT_MUSIC_USER_AVATAR)
+        } else {
+            prefs[SettingsKeys.YT_MUSIC_ACCOUNTS] = ytMusicAccountsJson.encodeToString(remaining)
+            if (active?.authUser == user) {
+                prefs[SettingsKeys.YT_MUSIC_ACTIVE_ACCOUNT_ID] = remaining.first().id
+            }
         }
     }
 

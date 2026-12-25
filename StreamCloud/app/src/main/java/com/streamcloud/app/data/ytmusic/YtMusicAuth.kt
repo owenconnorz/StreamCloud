@@ -6,6 +6,8 @@ import java.util.Locale
 internal object YtMusicAuth {
 
     const val ORIGIN = "https://music.youtube.com"
+    @Volatile
+    var authUserIndex: Int = 0
 
 
     fun cookieValue(rawCookie: String, name: String): String? {

@@ -206,8 +206,11 @@ public class MobileMainApplication extends MainApplication {
             }
         });
         com.newtube.mobile.ui.signin.WebSignInState.restore(this);
-        com.liskovsoft.youtubeapi.web.WebSession.setOnRejected(() ->
-                com.newtube.mobile.ui.signin.WebSignInState.clear(this));
+        com.liskovsoft.youtubeapi.web.WebSession.setOnRejected(() -> {
+            int selectedSlot = com.newtube.mobile.ui.signin.WebSignInState.selectedSlot(this);
+            com.newtube.mobile.ui.signin.WebSignInState.clear(this);
+            com.newtube.mobile.ui.signin.YouTubeMusicSessionBridge.clearAsync(this, selectedSlot);
+        });
         // The shell-protected benchmark fixture uses only bundled media. Suppress speculative
         // server warmups for that offline run; production builds never enable this path.
         boolean offlineBenchmark = (com.liskovsoft.smartyoutubetv2.tv.BuildConfig.BENCHMARK
