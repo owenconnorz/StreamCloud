@@ -494,9 +494,18 @@ fun StreamCloudApp(
         isMusicRoute -> MaterialTheme.colorScheme.surfaceContainer
         else -> MaterialTheme.colorScheme.surface
     }
-    val navGlassSurfaceColor = MaterialTheme.colorScheme.surface.copy(
-        alpha = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 0.78f else 0.85f,
-    )
+    val isDarkNavigationTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val youtubeNavAccentColor = Color(0xFFFF453A)
+    val youtubeNavInactiveColor =
+        if (isDarkNavigationTheme) Color(0xADFFFFFF) else Color(0x99000000)
+    val youtubeNavGlassSurfaceColor =
+        if (isDarkNavigationTheme) Color(0xC70A0A0A) else Color(0xD9F7F7F8)
+    val youtubeNavSolidSurfaceColor =
+        if (isDarkNavigationTheme) Color(0xFF0A0A0A) else Color(0xFFF7F7F8)
+    val youtubeNavRimColor =
+        if (isDarkNavigationTheme) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.10f)
+    val youtubeNavSurfaceColor =
+        if (navLiquidGlass) youtubeNavGlassSurfaceColor else youtubeNavSolidSurfaceColor
     val animatedNavPillColor by animateColorAsState(
         targetValue = navPillColor,
         animationSpec = tween(450),
@@ -2943,7 +2952,6 @@ fun StreamCloudApp(
                             )
                         }
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
-                            val expandedToolbarWidth = (maxWidth - 32.dp).coerceAtLeast(48.dp)
                             ConstraintLayout(
                                 constraintSet = dockConstraintSet,
                                 modifier = Modifier.fillMaxWidth(),
@@ -2955,47 +2963,11 @@ fun StreamCloudApp(
                                     val selectedTab = navigationTabs.firstOrNull {
                                         it.route == currentRoute
                                     } ?: navigationTabs.firstOrNull()
-                                    val selectedTabAccent = when {
-                                        selectedTab?.route == Tab.Music.route ->
-                                            musicNavAccentColor
-                                        selectedTab?.route == Tab.Library.route &&
-                                            librarySectionMode == "Music" ->
-                                            musicNavAccentColor
-                                        else -> navAccentColor
-                                    }
+                                    val selectedTabAccent = youtubeNavAccentColor
                                     Box(
                                         modifier = Modifier
                                             .layoutId("mobileToolbar")
                                             .widthIn(max = 480.dp)
-                                            .shadow(6.dp, RoundedCornerShape(34.dp))
-                                            .clip(RoundedCornerShape(34.dp))
-                                            .then(
-                                                if (navLiquidGlass) {
-                                                    Modifier.hazeEffect(state = hazeState) {
-                                                        blurRadius = 8.dp
-                                                    }
-                                                } else {
-                                                    Modifier
-                                                },
-                                            )
-                                            .background(
-                                                if (navLiquidGlass) {
-                                                    navGlassSurfaceColor
-                                                } else {
-                                                    animatedNavPillColor
-                                                },
-                                            )
-                                            .then(
-                                                if (navLiquidGlass) {
-                                                    Modifier.border(
-                                                        width = 1.dp,
-                                                        color = Color.White.copy(alpha = 0.14f),
-                                                        shape = RoundedCornerShape(34.dp),
-                                                    )
-                                                } else {
-                                                    Modifier
-                                                },
-                                            ),
                                     ) {
                                         Row(
                                             modifier = Modifier
@@ -3005,28 +2977,62 @@ fun StreamCloudApp(
                                                     alpha = 1f - dockFoldProgress
                                                 }
                                                 .padding(6.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(0.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            MobileNavTabScroller(
-                                                tabs = navigationTabs,
-                                                navOrderCsv = navOrderCsv,
-                                                currentRoute = currentRoute,
-                                                showLabel = showNavLabels,
-                                                navAccentColor = navAccentColor,
-                                                musicNavAccentColor = musicNavAccentColor,
-                                                navPillVPad = navPillVPad,
-                                                mobileSearchEnabled = mobileSearchEnabled,
-                                                onSearchClick = {
-                                                    hapticView.performSystemClickHaptic()
-                                                    openContextualSearch()
-                                                },
-                                                onOpenPlugins = { nav.navigate("plugins") },
-                                                onTabSelected = { route ->
-                                                    navigateToTab(nav, route)
-                                                },
-                                                glassActive = navLiquidGlass,
-                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxHeight()
+                                                    .shadow(6.dp, RoundedCornerShape(50))
+                                                    .clip(RoundedCornerShape(50))
+                                                    .then(
+                                                        if (navLiquidGlass) {
+                                                            Modifier.hazeEffect(state = hazeState) {
+                                                                blurRadius = 8.dp
+                                                            }
+                                                        } else {
+                                                            Modifier
+                                                        },
+                                                    )
+                                                    .background(youtubeNavSurfaceColor)
+                                                    .then(
+                                                        if (navLiquidGlass) {
+                                                            Modifier.border(
+                                                                1.dp,
+                                                                youtubeNavRimColor,
+                                                                RoundedCornerShape(50),
+                                                            )
+                                                        } else {
+                                                            Modifier
+                                                        },
+                                                    ),
+                                            ) {
+                                                MobileNavTabScroller(
+                                                    tabs = navigationTabs,
+                                                    navOrderCsv = navOrderCsv,
+                                                    currentRoute = currentRoute,
+                                                    showLabel = showNavLabels,
+                                                    accentColor = youtubeNavAccentColor,
+                                                    inactiveColor = youtubeNavInactiveColor,
+                                                    navPillVPad = navPillVPad,
+                                                    onOpenPlugins = { nav.navigate("plugins") },
+                                                    onTabSelected = { route ->
+                                                        navigateToTab(nav, route)
+                                                    },
+                                                    glassActive = navLiquidGlass,
+                                                )
+                                            }
+                                            if (mobileSearchEnabled) {
+                                                MobileSearchNavButton(
+                                                    surfaceColor = youtubeNavSurfaceColor,
+                                                    inactiveColor = youtubeNavInactiveColor,
+                                                    rimColor = youtubeNavRimColor,
+                                                    hazeState = hazeState,
+                                                    liquidGlass = navLiquidGlass,
+                                                    onClick = openContextualSearch,
+                                                )
+                                            }
                                         }
                                         Box(
                                             modifier = Modifier
@@ -3045,18 +3051,12 @@ fun StreamCloudApp(
                                                         Modifier
                                                     },
                                                 )
-                                                .background(
-                                                    if (navLiquidGlass) {
-                                                        navGlassSurfaceColor
-                                                    } else {
-                                                        animatedNavPillColor
-                                                    },
-                                                )
+                                                .background(youtubeNavSurfaceColor)
                                                 .then(
                                                     if (navLiquidGlass) {
                                                         Modifier.border(
                                                             1.dp,
-                                                            Color.White.copy(alpha = 0.14f),
+                                                            youtubeNavRimColor,
                                                             CircleShape,
                                                         )
                                                     } else {
@@ -4748,16 +4748,60 @@ private fun navigateToTab(nav: NavHostController, route: String) {
 }
 
 @Composable
+private fun MobileSearchNavButton(
+    surfaceColor: Color,
+    inactiveColor: Color,
+    rimColor: Color,
+    hazeState: HazeState,
+    liquidGlass: Boolean,
+    onClick: () -> Unit,
+) {
+    val hapticView = LocalView.current
+    val buttonShape = CircleShape
+    Box(
+        modifier = Modifier
+            .size(56.dp)
+            .shadow(6.dp, buttonShape)
+            .clip(buttonShape)
+            .then(
+                if (liquidGlass) {
+                    Modifier.hazeEffect(state = hazeState) { blurRadius = 8.dp }
+                } else {
+                    Modifier
+                },
+            )
+            .background(surfaceColor)
+            .then(
+                if (liquidGlass) {
+                    Modifier.border(1.dp, rimColor, buttonShape)
+                } else {
+                    Modifier
+                },
+            )
+            .clickable {
+                hapticView.performSystemClickHaptic()
+                onClick()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = MaterialIcons.Filled.Search,
+            contentDescription = "Search",
+            tint = inactiveColor,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+@Composable
 private fun MobileNavTabScroller(
     tabs: List<Tab>,
     navOrderCsv: String?,
     currentRoute: String?,
     showLabel: Boolean,
-    navAccentColor: Color,
-    musicNavAccentColor: Color,
+    accentColor: Color,
+    inactiveColor: Color,
     navPillVPad: androidx.compose.ui.unit.Dp,
-    mobileSearchEnabled: Boolean,
-    onSearchClick: () -> Unit,
     onOpenPlugins: () -> Unit,
     onTabSelected: (String) -> Unit,
     glassActive: Boolean = false,
@@ -4788,14 +4832,9 @@ private fun MobileNavTabScroller(
         }
         orderedEntries
     }
-    val searchSelected = currentRoute?.endsWith("-search") == true
-    LaunchedEffect(entries, currentRoute, mobileSearchEnabled) {
-        val selectedIndex = if (searchSelected && mobileSearchEnabled) {
-            entries.size
-        } else {
-            entries.indexOfFirst {
-                (it as? MobileNavEntry.Destination)?.tab?.route == currentRoute
-            }
+    LaunchedEffect(entries, currentRoute) {
+        val selectedIndex = entries.indexOfFirst {
+            (it as? MobileNavEntry.Destination)?.tab?.route == currentRoute
         }
         if (selectedIndex >= 0) {
             listState.animateScrollToItem(selectedIndex)
@@ -4803,15 +4842,14 @@ private fun MobileNavTabScroller(
     }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // Match YouTube's five evenly sized destinations inside one glass capsule.
-        val itemCount = entries.size + if (mobileSearchEnabled) 1 else 0
-        val visibleSlots = itemCount.coerceIn(3, 5)
+        val maxVisibleSlots = if (maxWidth >= 280.dp) 4 else 3
+        val visibleSlots = entries.size.coerceAtMost(maxVisibleSlots).coerceAtLeast(1)
         val expandedItemWidth = (maxWidth - 8.dp) / visibleSlots
         LazyRow(
             state = listState,
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 4.dp, vertical = navPillVPad),
-            userScrollEnabled = itemCount > visibleSlots,
+            userScrollEnabled = entries.size > visibleSlots,
         ) {
             itemsIndexed(
                 items = entries,
@@ -4821,18 +4859,13 @@ private fun MobileNavTabScroller(
                     is MobileNavEntry.Destination -> {
                         val tab = entry.tab
                         val selected = currentRoute == tab.route
-                        val tabAccentColor =
-                            if (tab.route == Tab.Music.route || tab.route == Tab.Library.route) {
-                                musicNavAccentColor
-                            } else {
-                                navAccentColor
-                            }
                         if (tab.route == Tab.Settings.route) {
                             ProfileNavItem(
                                 selected = selected,
                                 showLabel = showLabel,
                                 glassActive = glassActive,
-                                accentColor = tabAccentColor,
+                                accentColor = accentColor,
+                                inactiveColor = inactiveColor,
                                 modifier = Modifier.width(expandedItemWidth),
                                 onOpenPlugins = onOpenPlugins,
                                 onClick = {
@@ -4847,7 +4880,8 @@ private fun MobileNavTabScroller(
                                 selected = selected,
                                 showLabel = showLabel,
                                 glassActive = glassActive,
-                                accentColor = tabAccentColor,
+                                accentColor = accentColor,
+                                inactiveColor = inactiveColor,
                                 modifier = Modifier.width(expandedItemWidth),
                                 onClick = {
                                     hapticView.performSystemClickHaptic()
@@ -4856,20 +4890,6 @@ private fun MobileNavTabScroller(
                             )
                         }
                     }
-                }
-            }
-            if (mobileSearchEnabled) {
-                item(key = "mobile-search") {
-                    NuvioNavItem(
-                        icon = MaterialIcons.Filled.Search,
-                        label = "Search",
-                        selected = searchSelected,
-                        showLabel = showLabel,
-                        glassActive = glassActive,
-                        accentColor = navAccentColor,
-                        modifier = Modifier.width(expandedItemWidth),
-                        onClick = onSearchClick,
-                    )
                 }
             }
         }
@@ -5007,6 +5027,7 @@ private fun NuvioNavItem(
     showLabel: Boolean = true,
     glassActive: Boolean = false,
     accentColor: Color = MaterialTheme.colorScheme.primary,
+    inactiveColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -5014,7 +5035,7 @@ private fun NuvioNavItem(
         targetValue = if (selected) {
             accentColor
         } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
+            inactiveColor
         },
         label = "navIconTint",
     )
@@ -5022,7 +5043,8 @@ private fun NuvioNavItem(
         targetValue = if (selected) accentColor.copy(alpha = 0.12f) else Color.Transparent,
         label = "navItemBg",
     )
-    val spotlightColor = MaterialTheme.colorScheme.onSurface
+    val spotlightColor =
+        if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color.White else accentColor
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
@@ -5064,6 +5086,7 @@ private fun ProfileNavItem(
     showLabel: Boolean,
     glassActive: Boolean = false,
     accentColor: Color = MaterialTheme.colorScheme.primary,
+    inactiveColor: Color = Color(0xFFB1B1B7),
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onOpenPlugins: () -> Unit = onClick,
@@ -5107,14 +5130,15 @@ private fun ProfileNavItem(
     val avatar = if (ytAvatar.isNotBlank()) ytAvatar else deviceAvatar
 
     val iconTint by animateColorAsState(
-        targetValue = if (selected) accentColor else Color(0xFFB1B1B7),
+        targetValue = if (selected) accentColor else inactiveColor,
         label = "profileNavIconTint",
     )
     val selectedBg by animateColorAsState(
         targetValue = if (selected) accentColor.copy(alpha = 0.24f) else Color.Transparent,
         label = "profileNavItemBg",
     )
-    val spotlightColor = MaterialTheme.colorScheme.onSurface
+    val spotlightColor =
+        if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color.White else accentColor
     val itemLabel = if (avatar.isNotBlank()) "Profile" else "Settings"
 
     Column(
