@@ -820,22 +820,48 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintWidth_max="?attr/meetubeNavMaxWidth">
 
-        <com.google.android.material.bottomnavigation.BottomNavigationView
-            android:id="@+id/mobile_bottom_nav"
+        <HorizontalScrollView
+            android:id="@+id/mobile_nav_scroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@android:color/transparent"
-            app:elevation="0dp"
-            app:itemBackground="?attr/meetubeNavItemBackground"
-            app:itemIconSize="24dp"
-            app:itemIconTint="@color/mobile_bottom_nav_item"
-            app:itemRippleColor="@android:color/transparent"
-            app:itemTextAppearanceActive="@style/MobileBottomNavText"
-            app:itemTextAppearanceActiveBoldEnabled="false"
-            app:itemTextAppearanceInactive="@style/MobileBottomNavText"
-            app:itemTextColor="@color/mobile_bottom_nav_item"
-            app:labelVisibilityMode="labeled"
-            app:paddingBottomSystemWindowInsets="false" />
+            android:fillViewport="false"
+            android:overScrollMode="never"
+            android:requiresFadingEdge="horizontal"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/mobile_nav_scroll_content"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.bottomnavigation.BottomNavigationView
+                    android:id="@+id/mobile_bottom_nav"
+                    android:layout_width="360dp"
+                    android:layout_height="wrap_content"
+                    android:background="@android:color/transparent"
+                    app:elevation="0dp"
+                    app:itemBackground="?attr/meetubeNavItemBackground"
+                    app:itemIconSize="24dp"
+                    app:itemIconTint="@color/mobile_bottom_nav_item"
+                    app:itemRippleColor="@android:color/transparent"
+                    app:itemTextAppearanceActive="@style/MobileBottomNavText"
+                    app:itemTextAppearanceActiveBoldEnabled="false"
+                    app:itemTextAppearanceInactive="@style/MobileBottomNavText"
+                    app:itemTextColor="@color/mobile_bottom_nav_item"
+                    app:labelVisibilityMode="labeled"
+                    app:paddingBottomSystemWindowInsets="false" />
+
+                <LinearLayout
+                    android:id="@+id/mobile_streamcloud_nav_tabs"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+
+            </LinearLayout>
+        </HorizontalScrollView>
 
     </com.newtube.mobile.ui.common.GlassView>
 

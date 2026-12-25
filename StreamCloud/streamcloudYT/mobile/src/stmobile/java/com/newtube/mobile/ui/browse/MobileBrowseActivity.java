@@ -19,11 +19,13 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.view.Gravity;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -139,6 +141,7 @@ public class MobileBrowseActivity extends MobileActivity
     private RecyclerView mContentGrid;
     private SwipeRefreshLayout mContentSwipe;
     private View mFeedSkeleton;
+    private HorizontalScrollView mNavScroll;
     /** MEETUBE(issue #91): the skeleton's card ghosts, kept while List layout's rows stand in. */
     @Nullable
     private List<View> mSkeletonCards;
@@ -466,6 +469,7 @@ public class MobileBrowseActivity extends MobileActivity
         }
         setupContentGrid();
         setupBottomNav();
+        setupStreamCloudNavTabs();
         setupYouPanel();
         setupErrorAction();
         setupSearchButton();
@@ -507,6 +511,7 @@ public class MobileBrowseActivity extends MobileActivity
         mFeedSkeleton.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> v.post(this::fitSkeletonThumbs));
         setupSwipeRefresh();
         mBottomNav = findViewById(R.id.mobile_bottom_nav);
+        mNavScroll = findViewById(R.id.mobile_nav_scroll);
         mYouPanel = findViewById(R.id.mobile_you_panel);
         // The page melts away under the top pills as it scrolls: an eased fade to the page colour,
         // in over the first 64dp, and the status bar strip covered just as much (no seam between).
@@ -1823,6 +1828,99 @@ public class MobileBrowseActivity extends MobileActivity
                 onNavItemChosen(item.getItemId());
             }
         });
+    }
+
+    /** StreamCloud destinations share the YouTube pill without displacing its five native tabs. */
+    private void setupStreamCloudNavTabs() {
+        LinearLayout tabs = findViewById(R.id.mobile_streamcloud_nav_tabs);
+        addStreamCloudNavTab(tabs, "Music", R.drawable.ic_streamcloud_music, "music");
+        addStreamCloudNavTab(tabs, "Movies", R.drawable.ic_streamcloud_movies, "movies");
+        addStreamCloudNavTab(tabs, "Library", R.drawable.ic_streamcloud_library, "library");
+        applyStreamCloudNavTabSize();
+        mNavScroll.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                sizeYoutubeNavViewport());
+        mNavScroll.post(this::sizeYoutubeNavViewport);
+    }
+
+    private void applyStreamCloudNavTabSize() {
+        LinearLayout tabs = findViewById(R.id.mobile_streamcloud_nav_tabs);
+        float density = getResources().getDisplayMetrics().density;
+        float scale = com.newtube.mobile.ui.common.NavStyle.size(this) / 100f;
+        for (int i = 0; i < tabs.getChildCount(); i++) {
+            LinearLayout tab = (LinearLayout) tabs.getChildAt(i);
+            ViewGroup.LayoutParams tabParams = tab.getLayoutParams();
+            tabParams.width = Math.round(68 * density * scale);
+            tab.setLayoutParams(tabParams);
+            tab.setMinimumHeight(Math.round(56 * density * scale));
+
+            View icon = tab.getChildAt(0);
+            ViewGroup.LayoutParams iconParams = icon.getLayoutParams();
+            iconParams.width = Math.round(24 * density * scale);
+            iconParams.height = Math.round(24 * density * scale);
+            icon.setLayoutParams(iconParams);
+
+            TextView label = (TextView) tab.getChildAt(1);
+            label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12 * scale);
+            LinearLayout.LayoutParams labelParams = (LinearLayout.LayoutParams) label.getLayoutParams();
+            labelParams.topMargin = Math.round(4 * density * scale);
+            label.setLayoutParams(labelParams);
+        }
+    }
+
+    private void sizeYoutubeNavViewport() {
+        if (mNavScroll == null || mBottomNav == null || mNavScroll.getWidth() <= 0) {
+            return;
+        }
+        ViewGroup.LayoutParams params = mBottomNav.getLayoutParams();
+        if (params.width != mNavScroll.getWidth()) {
+            params.width = mNavScroll.getWidth();
+            mBottomNav.setLayoutParams(params);
+        }
+    }
+
+    private void addStreamCloudNavTab(LinearLayout container, String label, int icon, String route) {
+        int width = Math.round(68 * getResources().getDisplayMetrics().density);
+        LinearLayout tab = new LinearLayout(this);
+        tab.setOrientation(LinearLayout.VERTICAL);
+        tab.setGravity(Gravity.CENTER);
+        tab.setLayoutParams(new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
+        tab.setMinimumHeight(Math.round(80 * getResources().getDisplayMetrics().density));
+        tab.setClickable(true);
+        tab.setFocusable(true);
+        tab.setContentDescription(label);
+        android.util.TypedValue selectable = new android.util.TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, selectable, true)) {
+            tab.setBackgroundResource(selectable.resourceId);
+        }
+
+        ImageView image = new ImageView(this);
+        image.setImageResource(icon);
+        image.setColorFilter(androidx.core.content.ContextCompat.getColor(this, R.color.meetube_nav_inactive));
+        LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(
+                Math.round(24 * getResources().getDisplayMetrics().density),
+                Math.round(24 * getResources().getDisplayMetrics().density));
+        tab.addView(image, imageParams);
+
+        TextView text = new TextView(this);
+        text.setText(label);
+        text.setSingleLine(true);
+        text.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.meetube_nav_inactive));
+        text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+        text.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        textParams.topMargin = Math.round(4 * getResources().getDisplayMetrics().density);
+        tab.addView(text, textParams);
+        tab.setOnClickListener(view -> openStreamCloudTab(route));
+        container.addView(tab);
+    }
+
+    private void openStreamCloudTab(String route) {
+        Intent intent = new Intent()
+                .setClassName(getPackageName(), "com.streamcloud.app.MainActivity")
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra("com.streamcloud.app.EXTRA_NAVIGATION_ROUTE", route);
+        startActivity(intent);
     }
 
     /**
@@ -5015,6 +5113,7 @@ public class MobileBrowseActivity extends MobileActivity
         // MEETUBE(nav style): Settings > Customization's style, size and spacing.
         mNavPill = null;
         com.newtube.mobile.ui.common.NavStyle.apply(findViewById(R.id.mobile_nav_glass), mBottomNav);
+        applyStreamCloudNavTabSize();
         mBottomNav.setLabelVisibilityMode(NavTabs.showLabels(this) // MEETUBE(nav labels)
                 ? BottomNavigationView.LABEL_VISIBILITY_LABELED : BottomNavigationView.LABEL_VISIBILITY_UNLABELED);
         // MEETUBE(search place): Search in the top bar or the bottom one, as Settings > Tabs says.

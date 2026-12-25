@@ -42,6 +42,7 @@ class MainActivity : AppCompatActivity() {
 
     private var pendingYouTubeVideoOpen by mutableStateOf<YouTubeVideoOpenRequest?>(null)
     private var pendingMusicSourcePickerRequest by mutableIntStateOf(0)
+    private var pendingNavigationRoute by mutableStateOf<String?>(null)
 
     private val requestNotificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {  }
@@ -67,6 +68,7 @@ class MainActivity : AppCompatActivity() {
 
         showPreviousCrashIfAny()
         pendingYouTubeVideoOpen = youtubeVideoOpenRequest(intent)
+        pendingNavigationRoute = navigationRouteRequest(intent)
         consumeMusicSourcePickerRequest(intent)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -106,6 +108,12 @@ class MainActivity : AppCompatActivity() {
                                 pendingMusicSourcePickerRequest = 0
                             }
                         },
+                        navigationRouteRequest = pendingNavigationRoute,
+                        onNavigationRouteRequestConsumed = { route ->
+                            if (pendingNavigationRoute == route) {
+                                pendingNavigationRoute = null
+                            }
+                        },
                     )
                     AnimatedVisibility(
                         visible = splashVisible,
@@ -126,8 +134,15 @@ class MainActivity : AppCompatActivity() {
         youtubeVideoOpenRequest(intent)?.let {
             pendingYouTubeVideoOpen = it
         }
+        navigationRouteRequest(intent)?.let {
+            pendingNavigationRoute = it
+        }
         consumeMusicSourcePickerRequest(intent)
     }
+
+    private fun navigationRouteRequest(incoming: Intent?): String? =
+        incoming?.getStringExtra(EXTRA_NAVIGATION_ROUTE)
+            ?.takeIf { it in setOf("music", "movies", "library") }
 
     private fun consumeMusicSourcePickerRequest(incoming: Intent?) {
         if (incoming?.getBooleanExtra(EXTRA_OPEN_MUSIC_SOURCE_PICKER, false) == true) {
@@ -185,6 +200,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        const val EXTRA_NAVIGATION_ROUTE = "com.streamcloud.app.EXTRA_NAVIGATION_ROUTE"
         private const val EXTRA_OPEN_MUSIC_SOURCE_PICKER =
             "com.streamcloud.app.OPEN_MUSIC_SOURCE_PICKER"
     }
