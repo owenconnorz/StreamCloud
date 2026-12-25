@@ -2037,8 +2037,13 @@ public class MobileBrowseActivity extends MobileActivity
             }
             mNavDragging = false;
             // MEETUBE(youtube mode): the docked bar is tapped, never dragged across, as on YouTube.
+            // If this pill overflows horizontally, let its scroll view own horizontal gestures
+            // instead of interpreting a swipe as a drag across the five native navigation items.
+            boolean navTabsNeedScroll = mNavScroll != null
+                    && (mNavScroll.canScrollHorizontally(-1) || mNavScroll.canScrollHorizontally(1));
             mNavDownX = mBottomNav != null && mBottomNav.isShown() && isOn(mBottomNav, event)
-                    && !com.newtube.mobile.ui.common.YouTubeMode.isOn(this) ? event.getRawX() : Float.NaN;
+                    && !com.newtube.mobile.ui.common.YouTubeMode.isOn(this) && !navTabsNeedScroll
+                    ? event.getRawX() : Float.NaN;
             // MEETUBE(stretch, #489): Bar stretch on, a pull past the ends or up and down stretches it.
             mNavStretching = !Float.isNaN(mNavDownX) && com.newtube.mobile.ui.common.Stretch.barOn(this)
                     && (mNavStretch != null || (mNavStretch = com.newtube.mobile.ui.common.Stretch.create(
