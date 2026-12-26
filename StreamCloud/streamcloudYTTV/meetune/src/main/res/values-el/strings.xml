@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_back">Πίσω</string>
+    <string name="action_cancel">Ακύρωση</string>
+    <string name="action_close">Κλείσιμο</string>
+    <string name="auth_email_signing_in">Σύνδεση\u2026</string>
+    <string name="music_settings_equalizer_bass">Μπάσα</string>
+    <string name="music_settings_equalizer_flat">Επίπεδο</string>
+    <string name="music_settings_equalizer_rock">Ροκ</string>
+    <string name="music_settings_equalizer_vocal">Φωνητικά</string>
+    <string name="music_settings_fade">Σβήσιμο %1$d δ</string>
+    <string name="music_settings_gapless">Χωρίς κενά</string>
+    <string name="music_settings_minutes">%1$d λ</string>
+    <string name="music_settings_quality_high">Υψηλή</string>
+    <string name="music_settings_quality_low">Χαμηλή</string>
+    <string name="music_settings_quality_medium">Μεσαία</string>
+    <string name="music_sources_off">Ανενεργό</string>
+    <string name="music_sources_on">Ενεργό</string>
+    <string name="nav_search">Αναζήτηση</string>
+    <string name="plugin_test_btn">Δοκιμή</string>
+    <string name="sentry_turn_off">Απενεργοποίηση</string>
+    <string name="sentry_turn_on">Ενεργοποίηση</string>
+    <string name="tracking_status_connected">Συνδεδεμένο</string>
+    <string name="web_btn_remove">Αφαίρεση</string>
+</resources>

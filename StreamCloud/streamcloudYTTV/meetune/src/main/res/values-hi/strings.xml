@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_cancel">रद्द करें</string>
+    <string name="action_close">बंद करें</string>
+    <string name="music_settings_equalizer_bass">बेस</string>
+    <string name="music_settings_equalizer_flat">फ़्लैट</string>
+    <string name="music_settings_equalizer_rock">रॉक</string>
+    <string name="music_settings_equalizer_vocal">वोकल</string>
+    <string name="music_settings_fade">फ़ेड %1$d से.</string>
+    <string name="music_settings_gapless">बिना रुकावट</string>
+    <string name="music_settings_minutes">%1$d मि.</string>
+    <string name="music_settings_quality_high">उच्च</string>
+    <string name="music_settings_quality_low">कम</string>
+    <string name="music_settings_quality_medium">मध्यम</string>
+    <string name="music_sources_off">बंद</string>
+    <string name="music_sources_on">चालू</string>
+    <string name="nav_search">खोज</string>
+    <string name="plugin_test_btn">टेस्ट</string>
+</resources>

@@ -17,6 +17,8 @@ dependencyResolutionManagement {
 rootProject.name = "StreamCloud"
 include(":app")
 include(":wear")
+include(":meetune-tv")
+project(":meetune-tv").projectDir = file("streamcloudYTTV/meetune")
 
 // Embedded phone YouTube modules. Upstream attribution is in streamcloudYT/README.md.
 mapOf(

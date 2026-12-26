@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_cancel">Avbryt</string>
+    <string name="action_close">Stäng</string>
+    <string name="music_settings_equalizer_bass">Bas</string>
+    <string name="music_settings_equalizer_flat">Neutral</string>
+    <string name="music_settings_equalizer_rock">Rock</string>
+    <string name="music_settings_equalizer_vocal">Sång</string>
+    <string name="music_settings_fade">Övergång %1$d s</string>
+    <string name="music_settings_gapless">Utan pauser</string>
+    <string name="music_settings_minutes">%1$d min</string>
+    <string name="music_settings_quality_high">Hög</string>
+    <string name="music_settings_quality_low">Låg</string>
+    <string name="music_settings_quality_medium">Medel</string>
+    <string name="music_sources_off">Av</string>
+    <string name="music_sources_on">På</string>
+    <string name="nav_search">Sök</string>
+    <string name="plugin_test_btn">Testa</string>
+    <string name="web_btn_remove">Ta bort</string>
+</resources>

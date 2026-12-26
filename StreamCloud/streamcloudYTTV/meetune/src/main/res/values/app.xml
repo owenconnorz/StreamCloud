@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">MeeTune TV</string>
+    <string name="meetune_account_in_meetube">MeeTune uses the account you are signed in to in MeeTube TV.</string>
+    <string name="meetune_sign_in_in_meetube">Sign in in MeeTube TV, then open MeeTune again.</string>
+    <string name="meetune_open_meetube">Open MeeTube TV</string>
+    <style name="MeeTune" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

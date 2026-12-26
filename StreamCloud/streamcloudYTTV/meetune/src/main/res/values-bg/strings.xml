@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_back">Назад</string>
+    <string name="action_cancel">Отказ</string>
+    <string name="action_close">Затвори</string>
+    <string name="auth_email_signing_in">Влизане\u2026</string>
+    <string name="music_settings_equalizer_bass">Бас</string>
+    <string name="music_settings_equalizer_flat">Равен</string>
+    <string name="music_settings_equalizer_rock">Рок</string>
+    <string name="music_settings_equalizer_vocal">Вокал</string>
+    <string name="music_settings_fade">Преливане %1$d с</string>
+    <string name="music_settings_gapless">Без паузи</string>
+    <string name="music_settings_minutes">%1$d мин</string>
+    <string name="music_settings_quality_high">Високо</string>
+    <string name="music_settings_quality_low">Ниско</string>
+    <string name="music_settings_quality_medium">Средно</string>
+    <string name="music_sources_off">Изкл.</string>
+    <string name="music_sources_on">Вкл.</string>
+    <string name="nav_search">Търсене</string>
+    <string name="plugin_test_btn">Тест</string>
+    <string name="sentry_turn_off">Изключване</string>
+    <string name="sentry_turn_on">Включване</string>
+    <string name="tracking_status_connected">Свързан</string>
+    <string name="web_btn_remove">Премахване</string>
+</resources>

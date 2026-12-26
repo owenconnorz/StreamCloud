@@ -4834,12 +4834,17 @@ private fun selectStreamCloudNavTab(
     route: String,
     isTv: Boolean,
 ) {
-    if (route == Tab.Music.route && !isTv) {
+    if (route == Tab.Music.route) {
+        val musicActivity = if (isTv) {
+            "com.nuvio.tv.MainActivity"
+        } else {
+            "com.newtube.mobile.ui.meetune.MeeTuneActivity"
+        }
         try {
             context.startActivity(
                 android.content.Intent().setClassName(
                     context.packageName,
-                    "com.newtube.mobile.ui.meetune.MeeTuneActivity",
+                    musicActivity,
                 ),
             )
         } catch (failure: android.content.ActivityNotFoundException) {

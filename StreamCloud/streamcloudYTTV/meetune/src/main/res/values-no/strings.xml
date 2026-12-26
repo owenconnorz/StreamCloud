@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_cancel">Avbryt</string>
+    <string name="action_close">Lukk</string>
+    <string name="music_settings_equalizer_bass">Bass</string>
+    <string name="music_settings_equalizer_flat">Nøytral</string>
+    <string name="music_settings_equalizer_rock">Rock</string>
+    <string name="music_settings_equalizer_vocal">Vokal</string>
+    <string name="music_settings_fade">Overgang %1$d s</string>
+    <string name="music_settings_gapless">Uten pauser</string>
+    <string name="music_settings_minutes">%1$d min</string>
+    <string name="music_settings_quality_high">Høy</string>
+    <string name="music_settings_quality_low">Lav</string>
+    <string name="music_settings_quality_medium">Middels</string>
+    <string name="music_sources_off">Av</string>
+    <string name="music_sources_on">På</string>
+    <string name="nav_search">Søk</string>
+    <string name="plugin_test_btn">Test</string>
+</resources>

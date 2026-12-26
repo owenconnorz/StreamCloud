@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_back">Kembali</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_close">Tutup</string>
+    <string name="auth_email_signing_in">Sedang masuk\u2026</string>
+    <string name="music_settings_equalizer_bass">Bass</string>
+    <string name="music_settings_equalizer_flat">Datar</string>
+    <string name="music_settings_equalizer_rock">Rock</string>
+    <string name="music_settings_equalizer_vocal">Vokal</string>
+    <string name="music_settings_fade">Transisi %1$d dtk</string>
+    <string name="music_settings_gapless">Tanpa jeda</string>
+    <string name="music_settings_minutes">%1$d mnt</string>
+    <string name="music_settings_quality_high">Tinggi</string>
+    <string name="music_settings_quality_low">Rendah</string>
+    <string name="music_settings_quality_medium">Sedang</string>
+    <string name="music_sources_off">Nonaktif</string>
+    <string name="music_sources_on">Aktif</string>
+    <string name="nav_search">Pencarian</string>
+    <string name="plugin_test_btn">Uji</string>
+    <string name="sentry_turn_off">Matikan</string>
+    <string name="sentry_turn_on">Aktifkan</string>
+    <string name="tracking_status_connected">Terhubung</string>
+    <string name="web_btn_remove">Hapus</string>
+</resources>

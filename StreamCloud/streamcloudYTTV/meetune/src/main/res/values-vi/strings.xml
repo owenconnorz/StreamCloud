@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_back">Quay lại</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="action_close">Đóng</string>
+    <string name="auth_email_signing_in">Đang đăng nhập\u2026</string>
+    <string name="music_settings_equalizer_bass">Âm trầm</string>
+    <string name="music_settings_equalizer_flat">Phẳng</string>
+    <string name="music_settings_equalizer_rock">Rock</string>
+    <string name="music_settings_equalizer_vocal">Giọng hát</string>
+    <string name="music_settings_fade">Chuyển %1$d giây</string>
+    <string name="music_settings_gapless">Liền mạch</string>
+    <string name="music_settings_minutes">%1$d phút</string>
+    <string name="music_settings_quality_high">Cao</string>
+    <string name="music_settings_quality_low">Thấp</string>
+    <string name="music_settings_quality_medium">Trung bình</string>
+    <string name="music_sources_off">Tắt</string>
+    <string name="music_sources_on">Bật</string>
+    <string name="nav_search">Tìm kiếm</string>
+    <string name="plugin_test_btn">Kiểm tra</string>
+    <string name="sentry_turn_off">Tắt</string>
+    <string name="sentry_turn_on">Bật</string>
+    <string name="tracking_status_connected">Đã kết nối</string>
+    <string name="web_btn_remove">Xóa</string>
+</resources>

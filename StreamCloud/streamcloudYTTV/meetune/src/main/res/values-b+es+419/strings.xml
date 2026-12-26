@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_back">Atrás</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_close">Cerrar</string>
+    <string name="auth_email_signing_in">Iniciando sesión…</string>
+    <string name="nav_search">Buscar</string>
+    <string name="plugin_test_btn">Probar</string>
+    <string name="sentry_turn_off">Desactivar</string>
+    <string name="sentry_turn_on">Activar</string>
+    <string name="tracking_status_connected">Conectado</string>
+    <string name="web_btn_remove">Eliminar</string>
+</resources>

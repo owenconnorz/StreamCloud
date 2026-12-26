@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_back">Grįžti</string>
+    <string name="action_cancel">Atšaukti</string>
+    <string name="action_close">Uždaryti</string>
+    <string name="auth_email_signing_in">Prisijungiama…</string>
+    <string name="music_settings_equalizer_bass">Bosai</string>
+    <string name="music_settings_equalizer_flat">Neutralus</string>
+    <string name="music_settings_equalizer_rock">Rokas</string>
+    <string name="music_settings_equalizer_vocal">Vokalas</string>
+    <string name="music_settings_fade">Perėjimas %1$d s</string>
+    <string name="music_settings_gapless">Be pertraukų</string>
+    <string name="music_settings_minutes">%1$d min</string>
+    <string name="music_settings_quality_high">Aukšta</string>
+    <string name="music_settings_quality_low">Žema</string>
+    <string name="music_settings_quality_medium">Vidutinė</string>
+    <string name="music_sources_off">Išjungta</string>
+    <string name="music_sources_on">Įjungta</string>
+    <string name="nav_search">Paieška</string>
+    <string name="plugin_test_btn">Testuoti</string>
+    <string name="sentry_turn_off">Išjungti</string>
+    <string name="sentry_turn_on">Įjungti</string>
+    <string name="tracking_status_connected">Prijungta</string>
+    <string name="web_btn_remove">Pašalinti</string>
+</resources>

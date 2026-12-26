@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_cancel">Скасувати</string>
+    <string name="action_close">Закрити</string>
+    <string name="music_settings_equalizer_bass">Бас</string>
+    <string name="music_settings_equalizer_flat">Рівний</string>
+    <string name="music_settings_equalizer_rock">Рок</string>
+    <string name="music_settings_equalizer_vocal">Вокал</string>
+    <string name="music_settings_fade">Перехід %1$d с</string>
+    <string name="music_settings_gapless">Без пауз</string>
+    <string name="music_settings_minutes">%1$d хв</string>
+    <string name="music_settings_quality_high">Висока</string>
+    <string name="music_settings_quality_low">Низька</string>
+    <string name="music_settings_quality_medium">Середня</string>
+    <string name="music_sources_off">Вимк.</string>
+    <string name="music_sources_on">Увімк.</string>
+    <string name="nav_search">Пошук</string>
+    <string name="plugin_test_btn">Тест</string>
+    <string name="web_btn_remove">Видалити</string>
+</resources>

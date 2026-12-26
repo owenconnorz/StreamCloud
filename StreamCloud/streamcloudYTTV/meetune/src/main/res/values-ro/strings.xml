@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_cancel">Anulează</string>
+    <string name="music_settings_equalizer_bass">Bas</string>
+    <string name="music_settings_equalizer_flat">Neutru</string>
+    <string name="music_settings_equalizer_rock">Rock</string>
+    <string name="music_settings_equalizer_vocal">Voce</string>
+    <string name="music_settings_fade">Tranziție %1$d s</string>
+    <string name="music_settings_gapless">Fără pauze</string>
+    <string name="music_settings_minutes">%1$d min</string>
+    <string name="music_settings_quality_high">Ridicată</string>
+    <string name="music_settings_quality_low">Scăzută</string>
+    <string name="music_settings_quality_medium">Medie</string>
+    <string name="music_sources_off">Dezactivat</string>
+    <string name="music_sources_on">Activat</string>
+    <string name="nav_search">Căutare</string>
+    <string name="plugin_test_btn">Testează</string>
+</resources>

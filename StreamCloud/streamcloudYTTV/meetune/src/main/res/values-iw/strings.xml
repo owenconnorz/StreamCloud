@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_back">חזרה</string>
+    <string name="action_cancel">ביטול</string>
+    <string name="action_close">סגירה</string>
+    <string name="auth_email_signing_in">מתחבר…</string>
+    <string name="music_settings_equalizer_bass">בס</string>
+    <string name="music_settings_equalizer_flat">שטוח</string>
+    <string name="music_settings_equalizer_rock">רוק</string>
+    <string name="music_settings_equalizer_vocal">שירה</string>
+    <string name="music_settings_fade">מעבר %1$d שנ׳</string>
+    <string name="music_settings_gapless">ללא הפסקות</string>
+    <string name="music_settings_minutes">%1$d דק׳</string>
+    <string name="music_settings_quality_high">גבוהה</string>
+    <string name="music_settings_quality_low">נמוכה</string>
+    <string name="music_settings_quality_medium">בינונית</string>
+    <string name="music_sources_off">כבוי</string>
+    <string name="music_sources_on">פועל</string>
+    <string name="nav_search">חיפוש</string>
+    <string name="plugin_test_btn">בדיקה</string>
+    <string name="sentry_turn_off">כיבוי</string>
+    <string name="sentry_turn_on">הפעלה</string>
+    <string name="tracking_status_connected">מחובר</string>
+    <string name="web_btn_remove">הסרה</string>
+</resources>

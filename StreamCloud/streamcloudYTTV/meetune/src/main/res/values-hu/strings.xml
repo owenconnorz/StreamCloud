@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_back">Vissza</string>
+    <string name="action_cancel">Mégse</string>
+    <string name="action_close">Bezárás</string>
+    <string name="auth_email_signing_in">Bejelentkezés\u2026</string>
+    <string name="music_settings_equalizer_bass">Basszus</string>
+    <string name="music_settings_equalizer_flat">Semleges</string>
+    <string name="music_settings_equalizer_rock">Rock</string>
+    <string name="music_settings_equalizer_vocal">Ének</string>
+    <string name="music_settings_fade">Átúsztatás %1$d mp</string>
+    <string name="music_settings_gapless">Szünet nélkül</string>
+    <string name="music_settings_minutes">%1$d perc</string>
+    <string name="music_settings_quality_high">Magas</string>
+    <string name="music_settings_quality_low">Alacsony</string>
+    <string name="music_settings_quality_medium">Közepes</string>
+    <string name="music_sources_off">Ki</string>
+    <string name="music_sources_on">Be</string>
+    <string name="nav_search">Keresés</string>
+    <string name="plugin_test_btn">Tesztelés</string>
+    <string name="sentry_turn_off">Kikapcsolás</string>
+    <string name="sentry_turn_on">Bekapcsolás</string>
+    <string name="tracking_status_connected">Csatlakoztatva</string>
+    <string name="web_btn_remove">Eltávolítás</string>
+</resources>

@@ -17,7 +17,7 @@
 - [Personalized DJ privacy](personalized-dj-privacy.md) — Keep listener preference signals on-device; external music searches are discovery-only and disclosed.
 - [Music prefetch priority](music-prefetch-priority.md) — Foreground playback and the active queue must outrank speculative visible-list stream warm-up.
 - [TV focus handoff](tv-focus-handoff.md) — Keep left-rail-to-screen D-pad handoffs explicit and preserve the selected card column between Movies shelves.
-- [Android build validation](android-build-validation.md) — This Repl lacks a local Android SDK; use the nested StreamCloud GitHub Actions build for compile validation.
+- [Android build validation](android-build-validation.md) — Local Android builds work with a temporary JDK/SDK; match CI's test filter.
 - [StreamCloud release scope](streamcloud-release-scope.md) — Publish and mirror APK updates only within StreamCloud; AioWeb is not part of this project.
 - [Android Auto queue resumption](android-auto-queue-resumption.md) — Resume from durable logical media identities and position, never in-memory timelines or signed CDN URLs.
 - [Nuvio sync contract](nuvio-sync-contract.md) — Preserve separate datasets, remote identities, and serialized deletion tombstones across account/profile-scoped sync.
@@ -31,7 +31,7 @@
 - [Adult tab navigation visibility](adult-tab-navigation-visibility.md) — Show app navigation only on Pornhub and Eporner home screens, not Pornhub Shorts, Reddit, or RedGifs.
 - [Adult library routing](adult-library-routing.md) — Route saved adult videos by provider; their synthetic IDs are not TMDB IDs.
 - [Fire TV idle recommendations](fire-tv-idle-recommendations.md) — Use an in-app idle screen; StreamCloud cannot overlay Amazon Gallery after Fire OS takes control.
-- [App palette scope](app-palette-scope.md) — Use the Appearance palette for Movies; keep Music artwork-driven per the MetroList color reference and Adult separate.
+- [App palette scope](app-palette-scope.md) — Use neutral surfaces and the Appearance accent palette app-wide except Music; keep Music and its mini-player artwork-driven.
 - [Plugin management UI references](plugin-management-ui.md) — Keep CloudStream, Nuvio, and Stremio management screens aligned with the supplied mobile/TV reference pages.
 - [Spotify private library actions](spotify-private-library-actions.md) — Spotube-style regular playlist creation; collaborative creation stays on Spotify REST, with separate cooldowns and verified mutations.
 - [XNXX login sessions](xnxx-login-session.md) — Keep provider verification intact and scope persistent sign-in cookies to on-device XNXX page requests.
@@ -43,5 +43,8 @@
 - [Wear OS music companion](wear-os-music-companion.md) — Keep watch browsing phone-backed and install watch updates from signed GitHub releases.
 - [Beeg native playback](beeg-native-playback.md) — Use Beeg's official player stream response for native playback and preserve provider verification failures.
 - [Adult-site native playback](adult-website-native-playback.md) — Use only provider-declared streams; keep preview clips and external host players on the official page.
-- [TV UI reference](tv-ui-reference.md) — Use a persistent icon-only top bar, centered rectangular profile cards, and debounced type-ahead TV search.
+- [TV UI reference](tv-ui-reference.md) — Keep the TV hero artwork full-screen behind shelves; preserve palette-matched focus, profile cards, and remote navigation.
 - [Continue Watching source cache](continue-watching-source-cache.md) — Reuse recent local links only for resumes; keep the cache profile-scoped, short-lived, and backed by fresh provider fallback.
+- [Embedded YouTube clients](meetube-phone-youtube.md) — Keep phone and TV YouTube clients branded as StreamCloud; leave Music and Movies unchanged and preserve GPL notices.
+- [MeeTune TV integration](meetune-tv-integration.md) — Bundle MeeTube TV’s MeeTune screen in StreamCloud TV and use its own sign-in when launched from Music.
+- [WebView per process](youtube-process-webview.md) — a second app process needs its own WebView data directory, or sign-in fails at runtime only

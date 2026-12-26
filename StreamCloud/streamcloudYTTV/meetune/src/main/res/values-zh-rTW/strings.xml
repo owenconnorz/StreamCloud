@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_back">返回</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_close">關閉</string>
+    <string name="auth_email_signing_in">登入中…</string>
+    <string name="music_settings_equalizer_bass">低音</string>
+    <string name="music_settings_equalizer_flat">平直</string>
+    <string name="music_settings_equalizer_rock">搖滾</string>
+    <string name="music_settings_equalizer_vocal">人聲</string>
+    <string name="music_settings_fade">淡入淡出 %1$d 秒</string>
+    <string name="music_settings_gapless">無縫</string>
+    <string name="music_settings_minutes">%1$d 分鐘</string>
+    <string name="music_settings_quality_high">高</string>
+    <string name="music_settings_quality_low">低</string>
+    <string name="music_settings_quality_medium">中</string>
+    <string name="music_sources_off">關閉</string>
+    <string name="music_sources_on">開啟</string>
+    <string name="nav_search">搜尋</string>
+    <string name="plugin_test_btn">測試</string>
+    <string name="sentry_turn_off">關閉</string>
+    <string name="sentry_turn_on">開啟</string>
+    <string name="tracking_status_connected">已連線</string>
+    <string name="web_btn_remove">移除</string>
+</resources>

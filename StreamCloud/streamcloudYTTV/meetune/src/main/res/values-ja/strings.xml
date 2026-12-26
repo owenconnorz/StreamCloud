@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_back">戻る</string>
+    <string name="action_cancel">キャンセル</string>
+    <string name="action_close">閉じる</string>
+    <string name="auth_email_signing_in">サインイン中\u2026</string>
+    <string name="music_settings_equalizer_bass">低音</string>
+    <string name="music_settings_equalizer_flat">フラット</string>
+    <string name="music_settings_equalizer_rock">ロック</string>
+    <string name="music_settings_equalizer_vocal">ボーカル</string>
+    <string name="music_settings_fade">フェード %1$d秒</string>
+    <string name="music_settings_gapless">ギャップレス</string>
+    <string name="music_settings_minutes">%1$d分</string>
+    <string name="music_settings_quality_high">高</string>
+    <string name="music_settings_quality_low">低</string>
+    <string name="music_settings_quality_medium">中</string>
+    <string name="music_sources_off">オフ</string>
+    <string name="music_sources_on">オン</string>
+    <string name="nav_search">検索</string>
+    <string name="plugin_test_btn">テスト</string>
+    <string name="sentry_turn_off">オフにする</string>
+    <string name="sentry_turn_on">オンにする</string>
+    <string name="tracking_status_connected">接続済み</string>
+    <string name="web_btn_remove">削除</string>
+</resources>

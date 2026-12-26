@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_back">Natrag</string>
+    <string name="action_cancel">Odustani</string>
+    <string name="action_close">Zatvori</string>
+    <string name="auth_email_signing_in">Prijava\u2026</string>
+    <string name="music_settings_equalizer_bass">Bas</string>
+    <string name="music_settings_equalizer_flat">Ravno</string>
+    <string name="music_settings_equalizer_rock">Rock</string>
+    <string name="music_settings_equalizer_vocal">Vokal</string>
+    <string name="music_settings_fade">Pretapanje %1$d s</string>
+    <string name="music_settings_gapless">Bez stanki</string>
+    <string name="music_settings_minutes">%1$d min</string>
+    <string name="music_settings_quality_high">Visoka</string>
+    <string name="music_settings_quality_low">Niska</string>
+    <string name="music_settings_quality_medium">Srednja</string>
+    <string name="music_sources_off">Isključeno</string>
+    <string name="music_sources_on">Uključeno</string>
+    <string name="nav_search">Pretraživanje</string>
+    <string name="plugin_test_btn">Testiraj</string>
+    <string name="sentry_turn_off">Isključi</string>
+    <string name="sentry_turn_on">Uključi</string>
+    <string name="tracking_status_connected">Povezano</string>
+    <string name="web_btn_remove">Ukloni</string>
+</resources>

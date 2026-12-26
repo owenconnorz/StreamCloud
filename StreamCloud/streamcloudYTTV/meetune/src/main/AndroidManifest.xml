@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bundled MeeTune TV screen; StreamCloud's TV navigation launches it directly. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Music that plays on with another app in front, downloads, and Party's page for phones -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Local files, asked for on their own tab -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+
+    <!-- Components live in MeeTube's isolated process, alongside the account-aware TV client. -->
+    <application>
+
+        <activity
+            android:name="com.nuvio.tv.MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|layoutDirection|fontScale|locale"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:process=":youtube"
+            android:screenOrientation="landscape"
+            android:theme="@style/MeeTune" />
+        <activity
+            android:name="com.nuvio.tv.music.SpotifyLoginActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|layoutDirection|fontScale|locale"
+            android:exported="false"
+            android:process=":youtube"
+            android:screenOrientation="landscape"
+            android:theme="@style/MeeTune" />
+
+        <service
+            android:name="com.nuvio.tv.music.MusicPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback"
+            android:process=":youtube" />
+        <service
+            android:name="com.nuvio.tv.music.MusicDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:process=":youtube" />
+        <service
+            android:name="com.nuvio.tv.music.MusicPartyService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:process=":youtube" />
+    </application>
+</manifest>

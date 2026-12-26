@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_cancel">Prekliči</string>
+    <string name="action_close">Zapri</string>
+    <string name="music_settings_equalizer_bass">Bas</string>
+    <string name="music_settings_equalizer_flat">Nevtralno</string>
+    <string name="music_settings_equalizer_rock">Rock</string>
+    <string name="music_settings_equalizer_vocal">Vokal</string>
+    <string name="music_settings_fade">Preliv %1$d s</string>
+    <string name="music_settings_gapless">Brez premorov</string>
+    <string name="music_settings_minutes">%1$d min</string>
+    <string name="music_settings_quality_high">Visoka</string>
+    <string name="music_settings_quality_low">Nizka</string>
+    <string name="music_settings_quality_medium">Srednja</string>
+    <string name="music_sources_off">Izklopljeno</string>
+    <string name="music_sources_on">Vklopljeno</string>
+    <string name="nav_search">Iskanje</string>
+    <string name="plugin_test_btn">Preizkusi</string>
+    <string name="web_btn_remove">Odstrani</string>
+</resources>

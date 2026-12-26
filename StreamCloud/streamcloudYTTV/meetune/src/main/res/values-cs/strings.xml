@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_cancel">Zrušit</string>
+    <string name="action_close">Zavřít</string>
+    <string name="auth_email_signing_in">Přihlašování\u2026</string>
+    <string name="music_settings_equalizer_bass">Basy</string>
+    <string name="music_settings_equalizer_flat">Neutrální</string>
+    <string name="music_settings_equalizer_rock">Rock</string>
+    <string name="music_settings_equalizer_vocal">Vokály</string>
+    <string name="music_settings_fade">Prolínání %1$d s</string>
+    <string name="music_settings_gapless">Bez mezer</string>
+    <string name="music_settings_minutes">%1$d min</string>
+    <string name="music_settings_quality_high">Vysoká</string>
+    <string name="music_settings_quality_low">Nízká</string>
+    <string name="music_settings_quality_medium">Střední</string>
+    <string name="music_sources_off">Vypnuto</string>
+    <string name="music_sources_on">Zapnuto</string>
+    <string name="nav_search">Hledat</string>
+    <string name="plugin_test_btn">Test</string>
+    <string name="sentry_turn_off">Vypnout</string>
+    <string name="sentry_turn_on">Zapnout</string>
+    <string name="web_btn_remove">Odebrat</string>
+</resources>
