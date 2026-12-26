@@ -1,6 +1,7 @@
 package com.streamcloud.app.data.sonos
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -124,20 +125,29 @@ object SonosRepository {
         val extras = mediaItem.mediaMetadata.extras
         val mediaId = mediaItem.mediaId
         val explicitVideoId = extras?.getString(YtPlayback.EXTRA_VIDEO_ID).orEmpty()
+        val mediaUri = mediaItem.localConfiguration?.uri?.toString().orEmpty()
         val videoId = explicitVideoId.ifBlank {
-            if (mediaId.startsWith("http")) {
-                mediaId.substringAfter("v=", "").substringBefore("&")
-            } else {
-                mediaId
-            }
+            listOf(mediaId, mediaUri).firstNotNullOfOrNull(::extractVideoId).orEmpty()
         }
         val watchUrl = extras?.getString(YtPlayback.EXTRA_WATCH_URL)
             ?.takeIf { it.isNotBlank() }
-            ?: mediaId.takeIf { it.startsWith("http") }
+            ?: listOf(mediaId, mediaUri).firstOrNull { it.startsWith("http") && extractVideoId(it) != null }
             ?: videoId.takeIf { it.isNotBlank() }
                 ?.let { YtPlayback.watchUrl(it) }
         if (videoId.isBlank() || watchUrl.isNullOrBlank()) return null
         return Triple(videoId, mediaItem.mediaMetadata.title?.toString().orEmpty(), watchUrl)
+    }
+
+    private fun extractVideoId(value: String): String? {
+        if (value.isBlank()) return null
+        if (!value.startsWith("http", ignoreCase = true)) {
+            return value.takeIf { it.none(Char::isWhitespace) && '/' !in it && '?' !in it }
+        }
+        return runCatching {
+            val uri = Uri.parse(value)
+            uri.getQueryParameter("v")
+                ?: uri.lastPathSegment?.takeIf { it.isNotBlank() && uri.host in setOf("youtu.be", "www.youtu.be") }
+        }.getOrNull()
     }
 
     private fun detachQueueObserverOnMain() {
@@ -153,22 +163,36 @@ object SonosRepository {
         furthestSonosPositionMs = 0L
     }
 
-    private suspend fun attachQueueObserver(context: Context) =
+    private suspend fun attachQueueObserver(
+        context: Context,
+        playerOverride: Player? = null,
+        currentTrackProvider: (() -> Triple<String, String, String>?)? = null,
+    ) =
         withContext(Dispatchers.Main) {
-            val controller = MusicController.get(context.applicationContext)
+            val controller = playerOverride ?: MusicController.get(context.applicationContext)
             detachQueueObserverOnMain()
-            observedQueueMediaId = controller.currentMediaItem?.mediaId
+            observedQueueMediaId = runCatching { currentTrackProvider?.invoke()?.first }
+                .getOrNull()
+                ?: controller.currentMediaItem?.mediaId
             completedQueueMediaId = null
             furthestSonosPositionMs = 0L
             val listener = object : Player.Listener {
                 override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                     val item = mediaItem ?: return
                     if (activeDevice == null || _castState.value !is CastState.Casting) return
-                    if (item.mediaId == observedQueueMediaId) return
-                    observedQueueMediaId = item.mediaId
+                    val itemTrack = queueTrack(item)
+                    val providedTrack = runCatching { currentTrackProvider?.invoke() }.getOrNull()
+                    val track = when {
+                        providedTrack != null && providedTrack.first != observedQueueMediaId -> providedTrack
+                        itemTrack != null -> itemTrack
+                        else -> providedTrack
+                    }
+                    val trackKey = track?.first ?: item.mediaId
+                    if (trackKey == observedQueueMediaId) return
+                    observedQueueMediaId = trackKey
                     completedQueueMediaId = null
                     furthestSonosPositionMs = 0L
-                    val (videoId, title, watchUrl) = queueTrack(item) ?: run {
+                    val (videoId, title, watchUrl) = track ?: run {
                         Log.w(TAG, "Cannot map queue item ${item.mediaId} to a Sonos stream")
                         setActiveTrackWarning("Sonos cannot play the selected queue item.")
                         return
@@ -456,6 +480,8 @@ object SonosRepository {
         title: String,
         watchUrl: String,
         displayName: String = device.name,
+        queuePlayerOverride: Player? = null,
+        currentTrackProvider: (() -> Triple<String, String, String>?)? = null,
     ) {
         discoveryGeneration.incrementAndGet()
         discoveryJob?.cancel()
@@ -568,7 +594,11 @@ object SonosRepository {
                     upstreamRecoveryAttempts.clear()
 
                     val observerError = runCatching {
-                        attachQueueObserver(context.applicationContext)
+                        attachQueueObserver(
+                            context.applicationContext,
+                            queuePlayerOverride,
+                            currentTrackProvider,
+                        )
                     }.exceptionOrNull()
                     if (observerError != null) {
                         Log.w(TAG, "Could not attach Sonos queue controls", observerError)
@@ -819,6 +849,7 @@ object SonosRepository {
         _sonosDurationMs.value = 0L
         val device = activeDevice
         val ctx    = appContext
+        val playerToResume = queuePlayer
         activeDevice = null
         appContext    = null
         upstreamRecoveryAttempts.clear()
@@ -834,7 +865,7 @@ object SonosRepository {
             scope.launch {
                 runCatching {
                     withContext(Dispatchers.Main) {
-                        MusicController.get(ctx).play()
+                        (playerToResume ?: MusicController.get(ctx)).play()
                     }
                 }
             }

@@ -5,6 +5,10 @@ description: Requirements for handing a signed remote audio stream to Sonos thro
 
 Preflight a signed audio URL with the resolver’s client identity using a tiny byte-range GET before Sonos receives the local proxy URI. Publish the upstream MIME type, complete content length, and range capability exactly as verified.
 
+StreamCloud Sonos casting is active for MeeTune songs. Keep the verified-stream and local-proxy path for these audio casts; do not offer Sonos for ordinary YouTube video.
+
+**Why:** MeeTune audio uses the existing Sonos preflight path, while YouTube video requires a video-capable destination.
+
 **Why:** A fabricated successful HEAD response lets Sonos accept the metadata but fail on its first media request, which appears as an active cast stuck at 0:00 with no audible playback.
 
 **How to apply:** Derive the full length from `Content-Range` for 206 responses, not the partial `Content-Length`. Do not advertise ranges unless the source honored the range probe, and surface later upstream connection or read failures to the cast state.

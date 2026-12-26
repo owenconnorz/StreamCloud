@@ -8,6 +8,7 @@
 - [Signed stream request identities](youtube-stream-request-identities.md) — Use the resolver’s user agent for every direct or proxied CDN request.
 - [Sonos proxy preflight](sonos-proxy-preflight.md) — Verify audio bytes and exact HTTP metadata before assigning a signed stream to Sonos.
 - [Sonos instant discovery](sonos-discovery-cache.md) — Show last-seen speakers immediately, then refresh SSDP discovery without blocking selection.
+- [MeeTube Sonos bridge](meetune-sonos-bridge.md) — Pass song metadata across modules as a small DTO; keep MeeTube’s internal Video model inside its module.
 - [Remote cast transition ownership](remote-cast-transition-ownership.md) — Serialize Cast/DLNA handoffs and clean up the exact callback-owned Cast session, never a generic current session.
 - [YouTube Music video surfaces](yt-music-video-surfaces.md) — Preserve explicit video intent and accept adaptive visual streams for Now Playing.
 - [YouTube InnerTube preference](youtube-innertube-preference.md) — Use the independently implemented InnerTube approach the user selected; never mention Nuvio in GitHub commit messages.

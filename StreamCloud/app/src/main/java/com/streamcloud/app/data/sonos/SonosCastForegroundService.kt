@@ -15,6 +15,7 @@ import android.media.VolumeProvider
 import android.net.wifi.WifiManager
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.streamcloud.app.MainActivity
@@ -23,6 +24,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
@@ -135,6 +137,54 @@ class SonosCastForegroundService : Service() {
                 provider.setCurrentVolume(volume.coerceIn(0, MAX_VOLUME))
             }
         }
+        volumeSession?.setCallback(object : MediaSession.Callback() {
+            override fun onPlay() {
+                SonosRepository.resume()
+            }
+
+            override fun onPause() {
+                SonosRepository.pause()
+            }
+
+            override fun onSeekTo(pos: Long) {
+                SonosRepository.seek(pos)
+            }
+        })
+        serviceScope.launch {
+            combine(
+                SonosRepository.castState,
+                SonosRepository.isSonosPlaying,
+                SonosRepository.sonosPositionMs,
+                SonosRepository.sonosDurationMs,
+            ) { _, _, _, _ -> Unit }.collect {
+                updatePlaybackSession()
+            }
+        }
+    }
+
+    private fun updatePlaybackSession() {
+        val session = volumeSession ?: return
+        val cast = SonosRepository.castState.value as? SonosRepository.CastState.Casting
+        val playing = SonosRepository.isSonosPlaying.value
+        val position = SonosRepository.sonosPositionMs.value.coerceAtLeast(0L)
+        session.setMetadata(
+            MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, cast?.title ?: "Playing on Sonos")
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, cast?.displayName ?: "Sonos")
+                .build(),
+        )
+        val actions = PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_SEEK_TO
+        session.setPlaybackState(
+            PlaybackState.Builder()
+                .setState(
+                    if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
+                    position,
+                    if (playing) 1f else 0f,
+                    SystemClock.elapsedRealtime(),
+                )
+                .setActions(actions)
+                .build(),
+        )
     }
 
     private fun buildNotification(speaker: String): Notification {

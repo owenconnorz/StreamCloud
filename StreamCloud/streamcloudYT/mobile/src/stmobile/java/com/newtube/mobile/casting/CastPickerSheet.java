@@ -1,16 +1,27 @@
 package com.newtube.mobile.casting;
 
 import android.app.Activity;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.ServiceConnection;
 import android.os.Handler;
+import android.os.Bundle;
+import android.os.IBinder;
 import android.os.Looper;
+import android.os.Message;
+import android.os.Messenger;
+import android.os.RemoteException;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.text.method.DigitsKeyListener;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.util.Log;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
@@ -27,12 +38,15 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 import androidx.media3.exoplayer.ExoPlayer;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.newtube.mobile.car.CarMediaService;
+import com.newtube.mobile.casting.SonosBridgeProtocol;
+import com.newtube.mobile.casting.SonosPlaybackSource;
 import com.newtube.mobile.ui.common.Haptics;
 import com.newtube.mobile.ui.meetune.MeeTune;
 import com.newtube.mobile.ui.playback.MiniPlayerBridge;
 import com.newtube.mobile.ui.playback.MobilePlaybackActivity;
 import com.newtube.mobile.casting.castv2.CastV2Discovery;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -68,9 +82,48 @@ public class CastPickerSheet {
     private Disposable mPairAction;
     private boolean mDiscoveryReady;
     private boolean mClosed;
+    private boolean mSonosBinding;
+    private boolean mMeeTuneMusic;
+    private String mSonosStatus = "idle";
+    private String mSonosName = "";
+    private String mSonosWarning;
+    private String mSonosError;
+    private boolean mSonosPlaying;
+    private List<Bundle> mSonosTargets = Collections.emptyList();
     @Nullable private CastTarget mPendingTarget;
     @Nullable private CastTarget mChooserTarget;
     @Nullable private OnBackPressedCallback mChooserBackCallback;
+    @Nullable private Messenger mSonosService;
+
+    private final Messenger mSonosClient = new Messenger(new Handler(Looper.getMainLooper()) {
+        @Override public void handleMessage(Message message) {
+            if (message.what == SonosBridgeProtocol.MSG_STATE) {
+                applySonosState(message.getData());
+            }
+        }
+    });
+
+    private final ServiceConnection mSonosConnection = new ServiceConnection() {
+        @Override public void onServiceConnected(ComponentName name, IBinder binder) {
+            mSonosService = new Messenger(binder);
+            if (mClosed) {
+                sendSonos(SonosBridgeProtocol.MSG_UNREGISTER, null);
+                if (mSonosBinding) {
+                    mActivity.unbindService(this);
+                    mSonosBinding = false;
+                }
+                return;
+            }
+            sendSonos(SonosBridgeProtocol.MSG_REGISTER, null);
+            if (mMeeTuneMusic) sendSonos(SonosBridgeProtocol.MSG_DISCOVER, null);
+            renderDevices();
+        }
+
+        @Override public void onServiceDisconnected(ComponentName name) {
+            mSonosService = null;
+            renderDevices();
+        }
+    };
 
     public CastPickerSheet(Activity activity) {
         this(activity, CastSessionManager.instance(activity));
@@ -82,6 +135,8 @@ public class CastPickerSheet {
     }
 
     public void show(SheetPresenter presenter) {
+        SonosPlaybackSource.capture(mActivity);
+        mMeeTuneMusic = SonosPlaybackSource.isMeeTuneMusic();
         mDialog = Haptics.watch(new BottomSheetDialog(mActivity));
         View content = LayoutInflater.from(mActivity).inflate(R.layout.sheet_mobile_cast, null);
         mDialog.setContentView(content);
@@ -98,6 +153,7 @@ public class CastPickerSheet {
 
         for (CastTarget target : CastPrefs.getPairedTargets(mActivity)) mDevices.add(target);
         renderDevices();
+        bindSonosBridge();
         mDialog.setOnDismissListener(d -> teardown());
         startDiscovery();
         mHandler.postDelayed(() -> {
@@ -121,6 +177,16 @@ public class CastPickerSheet {
         if (mCastDiscovery != null) mCastDiscovery.stop();
         if (mPairAction != null) mPairAction.dispose();
         mPairAction = null;
+        sendSonos(SonosBridgeProtocol.MSG_UNREGISTER, null);
+        if (mSonosBinding) {
+            try {
+                mActivity.unbindService(mSonosConnection);
+            } catch (IllegalArgumentException ignored) {
+                // The service may have disconnected while the sheet was closing.
+            }
+            mSonosBinding = false;
+        }
+        mSonosService = null;
     }
 
     void startDiscovery() {
@@ -165,10 +231,146 @@ public class CastPickerSheet {
                 showChooser(preferred);
             });
         }
+        boolean sonos = addSonosRows();
         mProgressRow.setVisibility(mDiscoveryReady ? View.GONE : View.VISIBLE);
-        mEmptyView.setVisibility(mDiscoveryReady && devices.isEmpty() && !car ? View.VISIBLE : View.GONE);
-        mSmartTubePrompt.setVisibility(hasSmartTube ? View.GONE : View.VISIBLE);
+        mEmptyView.setVisibility(mDiscoveryReady && devices.isEmpty() && !car && !sonos
+                ? View.VISIBLE : View.GONE);
+        mSmartTubePrompt.setVisibility(hasSmartTube || sonos ? View.GONE : View.VISIBLE);
         if (mChooserTarget != null) showChooser(mChooserTarget);
+    }
+
+    private void bindSonosBridge() {
+        if (mSonosBinding) return;
+        Intent service = new Intent().setClassName(mActivity, SonosBridgeProtocol.SERVICE_CLASS);
+        mSonosBinding = mActivity.bindService(service, mSonosConnection, Context.BIND_AUTO_CREATE);
+    }
+
+    private boolean addSonosRows() {
+        if ("casting".equals(mSonosStatus)) {
+            String name = mSonosName.trim().isEmpty()
+                    ? mActivity.getString(R.string.mobile_cast_sonos) : mSonosName;
+            int subtitle = mSonosPlaying
+                    ? R.string.mobile_cast_sonos_playing : R.string.mobile_cast_sonos_paused;
+            View row = inflateRow(mTargetsContainer, name, subtitle);
+            row.findViewById(R.id.cast_target_progress).setVisibility(View.GONE);
+            View more = row.findViewById(R.id.cast_target_more);
+            more.setVisibility(View.VISIBLE);
+            row.setOnClickListener(v -> sendSonos(SonosBridgeProtocol.MSG_TOGGLE_PLAYBACK, null));
+            more.setContentDescription(mActivity.getString(R.string.mobile_cast_sonos_options));
+            more.setOnClickListener(v -> showSonosActions(more));
+            return true;
+        }
+
+        if ("connecting".equals(mSonosStatus)) {
+            View row = inflateRow(
+                    mTargetsContainer,
+                    mActivity.getString(R.string.mobile_cast_sonos_connecting),
+                    R.string.mobile_cast_sonos_subtitle);
+            row.findViewById(R.id.cast_target_progress).setVisibility(View.VISIBLE);
+            row.findViewById(R.id.cast_target_more).setVisibility(View.GONE);
+            row.setOnClickListener(v -> sendSonos(SonosBridgeProtocol.MSG_CANCEL_CONNECTION, null));
+            return true;
+        }
+
+        if (!mMeeTuneMusic) return false;
+        if ("discovering".equals(mSonosStatus)) {
+            View row = inflateRow(
+                    mTargetsContainer,
+                    mActivity.getString(R.string.mobile_cast_sonos_discovering),
+                    R.string.mobile_cast_sonos_subtitle);
+            row.findViewById(R.id.cast_target_progress).setVisibility(View.VISIBLE);
+            row.findViewById(R.id.cast_target_more).setVisibility(View.GONE);
+            return true;
+        }
+        if ("error".equals(mSonosStatus)) {
+            View row = inflateRow(
+                    mTargetsContainer,
+                    mSonosError == null || mSonosError.trim().isEmpty()
+                            ? mActivity.getString(R.string.mobile_cast_sonos_unavailable)
+                            : mSonosError,
+                    R.string.mobile_cast_sonos_retry);
+            row.findViewById(R.id.cast_target_progress).setVisibility(View.GONE);
+            row.findViewById(R.id.cast_target_more).setVisibility(View.GONE);
+            row.setOnClickListener(v -> sendSonos(SonosBridgeProtocol.MSG_DISCOVER, null));
+            return true;
+        }
+
+        boolean added = false;
+        for (Bundle target : mSonosTargets) {
+            String displayName = target.getString(SonosBridgeProtocol.KEY_DISPLAY_NAME,
+                    target.getString(SonosBridgeProtocol.KEY_NAME, mActivity.getString(R.string.mobile_cast_sonos)));
+            View row = inflateRow(mTargetsContainer, displayName, R.string.mobile_cast_sonos_subtitle);
+            row.findViewById(R.id.cast_target_progress).setVisibility(View.GONE);
+            row.findViewById(R.id.cast_target_more).setVisibility(View.GONE);
+            row.setOnClickListener(v -> connectSonos(target));
+            added = true;
+        }
+        return added;
+    }
+
+    private void connectSonos(Bundle target) {
+        SonosPlaybackSource.capture(mActivity);
+        if (!SonosPlaybackSource.isMeeTuneMusic()) {
+            MessageHelpers.showMessage(mActivity, R.string.mobile_cast_sonos_music_only);
+            return;
+        }
+        sendSonos(SonosBridgeProtocol.MSG_CONNECT, target);
+    }
+
+    private void showSonosActions(View anchor) {
+        PopupMenu menu = new PopupMenu(mActivity, anchor);
+        menu.getMenu().add(mSonosPlaying
+                ? R.string.mobile_cast_sonos_pause : R.string.mobile_cast_sonos_resume)
+                .setOnMenuItemClickListener(item -> {
+                    sendSonos(SonosBridgeProtocol.MSG_TOGGLE_PLAYBACK, null);
+                    return true;
+                });
+        menu.getMenu().add(R.string.mobile_cast_sonos_disconnect)
+                .setOnMenuItemClickListener(item -> {
+                    sendSonos(SonosBridgeProtocol.MSG_DISCONNECT, null);
+                    return true;
+                });
+        menu.show();
+    }
+
+    private void applySonosState(Bundle state) {
+        if (mClosed || state == null) return;
+        String previousStatus = mSonosStatus;
+        String previousError = mSonosError;
+        String previousWarning = mSonosWarning;
+        mSonosStatus = state.getString(SonosBridgeProtocol.KEY_STATUS, "idle");
+        mSonosName = state.getString(SonosBridgeProtocol.KEY_DISPLAY_NAME,
+                state.getString(SonosBridgeProtocol.KEY_NAME, ""));
+        mSonosPlaying = state.getBoolean(SonosBridgeProtocol.KEY_PLAYING, false);
+        mSonosWarning = state.getString(SonosBridgeProtocol.KEY_WARNING);
+        mSonosError = state.getString(SonosBridgeProtocol.KEY_ERROR);
+        if (state.containsKey(SonosBridgeProtocol.KEY_TARGETS)) {
+            ArrayList<Bundle> targets = state.getParcelableArrayList(SonosBridgeProtocol.KEY_TARGETS);
+            mSonosTargets = targets == null ? Collections.emptyList() : new ArrayList<>(targets);
+        } else if ("idle".equals(mSonosStatus) || "error".equals(mSonosStatus)) {
+            mSonosTargets = Collections.emptyList();
+        }
+        if ("error".equals(mSonosStatus) && mSonosError != null
+                && (!"error".equals(previousStatus) || !mSonosError.equals(previousError))) {
+            MessageHelpers.showMessage(mActivity, mSonosError);
+        } else if (mSonosWarning != null && !mSonosWarning.equals(previousWarning)) {
+            MessageHelpers.showMessage(mActivity, mSonosWarning);
+        }
+        renderDevices();
+    }
+
+    private void sendSonos(int what, @Nullable Bundle data) {
+        Messenger service = mSonosService;
+        if (service == null) return;
+        Message message = Message.obtain(null, what);
+        message.replyTo = mSonosClient;
+        if (data != null) message.setData(new Bundle(data));
+        try {
+            service.send(message);
+        } catch (RemoteException failure) {
+            mSonosService = null;
+            Log.w("CastPickerSheet", "Sonos service is unavailable", failure);
+        }
     }
 
     static boolean shouldWaitForDiscovery(boolean discoveryReady, CastTarget preferred) {
