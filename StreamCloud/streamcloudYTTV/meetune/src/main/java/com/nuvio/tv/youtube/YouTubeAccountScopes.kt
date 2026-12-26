@@ -74,7 +74,6 @@ object YouTubeAccountScopes {
         }
         signIn.invalidateCache()
         YouTubeServiceManager.instance().invalidateCache()
-        Engine.resetClient()
     }
 
     /** (Nothing to keep: MeeTube TV hands the account over anew each time.) */

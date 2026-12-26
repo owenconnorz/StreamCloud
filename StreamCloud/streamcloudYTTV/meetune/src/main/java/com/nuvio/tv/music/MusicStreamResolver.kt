@@ -97,7 +97,6 @@ object MusicStreamResolver {
 
         // (the engine keeps the last video's links too: after a refusal they must not come back)
         if (forgotten.remove(videoId)) runCatching { Engine.forgetLinks() }
-        runCatching { Engine.resetClient() }
         var info = manager.mediaItemService.getFormatInfoObserve(videoId).blockingFirst()
         var attempts = 0
         while (!playable(info) && attempts++ < MAX_CLIENT_SWITCHES) {
