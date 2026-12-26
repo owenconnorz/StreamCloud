@@ -2937,7 +2937,7 @@ fun StreamCloudApp(
                             showProfilePicker = true
                         },
                         onTabSelected = { route ->
-                            navigateToTab(nav, route)
+                            selectStreamCloudNavTab(context, nav, route, isTvFormFactor)
                         },
                         onSearchClick = {
                             if (
@@ -3084,7 +3084,7 @@ fun StreamCloudApp(
                                                     navPillVPad = navPillVPad,
                                                     onOpenPlugins = { nav.navigate("plugins") },
                                                     onTabSelected = { route ->
-                                                        navigateToTab(nav, route)
+                                                        selectStreamCloudNavTab(context, nav, route, isTvFormFactor)
                                                     },
                                                 )
                                             }
@@ -4827,6 +4827,33 @@ private fun navJellyWobble(progress: Float): Float =
     } else {
         (1.57 * exp(-4.0 * progress) * sin(4.0 * PI * progress)).toFloat()
     }
+
+private fun selectStreamCloudNavTab(
+    context: android.content.Context,
+    nav: NavHostController,
+    route: String,
+    isTv: Boolean,
+) {
+    if (route == Tab.Music.route && !isTv) {
+        try {
+            context.startActivity(
+                android.content.Intent().setClassName(
+                    context.packageName,
+                    "com.newtube.mobile.ui.meetune.MeeTuneActivity",
+                ),
+            )
+        } catch (failure: android.content.ActivityNotFoundException) {
+            android.util.Log.e("StreamCloud", "MeeTune is not available in this app build.", failure)
+            android.widget.Toast.makeText(
+                context,
+                "MeeTune is not available in this build.",
+                android.widget.Toast.LENGTH_LONG,
+            ).show()
+        }
+        return
+    }
+    navigateToTab(nav, route)
+}
 
 private fun navigateToTab(nav: NavHostController, route: String) {
     nav.navigate(route) {
