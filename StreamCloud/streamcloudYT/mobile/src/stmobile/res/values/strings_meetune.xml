@@ -7,7 +7,6 @@
     <string name="meetune_library">Library</string>
     <string name="meetune_search">Search</string>
     <string name="meetune_nav_music">Music</string>
-    <string name="meetune_nav_music_library">Music library</string>
     <string name="meetune_nav_movies">Movies</string>
     <string name="meetune_nav_youtube">YouTube</string>
     <string name="meetune_nav_unavailable">That StreamCloud section is unavailable in this build.</string>

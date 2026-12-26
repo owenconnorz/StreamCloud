@@ -435,7 +435,7 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
         mStreamCloudNavTabs = findViewById(R.id.meetune_nav_tabs);
         addStreamCloudNavTab(HOME, getString(R.string.meetune_nav_music), R.drawable.ic_nav_home);
         addStreamCloudNavTab(EXPLORE, getString(R.string.meetune_explore), R.drawable.ic_meetune_explore);
-        addStreamCloudNavTab(LIBRARY, getString(R.string.meetune_nav_music_library), R.drawable.ic_meetune_library);
+        addStreamCloudNavTab(LIBRARY, getString(R.string.meetune_library), R.drawable.ic_meetune_library);
         addStreamCloudNavTab(SEARCH, getString(R.string.meetune_search), R.drawable.ic_mobile_search);
         addStreamCloudNavTab(STREAMCLOUD_MOVIES, getString(R.string.meetune_nav_movies), R.drawable.ic_streamcloud_movies);
         addStreamCloudNavTab(STREAMCLOUD_YOUTUBE, getString(R.string.meetune_nav_youtube), R.drawable.ic_streamcloud_youtube);
@@ -481,6 +481,7 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
                 openStreamCloudDestination("youtube");
             } else {
                 mNavBar.select(id);
+                switchTab(id);
             }
         });
     }
