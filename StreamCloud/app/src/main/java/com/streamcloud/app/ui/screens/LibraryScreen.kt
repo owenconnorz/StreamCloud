@@ -400,6 +400,8 @@ fun LibraryScreen(
     }
 }
 
+}
+
 @Composable
 private fun MovieWatchlistsLibrarySection(
     defaultItems: List<WatchlistEntity>,
@@ -1383,75 +1385,6 @@ private fun TrackEntity.toYtmSong(): YtmSong {
         thumbnail = thumbnail,
         durationSeconds = durationSec,
     )
-}
-
-@Composable
-private fun LibrarySubHeader(
-    tab: LibTab,
-    localTileCount: Int,
-    ytLibrary: YtMusicLibrary,
-    ytLoading: Boolean,
-    onRefresh: () -> Unit,
-) {
-
-    val count = when (tab) {
-        LibTab.Playlists -> localTileCount + ytLibrary.playlists.size
-        LibTab.Albums -> ytLibrary.albums.size
-        LibTab.Artists -> ytLibrary.artists.size
-        LibTab.Songs -> ytLibrary.likedSongs.size
-    }
-    val label = when (tab) {
-        LibTab.Playlists -> "playlists"
-        LibTab.Albums -> "albums"
-        LibTab.Artists -> "artists"
-        LibTab.Songs -> "songs"
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-
-        Row(
-            Modifier
-                .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                "Date added",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.width(4.dp))
-            Icon(
-                Icons.Default.ArrowDropDown, null,
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-        Spacer(Modifier.width(10.dp))
-        Text(
-            "$count $label",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        IconButton(onClick = onRefresh, enabled = !ytLoading) {
-            if (ytLoading) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            } else {
-                Icon(
-                    Icons.Default.Refresh,
-                    contentDescription = "Sync YouTube Music",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-    Spacer(Modifier.height(4.dp))
 }
 
 @Composable

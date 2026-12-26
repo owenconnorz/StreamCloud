@@ -68,6 +68,7 @@ dependencies {
     implementation(project(":sharedutils"))
     implementation(project(":mediaserviceinterfaces"))
     implementation("io.reactivex.rxjava2:rxjava:2.2.21")
+    implementation("io.reactivex.rxjava3:rxjava:3.1.12")
 
     implementation(platform("androidx.compose:compose-bom:2025.12.01"))
     implementation("androidx.compose.ui:ui")

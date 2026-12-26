@@ -51,12 +51,16 @@ object ProviderLyrics {
         } else null
         is JsonArray -> element.mapNotNull(::extract).joinToString("\n").takeIf { it.isNotBlank() }
         is JsonObject -> {
-            if (element["isError"]?.toString() == "true" || element["ok"]?.toString() == "false" ||
+            val isError = element["isError"]?.toString() == "true" ||
+                element["ok"]?.toString() == "false" ||
                 element["error"]?.let { it !is JsonNull && it.toString() !in setOf("false", "\"\"") } == true
-            ) return null
-            CONTENT_KEYS.asSequence().mapNotNull { element[it]?.let(::extract) }.firstOrNull()
-                ?: (element["metadata"] as? JsonObject)?.let(::extract)
-                ?: element["words"]?.let(::extract)
+            if (isError) {
+                null
+            } else {
+                CONTENT_KEYS.asSequence().mapNotNull { element[it]?.let(::extract) }.firstOrNull()
+                    ?: (element["metadata"] as? JsonObject)?.let(::extract)
+                    ?: element["words"]?.let(::extract)
+            }
         }
     }
 

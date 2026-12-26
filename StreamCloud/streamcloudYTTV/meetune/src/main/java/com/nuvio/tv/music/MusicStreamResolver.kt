@@ -102,7 +102,7 @@ object MusicStreamResolver {
         var attempts = 0
         while (!playable(info) && attempts++ < MAX_CLIENT_SWITCHES) {
             Log.i(TAG, "client ${info.clientInfo?.clientName} gave no playable formats for $videoId; switching")
-            runCatching { manager.switchNextClientNow() }
+            runCatching { manager.applyNoPlaybackFix() }
             info = manager.mediaItemService.getFormatInfoObserve(videoId).blockingFirst()
         }
         if (info.isUnplayable) {
@@ -125,9 +125,9 @@ object MusicStreamResolver {
             else -> null
         }
 
-        val headers = info.clientInfo?.userAgent?.takeIf { it.isNotBlank() }
-            ?.let { mapOf("User-Agent" to it) }
-            .orEmpty()
+        // The engine's ClientInfo does not expose its User-Agent. ExoPlayer supplies the
+        // configured Android TV agent; keep only stream-specific headers here.
+        val headers = emptyMap<String, String>()
 
         Log.i(
             TAG,
@@ -135,7 +135,12 @@ object MusicStreamResolver {
                 "dash=${info.containsDashFormats()} hls=${info.containsHlsUrl()}"
         )
         MusicStreamRecovery.noteClient(videoId, info.clientInfo?.clientName)
-        val resolved = ResolvedMusicStream(videoId, url, headers, mimeType)
+        val resolved = ResolvedMusicStream(
+            videoId = videoId,
+            url = url,
+            headers = headers,
+            mimeType = mimeType,
+        )
         if (cache.size >= 64) cache.clear()
         cache[videoId] = resolved
         return resolved

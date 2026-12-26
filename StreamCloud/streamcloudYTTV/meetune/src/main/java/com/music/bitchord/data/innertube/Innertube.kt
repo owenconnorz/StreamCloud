@@ -326,8 +326,10 @@ object Innertube {
     }
 
     /** The brand channel to send, chosen one first. */
-    private fun pageIdFor(session: SessionScope?): String? =
-        (channelOverride ?: return session?.pageId).pageId
+    private fun pageIdFor(session: SessionScope?): String? {
+        val override = channelOverride
+        return if (override != null) override.pageId else session?.pageId
+    }
 
     /**
      * The account to send as `onBehalfOfUser`, chosen one first.
@@ -337,8 +339,10 @@ object Innertube {
      * channel's [pageId] describes an account/page combination that doesn't
      * exist.
      */
-    private fun dataSyncIdFor(session: SessionScope?): String? =
-        (channelOverride ?: return session?.dataSyncId).dataSyncId
+    private fun dataSyncIdFor(session: SessionScope?): String? {
+        val override = channelOverride
+        return if (override != null) override.dataSyncId else session?.dataSyncId
+    }
 
     /** Which account in the cookie jar, chosen channel's first. */
     private fun authUserFor(session: SessionScope?): String =
