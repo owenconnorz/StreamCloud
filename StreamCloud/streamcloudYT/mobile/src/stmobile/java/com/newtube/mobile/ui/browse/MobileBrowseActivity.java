@@ -1674,6 +1674,8 @@ public class MobileBrowseActivity extends MobileActivity
         mSearchButton.setOnClickListener(v -> SearchPresenter.instance(this).startSearch(null));
         View searchDock = findViewById(R.id.mobile_search_dock);
         searchDock.setOnClickListener(v -> SearchPresenter.instance(this).startSearch(null));
+        com.newtube.mobile.ui.common.Glass.blur(
+                searchDock, findViewById(R.id.mobile_blur_target));
         syncSearchDock();
         if (com.newtube.mobile.ui.common.YouTubeMode.isOn(this)) {
             com.newtube.mobile.ui.common.YouTubeMode.dockBar(searchDock, null);
@@ -1685,8 +1687,10 @@ public class MobileBrowseActivity extends MobileActivity
         View searchDock = findViewById(R.id.mobile_search_dock);
         boolean separate = com.newtube.mobile.ui.common.YouTubeMode.isOn(this) || !NavTabs.searchOnTop(this);
         searchDock.setVisibility(separate ? View.VISIBLE : View.GONE);
-        com.newtube.mobile.ui.common.NavStyle.applyBubble(
-                (com.newtube.mobile.ui.common.GlassView) searchDock);
+        if (!com.newtube.mobile.ui.common.YouTubeMode.isOn(this)) {
+            com.newtube.mobile.ui.common.NavStyle.applyBubble(
+                    (com.newtube.mobile.ui.common.GlassView) searchDock);
+        }
 
         androidx.constraintlayout.widget.ConstraintLayout.LayoutParams barParams =
                 (androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)

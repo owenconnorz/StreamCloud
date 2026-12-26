@@ -1517,9 +1517,8 @@ public final class MeeTune {
         return !off(context) && !prefs(context).getBoolean("home_hint_closed", false);
     }
 
-    /** MEETUBE(meetune off): Settings > Advanced - MeeTube shows no way into MeeTune at all. */
+    /** Settings > Advanced can hide MeeTune; otherwise the YouTube brand icon switches into Music. */
     public static boolean off(Context context) {
-        if (true) return true; // STREAMCLOUD: StreamCloud has its own Music page
         return prefs(context).getBoolean("off", false);
     }
 

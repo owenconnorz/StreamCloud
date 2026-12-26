@@ -506,17 +506,6 @@
                     android:textColor="@color/mobile_color_on_surface"
                     android:textSize="15sp" />
 
-                <TextView
-                    android:id="@+id/mobile_source_picker_chevron"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:importantForAccessibility="no"
-                    android:text="⌄"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="18sp"
-                    android:visibility="gone" />
-
                 <!-- MEETUBE(issue #301): while the phone has no working connection the pill grows
                      this red label; Home is then Smart Offline's saved batch. -->
                 <TextView
@@ -878,6 +867,7 @@
         android:focusable="true"
         android:visibility="gone"
         app:glassCornerRadius="999dp"
+        app:glassLiquid="?attr/meetubeNavLiquid"
         app:glassTint="?attr/meetubeNavTint"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
