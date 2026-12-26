@@ -1959,8 +1959,9 @@ public class MobileBrowseActivity extends MobileActivity
 
     private void openStreamCloudTab(String route) {
         // The Music destination inside MeeTube should open MeeTube's own MeeTune screen.
+        // Do not fall through to StreamCloud Music when MeeTune is disabled in Advanced settings.
         // Movies and Library remain StreamCloud destinations in the host app.
-        if ("music".equals(route) && !com.newtube.mobile.ui.meetune.MeeTune.off(this)) {
+        if ("music".equals(route)) {
             com.newtube.mobile.ui.meetune.MeeTune.open(this);
             return;
         }
