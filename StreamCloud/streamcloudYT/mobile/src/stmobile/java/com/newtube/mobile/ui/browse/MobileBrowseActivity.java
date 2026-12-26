@@ -105,7 +105,7 @@ import java.util.Map;
  * {@code BottomNavigationView} hard-caps at 5 items, but {@code BrowsePresenter} can
  * deliver 10+ sections (Home, Trending, Subscriptions, History, Music, Gaming, News,
  * Playlists, Settings, ...). The bar shows only Home, the two tabs picked in {@link NavTabs},
- * Search and the synthetic You tab - no backfill; every other
+ * and the synthetic You tab; Search stays in its own button, with no backfill. Every other
  * delivered section (and Settings, and the account entry) is reachable through the You
  * tab's list instead (YouTube's "You" model - there is no drawer).
  *
@@ -1672,6 +1672,35 @@ public class MobileBrowseActivity extends MobileActivity
      */
     private void setupSearchButton() {
         mSearchButton.setOnClickListener(v -> SearchPresenter.instance(this).startSearch(null));
+        View searchDock = findViewById(R.id.mobile_search_dock);
+        searchDock.setOnClickListener(v -> SearchPresenter.instance(this).startSearch(null));
+        syncSearchDock();
+        if (com.newtube.mobile.ui.common.YouTubeMode.isOn(this)) {
+            com.newtube.mobile.ui.common.YouTubeMode.dockBar(searchDock, null);
+        }
+    }
+
+    /** Search stays outside the horizontally scrolling destination pill, like StreamCloud's dock. */
+    private void syncSearchDock() {
+        View searchDock = findViewById(R.id.mobile_search_dock);
+        boolean separate = com.newtube.mobile.ui.common.YouTubeMode.isOn(this) || !NavTabs.searchOnTop(this);
+        searchDock.setVisibility(separate ? View.VISIBLE : View.GONE);
+        com.newtube.mobile.ui.common.NavStyle.applyBubble(
+                (com.newtube.mobile.ui.common.GlassView) searchDock);
+
+        androidx.constraintlayout.widget.ConstraintLayout.LayoutParams barParams =
+                (androidx.constraintlayout.widget.ConstraintLayout.LayoutParams)
+                        findViewById(R.id.mobile_nav_glass).getLayoutParams();
+        if (separate) {
+            barParams.endToStart = R.id.mobile_search_dock;
+            barParams.endToEnd = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET;
+            barParams.setMarginEnd(Math.round(8 * getResources().getDisplayMetrics().density));
+        } else {
+            barParams.endToStart = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET;
+            barParams.endToEnd = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
+            barParams.setMarginEnd(0);
+        }
+        findViewById(R.id.mobile_nav_glass).setLayoutParams(barParams);
     }
 
     // ---------------------------------------------------------------------------------
@@ -2862,7 +2891,8 @@ public class MobileBrowseActivity extends MobileActivity
      * and Delete all on the Downloads page (issue #533). With none of them the whole pill goes.
      */
     private void syncTopActions() {
-        boolean search = NavTabs.searchOnTop(this);
+        boolean search = NavTabs.searchOnTop(this)
+                && !com.newtube.mobile.ui.common.YouTubeMode.isOn(this);
         boolean cast = com.newtube.mobile.ui.common.HomeBar.castShown(this);
         boolean bell = com.newtube.mobile.ui.common.HomeBar.bellShown(this);
         boolean deleteAll = isDownloadsSectionShowing()
@@ -4889,20 +4919,7 @@ public class MobileBrowseActivity extends MobileActivity
     private void rebuildBottomNav() {
         Menu menu = mBottomNav.getMenu();
         List<BrowseSection> navSections = selectNavSections();
-        // MEETUBE(nav tabs): Search goes after Home and as many of the two tabs as Settings put before it.
-        int searchPosition = NavTabs.searchPosition(this);
-        int first = NavTabs.get(this, NavTabs.FIRST);
-        int second = NavTabs.get(this, NavTabs.SECOND);
-        int searchOrder = 0;
-        for (BrowseSection section : navSections) {
-            int id = section.getId();
-            if (id == MediaGroup.TYPE_HOME || (id == first && searchPosition > 0) || (id == second && searchPosition > 1)) {
-                searchOrder++;
-            }
-        }
-
-        boolean searchOnTop = NavTabs.searchOnTop(this); // MEETUBE(search place): then the bar has no Search tab
-        StringBuilder signature = new StringBuilder().append(searchOnTop ? -1 : searchOrder).append('');
+        StringBuilder signature = new StringBuilder().append(-1).append('');
         for (BrowseSection section : navSections) {
             signature.append(toMenuItemId(section.getId())).append('\u0001')
                     .append(section.getTitle()).append('\u0001')
@@ -4910,7 +4927,7 @@ public class MobileBrowseActivity extends MobileActivity
         }
         String newSignature = signature.toString();
 
-        if (newSignature.equals(mNavSignature) && menu.size() == navSections.size() + (searchOnTop ? 1 : 2)) {
+        if (newSignature.equals(mNavSignature) && menu.size() == navSections.size() + 1) {
             // Same tabs as on screen: only re-assert the highlight (the section may have moved).
             mSuppressNavCallback = true;
             reassertNavHighlight(menu, false);
@@ -4926,11 +4943,10 @@ public class MobileBrowseActivity extends MobileActivity
         for (int i = 0; i < navSections.size(); i++) {
             BrowseSection section = navSections.get(i);
 
-            int order = i < searchOrder ? i : i + 1;
             // MEETUBE(issue #81): "Subscriptions" wraps to two lines in a 5-tab bar; the bar says "Subs".
             CharSequence title = section.getId() == MediaGroup.TYPE_SUBSCRIPTIONS
                     ? getString(R.string.mobile_nav_subs) : section.getTitle();
-            android.view.MenuItem item = menu.add(Menu.NONE, toMenuItemId(section.getId()), order, title);
+            android.view.MenuItem item = menu.add(Menu.NONE, toMenuItemId(section.getId()), i, title);
 
             int icon = navIconOrResFor(section);
             if (icon > 0) {
@@ -4938,10 +4954,6 @@ public class MobileBrowseActivity extends MobileActivity
             }
         }
 
-        if (!searchOnTop) {
-            menu.add(Menu.NONE, SEARCH_ITEM_ID, searchOrder,
-                    R.string.mobile_search_button).setIcon(R.drawable.ic_mobile_search);
-        }
         // The synthetic You tab always sits last (account + extra sections + settings).
         menu.add(Menu.NONE, YOU_ITEM_ID, navSections.size() + 1, R.string.mobile_nav_you)
                 .setIcon(R.drawable.ic_nav_you);
@@ -5130,15 +5142,12 @@ public class MobileBrowseActivity extends MobileActivity
         applyStreamCloudNavTabSize();
         mBottomNav.setLabelVisibilityMode(NavTabs.showLabels(this) // MEETUBE(nav labels)
                 ? BottomNavigationView.LABEL_VISIBILITY_LABELED : BottomNavigationView.LABEL_VISIBILITY_UNLABELED);
-        // MEETUBE(search place): Search in the top bar or the bottom one, as Settings > Tabs says.
-        boolean searchOnTop = NavTabs.searchOnTop(this);
+        // MEETUBE(search dock): keep its placement in sync with the user's top-bar preference.
+        syncSearchDock();
         syncTopActions();
         updateStrip();
         if (mYouShowing && mYouHistoryAdapter != null) {
             loadYouHistory(); // back from a video: it pops into the History row
-        }
-        if (searchOnTop == (mBottomNav.getMenu().findItem(SEARCH_ITEM_ID) != null)) {
-            rebuildNavigation();
         }
         // MEETUBE(search fab): the bubbles' size and corners, as Settings > Customization says.
         if (mNavFold != null && mNavFold.applySettings()) {
@@ -5460,16 +5469,16 @@ public class MobileBrowseActivity extends MobileActivity
     private static final String EXTRA_NAV_TAB = "meetube_nav_tab";
 
     /**
-     * MEETUBE(search nav): fills {@code bar} with Browse's tabs (Search lit) and wires a tap on one
-     * to go back to Browse on that tab. False when no Browse is open: the screen keeps no bar.
+     * MEETUBE(search nav): fills {@code bar} with Browse's tabs and wires a tap on one to go back
+     * to Browse on that tab. False when no Browse is open: the screen keeps no bar.
      */
     public static boolean copyNavTabs(android.app.Activity screen, BottomNavigationView bar, Runnable onSearchReselected) {
         return copyNavTabs(screen, bar, true, onSearchReselected);
     }
 
     /**
-     * {@code searchLit} false (a channel page): the tab Browse is on stays lit and Search is a tab
-     * like the others, opening Search back in Browse.
+     * {@code searchLit} false (a channel page): the tab Browse is on stays lit. Search remains a
+     * separate control on Browse rather than an item in the copied tabs.
      */
     public static boolean copyNavTabs(android.app.Activity screen, BottomNavigationView bar, boolean searchLit,
                                       Runnable onSearchReselected) {
@@ -5497,7 +5506,7 @@ public class MobileBrowseActivity extends MobileActivity
             com.newtube.mobile.ui.common.NavStyle.apply((com.newtube.mobile.ui.common.GlassView) bar.getParent(), bar);
         }
         NavBloom.attach(bar);
-        // Search in the top bar (MEETUBE(search place)): the tab Browse is on stays lit, and a tap on it goes back too.
+        // Search is outside this tab list; copied destinations return to their Browse section.
         boolean hasSearch = searchLit && source.findItem(SEARCH_ITEM_ID) != null;
         bar.setSelectedItemId(hasSearch ? SEARCH_ITEM_ID : browse.mBottomNav.getSelectedItemId());
         com.google.android.material.navigation.NavigationBarView.OnItemSelectedListener goBack = item -> {

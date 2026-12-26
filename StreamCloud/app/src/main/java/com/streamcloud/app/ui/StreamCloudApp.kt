@@ -539,11 +539,11 @@ fun StreamCloudApp(
     val youtubeNavAccentColor = Color(0xFFFF453A)
     val youtubeNavInactiveColor =
         if (isDarkNavigationTheme) Color(0xADFFFFFF) else Color(0x99000000)
-    val youtubeNavGlassAlpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0xB8 else 0xEB
+    val youtubeNavGlassSurfaceColor =
+        if (isDarkNavigationTheme) Color.White.copy(alpha = 0.14f)
+        else Color.White.copy(alpha = 0.28f)
     val youtubeNavGlassBaseColor =
         if (isDarkNavigationTheme) Color(0xFF1C1C1E) else Color(0xFFF4F4F6)
-    val youtubeNavGlassSurfaceColor =
-        youtubeNavGlassBaseColor.copy(alpha = youtubeNavGlassAlpha / 255f)
     val youtubeNavSolidSurfaceColor = youtubeNavGlassBaseColor
     val youtubeNavSurfaceColor =
         if (navLiquidGlass) youtubeNavGlassSurfaceColor else youtubeNavSolidSurfaceColor
@@ -4848,7 +4848,7 @@ private fun MobileSearchNavButton(
     val buttonShape = CircleShape
     Box(
         modifier = Modifier
-            .size(56.dp)
+            .size(60.dp)
             .shadow(6.dp, buttonShape)
             .clip(buttonShape)
             .clickable {
@@ -4876,7 +4876,7 @@ private fun MobileSearchNavButton(
             imageVector = MaterialIcons.Filled.Search,
             contentDescription = "Search",
             tint = inactiveColor,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(28.dp),
         )
     }
 }
@@ -5058,7 +5058,7 @@ private fun mobileBottomDockConstraintSet(
             } else {
                 end.linkTo(parent.end, margin = 16.dp)
                 width = Dimension.fillToConstraints
-                height = Dimension.value(68.dp)
+                height = Dimension.value(76.dp)
             }
         }
         if (showMiniPlayer) {
@@ -5184,14 +5184,14 @@ private fun NuvioNavItem(
                 painter = painterResource(iconResource),
                 contentDescription = label,
                 tint = iconTint,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(28.dp),
             )
         } else {
             Icon(
                 icon,
                 contentDescription = label,
                 tint = iconTint,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(28.dp),
             )
         }
         if (showLabel) {

@@ -865,6 +865,33 @@
 
     </com.newtube.mobile.ui.common.GlassView>
 
+    <!-- MEETUBE(search dock): Search is its own glass button beside the scrolling destination pill. -->
+    <com.newtube.mobile.ui.common.GlassView
+        android:id="@+id/mobile_search_dock"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_marginEnd="?attr/meetubeNavSideMargin"
+        android:layout_marginBottom="?attr/meetubeNavBottomMargin"
+        android:clickable="true"
+        android:contentDescription="@string/mobile_search_button"
+        android:elevation="6dp"
+        android:focusable="true"
+        android:visibility="gone"
+        app:glassCornerRadius="999dp"
+        app:glassTint="?attr/meetubeNavTint"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_mobile_search"
+            android:tint="@color/mobile_color_on_surface" />
+
+    </com.newtube.mobile.ui.common.GlassView>
+
     <!-- MEETUBE(search fab): a scroll down shrinks the nav bar into this Search bubble in a bottom
          corner, a scroll up stretches it back into the bar (MobileBrowseActivity.morphSearch; the
          corner is Settings > Customization's, set in code). Corners always round: a capsule at any size. -->
