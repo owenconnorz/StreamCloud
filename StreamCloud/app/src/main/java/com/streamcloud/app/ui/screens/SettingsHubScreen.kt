@@ -164,13 +164,10 @@ private val ColourContent    = Color(0xFFFF9B5E)
 private val ColourPrivacy    = Color(0xFFF2AFBC)
 private val ColourStorage    = Color(0xFFA9C96C)
 private val ColourSystem     = Color(0xFF8E9CBE)
-private val ColourSonos      = Color(0xFF56C8D8)
-private val ColourYouTube    = Color(0xFFFF0033)
 
 private enum class SettingsPage {
-    SystemUpdate, SystemUpdateDetails, Appearance, Playback, PlayerAudio, MusicSettings, YouTube, Account,
-    ListenTogether, WatchParty, Content, Privacy, Adult,
-    Storage, BackupRestore, About, Logs, HomeLayout, AndroidAuto
+    SystemUpdate, SystemUpdateDetails, Appearance, Playback, PlayerAudio, Account,
+    WatchParty, Content, Privacy, Adult, Storage, BackupRestore, About, Logs, HomeLayout
 }
 
 private data class TvSettingsNavEntry(
@@ -191,7 +188,6 @@ private val tvSettingsNavEntries = listOf(
     TvSettingsNavEntry("layout", "Layout", Icons.Default.Dashboard, SettingsPage.HomeLayout),
     TvSettingsNavEntry("content", "Content & discovery", Icons.Default.Movie, SettingsPage.Content),
     TvSettingsNavEntry("playback", "Player settings", Icons.Default.PlayArrow, SettingsPage.Playback),
-    TvSettingsNavEntry("youtube", "YouTube", Icons.Default.PlayCircle, SettingsPage.YouTube),
     TvSettingsNavEntry("integrations", "Integrations", Icons.Default.Extension, SettingsPage.Account),
     TvSettingsNavEntry("plugins", "Plugins & Addons", Icons.Default.Extension, opensPlugins = true),
     TvSettingsNavEntry("tracking", "Tracking", Icons.Default.History, SettingsPage.Privacy),
@@ -264,7 +260,6 @@ fun SettingsHubScreen(
     var themeMode           by remember { mutableStateOf("dark") }
     var colorPalette        by remember { mutableStateOf("modern_blue") }
     var dynamicPaletteStyle by remember { mutableStateOf("dynamic") }
-    var dynamicMiniTheme    by remember { mutableStateOf(true) }
     var navLabels           by remember { mutableStateOf(true) }
     var navLiquidGlass      by remember { mutableStateOf(true) }
     var newPlayerDesign     by remember { mutableStateOf(true) }
@@ -281,8 +276,6 @@ fun SettingsHubScreen(
     var lyricsSource        by remember { mutableStateOf("lrclib") }
     var syncedLyrics        by remember { mutableStateOf(true) }
     var loudnessNorm        by remember { mutableStateOf(false) }
-    var canvasEnabled       by remember { mutableStateOf(false) }
-    var ytMusicCanvasEnabled by remember { mutableStateOf(false) }
     var posterStyle         by remember { mutableStateOf("portrait") }
     var pluginsCacheBytes   by remember { mutableStateOf(0L) }
     var smartTrimmer        by remember { mutableStateOf(false) }
@@ -415,7 +408,6 @@ fun SettingsHubScreen(
         dynamicPaletteStyle = DynamicThemePaletteStyle.fromId(
             sl.settings.dynamicThemePaletteStyle.first(),
         ).id
-        dynamicMiniTheme    = sl.settings.dynamicMiniPlayerTheme.first()
         navLabels           = sl.settings.navLabels.first()
         navLiquidGlass      = sl.settings.navLiquidGlass.first()
         newPlayerDesign     = sl.settings.newPlayerDesign.first()
@@ -428,8 +420,6 @@ fun SettingsHubScreen(
         lyricsSource        = sl.settings.lyricsSource.first()
         syncedLyrics        = sl.settings.syncedLyrics.first()
         loudnessNorm        = sl.settings.loudnessNormalization.first()
-        canvasEnabled       = sl.settings.canvasEnabled.first()
-        ytMusicCanvasEnabled = sl.settings.ytMusicCanvasEnabled.first()
         posterStyle         = sl.settings.posterStyle.first()
         safeSearch          = sl.settings.safeSearch.first()
         explicitContent     = sl.settings.explicitContent.first()
@@ -642,7 +632,7 @@ fun SettingsHubScreen(
                     SettingToggle(
                         icon = Icons.Default.PlayCircle, tint = ColourPlayer,
                         title = "Autoplay next",
-                        subtitle = "Continue with the next song or episode automatically",
+                        subtitle = "Continue with the next episode automatically",
                         checked = autoplay,
                         onChange = { autoplay = it; scope.launch { sl.settings.setAutoplayNext(it) } },
                     )
@@ -891,293 +881,6 @@ fun SettingsHubScreen(
                 }
             }
 
-            SettingsPage.YouTube -> {
-                val startPage by sl.settings.youtubeStartPage.collectAsState(initial = "Home")
-                val searchFilter by sl.settings.youtubeSearchFilter.collectAsState(initial = "Videos")
-                val feedPreviews by sl.settings.youtubeFeedPreviews.collectAsState(initial = true)
-                val saveSearchHistory by sl.settings.youtubeSaveSearchHistory.collectAsState(initial = true)
-                val playbackSpeed by sl.settings.youtubePlaybackSpeed.collectAsState(initial = "1.0")
-                val youtubeSearchHistory by sl.settings.youtubeSearchHistory.collectAsState(initial = emptyList())
-                var showClearHistoryDialog by remember { mutableStateOf(false) }
-                val selectedStartPage = startPage.takeIf {
-                    !isTv || it in setOf("Home", "Subs")
-                } ?: "Home"
-
-                SubPageScaffold(
-                    title = "YouTube",
-                    onBack = { currentPage = null },
-                ) {
-                    SettingsGroup {
-                        SubSectionLabel("Feed")
-                        YouTubePreferencePicker(
-                            title = "Start page",
-                            subtitle = "Choose the first YouTube tab shown when it opens",
-                            value = selectedStartPage,
-                            label = when (selectedStartPage) {
-                                "Subs" -> "Subscriptions"
-                                else -> selectedStartPage
-                            },
-                            options = if (isTv) {
-                                listOf("Home" to "Home", "Subs" to "Subscriptions")
-                            } else {
-                                listOf(
-                                    "Home" to "Home",
-                                    "Subs" to "Subscriptions",
-                                    "Shorts" to "Shorts",
-                                    "You" to "You",
-                                )
-                            },
-                            onSelect = { selected ->
-                                scope.launch { sl.settings.setYouTubeStartPage(selected) }
-                            },
-                        )
-                        if (!isTv) {
-                            SettingDivider()
-                            SettingToggle(
-                                icon = Icons.Default.PlayCircle,
-                                tint = ColourYouTube,
-                                title = "Autoplay feed previews",
-                                subtitle = "Play muted video previews as you browse the feed",
-                                checked = feedPreviews,
-                                onChange = { enabled ->
-                                    scope.launch { sl.settings.setYouTubeFeedPreviews(enabled) }
-                                },
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    SettingsGroup {
-                        SubSectionLabel("Playback")
-                        YouTubePreferencePicker(
-                            title = "Default playback speed",
-                            subtitle = "New YouTube videos start at this speed",
-                            value = playbackSpeed,
-                            label = if (playbackSpeed == "1.0") "Normal" else "${playbackSpeed}x",
-                            options = listOf(
-                                "0.5" to "0.5x",
-                                "0.75" to "0.75x",
-                                "1.0" to "Normal",
-                                "1.25" to "1.25x",
-                                "1.5" to "1.5x",
-                                "1.75" to "1.75x",
-                                "2.0" to "2x",
-                            ),
-                            icon = Icons.Default.Speed,
-                            onSelect = { selected ->
-                                scope.launch { sl.settings.setYouTubePlaybackSpeed(selected) }
-                            },
-                        )
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    SettingsGroup {
-                        SubSectionLabel("Search and privacy")
-                        YouTubePreferencePicker(
-                            title = "Default search filter",
-                            subtitle = "Choose the quick filter selected when search opens",
-                            value = searchFilter,
-                            label = searchFilter,
-                            options = listOf(
-                                "All" to "All",
-                                "Videos" to "Videos",
-                                "Channels" to "Channels",
-                                "Playlists" to "Playlists",
-                                "Movies" to "Movies",
-                                "Shorts" to "Shorts",
-                                "Live" to "Live",
-                                "Recently uploaded" to "Recently uploaded",
-                            ),
-                            icon = Icons.Default.Search,
-                            onSelect = { selected ->
-                                scope.launch { sl.settings.setYouTubeSearchFilter(selected) }
-                            },
-                        )
-                        SettingDivider()
-                        SettingToggle(
-                            icon = Icons.Default.History,
-                            tint = ColourYouTube,
-                            title = "Save search history",
-                            subtitle = "Use recent YouTube searches as suggestions",
-                            checked = saveSearchHistory,
-                            onChange = { enabled ->
-                                scope.launch { sl.settings.setYouTubeSaveSearchHistory(enabled) }
-                            },
-                        )
-                        SettingDivider()
-                        SettingNav(
-                            icon = Icons.Default.DeleteSweep,
-                            tint = ColourYouTube,
-                            title = "Clear search history",
-                            subtitle = "Remove saved YouTube search suggestions",
-                            value = if (youtubeSearchHistory.size == 1) "1 search" else "${youtubeSearchHistory.size} searches",
-                            onClick = { if (youtubeSearchHistory.isNotEmpty()) showClearHistoryDialog = true },
-                        )
-                    }
-                }
-
-                if (showClearHistoryDialog) {
-                    AlertDialog(
-                        onDismissRequest = { showClearHistoryDialog = false },
-                        title = { Text("Clear YouTube search history?") },
-                        text = { Text("Saved YouTube search suggestions will be removed from this device.") },
-                        confirmButton = {
-                            TextButton(
-                                onClick = {
-                                    showClearHistoryDialog = false
-                                    scope.launch { sl.settings.clearYouTubeSearchHistory() }
-                                },
-                            ) { Text("Clear history") }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showClearHistoryDialog = false }) { Text("Cancel") }
-                        },
-                    )
-                }
-            }
-
-            SettingsPage.MusicSettings -> SubPageScaffold(
-                title = "Music settings",
-                onBack = { currentPage = null },
-            ) {
-                SettingsGroup {
-                    SubSectionLabel("Audio")
-                    SettingNav(
-                        icon = Icons.Default.GraphicEq, tint = ColourPlayer,
-                        title = "Audio quality",
-                        value = audioQuality.replaceFirstChar { it.uppercase() },
-                        onClick = { showQualityAudioDialog = true },
-                    )
-                    SettingDivider()
-                    SettingToggle(
-                        icon = Icons.Default.VolumeOff, tint = ColourPlayer,
-                        title = "Skip silence",
-                        subtitle = "Automatically skip silent parts in tracks",
-                        checked = skipSilence,
-                        onChange = { skipSilence = it; scope.launch { sl.settings.setSkipSilence(it) } },
-                    )
-                    SettingDivider()
-                    SettingToggle(
-                        icon = Icons.Default.QueueMusic, tint = ColourPlayer,
-                        title = "Persistent queue",
-                        subtitle = "Restore your queue when you reopen the app",
-                        checked = persistentQueue,
-                        onChange = { persistentQueue = it; scope.launch { sl.settings.setPersistentQueue(it) } },
-                    )
-                    SettingDivider()
-                    SettingNav(
-                        icon = Icons.Default.GraphicEq, tint = ColourPlayer,
-                        title = "Crossfade",
-                        value = if (crossfadeDuration == "0") "Off" else "${crossfadeDuration}s",
-                        onClick = { showCrossfadeDialog = true },
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
-                SettingsGroup {
-                    SubSectionLabel("Equalizer")
-                    SettingToggle(
-                        icon = Icons.Default.GraphicEq, tint = ColourPlayer,
-                        title = "Equalizer",
-                        subtitle = if (eqEnabled) "On · ${eqPreset.replaceFirstChar { it.uppercase() }} preset" else "Off",
-                        checked = eqEnabled,
-                        onChange = { eqEnabled = it; scope.launch { sl.settings.setEqEnabled(it) } },
-                    )
-                    if (eqEnabled) {
-                        SettingDivider()
-                        SettingNav(
-                            icon = Icons.Default.GraphicEq, tint = ColourPlayer,
-                            title = "EQ preset",
-                            value = eqPreset.replaceFirstChar { it.uppercase() },
-                            onClick = { showEqDialog = true },
-                        )
-                    }
-                    SettingDivider()
-                    SettingToggle(
-                        icon = Icons.Default.GraphicEq, tint = ColourPlayer,
-                        title = "Loudness normalization",
-                        subtitle = "Reduce volume differences between tracks",
-                        checked = loudnessNorm,
-                        onChange = { loudnessNorm = it; scope.launch { sl.settings.setLoudnessNormalization(it) } },
-                    )
-                    SettingDivider()
-                    SettingToggle(
-                        icon = Icons.Default.GraphicEq, tint = ColourPlayer,
-                        title = "Bass boost",
-                        subtitle = "Adds extra low-end punch",
-                        checked = bassBoost,
-                        onChange = { bassBoost = it; scope.launch { sl.settings.setBassBoost(it) } },
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
-                SettingsGroup {
-                    SubSectionLabel("Lyrics")
-                    SettingNav(
-                        icon = Icons.Default.Subtitles, tint = ColourPlayer,
-                        title = "Lyrics source",
-                        value = when (lyricsSource) {
-                            "musixmatch" -> "Musixmatch"
-                            "genius" -> "Genius"
-                            else -> "LRCLib"
-                        },
-                        onClick = { showLyricsSourceDialog = true },
-                    )
-                    SettingDivider()
-                    SettingToggle(
-                        icon = Icons.Default.Subtitles, tint = ColourPlayer,
-                        title = "Synchronized lyrics",
-                        subtitle = "Show time-synced scrolling lyrics when available",
-                        checked = syncedLyrics,
-                        onChange = { syncedLyrics = it; scope.launch { sl.settings.setSyncedLyrics(it) } },
-                    )
-                }
-            }
-
-            SettingsPage.AndroidAuto -> AndroidAutoSettingsPage(
-                visibleSections = androidAutoVisibleSections,
-                sectionOrder = androidAutoSectionOrder,
-                quickAddDestination = androidAutoQuickAddDestination,
-                localPlaylists = localPlaylists,
-                pinnedPlaylists = androidAutoPinnedPlaylists,
-                playlistPlaybackMode = androidAutoPlaylistPlaybackMode,
-                songPlaybackMode = androidAutoSongPlaybackMode,
-                voiceSearchConflict = androidAutoVoiceSearchConflict,
-                showYoutubeSuggestions = androidAutoShowYoutubeSuggestions,
-                songsSearchLimit = androidAutoSongsSearchLimit,
-                onBack = { currentPage = null },
-                onVisibleSectionsChange = { ids ->
-                    androidAutoVisibleSections = ids
-                    scope.launch { sl.settings.setAndroidAutoVisibleSections(ids) }
-                },
-                onOrderChange = { ids ->
-                    androidAutoSectionOrder = ids
-                    scope.launch { sl.settings.setAndroidAutoSectionOrder(ids) }
-                },
-                onQuickAddClick = { showAutoDestinationDialog = true },
-                onPinnedPlaylistsChange = { playlists ->
-                    androidAutoPinnedPlaylists = playlists
-                    scope.launch { sl.settings.setAndroidAutoPinnedPlaylists(playlists) }
-                },
-                onPlaylistPlaybackModeChange = { mode ->
-                    androidAutoPlaylistPlaybackMode = mode
-                    scope.launch { sl.settings.setAndroidAutoPlaylistPlaybackMode(mode) }
-                },
-                onSongPlaybackModeChange = { mode ->
-                    androidAutoSongPlaybackMode = mode
-                    scope.launch { sl.settings.setAndroidAutoSongPlaybackMode(mode) }
-                },
-                onVoiceSearchConflictChange = { mode ->
-                    androidAutoVoiceSearchConflict = mode
-                    scope.launch { sl.settings.setAndroidAutoVoiceSearchConflict(mode) }
-                },
-                onYoutubeSuggestionsChange = {
-                    androidAutoShowYoutubeSuggestions = it
-                    scope.launch { sl.settings.setAndroidAutoShowYoutubeSuggestions(it) }
-                },
-                onSongsSearchLimitChange = {
-                    androidAutoSongsSearchLimit = it
-                    scope.launch { sl.settings.setAndroidAutoSongsSearchLimit(it) }
-                },
-            )
-
-
             SettingsPage.SystemUpdate -> if (isTv) {
                 SelectedAppPaletteTheme {
                     SubPageScaffold(
@@ -1272,7 +975,7 @@ fun SettingsHubScreen(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            "The selected palette accents every screen, including Adult. Music keeps its artwork colors.",
+                            "The selected palette accents StreamCloud screens. MeeTune controls its own appearance.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp),
@@ -1293,14 +996,14 @@ fun SettingsHubScreen(
                             icon = Icons.Default.Palette,
                             tint = MaterialTheme.colorScheme.primary,
                             title = "Dynamic color",
-                            subtitle = "Use artwork colors in Music and the mini-player; other screens use the selected palette.",
+                            subtitle = "Use Android's system colors when available; otherwise use the selected palette.",
                             checked = dynamicColor,
                             onChange = {
                                 dynamicColor = it
                                 scope.launch { sl.settings.setDynamicColor(it) }
                             },
                         )
-                        if (dynamicColor || dynamicMiniTheme) {
+                        if (dynamicColor) {
                             SettingDivider()
                             DynamicPaletteStyleSetting(
                                 selected = dynamicPaletteStyle,
@@ -1316,15 +1019,7 @@ fun SettingsHubScreen(
                 }
                 Spacer(Modifier.height(16.dp))
                 SettingsGroup {
-                    SubSectionLabel("Mini-player")
-                    SettingToggle(
-                        icon = Icons.Default.Palette, tint = MaterialTheme.colorScheme.primary,
-                        title = "Dynamic theme",
-                        subtitle = "Tint the mini-player background and progress ring with album art colours",
-                        checked = dynamicMiniTheme,
-                        onChange = { dynamicMiniTheme = it; scope.launch { sl.settings.setDynamicMiniPlayerTheme(it) } },
-                    )
-                    SettingDivider()
+                    SubSectionLabel("Navigation")
                     SettingToggle(
                         icon = Icons.Default.Visibility, tint = MaterialTheme.colorScheme.primary,
                         title = "Navigation labels",
@@ -1349,42 +1044,6 @@ fun SettingsHubScreen(
                         title = "New player design",
                         checked = newPlayerDesign,
                         onChange = { newPlayerDesign = it; scope.launch { sl.settings.setNewPlayerDesign(it) } },
-                    )
-                    SettingDivider()
-                    SettingToggle(
-                        icon = Icons.Default.PlayCircle, tint = Color(0xFF1ED760),
-                        title = "Spotify Canvas",
-                        subtitle = "Show a short looping video behind the now-playing screen",
-                        checked = canvasEnabled,
-                        onChange = {
-                            canvasEnabled = it
-                            if (it) ytMusicCanvasEnabled = false
-                            scope.launch { sl.settings.setCanvasEnabled(it) }
-                        },
-                    )
-                    SettingDivider()
-                    SettingToggle(
-                        icon = Icons.Default.PlayCircle,
-                        tint = Color(0xFFFF0033),
-                        title = "YouTube Music Canvas",
-                        subtitle = if (canvasEnabled) {
-                            "Turn off Spotify Canvas first"
-                        } else {
-                            "Show YouTube Music videos full-screen behind the now-playing controls"
-                        },
-                        checked = ytMusicCanvasEnabled,
-                        onChange = { enabled ->
-                            if (enabled && canvasEnabled) {
-                                android.widget.Toast.makeText(
-                                    context,
-                                    "Turn off Spotify Canvas first",
-                                    android.widget.Toast.LENGTH_SHORT,
-                                ).show()
-                            } else {
-                                ytMusicCanvasEnabled = enabled
-                                scope.launch { sl.settings.setYtMusicCanvasEnabled(enabled) }
-                            }
-                        },
                     )
                     SettingDivider()
                     SettingNav(
@@ -1762,16 +1421,12 @@ fun SettingsHubScreen(
                     Spacer(Modifier.height(16.dp))
                 }
 
-                SettingsGroup {
-                    if (!isTv) {
+                if (!isTv) {
+                    SettingsGroup {
                         NuvioAccountRow()
-                        SettingDivider()
                     }
-                    YtMusicAccountRow()
-                    SettingDivider()
-                    SpotifyAccountRow()
+                    Spacer(Modifier.height(16.dp))
                 }
-                Spacer(Modifier.height(16.dp))
                 if (isTv) {
                     SettingsGroup {
                         SettingNav(
@@ -1818,28 +1473,21 @@ fun SettingsHubScreen(
                         )
                     }
                 }
-                if (!isTv) {
-                    Spacer(Modifier.height(16.dp))
-                    SettingsGroup {
-                        val rpcSubtitle = when {
-                            discordToken.isBlank() -> "Not configured"
-                            !discordRpcEnabled -> "Disabled"
-                            discordRpcStatus == DiscordRpcService.RpcStatus.CONNECTED -> "Connected"
-                            discordRpcStatus == DiscordRpcService.RpcStatus.CONNECTING -> "Connecting…"
-                            discordRpcStatus == DiscordRpcService.RpcStatus.ERROR ->
-                                discordRpcError.ifBlank { "Connection error" }
-                            else -> "Disconnected"
-                        }
-                        SettingNav(
-                            icon = Icons.Default.Chat,
-                            tint = Color(0xFF5865F2),
-                            title = "Discord Rich Presence",
-                            subtitle = rpcSubtitle,
-                            onClick = { showDiscordDialog = true },
-                        )
-                    }
+                Spacer(Modifier.height(16.dp))
+                SettingsGroup {
+                    SettingNav(
+                        icon = Icons.Default.Chat,
+                        tint = Color(0xFF7289DA),
+                        title = "Discord community",
+                        subtitle = "Join the StreamCloud server",
+                        onClick = {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/"))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        },
+                    )
                 }
-
                 // ── Trakt.tv dialog ──────────────────────────────────────────────────────
                 if (showTraktDialog) {
                     AlertDialog(
@@ -2256,43 +1904,6 @@ fun SettingsHubScreen(
             ) {
                 WatchPartyPage(onWatch = onWatchPartyMedia)
             }
-
-            SettingsPage.ListenTogether -> SubPageScaffold(
-                title = "Listen Together",
-                onBack = { currentPage = null },
-            ) {
-                ListenTogetherPage()
-                Spacer(Modifier.height(16.dp))
-                SettingsGroup {
-                    SettingNav(
-                        icon = Icons.Default.Group, tint = ColourSonos,
-                        title = "Cast to Sonos speaker",
-                        subtitle = "Stream the current track to a Sonos device on your network",
-                        onClick = {
-                            android.widget.Toast.makeText(
-                                context,
-                                "Open the player then tap the cast icon to choose a Sonos device",
-                                android.widget.Toast.LENGTH_LONG,
-                            ).show()
-                        },
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
-                SettingsGroup {
-                    SettingNav(
-                        icon = Icons.Default.Chat, tint = Color(0xFF7289DA),
-                        title = "Discord community",
-                        subtitle = "Join the StreamCloud server",
-                        onClick = {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/"))
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        },
-                    )
-                }
-            }
-
 
             SettingsPage.Content -> SubPageScaffold(
                 title = "Content",
@@ -3799,14 +3410,8 @@ private fun SettingsHubList(onNavigate: (SettingsPage) -> Unit, onOpenPlugins: (
             HubItem(Icons.Default.Group,  "Switch Profile", "Change to a different profile",       ColourAccount, onClick = onSwitchProfile),
             HubItem(Icons.Default.Person, "Account",        "Account and sync status",             ColourAccount, onClick = { onNavigate(SettingsPage.Account) }),
         )),
-        HubSection("MUSIC", listOf(
-            HubItem(Icons.Default.MusicNote, "Music settings", "Audio quality, equaliser, lyrics and queue", ColourPlayer, onClick = { onNavigate(SettingsPage.MusicSettings) }),
-            HubItem(Icons.Default.Dashboard, "Android Auto", "Configure music browsing and quick-add in your car", ColourPlayer, onClick = { onNavigate(SettingsPage.AndroidAuto) }),
-            HubItem(Icons.Default.Group,     "Watch Party", "Watch films and episodes with friends", ColourContent, onClick = { onNavigate(SettingsPage.WatchParty) }),
-            HubItem(Icons.Default.Group,     "Listen Together",  "Sync playback with friends",               ColourSonos,  onClick = { onNavigate(SettingsPage.ListenTogether) }),
-        )),
-        HubSection("YOUTUBE", listOf(
-            HubItem(Icons.Default.PlayCircle, "YouTube settings", "Video feed, playback and search preferences", ColourYouTube, onClick = { onNavigate(SettingsPage.YouTube) }),
+        HubSection("WATCH PARTY", listOf(
+            HubItem(Icons.Default.Group, "Watch Party", "Watch films and episodes with friends", ColourContent, onClick = { onNavigate(SettingsPage.WatchParty) }),
         )),
         HubSection("PLAYER", listOf(
             HubItem(Icons.Default.PlayArrow, "Player settings", "Playback, movie and TV options, and stream sources", ColourPlayer, onClick = { onNavigate(SettingsPage.Playback) }),
@@ -3834,7 +3439,7 @@ private fun SettingsHubList(onNavigate: (SettingsPage) -> Unit, onOpenPlugins: (
                 MaterialTheme.colorScheme.primary,
                 onClick = { onNavigate(SettingsPage.Appearance) },
             ),
-            HubItem(Icons.Default.Shield,      "Privacy",            "Listening history and browsing privacy",     ColourPrivacy,    onClick = { onNavigate(SettingsPage.Privacy) }),
+            HubItem(Icons.Default.Shield,      "Privacy",            "Movie history and browsing privacy",         ColourPrivacy,    onClick = { onNavigate(SettingsPage.Privacy) }),
             HubItem(Icons.Default.Storage,     "Storage",            "Cache management and storage usage",        ColourStorage,    onClick = { onNavigate(SettingsPage.Storage) }),
             HubItem(Icons.Default.CloudUpload, "Backup and restore", "Back up or restore your app data",          ColourSystem,     onClick = { onNavigate(SettingsPage.BackupRestore) }),
         )),
@@ -4050,7 +3655,6 @@ private fun TVSettingsSectionTab(
 ) {
     val icon = when (title) {
         "ACCOUNT" -> Icons.Default.Group
-        "MUSIC" -> Icons.Default.MusicNote
         "MOVIES" -> Icons.Default.Movie
         "GENERAL" -> Icons.Default.Settings
         else -> Icons.Default.Info
@@ -4181,7 +3785,6 @@ private fun SubPageScaffold(
             "layout" -> "Choose what appears on your home screen"
             "content" -> "Manage sources, addons and discovery"
             "playback" -> "Set player defaults, movie options and stream sources"
-            "youtube" -> "Configure YouTube video playback, feed and search"
             "tracking" -> "Control history and content preferences"
             "advanced" -> "Storage, cache and app maintenance"
             "about" -> "App information, updates and legal links"
@@ -4878,49 +4481,6 @@ private fun SettingToggle(
 }
 
 @Composable
-private fun YouTubePreferencePicker(
-    title: String,
-    subtitle: String,
-    value: String,
-    label: String,
-    options: List<Pair<String, String>>,
-    icon: ImageVector = Icons.Default.PlayCircle,
-    onSelect: (String) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth()) {
-        SettingNav(
-            icon = icon,
-            tint = ColourYouTube,
-            title = title,
-            subtitle = subtitle,
-            value = label,
-            onClick = { expanded = true },
-        )
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surface),
-        ) {
-            options.forEach { (id, optionLabel) ->
-                DropdownMenuItem(
-                    text = { Text(optionLabel) },
-                    trailingIcon = if (value == id) {
-                        { Icon(Icons.Default.Check, contentDescription = "Selected") }
-                    } else {
-                        null
-                    },
-                    onClick = {
-                        expanded = false
-                        onSelect(id)
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun SourceQualityFilterSettings(
     enabled: Boolean,
     selected: Set<String>,
@@ -4991,74 +4551,6 @@ private fun SourceFilterChoiceRow(
                     onSelectedChange(updated)
                 },
                 label = { Text(option) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun SpotifyAccountRow() {
-    val context  = LocalContext.current
-    val sl       = remember(context) { ServiceLocator.get(context) }
-    val cookie   by sl.settings.spotifyCookie.collectAsState(initial = "")
-    val userName by sl.settings.spotifyUserName.collectAsState(initial = "")
-    val signedIn = cookie.isNotBlank()
-    val scope    = rememberCoroutineScope()
-
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .tvFocusBorder(RoundedCornerShape(18.dp), showOutline = false)
-            .clickable(enabled = !signedIn) {
-                context.startActivity(
-                    Intent(context, com.streamcloud.app.ui.account.SpotifyLoginActivity::class.java),
-                )
-            }
-            .padding(horizontal = 14.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconBox(if (signedIn) Icons.Default.Logout else Icons.Default.Login, Color(0xFF1ED760))
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                if (signedIn) "Spotify" else "Log in to Spotify",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                if (signedIn) userName.ifBlank { "Logged in" }
-                else "Required for Spotify Canvas looping videos",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-            if (signedIn) {
-                val status = com.streamcloud.app.data.spotify.SpotifyCanvasRepository.lastStatus
-                if (status != "—") {
-                    Text(
-                        status,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (status.contains("OK")) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
-                        maxLines = 2,
-                    )
-                }
-            }
-        }
-        if (signedIn) {
-            TextButton(onClick = {
-                scope.launch {
-                    sl.settings.clearSpotifyAccount()
-                    com.streamcloud.app.data.spotify.SpotifyCanvasRepository.setSpotifyCookie(null)
-                    runCatching { android.webkit.CookieManager.getInstance().removeAllCookies(null) }
-                }
-            }) { Text("Log out") }
-        } else {
-            Icon(
-                Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.size(20.dp),
             )
         }
     }
@@ -5357,64 +4849,6 @@ private fun XFreeAccountRow(onLogin: () -> Unit) {
                     }
                 },
             ) { Text("Sign out") }
-        } else {
-            Icon(
-                Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun YtMusicAccountRow() {
-    val context = LocalContext.current
-    val sl      = remember(context) { ServiceLocator.get(context) }
-    val cookie   by sl.settings.ytMusicCookie.collectAsState(initial = "")
-    val userName by sl.settings.ytMusicUserName.collectAsState(initial = "")
-    val signedIn = cookie.isNotBlank()
-    val scope   = rememberCoroutineScope()
-
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .tvFocusBorder(RoundedCornerShape(18.dp), showOutline = false)
-            .clickable(enabled = !signedIn) {
-                context.startActivity(
-                    Intent(context, com.streamcloud.app.ui.account.YtMusicLoginActivity::class.java),
-                )
-            }
-            .padding(horizontal = 14.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconBox(if (signedIn) Icons.Default.Logout else Icons.Default.Login, ColourAccount)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                if (signedIn) "YouTube Music" else "Sign in to YouTube Music",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                if (signedIn) userName.ifBlank { "Signed in" }
-                else "Personalised mixes, recommendations and library",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
-        if (signedIn) {
-            TextButton(onClick = {
-                if (!com.streamcloud.app.ui.account.openSharedYouTubeAccountManager(context)) {
-                    scope.launch {
-                        sl.settings.clearYtMusicAccount()
-                        com.streamcloud.app.data.newpipe.NewPipeDownloader.instance.ytMusicCookie = ""
-                        runCatching { android.webkit.CookieManager.getInstance().removeAllCookies(null) }
-                    }
-                }
-            }) { Text("Sign out") }
         } else {
             Icon(
                 Icons.Default.ChevronRight,

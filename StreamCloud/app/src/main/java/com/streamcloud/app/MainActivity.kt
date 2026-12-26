@@ -5,7 +5,6 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
-import android.view.KeyEvent
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -24,12 +23,9 @@ import androidx.core.content.PermissionChecker
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.streamcloud.app.data.sonos.SonosRepository
-import com.streamcloud.app.data.ytmusic.YouTubeVideoOpenRequest
 import com.streamcloud.app.ui.StreamCloudApp
 import com.streamcloud.app.ui.StartupSplashScreen
 import com.streamcloud.app.ui.theme.StreamCloudTheme
@@ -40,25 +36,11 @@ import kotlinx.coroutines.delay
 
 class MainActivity : AppCompatActivity() {
 
-    private var pendingYouTubeVideoOpen by mutableStateOf<YouTubeVideoOpenRequest?>(null)
-    private var pendingMusicSourcePickerRequest by mutableIntStateOf(0)
     private var pendingNavigationRoute by mutableStateOf<String?>(null)
 
     private val requestNotificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {  }
 
-
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN &&
-            SonosRepository.castState.value is SonosRepository.CastState.Casting
-        ) {
-            when (event.keyCode) {
-                KeyEvent.KEYCODE_VOLUME_UP -> { SonosRepository.adjustVolume(5); return true }
-                KeyEvent.KEYCODE_VOLUME_DOWN -> { SonosRepository.adjustVolume(-5); return true }
-            }
-        }
-        return super.dispatchKeyEvent(event)
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
 
@@ -67,9 +49,7 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
 
         showPreviousCrashIfAny()
-        pendingYouTubeVideoOpen = youtubeVideoOpenRequest(intent)
         pendingNavigationRoute = navigationRouteRequest(intent)
-        consumeMusicSourcePickerRequest(intent)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -96,18 +76,6 @@ class MainActivity : AppCompatActivity() {
                 Box(Modifier.fillMaxSize()) {
                     StreamCloudApp(
                         onStartupContentReady = { appReady = true },
-                        youtubeVideoOpenRequest = pendingYouTubeVideoOpen,
-                        onYouTubeVideoOpenConsumed = { request ->
-                            if (pendingYouTubeVideoOpen == request) {
-                                pendingYouTubeVideoOpen = null
-                            }
-                        },
-                        musicSourcePickerRequest = pendingMusicSourcePickerRequest,
-                        onMusicSourcePickerRequestConsumed = { request ->
-                            if (pendingMusicSourcePickerRequest == request) {
-                                pendingMusicSourcePickerRequest = 0
-                            }
-                        },
                         navigationRouteRequest = pendingNavigationRoute,
                         onNavigationRouteRequestConsumed = { route ->
                             if (pendingNavigationRoute == route) {
@@ -131,41 +99,14 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        youtubeVideoOpenRequest(intent)?.let {
-            pendingYouTubeVideoOpen = it
-        }
         navigationRouteRequest(intent)?.let {
             pendingNavigationRoute = it
         }
-        consumeMusicSourcePickerRequest(intent)
     }
 
     private fun navigationRouteRequest(incoming: Intent?): String? =
         incoming?.getStringExtra(EXTRA_NAVIGATION_ROUTE)
             ?.takeIf { it in setOf("music", "movies", "library") }
-
-    private fun consumeMusicSourcePickerRequest(incoming: Intent?) {
-        if (incoming?.getBooleanExtra(EXTRA_OPEN_MUSIC_SOURCE_PICKER, false) == true) {
-            incoming.removeExtra(EXTRA_OPEN_MUSIC_SOURCE_PICKER)
-            pendingMusicSourcePickerRequest += 1
-        }
-    }
-
-    private fun youtubeVideoOpenRequest(incoming: Intent?): YouTubeVideoOpenRequest? {
-        if (incoming?.action != YouTubeVideoOpenRequest.ACTION_OPEN_FROM_UPLOAD_NOTIFICATION) {
-            return null
-        }
-        val videoId = incoming.getStringExtra(YouTubeVideoOpenRequest.EXTRA_VIDEO_ID)
-            ?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{11}")) }
-            ?: return null
-        return YouTubeVideoOpenRequest(
-            videoId = videoId,
-            title = incoming.getStringExtra(YouTubeVideoOpenRequest.EXTRA_TITLE)
-                ?.takeIf(String::isNotBlank)
-                ?: "YouTube video",
-            uploader = incoming.getStringExtra(YouTubeVideoOpenRequest.EXTRA_UPLOADER).orEmpty(),
-        )
-    }
 
     private fun showPreviousCrashIfAny() {
         val crashFile = File(filesDir, StreamCloudApplication.CRASH_FILE)
@@ -201,7 +142,5 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_NAVIGATION_ROUTE = "com.streamcloud.app.EXTRA_NAVIGATION_ROUTE"
-        private const val EXTRA_OPEN_MUSIC_SOURCE_PICKER =
-            "com.streamcloud.app.OPEN_MUSIC_SOURCE_PICKER"
     }
 }

@@ -50,7 +50,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import com.streamcloud.app.ui.theme.AlbumArtThemeBus
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -100,20 +99,9 @@ import com.streamcloud.app.ui.theme.UiFormFactor
 import com.streamcloud.app.ui.theme.tvFocusBorder
 import com.streamcloud.app.ui.theme.tvFocusGroup
 
-private enum class LibTab(val label: String) {
-    Playlists("Playlists"),
-    Songs("Songs"),
-    Albums("Albums"),
-    Artists("Artists"),
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
-    onOpenPlaylist: (id: String, title: String) -> Unit = { _, _ -> },
-    onOpenSpotifyPlaylist: (id: String, title: String) -> Unit = { _, _ -> },
-    onOpenArtist: (channelUrl: String) -> Unit = {},
-    onProfileClick: () -> Unit = {},
     onMovieClick: (Long) -> Unit = {},
     onPlayLocalFile: (filePath: String, title: String, tmdbId: Long, mediaType: String) -> Unit = { _, _, _, _ -> },
     onTvClick: (Long) -> Unit = {},
@@ -123,19 +111,13 @@ fun LibraryScreen(
     onDirectMediaClick: (url: String, title: String) -> Unit = { _, _ -> },
     onAdultProviderClick: (provider: String, url: String, title: String) -> Unit = { _, _, _ -> },
     tvNavFocusRequester: FocusRequester? = null,
-    onMoviePaletteModeChanged: (Boolean) -> Unit = {},
-    selectedSectionMode: String? = null,
-    onSectionModeChange: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
-    val nowPlayingMediaId by PlaybackBus.nowPlayingMediaId.collectAsState(initial = null)
     val isTv = LocalUiFormFactor.current == UiFormFactor.Tv
-    val gridColumns = if (isTv) 4 else 3
     val sl = remember(context) { com.streamcloud.app.data.ServiceLocator.get(context) }
     val activeProfile by sl.profiles.activeProfile.collectAsState(initial = null)
     val nuvioUserId by sl.settings.nuvioUserId.collectAsState(initial = "")
     val profileKey = activeProfile?.id ?: "default"
-    val storageScopeKey = "$nuvioUserId:$profileKey"
     val db = remember(profileKey, nuvioUserId) {
         LibraryDb.getForProfile(
             context = context.applicationContext,
@@ -143,331 +125,14 @@ fun LibraryScreen(
             userId = nuvioUserId,
         )
     }
-    val dao = remember(db) { db.tracks() }
-    val ytCookie by sl.settings.ytMusicCookie.collectAsState(initial = "")
-    val spotifyCookie by sl.settings.spotifyCookie.collectAsState(initial = "")
-    val activeMusicProvider by sl.settings.musicHomeProvider.collectAsState(initial = MusicProvider.YouTubeMusic)
-    val playlistThumbsJson by sl.settings.playlistThumbsJson.collectAsState(initial = "{}")
-    val playlistThumbs = remember(playlistThumbsJson) {
-        playlistThumbsJson
-            .removePrefix("{").removeSuffix("}")
-            .split(",").filter { it.isNotBlank() }
-            .mapNotNull {
-                val parts = it.split(":", limit = 2)
-                if (parts.size != 2) null
-                else parts[0].trim().trim('"') to parts[1].trim().trim('"')
-            }.toMap()
-    }
     val scope = rememberCoroutineScope()
-    fun playTrackQueue(tracks: List<TrackEntity>, startIndex: Int) {
-        if (startIndex !in tracks.indices) return
-        scope.launch {
-            runCatching {
-                com.streamcloud.app.data.ytmusic.YtPlayback.playPlaylist(
-                    context,
-                    tracks.map(TrackEntity::toYtmSong),
-                    startIndex,
-                )
-            }
-        }
-    }
     var menuEntry by remember { mutableStateOf<MovieDownloadEntity?>(null) }
 
-
-
-    var ytLibrary by remember { mutableStateOf(com.streamcloud.app.data.ytmusic.YtMusicLibrary()) }
-    var ytLoading by remember { mutableStateOf(false) }
-    LaunchedEffect(ytCookie) {
-        if (ytCookie.isBlank()) {
-            ytLibrary = com.streamcloud.app.data.ytmusic.YtMusicLibrary(
-                failureReason = "Not signed in.",
-            )
-            return@LaunchedEffect
-        }
-
-
-        val cached = withContext(Dispatchers.IO) {
-            com.streamcloud.app.data.ytmusic.LibraryCache.read(context)
-        }
-        if (cached != null) {
-            ytLibrary = cached
-        } else {
-            ytLoading = true
-        }
-
-
-        val fresh = com.streamcloud.app.data.ytmusic.YtMusicLibraryRepository.sync(ytCookie)
-        ytLoading = false
-
-        val freshHasContent = fresh.playlists.isNotEmpty() || fresh.albums.isNotEmpty() ||
-            fresh.likedSongs.isNotEmpty() || fresh.artists.isNotEmpty()
-        val cachedHasContent = cached != null &&
-            (cached.playlists.isNotEmpty() || cached.albums.isNotEmpty())
-
-        if (fresh.failureReason == null && freshHasContent) {
-            ytLibrary = fresh
-            withContext(Dispatchers.IO) {
-                com.streamcloud.app.data.ytmusic.LibraryCache.write(context, fresh)
-            }
-        } else if (fresh.failureReason == null && !freshHasContent && cachedHasContent) {
-            // Sync succeeded but returned nothing — likely a transient API hiccup.
-            // Keep the cached version on screen rather than blanking everything out.
-            // (ytLibrary is already showing cached from above, so no reassignment needed.)
-        } else {
-            ytLibrary = fresh
-            // If the sync returned an auth error, clear the stale empty cache so the
-            // next successful sign-in will be able to populate it fresh.
-            if (fresh.failureReason != null) {
-                withContext(Dispatchers.IO) {
-                    com.streamcloud.app.data.ytmusic.LibraryCache.clear(context)
-                }
-            }
-        }
-    }
-
-    val orderedYtPlaylists = remember(ytLibrary.playlists) {
-        ytLibrary.playlists.prioritizeLikedMusicPlaylist()
-    }
-    val ytLikedPlaylist = orderedYtPlaylists.firstOrNull()
-        ?.takeIf { it.isLikedMusicPlaylist() }
-    val remainingYtPlaylists = if (ytLikedPlaylist == null) {
-        orderedYtPlaylists
-    } else {
-        orderedYtPlaylists.drop(1)
-    }
-
-    val combined by remember(dao) {
-        combine(dao.liked(), dao.recent(), dao.downloaded(), dao.mostPlayed()) { l, r, d, mp ->
-            arrayOf(l, r, d, mp)
-        }
-    }.collectAsState(initial = arrayOf<List<TrackEntity>>(emptyList(), emptyList(), emptyList(), emptyList()))
-
-    val liked = combined[0]; val recent = combined[1]; val downloaded = combined[2]; val mostPlayed = combined[3]
-
-    LaunchedEffect(ytLibrary.likedSongs) {
-        com.streamcloud.app.data.ytmusic.YtMusicStreamResolver.prime(
-            ytLibrary.likedSongs.map(YtmSong::videoId),
-        )
-    }
-
-    LaunchedEffect(liked, recent, downloaded, mostPlayed) {
-        val visibleLibrarySongs = (liked + recent + downloaded + mostPlayed)
-            .asSequence()
-            .map(TrackEntity::toYtmSong)
-            .filter { it.videoId.length == 11 }
-            .toList()
-        com.streamcloud.app.data.ytmusic.YtMusicStreamResolver.prime(
-            visibleLibrarySongs.map(YtmSong::videoId),
-        )
-    }
-
-    var tab by remember { mutableStateOf(LibTab.Playlists) }
-    var openTile by remember { mutableStateOf<String?>(null) }
-    var showCreatePlaylistDialog by remember { mutableStateOf(false) }
-    var showSpotifyCreateMenu by remember { mutableStateOf(false) }
-    var spotifyCreateAction by remember { mutableStateOf<SpotifyLibraryCreateAction?>(null) }
-    var spotifyCreateBusy by remember { mutableStateOf(false) }
-    var spotifyCreateError by remember { mutableStateOf<String?>(null) }
-    var spotifyCreateCooldownSeconds by remember { mutableLongStateOf(0L) }
-    var spotifyLibraryRefreshGeneration by remember { mutableIntStateOf(0) }
-    val sectionMode = selectedSectionMode ?: if (isTv) "Movies" else "Music"
-    LaunchedEffect(sectionMode) {
-        onMoviePaletteModeChanged(sectionMode == "Movies")
-    }
     val watchlistItems by db.watchlist().all().collectAsState(initial = emptyList())
     val downloadedMovies by db.movieDownloads().all().collectAsState(initial = emptyList())
     var movieSubTab by remember { mutableStateOf("Watchlist") }
     var movieSectionFocused by remember { mutableStateOf(false) }
-
-    val localPlaylists by remember(storageScopeKey) {
-        db.localPlaylists().allPlaylists()
-    }.collectAsState(initial = emptyList())
-
-    if (showCreatePlaylistDialog) {
-        CreateLocalPlaylistDialog(
-            onDismiss = { showCreatePlaylistDialog = false },
-            onCreate = { name ->
-                showCreatePlaylistDialog = false
-                scope.launch {
-                    db.localPlaylists().createPlaylist(
-                        com.streamcloud.app.data.library.LocalPlaylistEntity(name = name),
-                    )
-                }
-            },
-        )
-    }
-
-    val isSpotifyMusicLibrary =
-        sectionMode == "Music" && activeMusicProvider == MusicProvider.Spotify
-    LaunchedEffect(spotifyCreateAction, spotifyCreateError, isSpotifyMusicLibrary) {
-        val action = spotifyCreateAction
-        val usesPlaylistCreation =
-            action == SpotifyLibraryCreateAction.Playlist ||
-                action == SpotifyLibraryCreateAction.CollaborativePlaylist
-        if (!isSpotifyMusicLibrary || !usesPlaylistCreation) {
-            spotifyCreateCooldownSeconds = 0L
-            return@LaunchedEffect
-        }
-
-        while (true) {
-            val retryAtMs = com.streamcloud.app.data.spotify.SpotifyPlaylistRepository
-                .playlistCreateCooldownUntilMs(
-                    collaborative = action == SpotifyLibraryCreateAction.CollaborativePlaylist,
-                )
-            val secondsRemaining = ((retryAtMs - System.currentTimeMillis() + 999L) / 1000L)
-                .coerceAtLeast(0L)
-            spotifyCreateCooldownSeconds = secondsRemaining
-            if (
-                secondsRemaining == 0L &&
-                spotifyCreateError?.contains("rate-limiting requests", ignoreCase = true) == true
-            ) {
-                spotifyCreateError = null
-            }
-            delay(1_000L)
-        }
-    }
-    if (isSpotifyMusicLibrary && showSpotifyCreateMenu) {
-        SpotifyLibraryCreateActionSheet(
-            onDismiss = { showSpotifyCreateMenu = false },
-            onChoose = { action ->
-                showSpotifyCreateMenu = false
-                spotifyCreateError = null
-                if (
-                    action == SpotifyLibraryCreateAction.Playlist ||
-                    action == SpotifyLibraryCreateAction.CollaborativePlaylist
-                ) {
-                    val retryAtMs = com.streamcloud.app.data.spotify.SpotifyPlaylistRepository
-                        .playlistCreateCooldownUntilMs(
-                            collaborative = action ==
-                                SpotifyLibraryCreateAction.CollaborativePlaylist,
-                        )
-                    spotifyCreateCooldownSeconds =
-                        ((retryAtMs - System.currentTimeMillis() + 999L) / 1000L)
-                            .coerceAtLeast(0L)
-                } else {
-                    spotifyCreateCooldownSeconds = 0L
-                }
-                if (action == SpotifyLibraryCreateAction.Blend) {
-                    if (spotifyCookie.isBlank()) {
-                        Toast.makeText(
-                            context,
-                            "Sign in to Spotify in Settings to create a Blend.",
-                            Toast.LENGTH_LONG,
-                        ).show()
-                    } else {
-                        scope.launch {
-                            spotifyCreateBusy = true
-                            try {
-                                val invite = withContext(Dispatchers.IO) {
-                                    com.streamcloud.app.data.spotify.SpotifyPlaylistRepository
-                                        .createBlendInvitation(spotifyCookie)
-                                }
-                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_SUBJECT, "Join my Spotify Blend")
-                                    putExtra(
-                                        Intent.EXTRA_TEXT,
-                                        "Join my Spotify Blend: $invite",
-                                    )
-                                }
-                                context.startActivity(
-                                    Intent.createChooser(shareIntent, "Share Blend invitation"),
-                                )
-                                Toast.makeText(
-                                    context,
-                                    "Share the invitation with someone. The Blend appears after they join.",
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                                throw cancelled
-                            } catch (exception: Exception) {
-                                Toast.makeText(
-                                    context,
-                                    exception.message ?: "Spotify could not create a Blend invitation.",
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                            } finally {
-                                spotifyCreateBusy = false
-                            }
-                        }
-                    }
-                } else {
-                    spotifyCreateAction = action
-                }
-            },
-        )
-    }
-    if (isSpotifyMusicLibrary) {
-        spotifyCreateAction?.let { action ->
-            SpotifyLibraryCreateNameDialog(
-            action = action,
-            isSaving = spotifyCreateBusy,
-            error = spotifyCreateError,
-                cooldownRemainingSeconds = spotifyCreateCooldownSeconds,
-            onDismiss = {
-                if (!spotifyCreateBusy) {
-                    spotifyCreateAction = null
-                    spotifyCreateError = null
-                }
-            },
-            onCreate = { name ->
-                if (!spotifyCreateBusy && spotifyCreateCooldownSeconds == 0L) {
-                    scope.launch {
-                        spotifyCreateBusy = true
-                        spotifyCreateError = null
-                        try {
-                            withContext(Dispatchers.IO) {
-                                when (action) {
-                                    SpotifyLibraryCreateAction.Playlist ->
-                                        com.streamcloud.app.data.spotify.SpotifyPlaylistRepository
-                                            .createPlaylist(spotifyCookie, name)
-                                    SpotifyLibraryCreateAction.CollaborativePlaylist ->
-                                        com.streamcloud.app.data.spotify.SpotifyPlaylistRepository
-                                            .createPlaylist(
-                                                spotifyCookie,
-                                                name,
-                                                collaborative = true,
-                                            )
-                                    SpotifyLibraryCreateAction.Folder ->
-                                        com.streamcloud.app.data.spotify.SpotifyPlaylistRepository
-                                            .createPlaylistFolder(spotifyCookie, name)
-                                    SpotifyLibraryCreateAction.Blend ->
-                                        throw IllegalArgumentException("Blend does not use a name.")
-                                }
-                            }
-                            spotifyCreateAction = null
-                            spotifyLibraryRefreshGeneration++
-                            val createdLabel = when (action) {
-                                SpotifyLibraryCreateAction.Playlist -> "Spotify playlist created."
-                                SpotifyLibraryCreateAction.CollaborativePlaylist ->
-                                    "Collaborative Spotify playlist created."
-                                SpotifyLibraryCreateAction.Folder -> "Spotify folder created."
-                                SpotifyLibraryCreateAction.Blend -> "Blend created."
-                            }
-                            Toast.makeText(context, createdLabel, Toast.LENGTH_SHORT).show()
-                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                            throw cancelled
-                        } catch (exception: Exception) {
-                            spotifyCreateError =
-                                exception.message ?: "Spotify could not complete this action."
-                        } finally {
-                            spotifyCreateBusy = false
-                        }
-                    }
-                }
-            },
-            )
-        }
-    }
-    val libraryBackgroundTarget = MaterialTheme.colorScheme.background
-    val animatedLibraryBackground by animateColorAsState(
-        libraryBackgroundTarget,
-        animationSpec = tween(700),
-        label = "libraryBackground",
-    )
-    val libraryBackground = animatedLibraryBackground
-    val vibrantRaw by AlbumArtThemeBus.vibrant.collectAsState()
-    val animVibrant by animateColorAsState(vibrantRaw, animationSpec = tween(700), label = "libVibrant")
+    val libraryBackground = MaterialTheme.colorScheme.background
     Column(
         Modifier
             .fillMaxSize()
@@ -492,83 +157,11 @@ fun LibraryScreen(
             } else {
                 Spacer(Modifier.weight(1f))
             }
-            if (isSpotifyMusicLibrary) {
-                Box(
-                    Modifier
-                        .padding(end = 4.dp)
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .tvFocusBorder(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary)
-                        .clickable(enabled = !spotifyCreateBusy) {
-                            showSpotifyCreateMenu = true
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (spotifyCreateBusy) {
-                        CircularProgressIndicator(
-                            Modifier.size(20.dp),
-                            color = Color.Black,
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = "Create Spotify playlist",
-                            tint = Color.Black,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                }
-            }
-            if (isTv) {
-                Row(
-                    modifier = Modifier.tvFocusGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    listOf("Music" to Icons.Default.MusicNote, "Movies" to Icons.Default.Movie).forEachIndexed { idx, (label, icon) ->
-                        val selected = sectionMode == label
-                        val defaultTvSectionIndex = 1
-                        Box(
-                            Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                // Focus the default section when moving down from the TV navigation bar.
-                                .then(
-                                    if (tvNavFocusRequester != null && idx == defaultTvSectionIndex) {
-                                        Modifier
-                                            .focusRequester(tvNavFocusRequester)
-                                            .onFocusChanged { movieSectionFocused = it.isFocused }
-                                    } else {
-                                        Modifier
-                                    },
-                                )
-                                .tvFocusBorder(CircleShape)
-                                .background(
-                                    if (selected && isSpotifyMusicLibrary) MaterialTheme.colorScheme.primary
-                                    else if (selected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.surfaceVariant
-                                )
-                                .clickable { onSectionModeChange(label) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                icon, label,
-                                tint = if (selected && isSpotifyMusicLibrary) Color.Black
-                                       else if (selected) MaterialTheme.colorScheme.onPrimary
-                                       else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                }
-            }
         }
 
         Spacer(Modifier.height(16.dp))
 
-        if (sectionMode == "Movies") {
+        run {
             // ── Sub-tab: Watchlist / Downloaded ───────────────────────────────
             Row(
                 Modifier
@@ -698,6 +291,7 @@ fun LibraryScreen(
                     userId = nuvioUserId,
                     tvStableFocusRequester = tvNavFocusRequester,
                     tvStableFocus = movieSectionFocused,
+                    onTvStableFocusChanged = { movieSectionFocused = it },
                     onOpen = { entry ->
                         when (entry.mediaType) {
                             "tv" -> onTvClick(entry.tmdbId)
@@ -723,245 +317,7 @@ fun LibraryScreen(
                     },
                 )
             }
-        } else {
-            if (activeMusicProvider == MusicProvider.Spotify) {
-                SpotifyTheme {
-                    SpotifyLibraryContent(
-                        spotifyCookie = spotifyCookie,
-                        onOpenCollection = onOpenSpotifyPlaylist,
-                        refreshGeneration = spotifyLibraryRefreshGeneration,
-                        isTv = isTv,
-                        modifier = Modifier.weight(1f).background(MaterialTheme.colorScheme.background),
-                    )
-                }
-            } else {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            LibTab.values().forEach { t ->
-                LibFilterChip(
-                    label = t.label,
-                    selected = tab == t,
-                    accentColor = animVibrant,
-                    onClick = { tab = t },
-                )
-            }
         }
-        Spacer(Modifier.height(16.dp))
-
-
-        LibrarySubHeader(
-            tab = tab,
-            localTileCount = 3,
-            ytLibrary = ytLibrary,
-            ytLoading = ytLoading,
-            onRefresh = {
-                scope.launch {
-                    ytLoading = true
-                    ytLibrary = com.streamcloud.app.data.ytmusic.YtMusicLibraryRepository.sync(ytCookie)
-                    ytLoading = false
-                }
-            },
-        )
-
-        if (openTile != null) {
-            val tileName = when (openTile) {
-                "downloaded" -> "Downloaded"
-                "top50" -> "My top 50"
-                "cached" -> "Cached"
-                else -> openTile.orEmpty()
-            }
-            val list = when (openTile) {
-                "liked" -> liked
-                "downloaded" -> downloaded
-                "top50" -> mostPlayed
-                "cached" -> recent
-                else -> emptyList()
-            }
-            val openTileListState = rememberLazyListState()
-            LazyColumn(
-                state = openTileListState,
-                modifier = Modifier.fillMaxSize().verticalScrollbar(openTileListState),
-            ) {
-                item {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(
-                                Brush.verticalGradient(
-                                    0f to animVibrant.copy(alpha = 0.40f),
-                                    1f to Color.Transparent,
-                                )
-                            )
-                            .padding(bottom = 20.dp),
-                    ) {
-                        Column {
-                            BackButton(label = tileName) { openTile = null }
-                            Text(
-                                "${list.size} songs",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
-                                modifier = Modifier.padding(start = 52.dp),
-                            )
-                        }
-                    }
-                }
-                itemsIndexed(
-                    list,
-                    key = { index, entry -> "library_${index}_${entry.url}" },
-                ) { index, e ->
-                    LibTrackRow(
-                        e,
-                        accentColor = animVibrant,
-                        isNowPlaying = musicMediaIdsMatch(e.url, nowPlayingMediaId),
-                        onClick = { playTrackQueue(list, index) },
-                    )
-                }
-            }
-        } else {
-
-
-
-            Box(Modifier.fillMaxSize()) {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(gridColumns),
-                modifier = Modifier.fillMaxSize().tvFocusGroup(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(if (isTv) 12.dp else 16.dp),
-                verticalArrangement = Arrangement.spacedBy(if (isTv) 12.dp else 16.dp),
-            ) {
-                when (tab) {
-                    LibTab.Playlists -> {
-                        ytLikedPlaylist?.let { pl ->
-                            item(key = "yp_${pl.id}") {
-                                YtPlaylistTile(pl, customThumb = playlistThumbs[pl.id]) {
-                                    onOpenPlaylist(pl.id, pl.title)
-                                }
-                            }
-                        }
-                        item { LocalSystemTile("Downloaded", Icons.Default.DownloadDone,
-                            downloaded.size, downloaded.mapNotNull { it.thumbnail }) { openTile = "downloaded" } }
-                        item { LocalSystemTile("My top 50", Icons.Default.TrendingUp,
-                            mostPlayed.size, mostPlayed.mapNotNull { it.thumbnail }) { openTile = "top50" } }
-                        item { LocalSystemTile("Cached", Icons.Default.History,
-                            recent.size, recent.mapNotNull { it.thumbnail }) { openTile = "cached" } }
-                        items(localPlaylists, key = { "lp_${it.id}" }) { pl ->
-                            LocalPlaylistGridTile(
-                                name = pl.name,
-                                customThumb = playlistThumbs[pl.id.toString()],
-                                onDelete = {
-                                    scope.launch {
-                                        val dao = LibraryDb.get(context).localPlaylists()
-                                        dao.clearPlaylistTracks(pl.id)
-                                        dao.deletePlaylist(pl.id)
-                                    }
-                                },
-                            )
-                        }
-                        if (ytLibrary.failureReason != null && !ytLoading) {
-                            item(span = { GridItemSpan(gridColumns) }) {
-                                EmptyStateRow(
-                                    message = ytLibrary.failureReason!!,
-                                    notSignedIn = ytCookie.isBlank(),
-                                )
-                            }
-                        }
-                        items(remainingYtPlaylists, key = { "yp_${it.id}" }) { pl ->
-                            YtPlaylistTile(pl, customThumb = playlistThumbs[pl.id]) { onOpenPlaylist(pl.id, pl.title) }
-                        }
-                    }
-                    LibTab.Albums -> {
-                        if (ytLibrary.albums.isEmpty() && !ytLoading) {
-                            item(span = { GridItemSpan(gridColumns) }) {
-                                EmptyStateRow(
-                                    "No albums in your YouTube Music library.",
-                                    ytCookie.isBlank(),
-                                )
-                            }
-                        }
-                        items(ytLibrary.albums, key = { "ya_${it.id}" }) { alb ->
-                            YtPlaylistTile(alb) { onOpenPlaylist(alb.id, alb.title) }
-                        }
-                    }
-                    LibTab.Artists -> {
-                        if (ytLibrary.artists.isEmpty() && !ytLoading) {
-                            item(span = { GridItemSpan(gridColumns) }) {
-                                EmptyStateRow(
-                                    "You haven't subscribed to any artists.",
-                                    ytCookie.isBlank(),
-                                )
-                            }
-                        }
-                        items(ytLibrary.artists, key = { "yar_${it.channelId}" }) { ar ->
-                            YtArtistTile(ar) {
-                                onOpenArtist("https://music.youtube.com/channel/${ar.channelId}")
-                            }
-                        }
-                    }
-                    LibTab.Songs -> {
-
-                        if (ytLibrary.likedSongs.isEmpty() && liked.isEmpty()) {
-                            item(span = { GridItemSpan(gridColumns) }) {
-                                EmptyStateRow(
-                                    "Like a song to see it here.",
-                                    ytCookie.isBlank(),
-                                )
-                            }
-                        }
-                        itemsIndexed(
-                            ytLibrary.likedSongs,
-                            span = { _, _ -> GridItemSpan(gridColumns) },
-                        ) { index, s ->
-                            YtSongRow(
-                                s = s,
-                                isNowPlaying = musicMediaIdsMatch(s.videoId, nowPlayingMediaId),
-                            ) {
-                                scope.launch {
-                                    runCatching {
-                                        com.streamcloud.app.data.ytmusic.YtPlayback.playPlaylist(
-                                            context,
-                                            ytLibrary.likedSongs,
-                                            index,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        itemsIndexed(
-                            liked,
-                            span = { _, _ -> GridItemSpan(gridColumns) },
-                        ) { index, e ->
-                            LibTrackRow(
-                                e,
-                                isNowPlaying = musicMediaIdsMatch(e.url, nowPlayingMediaId),
-                                onClick = { playTrackQueue(liked, index) },
-                            )
-                        }
-                    }
-                }
-            }
-            if (tab == LibTab.Playlists) {
-                FloatingActionButton(
-                    onClick = { showCreatePlaylistDialog = true },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 16.dp, bottom = 88.dp),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "New playlist")
-                }
-            }
-            }
-        }
-            } // end provider-specific music content
-        } // end Music else
-    }
 
     // ── Download options bottom sheet ─────────────────────────────────────────
     if (menuEntry != null) {
@@ -1052,6 +408,7 @@ private fun MovieWatchlistsLibrarySection(
     userId: String,
     tvStableFocusRequester: FocusRequester?,
     tvStableFocus: Boolean,
+    onTvStableFocusChanged: (Boolean) -> Unit,
     onOpen: (WatchlistEntity) -> Unit,
 ) {
     val context = LocalContext.current
@@ -1120,7 +477,7 @@ private fun MovieWatchlistsLibrarySection(
         if (!focusConfirmed || !tvStableFocus) {
             Toast.makeText(
                 context,
-                "The item was kept. Move focus to the Movies selector to finish.",
+                "The item was kept. Move focus to the library list to finish.",
                 Toast.LENGTH_LONG,
             ).show()
             return@LaunchedEffect
@@ -1140,7 +497,11 @@ private fun MovieWatchlistsLibrarySection(
 
     Column(Modifier.fillMaxSize()) {
         LazyRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).tvFocusGroup(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .tvFocusGroup()
+                .onFocusChanged { onTvStableFocusChanged(it.hasFocus) },
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

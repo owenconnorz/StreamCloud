@@ -51,7 +51,6 @@ import com.streamcloud.app.data.updater.UpdateInstallMethod
 import com.streamcloud.app.data.updater.UpdateInstallResult
 import com.streamcloud.app.data.updater.UpdateInstaller
 import com.streamcloud.app.data.updater.formatReleaseNotes
-import com.streamcloud.app.audio.PlaybackBus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -272,7 +271,6 @@ fun SystemUpdateDetailsContent(onBack: () -> Unit) {
 
     val downloadedApk = downloadedPath?.let(::File)?.takeIf { it.isFile }
     val release = update
-    val miniPlayerVisible by PlaybackBus.nowPlayingMediaId.collectAsState(initial = null)
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -374,7 +372,7 @@ fun SystemUpdateDetailsContent(onBack: () -> Unit) {
                     start = 16.dp,
                     end = 16.dp,
                     top = 12.dp,
-                    bottom = if (miniPlayerVisible != null) 88.dp else 16.dp,
+                    bottom = 16.dp,
                 ),
             enabled = !checking && !downloading && !installing,
             onClick = when {

@@ -3,7 +3,6 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="androidx.car.app.MEDIA_TEMPLATES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -18,23 +17,12 @@
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
-    <!-- One-shot music recognition; capture is discarded after a short fingerprint is made. -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <!-- Self-update via GitHub Releases (sideloaded APK install) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Equalizer / Bass-boost (Metrolist parity) -->
-    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Lets the video-player gesture update Android's saved screen brightness. -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
-    <!-- Read device Google accounts to display profile photo in nav bar (Metrolist parity) -->
-    <uses-permission android:name="android.permission.GET_ACCOUNTS" />
-    <!-- Sonos discovery: SSDP multicast requires a WifiManager multicast lock -->
-    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
-    <!-- Keep the active speaker stream reachable while the phone is locked. -->
-    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- Keep phones supported while allowing Android TV launchers to discover the app. -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -75,40 +63,10 @@
         </activity>
 
         <activity
-            android:name=".audio.AndroidAutoVoiceSearchActivity"
-            android:excludeFromRecents="true"
-            android:exported="true"
-            android:noHistory="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <intent-filter>
-                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-
-        <activity
             android:name=".ui.screens.PluginSettingsActivity"
             android:exported="false"
             android:label="Plugin Settings"
             android:theme="@style/Theme.StreamCloud.AppCompat"
-            android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|uiMode" />
-
-        <activity
-            android:name=".ui.account.YtMusicLoginActivity"
-            android:exported="false"
-            android:label="YouTube Music Sign-In"
-            android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|uiMode" />
-
-        <provider
-            android:name=".data.auth.YouTubeMusicAuthBridgeProvider"
-            android:authorities="${applicationId}.youtube-auth-bridge"
-            android:exported="false"
-            android:grantUriPermissions="false" />
-
-        <activity
-            android:name=".ui.account.SpotifyLoginActivity"
-            android:exported="false"
-            android:label="Spotify Sign-In"
             android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|uiMode" />
 
         <activity
@@ -132,62 +90,17 @@
         <service
             android:name=".audio.MusicPlaybackService"
             android:foregroundServiceType="mediaPlayback"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />
-                <action android:name="androidx.media3.session.MediaLibraryService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
-
-        <service
-            android:name=".audio.car.StreamCloudCarAppService"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:label="@string/app_name">
-            <intent-filter>
-                <action android:name="androidx.car.app.CarAppService" />
-                <category android:name="androidx.car.app.category.MEDIA" />
-            </intent-filter>
-            <meta-data
-                android:name="androidx.car.app.minCarApiLevel"
-                android:value="8" />
-        </service>
-
-        <provider
-            android:name=".audio.car.CarArtworkProvider"
-            android:authorities="${applicationId}.car-artwork"
-            android:exported="true"
-            android:grantUriPermissions="true" />
-
-        <service
-            android:name=".wear.WearMusicBridgeService"
-            android:exported="true">
-            <intent-filter>
-                <action
-                    android:name="com.google.android.gms.wearable.BIND_LISTENER"
-                    tools:ignore="WearableBindListener" />
-            </intent-filter>
-        </service>
-
-        <!-- Media3 download service — handles background music downloads that survive
-             process death. Downloads are stored in downloadCache (filesDir/download)
-             as a permanent SimpleCache, mirroring Metrolist's ExoDownloadService. -->
-        <service
-            android:name=".data.downloads.MusicExoDownloadService"
-            android:foregroundServiceType="dataSync"
-            android:exported="false" />
 
         <!-- Video playback foreground service — keeps the process alive at
              "foreground" priority while a movie/episode is streaming so Android's
              process killer cannot terminate it mid-playback. -->
         <service
             android:name=".player.VideoPlaybackService"
-            android:foregroundServiceType="mediaPlayback"
-            android:exported="false" />
-
-        <service
-            android:name=".data.sonos.SonosCastForegroundService"
             android:foregroundServiceType="mediaPlayback"
             android:exported="false" />
 
@@ -214,16 +127,6 @@
                 android:value="true" />
         </provider>
 
-        <!-- Android Auto / Automotive OS — declares this app as a media
-             provider so AA's launcher shows it. The actual content tree is
-             served by MusicPlaybackService.LibraryCallback. -->
-        <meta-data
-            android:name="com.google.android.gms.car.application"
-            android:resource="@xml/automotive_app_desc" />
-        <meta-data
-            android:name="com.google.android.gms.car.notification.SmallIcon"
-            android:resource="@mipmap/ic_launcher" />
-
         <!-- Google Cast (Chromecast). The SDK auto-registers MediaRouter
              discovery + session callbacks once `CastContext.getSharedInstance`
              is called the first time. Default Media Receiver = no developer
@@ -231,19 +134,6 @@
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
             android:value="com.streamcloud.app.cast.CastOptionsProviderImpl" />
-
-        <!-- Home-screen music widget -->
-        <receiver
-            android:name=".widget.MusicWidgetProvider"
-            android:exported="true"
-            android:label="StreamCloud Music">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_music_info" />
-        </receiver>
 
     </application>
 </manifest>

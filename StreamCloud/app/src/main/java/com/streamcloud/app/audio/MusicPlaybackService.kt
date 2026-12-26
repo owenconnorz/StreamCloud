@@ -61,7 +61,6 @@ import com.streamcloud.app.data.spotify.SpotifyPlaylist
 import com.streamcloud.app.data.spotify.SpotifyPlaylistRepository
 import com.streamcloud.app.data.spotify.SpotifyTrack
 import com.streamcloud.app.data.spotify.SpotifyWebPlayerRepository
-import com.streamcloud.app.widget.MusicWidgetProvider
 import com.streamcloud.app.data.newpipe.NewPipeRepository
 import com.streamcloud.app.data.ytmusic.YtPlayerUtils
 import com.streamcloud.app.data.ytmusic.StreamUrlCache
@@ -79,15 +78,11 @@ import com.streamcloud.app.data.ytmusic.PlaybackLatencyTrace
 import com.streamcloud.app.data.ytmusic.YtmPlaylist
 import com.streamcloud.app.data.ytmusic.YtmSong
 import com.streamcloud.app.data.ytmusic.YtPlayback
-import com.streamcloud.app.wear.WearMusicProtocol
-import androidx.wear.remote.interactions.RemoteActivityHelper
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import com.google.common.util.concurrent.SettableFuture
-import com.google.android.gms.tasks.Tasks
-import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -153,10 +148,6 @@ class MusicPlaybackService : MediaLibraryService() {
     private val bufferedPrefetchJobs = ConcurrentHashMap<String, Job>()
     private val bufferedPrefetchWriters = ConcurrentHashMap<String, CacheWriter>()
     private val bufferedPrefetchPermit = Semaphore(1)
-    private val widgetUpdateGeneration = AtomicLong(0)
-    private var widgetUpdateJob: Job? = null
-    @Volatile private var widgetRecentArtworkUrls: List<String> = emptyList()
-    private var lastWatchAutoOpenAtMs = 0L
 
     // ── Crossfade engine ──────────────────────────────────────────────────────
     // True crossfade uses TWO ExoPlayer instances.
@@ -389,18 +380,6 @@ class MusicPlaybackService : MediaLibraryService() {
                             exoPlayer.playWhenReady = false
                             exoPlayer.pause()
                         }
-                        val nowMs = SystemClock.elapsedRealtime()
-                        if (
-                            shouldAutoOpenWearNowPlaying(
-                                isPlaying = playing,
-                                sonosOwnsPlayback = sonosOwnsPlayback,
-                                nowMs = nowMs,
-                                lastOpenedAtMs = lastWatchAutoOpenAtMs,
-                            )
-                        ) {
-                            lastWatchAutoOpenAtMs = nowMs
-                            autoOpenWatchNowPlaying()
-                        }
                         // The cast flow pauses the primary session player before replacing a
                         // Sonos URI. A secondary crossfade player is not session-owned, so it
                         // must be stopped explicitly or the upcoming song can leak from the phone.
@@ -456,10 +435,8 @@ class MusicPlaybackService : MediaLibraryService() {
                             // that ended before the fade-out window even started).
                             exoPlayer.volume = 1f
                         }
-                        refreshMusicWidget()
                     }
                     override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
-                        refreshMusicWidget()
                     }
                     override fun onPositionDiscontinuity(
                         oldPosition: Player.PositionInfo,
@@ -527,7 +504,6 @@ class MusicPlaybackService : MediaLibraryService() {
         audioFx = AudioFx(applicationContext, player.audioSessionId).also { it.start() }
         exoPlayer = player
         restoreSavedQueueOnMobile(player)
-        refreshMusicWidget()
         localAudioObserver = object : android.database.ContentObserver(
             android.os.Handler(android.os.Looper.getMainLooper()),
         ) {
@@ -553,12 +529,6 @@ class MusicPlaybackService : MediaLibraryService() {
             }
                 .distinctUntilChanged()
                 .collectLatest { state ->
-                widgetRecentArtworkUrls = state.recent
-                    .mapNotNull { it.thumbnail?.takeIf(String::isNotBlank) }
-                    .take(5)
-                kotlinx.coroutines.withContext(Dispatchers.Main) {
-                    refreshMusicWidget()
-                }
                 notifyAndroidAutoBrowseChanged(AndroidAutoBrowsePolicy.localTrackParents)
             }
         }
@@ -1314,58 +1284,6 @@ class MusicPlaybackService : MediaLibraryService() {
                     isCurrentLiked = locallyLiked || remotelyLiked
                     session?.setCustomLayout(buildCustomLayout())
                 }
-            }
-        }
-    }
-
-    /** Captures the latest Media3 metadata and coalesces duplicate transition/metadata callbacks. */
-    private fun refreshMusicWidget() {
-        if (!::exoPlayer.isInitialized) return
-        val item = exoPlayer.currentMediaItem ?: return
-        val metadata = item.mediaMetadata
-        val generation = widgetUpdateGeneration.incrementAndGet()
-        val title = metadata.title?.toString().orEmpty().ifBlank { "StreamCloud" }
-        val artist = (metadata.artist ?: metadata.albumArtist)?.toString().orEmpty()
-            .ifBlank { "Unknown artist" }
-        val artworkUrl = metadata.artworkUri?.toString().orEmpty()
-        val recentArtworkUrls = widgetRecentArtworkUrls
-        val appContext = applicationContext
-
-        widgetUpdateJob?.cancel()
-        widgetUpdateJob = ioScope.launch {
-            // A transition often emits both item and metadata callbacks. Coalesce them so the
-            // widget performs one artwork render for the latest item only.
-            delay(150)
-            if (generation == widgetUpdateGeneration.get()) {
-                MusicWidgetProvider.updateNowPlaying(
-                    appContext,
-                    title,
-                    artist,
-                    artworkUrl,
-                    recentArtworkUrls,
-                )
-            }
-        }
-    }
-
-    private fun autoOpenWatchNowPlaying() {
-        val appContext = applicationContext
-        ioScope.launch {
-            runCatching {
-                val nodes = Tasks.await(Wearable.getNodeClient(appContext).connectedNodes)
-                val watch = nodes.firstOrNull { it.isNearby } ?: nodes.firstOrNull()
-                    ?: return@launch
-                val intent = Intent(
-                    Intent.ACTION_VIEW,
-                    Uri.parse(WearMusicProtocol.AUTO_OPEN_NOW_PLAYING_URI),
-                ).addCategory(Intent.CATEGORY_BROWSABLE)
-                val helper = RemoteActivityHelper(
-                    appContext,
-                    ContextCompat.getMainExecutor(appContext),
-                )
-                Futures.getUnchecked(helper.startRemoteActivity(intent, watch.id))
-            }.onFailure { error ->
-                AppLogger.w(TAG, "Could not open StreamCloud on the connected watch", error)
             }
         }
     }
@@ -2188,8 +2106,6 @@ class MusicPlaybackService : MediaLibraryService() {
                 .add(LIKE_COMMAND)
                 .add(REPEAT_COMMAND)
                 .add(QUICK_ADD_COMMAND)
-                .add(RESOLVE_WEAR_STREAM_COMMAND)
-                .add(REJECT_WEAR_STREAM_COMMAND)
                 .build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(sessionCommands)
@@ -2203,85 +2119,6 @@ class MusicPlaybackService : MediaLibraryService() {
             args: Bundle,
         ): ListenableFuture<SessionResult> {
             when (customCommand.customAction) {
-                WearMusicProtocol.ACTION_RESOLVE_STREAM -> {
-                    if (controller.packageName != packageName) {
-                        return Futures.immediateFuture(
-                            SessionResult(
-                                SessionResult.RESULT_ERROR_NOT_SUPPORTED,
-                                Bundle().apply {
-                                    putString(
-                                        WearMusicProtocol.RESULT_ERROR,
-                                        "Watch stream requests are only supported by StreamCloud.",
-                                    )
-                                },
-                            ),
-                        )
-                    }
-                    val future = SettableFuture.create<SessionResult>()
-                    ioScope.launch {
-                        runCatching {
-                            val mediaId = args.getString(WearMusicProtocol.ARG_MEDIA_ID).orEmpty()
-                            val videoId = mediaId.substringAfter("v=", "").substringBefore("&")
-                            require(videoId.matches(Regex("[A-Za-z0-9_-]{11}"))) {
-                                "This item doesn't have a supported watch stream."
-                            }
-                            val stream = resolveStreamUrl(videoId, mediaId)
-                            require(!stream.requiresWebSessionHeaders) {
-                                "This track needs phone playback because it uses a private web session."
-                            }
-                            SessionResult(
-                                SessionResult.RESULT_SUCCESS,
-                                Bundle().apply {
-                                    putString(WearMusicProtocol.RESULT_STREAM_URL, stream.url)
-                                    putString(WearMusicProtocol.RESULT_USER_AGENT, stream.userAgent)
-                                },
-                            )
-                        }.onSuccess(future::set)
-                            .onFailure { error ->
-                                future.set(
-                                    SessionResult(
-                                        SessionResult.RESULT_ERROR_BAD_VALUE,
-                                        Bundle().apply {
-                                            putString(
-                                                WearMusicProtocol.RESULT_ERROR,
-                                                error.message ?: "The phone couldn't prepare that track.",
-                                            )
-                                        },
-                                    ),
-                                )
-                            }
-                    }
-                    return future
-                }
-                WearMusicProtocol.ACTION_REJECT_STREAM -> {
-                    if (controller.packageName != packageName) {
-                        return Futures.immediateFuture(
-                            SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED),
-                        )
-                    }
-                    val videoId = args.getString(WearMusicProtocol.ARG_VIDEO_ID).orEmpty()
-                    val failedUrl = args.getString(WearMusicProtocol.ARG_FAILED_URL).orEmpty()
-                    if (videoId.matches(Regex("[A-Za-z0-9_-]{11}")) && failedUrl.isNotBlank()) {
-                        val current = StreamUrlCache.getEntry(
-                            videoId,
-                            expectedSessionFingerprint = YtPlayerUtils.currentWebSessionFingerprint(),
-                            expectedAudioQuality = YtPlayerUtils.effectiveAudioQuality(),
-                        )
-                        if (current?.url == failedUrl) {
-                            StreamUrlCache.remove(videoId)
-                            rejectedStreamFingerprintsByVideoId
-                                .computeIfAbsent(videoId) { ConcurrentHashMap.newKeySet() }
-                                .add(YtStreamIdentity.fingerprint(failedUrl))
-                            current.clientLabel?.takeIf(String::isNotBlank)?.let { client ->
-                                rejectedYouTubeClientsByVideoId
-                                    .computeIfAbsent(videoId) { ConcurrentHashMap.newKeySet() }
-                                    .add(client)
-                                YtPlayerUtils.recordCdnFailure(client)
-                            }
-                        }
-                    }
-                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
-                }
                 ACTION_LIKE -> {
                     val future = SettableFuture.create<SessionResult>()
                     ioScope.launch {
@@ -3790,10 +3627,6 @@ class MusicPlaybackService : MediaLibraryService() {
         const val ACTION_LIKE   = "com.streamcloud.app.action.like"
         const val ACTION_REPEAT = "com.streamcloud.app.action.repeat"
         const val ACTION_QUICK_ADD = "com.streamcloud.app.action.quick_add"
-        private val RESOLVE_WEAR_STREAM_COMMAND =
-            SessionCommand(WearMusicProtocol.ACTION_RESOLVE_STREAM, Bundle.EMPTY)
-        private val REJECT_WEAR_STREAM_COMMAND =
-            SessionCommand(WearMusicProtocol.ACTION_REJECT_STREAM, Bundle.EMPTY)
         val LIKE_COMMAND   = SessionCommand(ACTION_LIKE,   Bundle())
         val REPEAT_COMMAND = SessionCommand(ACTION_REPEAT, Bundle())
         val QUICK_ADD_COMMAND = SessionCommand(ACTION_QUICK_ADD, Bundle())

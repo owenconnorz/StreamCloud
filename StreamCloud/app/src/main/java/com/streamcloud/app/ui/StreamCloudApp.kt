@@ -104,8 +104,6 @@ import com.streamcloud.app.ui.screens.LocalImageViewerScreen
 import com.streamcloud.app.ui.screens.MovieDetailScreen
 import com.streamcloud.app.ui.screens.MovieSearchScreen
 import com.streamcloud.app.ui.screens.MoviesScreen
-import com.streamcloud.app.ui.screens.MusicScreen
-import com.streamcloud.app.ui.screens.MusicSearchScreen
 import com.streamcloud.app.ui.screens.discoverPlayerSources
 import com.streamcloud.app.ui.screens.PluginPickerScreen
 import com.streamcloud.app.ui.screens.PluginsScreen
@@ -113,7 +111,6 @@ import com.streamcloud.app.ui.screens.SettingsHubScreen
 import com.streamcloud.app.ui.screens.ProfilePickerScreen
 import com.streamcloud.app.ui.screens.profileAvatarDrawable
 import com.streamcloud.app.ui.screens.StremioUnifiedDetailScreen
-import com.streamcloud.app.ui.screens.YtMusicAccountSheet
 import com.streamcloud.app.ui.theme.LocalUiFormFactor
 import com.streamcloud.app.ui.theme.UiFormFactor
 import com.streamcloud.app.ui.haptics.performSystemClickHaptic
@@ -172,7 +169,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.media3.common.util.UnstableApi
-import com.streamcloud.app.data.util.GoogleAccountHelper
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.FocusDirection
@@ -184,7 +180,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import com.streamcloud.app.ui.theme.AlbumArtThemeBus
 import com.streamcloud.app.ui.theme.TvOverscanPadding
 import com.streamcloud.app.ui.theme.palettes
 import com.streamcloud.app.ui.theme.normalizeAppColorPaletteId
@@ -195,7 +190,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.streamcloud.app.ui.theme.tvFocusBorder
 import com.streamcloud.app.ui.theme.tvFocusGroup
 import com.streamcloud.app.ui.theme.tvDpadRepeatThrottle
-import com.streamcloud.app.data.ytmusic.YouTubeVideoOpenRequest
 import androidx.compose.ui.focus.onFocusChanged
 import java.net.URLDecoder
 import java.net.URLEncoder
@@ -252,52 +246,18 @@ private data class AppStartupPreferences(
 @Composable
 fun StreamCloudApp(
     onStartupContentReady: () -> Unit = {},
-    youtubeVideoOpenRequest: YouTubeVideoOpenRequest? = null,
-    onYouTubeVideoOpenConsumed: (YouTubeVideoOpenRequest) -> Unit = {},
-    musicSourcePickerRequest: Int = 0,
-    onMusicSourcePickerRequestConsumed: (Int) -> Unit = {},
     navigationRouteRequest: String? = null,
     onNavigationRouteRequestConsumed: (String) -> Unit = {},
 ) {
     val nav = rememberNavController()
     val hapticView = LocalView.current
-    val playerSurfaceState = com.streamcloud.app.ui.player.rememberPlayerSurfaceState()
-    var youtubeMiniPlayerSession by remember {
-        mutableStateOf<com.streamcloud.app.ui.screens.YouTubeMiniPlayerSession?>(null)
-    }
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val context = LocalContext.current
     val sl = remember { ServiceLocator.get(context) }
-    DisposableEffect(youtubeMiniPlayerSession) {
-        val ownedPlayer = youtubeMiniPlayerSession?.player
-        onDispose {
-            ownedPlayer?.release()
-        }
-    }
     val appearancePalette by sl.settings.colorPalette.collectAsState(initial = "modern_blue")
     val isTvFormFactor = LocalUiFormFactor.current == UiFormFactor.Tv
-    var librarySectionMode by remember(isTvFormFactor) {
-        mutableStateOf(if (isTvFormFactor) "Movies" else "Music")
-    }
-    var libraryMoviePaletteActive by remember(isTvFormFactor) {
-        mutableStateOf(isTvFormFactor)
-    }
-    val isMusicRoute = remember(currentRoute, librarySectionMode) {
-        val route = currentRoute ?: return@remember false
-        (route == Tab.Library.route && librarySectionMode == "Music") ||
-            route == Tab.Music.route ||
-            route.startsWith("music-section/") ||
-            route.startsWith("music-search") ||
-            route == "spotify-search" ||
-            route.startsWith("spotify-artist/") ||
-            route.startsWith("spotify-album/") ||
-            route.startsWith("spotify-playlist/") ||
-            route.startsWith("yt-playlist/") ||
-            route.startsWith("artist/") ||
-            route.startsWith("artist-section/")
-    }
-    val useSelectedAppPalette = !isMusicRoute
+    val useSelectedAppPalette = true
     var adultHomeNavigationVisible by remember { mutableStateOf(false) }
     var settingsHasSubPage by remember { mutableStateOf(false) }
     var settingsBackRequest by remember { mutableStateOf(0) }
@@ -314,15 +274,10 @@ fun StreamCloudApp(
         currentRoute.startsWith("cs-section/") ||
         currentRoute.startsWith("movie/") ||
         currentRoute.startsWith("tv/") ||
-        currentRoute.startsWith("youtube-channel/") ||
-        currentRoute.startsWith("youtube-playlist/") ||
         currentRoute.startsWith("player/")
     )
     val isVideoPlayerRoute = currentRoute?.startsWith("player/") == true
 
-    val musicHomeProvider by sl.settings.musicHomeProvider.collectAsState(
-        initial = com.streamcloud.app.data.music.MusicProvider.YouTubeMusic,
-    )
     val nsfwEnabled by sl.settings.nsfwEnabled.collectAsState(initial = false)
     val navOrderCsv by sl.settings.navTabOrderCsv.collectAsState(initial = null)
     val navHiddenCsv by sl.settings.navHiddenTabsCsv.collectAsState(initial = null)
@@ -373,27 +328,6 @@ fun StreamCloudApp(
             ?: Tab.Movies.route
         libraryScopeReady = true
     }
-    LaunchedEffect(youtubeVideoOpenRequest, libraryScopeReady, resolvedStartRoute) {
-        val request = youtubeVideoOpenRequest ?: return@LaunchedEffect
-        if (!libraryScopeReady || resolvedStartRoute == null) return@LaunchedEffect
-        val route = request.playerRoute()
-        if (route == null) {
-            onYouTubeVideoOpenConsumed(request)
-            return@LaunchedEffect
-        }
-        nav.currentBackStackEntryFlow.first()
-        nav.navigate(route) {
-            launchSingleTop = true
-        }
-        onYouTubeVideoOpenConsumed(request)
-    }
-    LaunchedEffect(musicSourcePickerRequest, libraryScopeReady, resolvedStartRoute) {
-        if (musicSourcePickerRequest <= 0 || !libraryScopeReady || resolvedStartRoute == null) {
-            return@LaunchedEffect
-        }
-        nav.currentBackStackEntryFlow.first()
-        navigateToTab(nav, Tab.Music.route)
-    }
     LaunchedEffect(navigationRouteRequest, libraryScopeReady, resolvedStartRoute) {
         val route = navigationRouteRequest ?: return@LaunchedEffect
         if (!libraryScopeReady || resolvedStartRoute == null) return@LaunchedEffect
@@ -402,20 +336,6 @@ fun StreamCloudApp(
             navigateToTab(nav, route)
         }
         onNavigationRouteRequestConsumed(route)
-    }
-    val miniNowPlayingId by com.streamcloud.app.audio.PlaybackBus.nowPlayingMediaId.collectAsState(initial = null)
-    var dismissedMiniPlayerId by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(miniNowPlayingId) {
-        dismissedMiniPlayerId = null
-    }
-
-
-
-    LaunchedEffect(Unit) {
-        runCatching { com.streamcloud.app.audio.PlaybackBus.ensureAttached(context) }
-
-
-        runCatching { com.streamcloud.app.ui.theme.AlbumArtThemeBus.attach(context) }
     }
     LaunchedEffect(activeProfile?.id, startupContentReady) {
         if (!startupContentReady) return@LaunchedEffect
@@ -528,13 +448,6 @@ fun StreamCloudApp(
         }
         palettes[navPaletteId]!!.primary
     }
-    val hasAlbumArt by AlbumArtThemeBus.hasArtwork.collectAsState()
-    val albumArtNavBackground by AlbumArtThemeBus.navPillBg.collectAsState()
-    val navPillColor = when {
-        isMusicRoute && hasAlbumArt -> albumArtNavBackground
-        isMusicRoute -> MaterialTheme.colorScheme.surfaceContainer
-        else -> MaterialTheme.colorScheme.surface
-    }
     val isDarkNavigationTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val youtubeNavAccentColor = Color(0xFFFF453A)
     val youtubeNavInactiveColor =
@@ -547,21 +460,7 @@ fun StreamCloudApp(
     val youtubeNavSolidSurfaceColor = youtubeNavGlassBaseColor
     val youtubeNavSurfaceColor =
         if (navLiquidGlass) youtubeNavGlassSurfaceColor else youtubeNavSolidSurfaceColor
-    val animatedNavPillColor by animateColorAsState(
-        targetValue = navPillColor,
-        animationSpec = tween(450),
-        label = "dynamicNavPillColor",
-    )
-    val openContextualSearch = {
-        val route = when {
-            isMusicRoute && musicHomeProvider == com.streamcloud.app.data.music.MusicProvider.Spotify ->
-                "spotify-search"
-            isMusicRoute -> "music-search"
-            else -> "movie-search"
-        }
-        nav.navigate(route)
-    }
-    val musicNavAccentColor = MaterialTheme.colorScheme.primary
+    val openContextualSearch = { nav.navigate("movie-search") }
 
     // Fold after a deliberate downward scroll; reveal immediately when scrolling back up.
     var navExpanded by remember { mutableStateOf(true) }
@@ -614,42 +513,13 @@ fun StreamCloudApp(
     }
 
     // Animated pill size â shrinks when user scrolls down
-    val isLibraryModeSelectorVisible =
-        currentRoute == Tab.Library.route && !isTvFormFactor
-    val bottomDockCollapsed =
-        !navExpanded && !isLibraryModeSelectorVisible && currentRoute != Tab.Adult.route
+    val bottomDockCollapsed = !navExpanded && currentRoute != Tab.Adult.route
     val navPillVPad = if (bottomDockCollapsed) 2.dp else 3.dp
-
-    // Mini player is hidden on Settings, Plugins, and Adult routes
-    val isSettingsOrAdult = currentRoute == Tab.Settings.route ||
-        currentRoute == "plugins" || currentRoute == "plugin-picker" ||
-        currentRoute == "reddit-login" ||
-        currentRoute == "pornhub-login" ||
-        currentRoute == "xhamster-login" ||
-        currentRoute == "xnxx-login" ||
-        currentRoute == "xfree-login" ||
-        currentRoute?.startsWith("adult-search/") == true ||
-        currentRoute == Tab.Adult.route
-    val isMusicSearchRoute = currentRoute?.startsWith("music-search") == true
-    val showMiniPlayer = currentRoute != null &&
-        !isMediaRoute &&
-        !isSettingsOrAdult &&
-        !isMusicSearchRoute &&
-        miniNowPlayingId != null &&
-        miniNowPlayingId != dismissedMiniPlayerId
 
     // Open the profile chooser as the first app screen, before showing the home page.
     // Saveable so that Android rebuilding the Activity (for example while YouTube is
     // in front) does not look like a fresh launch. A cold start still asks.
     var showProfilePicker by rememberSaveable { mutableStateOf(true) }
-
-    // Avoid binding the music playback service during cold start on low-powered TVs.
-    // Warm it when the user reaches Music, while keeping first-screen rendering unblocked.
-    LaunchedEffect(currentRoute, showProfilePicker) {
-        if (!showProfilePicker && currentRoute == Tab.Music.route) {
-            com.streamcloud.app.audio.MusicController.prewarm(context)
-        }
-    }
 
     val isAppRoot = currentRoute != null &&
         tabs.any { it.route == currentRoute } &&
@@ -697,9 +567,6 @@ fun StreamCloudApp(
     com.streamcloud.app.ui.theme.SelectedAppPaletteTheme(
         enabled = useSelectedAppPalette,
     ) {
-    com.streamcloud.app.ui.theme.MusicArtworkTheme(
-        enabled = isMusicRoute,
-    ) {
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
@@ -733,23 +600,6 @@ fun StreamCloudApp(
         }
         var tvNavHasFocus by remember { mutableStateOf(false) }
         var tvNavDownFocusHandoffVersion by remember { mutableStateOf(0) }
-        var tvMusicPlayerWasExpanded by remember { mutableStateOf(false) }
-        LaunchedEffect(isTv, currentRoute, playerSurfaceState.progress) {
-            if (!isTv || currentRoute != Tab.Music.route) return@LaunchedEffect
-
-            if (playerSurfaceState.progress > 0.02f) {
-                tvMusicPlayerWasExpanded = true
-                return@LaunchedEffect
-            }
-            if (!tvMusicPlayerWasExpanded) return@LaunchedEffect
-
-            tvMusicPlayerWasExpanded = false
-            repeat(10) {
-                kotlinx.coroutines.delay(120L)
-                val focused = runCatching { tvNavHeroFocus.requestFocus() }.isSuccess
-                if (focused) return@LaunchedEffect
-            }
-        }
         fun focusTvNavigation() {
             runCatching { firstTvNavFocus.requestFocus() }
         }
@@ -826,9 +676,9 @@ fun StreamCloudApp(
                 Modifier
                     .fillMaxSize()
                     .nestedScroll(navScrollConnection)
-                    .pointerInput(swipeableTabs, currentRoute, settingsHasSubPage, showMiniPlayer, useRail) {
+                    .pointerInput(swipeableTabs, currentRoute, settingsHasSubPage, useRail) {
                         val edgePx = 52.dp.toPx()
-                        val bottomNavGestureHeight = if (showMiniPlayer) 176.dp.toPx() else 100.dp.toPx()
+                        val bottomNavGestureHeight = 100.dp.toPx()
                         val isRootTab = swipeableTabs.any { it.route == currentRoute } &&
                             !(currentRoute == Tab.Settings.route && settingsHasSubPage)
 
@@ -966,7 +816,7 @@ fun StreamCloudApp(
                     MoviesScreen(
                         initialFocusRequester = firstMovieCardFocus,
                         initialFocusEnabled = !showProfilePicker,
-                        allowTvIdleScreen = !showMiniPlayer,
+                        allowTvIdleScreen = true,
                         tvNavHeroFocus = tvNavHeroFocus,
                         tvNavSafeFocusRequester = firstTvNavFocus,
                         tvNavSearchFocusRequester = tvNavSearchFocus,
@@ -1482,125 +1332,27 @@ fun StreamCloudApp(
                         },
                     )
                 }
-                composable(Tab.Music.route)    {
-                    MusicScreen(
-                        openSourcePickerRequest = musicSourcePickerRequest,
-                        onSourcePickerRequestConsumed = onMusicSourcePickerRequestConsumed,
-                        tvNavFocusRequester = tvNavHeroFocus,
-                        onOpenPlugins = { nav.navigate("plugins") },
-                        onOpenLibrary = {
-                            librarySectionMode = "Music"
-                            navigateToTab(nav, Tab.Library.route)
-                        },
-                        onOpenYouTubeVideos = {
-                            nav.navigate(Tab.YouTube.route) {
-                                launchSingleTop = true
-                            }
-                        },
-                        onOpenHomeSection = { section ->
-                            nav.navigate("music-section/${URLEncoder.encode(section, "UTF-8")}")
-                        },
-                        onSpotifyPlaylistClick = { id, title ->
-                            when {
-                                id.startsWith("artist:") -> {
-                                    val artistId = URLEncoder.encode(id.removePrefix("artist:"), "UTF-8")
-                                    val artistName = URLEncoder.encode(title, "UTF-8")
-                                    nav.navigate("spotify-artist/$artistId/$artistName")
-                                }
-                                id.startsWith("album:") -> {
-                                    val albumId = URLEncoder.encode(id.removePrefix("album:"), "UTF-8")
-                                    val albumName = URLEncoder.encode(title, "UTF-8")
-                                    nav.navigate("spotify-album/$albumId/$albumName")
-                                }
-                                else -> {
-                                    val i = URLEncoder.encode(id, "UTF-8")
-                                    val t = URLEncoder.encode(title, "UTF-8")
-                                    nav.navigate("spotify-playlist/$i/$t")
-                                }
-                            }
-                        },
-                        onArtistClick = { url, thumb ->
-                            val u = URLEncoder.encode(url, "UTF-8")
-                            val t = URLEncoder.encode(thumb.orEmpty(), "UTF-8")
-                            nav.navigate("artist/$u?thumb=$t")
-                        },
-                        onOpenPlaylist = { id, title, thumbnail ->
-                            com.streamcloud.app.data.ytmusic.YtPlaylistArtworkHandoff
-                                .remember(id, thumbnail)
-                            val i = URLEncoder.encode(id, "UTF-8")
-                            val t = URLEncoder.encode(title, "UTF-8")
-                            val th = URLEncoder.encode(thumbnail.orEmpty(), "UTF-8")
-                            nav.navigate("yt-playlist/$i/$t?thumb=$th")
-                        },
-                        onSearchWithQuery = { q -> nav.navigate("music-search?q=${java.net.URLEncoder.encode(q, "UTF-8")}") },
-                        onSearchClick = { nav.navigate("music-search") },
-                        onSpotifySearchClick = { nav.navigate("spotify-search") },
-                        onProfileClick = { navigateToTab(nav, Tab.Settings.route) },
-                    )
-                }
-                composable(
-                    "music-section/{section}",
-                    arguments = listOf(
-                        navArgument("section") { type = NavType.StringType },
-                    ),
-                ) { entry ->
-                    val section = URLDecoder.decode(
-                        entry.arguments!!.getString("section")!!,
-                        "UTF-8",
-                    )
-                    com.streamcloud.app.ui.screens.MusicHomeSectionScreen(
-                        sectionKey = section,
-                        onBack = { nav.popBackStack() },
-                        onOpenPlaylist = { id, title, thumbnail ->
-                            com.streamcloud.app.data.ytmusic.YtPlaylistArtworkHandoff
-                                .remember(id, thumbnail)
-                            val encodedId = URLEncoder.encode(id, "UTF-8")
-                            val encodedTitle = URLEncoder.encode(title, "UTF-8")
-                            val encodedThumbnail = URLEncoder.encode(thumbnail.orEmpty(), "UTF-8")
-                            nav.navigate("yt-playlist/$encodedId/$encodedTitle?thumb=$encodedThumbnail")
-                        },
-                    )
+                composable(Tab.Music.route) {
+                    val musicContext = androidx.compose.ui.platform.LocalContext.current
+                    LaunchedEffect(Unit) {
+                        selectStreamCloudNavTab(musicContext, nav, Tab.Music.route, isTvFormFactor)
+                        if (nav.previousBackStackEntry != null) {
+                            nav.popBackStack()
+                        } else {
+                            navigateToTab(nav, Tab.Movies.route)
+                        }
+                    }
                 }
                 composable(Tab.YouTube.route) {
-                    if (com.streamcloud.app.youtube.YouTubeApp.AVAILABLE) {
-                        // Open the flavor-specific YouTube client; Back returns to the previous StreamCloud tab.
-                        val context = androidx.compose.ui.platform.LocalContext.current
-                        LaunchedEffect(Unit) {
-                            com.streamcloud.app.youtube.YouTubeApp.open(context)
-                            if (nav.previousBackStackEntry != null) {
-                                nav.popBackStack()
-                            } else {
-                                navigateToTab(nav, Tab.Movies.route)
-                            }
+                    val youtubeContext = androidx.compose.ui.platform.LocalContext.current
+                    LaunchedEffect(Unit) {
+                        com.streamcloud.app.youtube.YouTubeApp.open(youtubeContext)
+                        if (nav.previousBackStackEntry != null) {
+                            nav.popBackStack()
+                        } else {
+                            navigateToTab(nav, Tab.Movies.route)
                         }
-                        return@composable
                     }
-                    com.streamcloud.app.ui.screens.YouTubeVideosScreen(
-                        tvNavFocusRequester = tvNavHeroFocus,
-                        onAccountClick = { navigateToTab(nav, Tab.Settings.route) },
-                        onOpenPlugins = { nav.navigate("plugins") },
-                        onOpenMusic = { navigateToTab(nav, Tab.Music.route) },
-                        onOpenDownloads = { navigateToTab(nav, Tab.Library.route) },
-                        onOpenMovies = { navigateToTab(nav, Tab.Movies.route) },
-                        onOpenPlaylist = { id, title, thumbnail ->
-                            val encodedId = URLEncoder.encode(id, "UTF-8")
-                            val encodedTitle = URLEncoder.encode(title, "UTF-8")
-                            val encodedThumbnail = URLEncoder.encode(thumbnail.orEmpty(), "UTF-8")
-                            nav.navigate("youtube-playlist/$encodedId/$encodedTitle?thumb=$encodedThumbnail")
-                        },
-                        onOpenChannel = { id, title, avatar ->
-                            val encodedId = URLEncoder.encode(id, "UTF-8")
-                            val encodedTitle = URLEncoder.encode(title, "UTF-8")
-                            val encodedAvatar = URLEncoder.encode(avatar.orEmpty(), "UTF-8")
-                            nav.navigate("youtube-channel/$encodedId/$encodedTitle?avatar=$encodedAvatar")
-                        },
-                        onPlayVideo = { track ->
-                            val url = URLEncoder.encode(track.url, "UTF-8")
-                            val title = URLEncoder.encode(track.title, "UTF-8")
-                            val uploader = URLEncoder.encode(track.uploader, "UTF-8")
-                            nav.navigate("player/youtube/$url/$title?uploader=$uploader")
-                        },
-                    )
                 }
                 composable("movie-search") {
                     MovieSearchScreen(
@@ -1675,228 +1427,9 @@ fun StreamCloudApp(
                         )
                     }
                 }
-                composable(
-                    "music-search?q={q}",
-                    arguments = listOf(navArgument("q") { defaultValue = "" }),
-                ) { entry ->
-                    MusicSearchScreen(
-                        initialQuery = entry.arguments?.getString("q") ?: "",
-                        onBack = { nav.popBackStack() },
-                        onArtistClick = { url, thumb ->
-                            val u = URLEncoder.encode(url, "UTF-8")
-                            val t = URLEncoder.encode(thumb.orEmpty(), "UTF-8")
-                            nav.navigate("artist/$u?thumb=$t")
-                        },
-                        onOpenPlaylist = { id, title ->
-                            val i = URLEncoder.encode(id, "UTF-8")
-                            val t = URLEncoder.encode(title, "UTF-8")
-                            nav.navigate("yt-playlist/$i/$t")
-                        },
-                    )
-                }
-                composable("spotify-search") {
-                    com.streamcloud.app.ui.screens.SpotifyTheme {
-                        com.streamcloud.app.ui.screens.SpotifySearchScreen(
-                            onBack = { nav.popBackStack() },
-                            onOpenPlaylist = { id, title ->
-                                val encodedId = URLEncoder.encode(id, "UTF-8")
-                                val encodedTitle = URLEncoder.encode(title, "UTF-8")
-                                nav.navigate("spotify-playlist/$encodedId/$encodedTitle")
-                            },
-                            onOpenArtist = { artist ->
-                                val id = URLEncoder.encode(artist.id, "UTF-8")
-                                val name = URLEncoder.encode(artist.name, "UTF-8")
-                                val thumb = URLEncoder.encode(artist.imageUrl.orEmpty(), "UTF-8")
-                                nav.navigate("spotify-artist/$id/$name?thumb=$thumb")
-                            },
-                            onOpenAlbum = { album ->
-                                val id = URLEncoder.encode(album.id, "UTF-8")
-                                val name = URLEncoder.encode(album.name, "UTF-8")
-                                val thumb = URLEncoder.encode(album.imageUrl.orEmpty(), "UTF-8")
-                                nav.navigate("spotify-album/$id/$name?thumb=$thumb")
-                            },
-                        )
-                    }
-                }
-                composable(
-                    "spotify-artist/{id}/{title}?thumb={thumb}",
-                    arguments = listOf(
-                        navArgument("id") { type = NavType.StringType },
-                        navArgument("title") { type = NavType.StringType },
-                        navArgument("thumb") {
-                            type = NavType.StringType
-                            nullable = true
-                            defaultValue = null
-                        },
-                    ),
-                ) { entry ->
-                    val args = entry.arguments!!
-                    val artistId = URLDecoder.decode(args.getString("id")!!, "UTF-8")
-                    val title = URLDecoder.decode(args.getString("title")!!, "UTF-8")
-                    val thumb = args.getString("thumb")
-                        ?.let { URLDecoder.decode(it, "UTF-8") }
-                        ?.takeIf(String::isNotBlank)
-                    com.streamcloud.app.ui.screens.SpotifyTheme {
-                        com.streamcloud.app.ui.screens.SpotifyArtistScreen(
-                            artistId = artistId,
-                            initialName = title,
-                            initialImageUrl = thumb,
-                            onBack = { nav.popBackStack() },
-                            onOpenAlbum = { album ->
-                                val id = URLEncoder.encode(album.id, "UTF-8")
-                                val name = URLEncoder.encode(album.name, "UTF-8")
-                                val image = URLEncoder.encode(album.imageUrl.orEmpty(), "UTF-8")
-                                nav.navigate("spotify-album/$id/$name?thumb=$image")
-                            },
-                            onOpenArtist = { artist ->
-                                val id = URLEncoder.encode(artist.id, "UTF-8")
-                                val name = URLEncoder.encode(artist.name, "UTF-8")
-                                val image = URLEncoder.encode(artist.imageUrl.orEmpty(), "UTF-8")
-                                nav.navigate("spotify-artist/$id/$name?thumb=$image")
-                            },
-                            onOpenPlaylist = { playlist ->
-                                val id = URLEncoder.encode(playlist.id, "UTF-8")
-                                val name = URLEncoder.encode(playlist.name, "UTF-8")
-                                nav.navigate("spotify-playlist/$id/$name")
-                            },
-                        )
-                    }
-                }
-                composable(
-                    "spotify-album/{id}/{title}?thumb={thumb}",
-                    arguments = listOf(
-                        navArgument("id") { type = NavType.StringType },
-                        navArgument("title") { type = NavType.StringType },
-                        navArgument("thumb") {
-                            type = NavType.StringType
-                            nullable = true
-                            defaultValue = null
-                        },
-                    ),
-                ) { entry ->
-                    val args = entry.arguments!!
-                    val albumId = URLDecoder.decode(args.getString("id")!!, "UTF-8")
-                    val title = URLDecoder.decode(args.getString("title")!!, "UTF-8")
-                    val thumb = args.getString("thumb")
-                        ?.let { URLDecoder.decode(it, "UTF-8") }
-                        ?.takeIf(String::isNotBlank)
-                    com.streamcloud.app.ui.screens.SpotifyTheme {
-                        com.streamcloud.app.ui.screens.SpotifyAlbumScreen(
-                            albumId = albumId,
-                            initialName = title,
-                            initialImageUrl = thumb,
-                            onBack = { nav.popBackStack() },
-                            onOpenArtist = { artist ->
-                                val id = URLEncoder.encode(artist.id, "UTF-8")
-                                val name = URLEncoder.encode(artist.name, "UTF-8")
-                                val image = URLEncoder.encode(artist.imageUrl.orEmpty(), "UTF-8")
-                                nav.navigate("spotify-artist/$id/$name?thumb=$image")
-                            },
-                            onOpenAlbum = { album ->
-                                val id = URLEncoder.encode(album.id, "UTF-8")
-                                val name = URLEncoder.encode(album.name, "UTF-8")
-                                val image = URLEncoder.encode(album.imageUrl.orEmpty(), "UTF-8")
-                                nav.navigate("spotify-album/$id/$name?thumb=$image")
-                            },
-                        )
-                    }
-                }
-                composable(
-                    "artist/{url}?thumb={thumb}",
-                    arguments = listOf(
-                        navArgument("url") { type = NavType.StringType },
-                        navArgument("thumb") {
-                            type = NavType.StringType; nullable = true; defaultValue = null
-                        },
-                    ),
-                ) { entry ->
-                    val url = URLDecoder.decode(entry.arguments!!.getString("url")!!, "UTF-8")
-                    val thumb = entry.arguments!!.getString("thumb")
-                        ?.let { URLDecoder.decode(it, "UTF-8") }
-                        ?.takeIf { it.isNotBlank() }
-                    val artistContext = LocalContext.current
-                    val artistVm: com.streamcloud.app.ui.viewmodel.MusicViewModel =
-                        androidx.lifecycle.viewmodel.compose.viewModel(
-                            key = "artist-music-$nuvioUserId-${activeProfile?.id ?: "default"}",
-                            factory = com.streamcloud.app.ui.viewmodel.MusicViewModel.factory(artistContext)
-                        )
-                    com.streamcloud.app.ui.screens.MusicArtistScreen(
-                        channelUrl = url,
-                        initialAvatar = thumb,
-                        onBack = { nav.popBackStack() },
-                        onPlay = { tracks, startIndex -> artistVm.play(tracks, startIndex) },
-                        onAlbumClick = { id, title, thumb ->
-                            val i = URLEncoder.encode(id, "UTF-8")
-                            val t = URLEncoder.encode(title, "UTF-8")
-                            val th = URLEncoder.encode(thumb.orEmpty(), "UTF-8")
-                            nav.navigate("yt-playlist/$i/$t?thumb=$th")
-                        },
-                        onArtistClick = { artistUrl, artistThumb ->
-                            val u = URLEncoder.encode(artistUrl, "UTF-8")
-                            val t = URLEncoder.encode(artistThumb.orEmpty(), "UTF-8")
-                            nav.navigate("artist/$u?thumb=$t")
-                        },
-                        onShowMore = { sectionType ->
-                            val u = URLEncoder.encode(url, "UTF-8")
-                            val section = URLEncoder.encode(sectionType, "UTF-8")
-                            nav.navigate("artist-section/$u/$section")
-                        },
-                    )
-                }
-                composable(
-                    "artist-section/{url}/{section}",
-                    arguments = listOf(
-                        navArgument("url") { type = NavType.StringType },
-                        navArgument("section") { type = NavType.StringType },
-                    ),
-                ) { entry ->
-                    val url = URLDecoder.decode(entry.arguments!!.getString("url")!!, "UTF-8")
-                    val section = URLDecoder.decode(entry.arguments!!.getString("section")!!, "UTF-8")
-                    val artistContext = LocalContext.current
-                    val artistVm: com.streamcloud.app.ui.viewmodel.MusicViewModel =
-                        androidx.lifecycle.viewmodel.compose.viewModel(
-                            key = "artist-section-music-$nuvioUserId-${activeProfile?.id ?: "default"}",
-                            factory = com.streamcloud.app.ui.viewmodel.MusicViewModel.factory(artistContext)
-                        )
-                    com.streamcloud.app.ui.screens.MusicArtistSectionScreen(
-                        channelUrl = url,
-                        sectionType = section,
-                        onBack = { nav.popBackStack() },
-                        onPlay = { tracks, startIndex -> artistVm.play(tracks, startIndex) },
-                        onAlbumClick = { id, title, thumb ->
-                            val i = URLEncoder.encode(id, "UTF-8")
-                            val t = URLEncoder.encode(title, "UTF-8")
-                            val th = URLEncoder.encode(thumb.orEmpty(), "UTF-8")
-                            nav.navigate("yt-playlist/$i/$t?thumb=$th")
-                        },
-                        onArtistClick = { artistUrl, artistThumb ->
-                            val u = URLEncoder.encode(artistUrl, "UTF-8")
-                            val t = URLEncoder.encode(artistThumb.orEmpty(), "UTF-8")
-                            nav.navigate("artist/$u?thumb=$t")
-                        },
-                    )
-                }
                 composable(Tab.Library.route)  {
                     LibraryScreen(
                         tvNavFocusRequester = tvNavHeroFocus,
-                        selectedSectionMode = librarySectionMode,
-                        onSectionModeChange = { librarySectionMode = it },
-                        onMoviePaletteModeChanged = { libraryMoviePaletteActive = it },
-                        onOpenPlaylist = { id, title ->
-                            val i = URLEncoder.encode(id, "UTF-8")
-                            val t = URLEncoder.encode(title, "UTF-8")
-                            nav.navigate("yt-playlist/$i/$t")
-                        },
-                        onOpenSpotifyPlaylist = { id, title ->
-                            val i = URLEncoder.encode(id, "UTF-8")
-                            val t = URLEncoder.encode(title, "UTF-8")
-                            nav.navigate("spotify-playlist/$i/$t")
-                        },
-                        onOpenArtist = { url ->
-                            val u = URLEncoder.encode(url, "UTF-8")
-                            nav.navigate("artist/$u")
-                        },
-                        onProfileClick = { navigateToTab(nav, Tab.Settings.route) },
                         onMovieClick = { id -> nav.navigate("movie/$id") },
                         onPlayLocalFile = { filePath, title, tmdbId, mediaType ->
                             val videoUri = if (filePath.startsWith("content://")) filePath else "file://$filePath"
@@ -2012,111 +1545,6 @@ fun StreamCloudApp(
                                   }
                              }
                          },
-                    )
-                }
-                composable(
-                    "spotify-playlist/{id}/{title}",
-                    arguments = listOf(
-                        navArgument("id")    { type = NavType.StringType },
-                        navArgument("title") { type = NavType.StringType },
-                    ),
-                ) { entry ->
-                    com.streamcloud.app.ui.screens.SpotifyTheme {
-                        com.streamcloud.app.ui.screens.SpotifyPlaylistScreen(
-                            playlistId    = URLDecoder.decode(entry.arguments!!.getString("id")!!,    "UTF-8"),
-                            playlistTitle = URLDecoder.decode(entry.arguments!!.getString("title")!!, "UTF-8"),
-                            onBack        = { nav.popBackStack() },
-                        )
-                    }
-                }
-                composable(
-                    "youtube-channel/{id}/{title}?avatar={avatar}",
-                    arguments = listOf(
-                        navArgument("id") { type = NavType.StringType },
-                        navArgument("title") { type = NavType.StringType },
-                        navArgument("avatar") {
-                            type = NavType.StringType
-                            nullable = true
-                            defaultValue = null
-                        },
-                    ),
-                ) { entry ->
-                    val id = URLDecoder.decode(entry.arguments!!.getString("id")!!, "UTF-8")
-                    val title = URLDecoder.decode(entry.arguments!!.getString("title")!!, "UTF-8")
-                    val avatar = entry.arguments!!.getString("avatar")
-                        ?.let { URLDecoder.decode(it, "UTF-8") }
-                        ?.takeIf(String::isNotBlank)
-                    com.streamcloud.app.ui.screens.YouTubeChannelScreen(
-                        channelId = id,
-                        channelTitle = title,
-                        avatarUrl = avatar,
-                        onBack = { nav.popBackStack() },
-                        onPlayVideo = { track ->
-                            val url = URLEncoder.encode(track.url, "UTF-8")
-                            val videoTitle = URLEncoder.encode(track.title, "UTF-8")
-                            val uploader = URLEncoder.encode(track.uploader, "UTF-8")
-                            nav.navigate("player/youtube/$url/$videoTitle?uploader=$uploader")
-                        },
-                        onOpenPlaylist = { playlistId, playlistTitle, thumbnail ->
-                            val encodedPlaylistId = URLEncoder.encode(playlistId, "UTF-8")
-                            val encodedPlaylistTitle = URLEncoder.encode(playlistTitle, "UTF-8")
-                            val encodedThumbnail = URLEncoder.encode(thumbnail.orEmpty(), "UTF-8")
-                            nav.navigate(
-                                "youtube-playlist/$encodedPlaylistId/$encodedPlaylistTitle?thumb=$encodedThumbnail",
-                            )
-                        },
-                    )
-                }
-                composable(
-                    "youtube-playlist/{id}/{title}?thumb={thumb}",
-                    arguments = listOf(
-                        navArgument("id") { type = NavType.StringType },
-                        navArgument("title") { type = NavType.StringType },
-                        navArgument("thumb") {
-                            type = NavType.StringType
-                            nullable = true
-                            defaultValue = null
-                        },
-                    ),
-                ) { entry ->
-                    val id = URLDecoder.decode(entry.arguments!!.getString("id")!!, "UTF-8")
-                    val title = URLDecoder.decode(entry.arguments!!.getString("title")!!, "UTF-8")
-                    val thumbnail = entry.arguments!!.getString("thumb")
-                        ?.let { URLDecoder.decode(it, "UTF-8") }
-                        ?.takeIf(String::isNotBlank)
-                    com.streamcloud.app.ui.screens.YouTubePlaylistScreen(
-                        playlistId = id,
-                        title = title,
-                        thumbnail = thumbnail,
-                        onBack = { nav.popBackStack() },
-                        onPlayVideo = { track ->
-                            val url = URLEncoder.encode(track.url, "UTF-8")
-                            val videoTitle = URLEncoder.encode(track.title, "UTF-8")
-                            val uploader = URLEncoder.encode(track.uploader, "UTF-8")
-                            nav.navigate("player/youtube/$url/$videoTitle?uploader=$uploader")
-                        },
-                    )
-                }
-                composable(
-                    "yt-playlist/{id}/{title}?thumb={thumb}",
-                    arguments = listOf(
-                        navArgument("id") { type = NavType.StringType },
-                        navArgument("title") { type = NavType.StringType },
-                        navArgument("thumb") {
-                            type = NavType.StringType; nullable = true; defaultValue = null
-                        },
-                    ),
-                ) { entry ->
-                    val id = URLDecoder.decode(entry.arguments!!.getString("id")!!, "UTF-8")
-                    val title = URLDecoder.decode(entry.arguments!!.getString("title")!!, "UTF-8")
-                    val thumb = entry.arguments!!.getString("thumb")
-                        ?.let { URLDecoder.decode(it, "UTF-8") }
-                        ?.takeIf { it.isNotBlank() }
-                    com.streamcloud.app.ui.screens.YtPlaylistScreen(
-                        playlistId = id,
-                        title = title,
-                        initialThumb = thumb,
-                        onBack = { nav.popBackStack() },
                     )
                 }
                 composable(Tab.LocalFiles.route) {
@@ -2521,52 +1949,6 @@ fun StreamCloudApp(
                 }
 
                 composable(
-                    "player/youtube/{url}/{title}?uploader={uploader}",
-                    arguments = listOf(
-                        navArgument("url") { type = NavType.StringType },
-                        navArgument("title") { type = NavType.StringType },
-                        navArgument("uploader") {
-                            type = NavType.StringType
-                            defaultValue = ""
-                        },
-                    ),
-                ) { entry ->
-                    val url = URLDecoder.decode(entry.arguments!!.getString("url")!!, "UTF-8")
-                    val title = URLDecoder.decode(entry.arguments!!.getString("title")!!, "UTF-8")
-                    val uploader = URLDecoder.decode(
-                        entry.arguments?.getString("uploader").orEmpty(),
-                        "UTF-8",
-                    )
-                    com.streamcloud.app.ui.screens.YouTubeVideoPlayerRoute(
-                        watchUrl = url,
-                        title = title,
-                        uploader = uploader,
-                        onBack = { nav.popBackStack() },
-                        allowMiniPlayer = !isTv,
-                        miniPlayerSession = youtubeMiniPlayerSession?.takeIf { it.watchUrl == url },
-                        onSessionAvailable = { youtubeMiniPlayerSession = it },
-                        onSessionReleased = { session ->
-                            if (youtubeMiniPlayerSession?.player === session.player) {
-                                youtubeMiniPlayerSession = null
-                            } else {
-                                session.player.release()
-                            }
-                        },
-                        onMinimize = { session ->
-                            youtubeMiniPlayerSession = session
-                            nav.popBackStack()
-                        },
-                        onPlayRelated = { track ->
-                            val nextUrl = URLEncoder.encode(track.url, "UTF-8")
-                            val nextTitle = URLEncoder.encode(track.title, "UTF-8")
-                            val nextUploader = URLEncoder.encode(track.uploader, "UTF-8")
-                            nav.navigate(
-                                "player/youtube/$nextUrl/$nextTitle?uploader=$nextUploader",
-                            )
-                        },
-                    )
-                }
-                composable(
                     "player/url/{url}/{title}",
                     arguments = listOf(
                         navArgument("url")   { type = NavType.StringType },
@@ -2878,37 +2260,10 @@ fun StreamCloudApp(
 
 
 
-                    if (
-                        showRail &&
-                        !isTv &&
-                        currentRoute != Tab.Music.route &&
-                        !isMusicSearchRoute &&
-                        !isMediaRoute &&
-                        !isSettingsOrAdult
-                    ) {
-                        com.streamcloud.app.ui.player.GlobalMiniPlayer(
-                            playerSurfaceState = playerSurfaceState,
-                            forceSpotifyStyle = false,
-                            onExpand = {
-                                com.streamcloud.app.ui.player.PlayerExpandBus.requestExpand()
-                            },
-                            onDismiss = { dismissedMiniPlayerId = miniNowPlayingId },
-                        )
-                    }
                 }
 
                 // Keep TV navigation visible on every non-player screen.
                 if (isTv && showRail) {
-                    if (showMiniPlayer && navExpanded && !tvNavHasFocus) {
-                        com.streamcloud.app.ui.player.TvMiniPlayer(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(end = TvOverscanPadding, top = 76.dp),
-                            onExpand = {
-                                com.streamcloud.app.ui.player.PlayerExpandBus.requestExpand()
-                            },
-                        )
-                    }
                     if (
                         currentRoute != "movie-search" &&
                         currentRoute?.startsWith("movie/") != true &&
@@ -2939,18 +2294,7 @@ fun StreamCloudApp(
                         onTabSelected = { route ->
                             selectStreamCloudNavTab(context, nav, route, isTvFormFactor)
                         },
-                        onSearchClick = {
-                            if (
-                                currentRoute == Tab.Music.route ||
-                                currentRoute?.startsWith("music-") == true ||
-                                currentRoute?.startsWith("spotify-") == true ||
-                                currentRoute?.startsWith("artist/") == true
-                            ) {
-                                nav.navigate("music-search")
-                            } else {
-                                nav.navigate("movie-search")
-                            }
-                        },
+                        onSearchClick = { nav.navigate("movie-search") },
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .fillMaxWidth(),
@@ -2973,19 +2317,17 @@ fun StreamCloudApp(
                 val dockConstraintSet = remember(
                     bottomDockCollapsed,
                     showBottomBar,
-                    showMiniPlayer,
                 ) {
                     mobileBottomDockConstraintSet(
                         collapsed = bottomDockCollapsed && showBottomBar,
                         showBottomBar = showBottomBar,
-                        showMiniPlayer = showMiniPlayer,
                     )
                 }
 
                 if (
                     !useRail &&
                     currentRoute != Tab.YouTube.route &&
-                    (showMiniPlayer || showBottomBar)
+                    showBottomBar
                 ) {
                     Column(
                         Modifier
@@ -2994,18 +2336,6 @@ fun StreamCloudApp(
                             .navigationBarsPadding()
                             .padding(bottom = 12.dp),
                     ) {
-                        if (isLibraryModeSelectorVisible) {
-                            LibraryModeBottomSelector(
-                                selectedMode = librarySectionMode,
-                                navPillColor = animatedNavPillColor,
-                                movieAccentColor = navAccentColor,
-                                musicAccentColor = musicNavAccentColor,
-                                onSelect = {
-                                    hapticView.performSystemClickHaptic()
-                                    librarySectionMode = it
-                                },
-                            )
-                        }
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
                             ConstraintLayout(
                                 constraintSet = dockConstraintSet,
@@ -3018,11 +2348,7 @@ fun StreamCloudApp(
                                     val selectedTab = navigationTabs.firstOrNull {
                                         it.route == currentRoute
                                     } ?: navigationTabs.firstOrNull()
-                                    val selectedTabAccent = if (isMusicRoute) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        youtubeNavAccentColor
-                                    }
+                                    val selectedTabAccent = youtubeNavAccentColor
                                     Box(
                                         modifier = Modifier
                                             .layoutId("mobileToolbar")
@@ -3139,21 +2465,6 @@ fun StreamCloudApp(
                                         }
                                     }
                                 }
-                                if (showMiniPlayer) {
-                                    com.streamcloud.app.ui.player.GlobalMiniPlayer(
-                                        modifier = Modifier
-                                            .layoutId("mobileMiniPlayer")
-                                            .height(64.dp),
-                                        playerSurfaceState = playerSurfaceState,
-                                        forceSpotifyStyle = false,
-                                        compactDocked = bottomDockCollapsed && showBottomBar,
-                                        fillDockHeight = true,
-                                        onExpand = {
-                                            com.streamcloud.app.ui.player.PlayerExpandBus.requestExpand()
-                                        },
-                                        onDismiss = { dismissedMiniPlayerId = miniNowPlayingId },
-                                    )
-                                }
                             }
                         }
                     }
@@ -3163,45 +2474,6 @@ fun StreamCloudApp(
     }
 
 
-        com.streamcloud.app.ui.player.GlobalNowPlayingSheet(
-            playerSurfaceState = playerSurfaceState,
-            onOpenSettings = { navigateToTab(nav, Tab.Settings.route) },
-            onOpenArtistSearch = { artistName ->
-
-
-
-                val q = java.net.URLEncoder.encode(artistName, "UTF-8")
-                val searchUrl = "https://www.youtube.com/results?search_query=$q"
-                val encoded = URLEncoder.encode(searchUrl, "UTF-8")
-                nav.navigate("artist/$encoded")
-            },
-        )
-
-        val miniSession = youtubeMiniPlayerSession
-        if (
-            miniSession != null &&
-            !isTvFormFactor &&
-            currentRoute?.startsWith("player/youtube/") != true &&
-            playerSurfaceState.progress < 0.02f
-        ) {
-            com.streamcloud.app.ui.screens.YouTubeMiniPlayerOverlay(
-                session = miniSession,
-                onExpand = {
-                    val encodedUrl = URLEncoder.encode(miniSession.watchUrl, "UTF-8")
-                    val encodedTitle = URLEncoder.encode(miniSession.title, "UTF-8")
-                    val encodedUploader = URLEncoder.encode(miniSession.uploader, "UTF-8")
-                    nav.navigate(
-                        "player/youtube/$encodedUrl/$encodedTitle?uploader=$encodedUploader",
-                    )
-                },
-                onDismissed = {
-                    if (youtubeMiniPlayerSession?.player === miniSession.player) {
-                        youtubeMiniPlayerSession = null
-                    }
-                },
-            )
-        }
-    }
     }
 
     }
@@ -3257,10 +2529,6 @@ private fun TvPrimeSideNav(
                     route.startsWith("cloudstream/") ||
                     route.startsWith("cs-") ||
                     route.startsWith("stremio-")
-            Tab.Music.route ->
-                route.startsWith("music-") ||
-                    route.startsWith("spotify-") ||
-                    route.startsWith("artist/")
             Tab.Library.route -> route.startsWith("library-") || route.startsWith("collection")
             Tab.Adult.route -> route.startsWith("adult-")
             else -> false
@@ -3700,8 +2968,6 @@ private fun TvPrimeTopNav(
     profileAvatarSeed: String = "",
     profileAvatarUrl: String = "",
     showBranding: Boolean = true,
-    showMiniPlayer: Boolean = false,
-    miniPlayer: @Composable (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var navHasFocus by remember { mutableStateOf(false) }
@@ -3804,10 +3070,6 @@ private fun TvPrimeTopNav(
                     route.startsWith("cloudstream/") ||
                     route.startsWith("cs-") ||
                     route.startsWith("stremio-")
-            Tab.Music.route ->
-                route.startsWith("music-") ||
-                    route.startsWith("spotify-") ||
-                    route.startsWith("artist/")
             Tab.Library.route ->
                 route.startsWith("library-") ||
                     route.startsWith("collection")
@@ -3983,9 +3245,6 @@ private fun TvPrimeTopNav(
                             )
                         }
                     }
-                }
-                if (showMiniPlayer) {
-                    miniPlayer?.invoke()
                 }
             }
 
@@ -4207,10 +3466,6 @@ private fun TvPeacockTopNav(
                         route.startsWith("cloudstream/") ||
                         route.startsWith("cs-") ||
                         route.startsWith("stremio-")
-                Tab.Music.route ->
-                    route.startsWith("music-") ||
-                        route.startsWith("spotify-") ||
-                        route.startsWith("artist/")
                 Tab.Library.route ->
                     route.startsWith("library-") || route.startsWith("collection")
                 Tab.Adult.route -> route.startsWith("adult-")
@@ -5045,7 +4300,6 @@ private fun MobileNavTabScroller(
                                 accentColor = accentColor,
                                 inactiveColor = inactiveColor,
                                 modifier = Modifier.width(expandedItemWidth),
-                                onOpenPlugins = onOpenPlugins,
                                 onClick = {
                                     hapticView.performSystemClickHaptic()
                                     onTabSelected(tab.route)
@@ -5077,7 +4331,6 @@ private fun MobileNavTabScroller(
 private fun mobileBottomDockConstraintSet(
     collapsed: Boolean,
     showBottomBar: Boolean,
-    showMiniPlayer: Boolean,
 ): ConstraintSet = ConstraintSet {
     if (showBottomBar) {
         val toolbar = createRefFor("mobileToolbar")
@@ -5091,89 +4344,6 @@ private fun mobileBottomDockConstraintSet(
                 end.linkTo(parent.end, margin = 16.dp)
                 width = Dimension.fillToConstraints
                 height = Dimension.value(76.dp)
-            }
-        }
-        if (showMiniPlayer) {
-            val miniPlayer = createRefFor("mobileMiniPlayer")
-            constrain(miniPlayer) {
-                height = Dimension.value(64.dp)
-                width = Dimension.fillToConstraints
-                if (collapsed) {
-                    start.linkTo(toolbar.start, margin = 40.dp)
-                    end.linkTo(parent.end)
-                    top.linkTo(toolbar.top)
-                    bottom.linkTo(toolbar.bottom)
-                } else {
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                    bottom.linkTo(toolbar.top, margin = 8.dp)
-                }
-            }
-        }
-    } else if (showMiniPlayer) {
-        val miniPlayer = createRefFor("mobileMiniPlayer")
-        constrain(miniPlayer) {
-            start.linkTo(parent.start)
-            end.linkTo(parent.end)
-            bottom.linkTo(parent.bottom)
-            width = Dimension.fillToConstraints
-            height = Dimension.value(64.dp)
-        }
-    }
-}
-
-@Composable
-private fun LibraryModeBottomSelector(
-    selectedMode: String,
-    navPillColor: Color,
-    movieAccentColor: Color,
-    musicAccentColor: Color,
-    onSelect: (String) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        listOf(
-            Triple("Music", Tab.Music.icon, musicAccentColor),
-            Triple("Movies", Tab.Movies.icon, movieAccentColor),
-        ).forEachIndexed { index, (label, icon, accentColor) ->
-            if (index > 0) Spacer(Modifier.width(10.dp))
-            val selected = selectedMode == label
-            val shape = RoundedCornerShape(50)
-            val contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
-            else MaterialTheme.colorScheme.onSurface
-            Row(
-                modifier = Modifier
-                    .width(124.dp)
-                    .clip(shape)
-                    .background(if (selected) accentColor else navPillColor)
-                    .border(
-                        width = 1.dp,
-                        color = if (selected) accentColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                        shape = shape,
-                    )
-                    .clickable { onSelect(label) }
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(7.dp))
-                Text(
-                    text = label,
-                    color = contentColor,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                )
             }
         }
     }
@@ -5249,51 +4419,17 @@ private fun ProfileNavItem(
     inactiveColor: Color = Color(0xFFB1B1B7),
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
-    onOpenPlugins: () -> Unit = onClick,
 ) {
     val context = LocalContext.current
     val sl = remember(context) { ServiceLocator.get(context) }
-    val ytAvatar by sl.settings.ytMusicUserAvatar.collectAsState(initial = "")
-    val savedDeviceAvatar by sl.settings.googleDeviceAvatar.collectAsState(initial = "")
-    val ytCookie by sl.settings.ytMusicCookie.collectAsState(initial = "")
-    val ytName by sl.settings.ytMusicUserName.collectAsState(initial = "")
-    val ytAccounts by sl.settings.ytMusicAccounts.collectAsState(initial = emptyList())
-    val activeYtAccountId by sl.settings.activeYtMusicAccountId.collectAsState(initial = null)
-    val scope = rememberCoroutineScope()
-    var showAccountMenu by remember { mutableStateOf(false) }
-
-    // When ytMusicUserAvatar is blank (JS scraping during login didn't capture it),
-    // try the YouTube Music account/account_menu API with the stored cookie.
-    // Fall back to the device Google
-    // account via AccountManager as a last resort.
-    var deviceAvatar by remember(savedDeviceAvatar) { mutableStateOf(savedDeviceAvatar) }
-    LaunchedEffect(ytAvatar, ytCookie) {
-        if (ytAvatar.isNotBlank()) return@LaunchedEffect
-        val photoUrl = when {
-            ytCookie.isNotBlank() ->
-                GoogleAccountHelper.fetchFromYtMusicApi(ytCookie)
-                    ?: GoogleAccountHelper.getPhotoUrl(context)
-            else ->
-                GoogleAccountHelper.getPhotoUrl(context)
-        }
-        if (!photoUrl.isNullOrBlank()) {
-            if (ytCookie.isNotBlank()) {
-                // Persist so subsequent launches show the photo instantly
-                sl.settings.setYtMusicUserAvatar(photoUrl)
-                // ytAvatar will update via DataStore flow â no need to set deviceAvatar
-            } else {
-                deviceAvatar = photoUrl
-                sl.settings.setGoogleDeviceAvatar(photoUrl)
-            }
-        }
-    }
-    val avatar = if (ytAvatar.isNotBlank()) ytAvatar else deviceAvatar
+    val activeProfile by sl.profiles.activeProfile.collectAsState(initial = null)
+    val avatar = activeProfile?.avatarUrl.orEmpty()
 
     val iconTint by animateColorAsState(
         targetValue = if (selected) accentColor else inactiveColor,
         label = "profileNavIconTint",
     )
-    val itemLabel = if (avatar.isNotBlank()) "Profile" else "Settings"
+    val itemLabel = "Profile"
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -5301,7 +4437,7 @@ private fun ProfileNavItem(
             .fillMaxWidth()
             .clip(RoundedCornerShape(50))
             .tvFocusBorder(RoundedCornerShape(50))
-            .clickable { showAccountMenu = true }
+            .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
         ProfileAvatarCircle(avatar = avatar, size = 28.dp, tint = iconTint, selected = selected)
@@ -5319,69 +4455,6 @@ private fun ProfileNavItem(
         }
     }
 
-    if (showAccountMenu) {
-        YtMusicAccountSheet(
-            userName = ytName,
-            avatarUrl = avatar,
-            signedIn = ytCookie.isNotBlank(),
-            accounts = ytAccounts,
-            activeAccountId = activeYtAccountId,
-            onDismiss = { showAccountMenu = false },
-            onSignIn = {
-                showAccountMenu = false
-                context.startActivity(
-                    android.content.Intent(
-                        context,
-                        com.streamcloud.app.ui.account.YtMusicLoginActivity::class.java,
-                    ),
-                )
-            },
-            onSwitchAccount = {
-                showAccountMenu = false
-                context.startActivity(
-                    android.content.Intent(
-                        context,
-                        com.streamcloud.app.ui.account.YtMusicLoginActivity::class.java,
-                    ),
-                )
-            },
-            onSelectAccount = { accountId ->
-                val account = ytAccounts.firstOrNull { it.id == accountId }
-                if (account != null &&
-                    com.streamcloud.app.ui.account.selectSharedYouTubeAccount(context, account.authUser)
-                ) {
-                    showAccountMenu = false
-                } else {
-                    scope.launch {
-                        sl.settings.setActiveYtMusicAccount(accountId)
-                        showAccountMenu = false
-                    }
-                }
-            },
-            onSignOut = {
-                if (com.streamcloud.app.ui.account.openSharedYouTubeAccountManager(context)) {
-                    showAccountMenu = false
-                } else {
-                    scope.launch {
-                        sl.settings.clearYtMusicAccount()
-                        com.streamcloud.app.data.newpipe.NewPipeDownloader.instance.ytMusicCookie = ""
-                        runCatching {
-                            android.webkit.CookieManager.getInstance().removeAllCookies(null)
-                        }
-                        showAccountMenu = false
-                    }
-                }
-            },
-            onOpenSettings = {
-                showAccountMenu = false
-                onClick()
-            },
-            onOpenPlugins = {
-                showAccountMenu = false
-                onOpenPlugins()
-            },
-        )
-    }
 }
 
 @Composable

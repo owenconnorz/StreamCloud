@@ -135,7 +135,7 @@ class YtMusicHomeTaxonomyTest {
 
     @Test
     fun homeCarouselSections_listenAgainData_cappedAtSix() {
-        // Simulate the data cap that MusicScreen applies: state.mostPlayed.take(6)
+        // Simulate the visible-item cap for most-played entries.
         val mostPlayed = songs(10, prefix = "lp")
         val listenAgain = mostPlayed.take(6)
 
@@ -144,7 +144,7 @@ class YtMusicHomeTaxonomyTest {
 
     @Test
     fun homeCarouselSections_recentlyPlayedData_cappedAtSix() {
-        // Simulate the data cap that MusicScreen applies: state.recent.take(6)
+        // Simulate the visible-item cap for recently played entries.
         val recent = songs(10, prefix = "rp")
         val recentlyPlayed = recent.take(6)
 

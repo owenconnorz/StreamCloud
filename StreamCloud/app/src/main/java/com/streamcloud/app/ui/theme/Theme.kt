@@ -45,12 +45,6 @@ internal val AioColors = darkColorScheme(
     onError = TextPrimary,
 )
 
-internal fun shouldUseAlbumArtDynamicTheme(
-    dynamicColorEnabled: Boolean,
-    dynamicMiniPlayerThemeEnabled: Boolean,
-    hasArtwork: Boolean,
-): Boolean = hasArtwork && (dynamicColorEnabled || dynamicMiniPlayerThemeEnabled)
-
 internal fun shouldUseSystemDynamicTheme(
     dynamicColorEnabled: Boolean,
     supportsDynamic: Boolean,
@@ -93,45 +87,6 @@ fun SelectedAppPaletteTheme(
     }
 }
 
-@Composable
-fun MusicArtworkTheme(
-    enabled: Boolean,
-    content: @Composable () -> Unit,
-) {
-    val context = LocalContext.current
-    val sl = remember(context) { ServiceLocator.get(context) }
-    val dynamicEnabled by sl.settings.dynamicColor.collectAsState(initial = false)
-    val dynamicMiniTheme by sl.settings.dynamicMiniPlayerTheme.collectAsState(initial = true)
-    val albumArtAccent by AlbumArtThemeBus.accent.collectAsState()
-    val hasArtwork by AlbumArtThemeBus.hasArtwork.collectAsState()
-    val paletteStyleId by sl.settings.dynamicThemePaletteStyle.collectAsState(initial = "dynamic")
-    val themeMode by sl.settings.theme.collectAsState(initial = "dark")
-    val isSystemDark = isSystemInDarkTheme()
-    val useDark = when (themeMode) {
-        "light" -> false
-        "system" -> isSystemDark
-        else -> true
-    }
-    val inheritedColors = MaterialTheme.colorScheme
-    val typography = MaterialTheme.typography
-    val useArtworkColors = enabled && shouldUseAlbumArtDynamicTheme(
-        dynamicColorEnabled = dynamicEnabled,
-        dynamicMiniPlayerThemeEnabled = dynamicMiniTheme,
-        hasArtwork = hasArtwork,
-    )
-    // Keep music surfaces artwork-tinted even when the app's Black mode
-    // flattens the shared scheme to pure black.
-    val colors = musicArtworkColorScheme(
-        inherited = inheritedColors,
-        seedColor = albumArtAccent,
-        isDark = useDark,
-        paletteStyle = DynamicThemePaletteStyle.fromId(paletteStyleId),
-        useArtworkColors = useArtworkColors,
-    )
-
-    MaterialTheme(colorScheme = colors, typography = typography, content = content)
-}
-
 private val AioTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Black,
@@ -172,20 +127,11 @@ fun StreamCloudTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val sl = remember { ServiceLocator.get(context) }
     val dynamicEnabled  by sl.settings.dynamicColor.collectAsState(initial = false)
-    val dynamicMiniTheme by sl.settings.dynamicMiniPlayerTheme.collectAsState(initial = true)
-    val albumArtAccent  by AlbumArtThemeBus.accent.collectAsState()
-    val hasArtwork      by AlbumArtThemeBus.hasArtwork.collectAsState()
     val dynamicPaletteStyleId by sl.settings.dynamicThemePaletteStyle.collectAsState(initial = "dynamic")
     val themeMode       by sl.settings.theme.collectAsState(initial = "dark")
     val colorPaletteId  by sl.settings.colorPalette.collectAsState(initial = "modern_blue")
     val appPaletteId = normalizeAppColorPaletteId(colorPaletteId)
-    // Keep Music's fallback palette independent when Black & White is selected;
-    // non-music routes opt into the Appearance palette below the app root.
-    val inheritedPaletteId = if (appPaletteId == "monochrome") {
-        "modern_blue"
-    } else {
-        appPaletteId
-    }
+    val inheritedPaletteId = appPaletteId
     val isSystemDark = isSystemInDarkTheme()
 
     // Always auto-detect — no manual override allowed.
@@ -214,32 +160,12 @@ fun StreamCloudTheme(content: @Composable () -> Unit) {
 
 
 
-    val useAlbumArtDynamicTheme = shouldUseAlbumArtDynamicTheme(
-        dynamicColorEnabled = dynamicEnabled,
-        dynamicMiniPlayerThemeEnabled = dynamicMiniTheme,
-        hasArtwork = hasArtwork,
-    )
     val useSystemDynamicTheme = shouldUseSystemDynamicTheme(
         dynamicColorEnabled = dynamicEnabled,
         supportsDynamic = supportsDynamic,
     )
 
     val baseColors = when {
-
-        // Album-art extracted palette — highest priority when dynamic theme is ON and artwork exists
-        useAlbumArtDynamicTheme -> {
-            val generated = dynamicThemeColorScheme(
-                seedColor = albumArtAccent,
-                isDark = useDark,
-                paletteStyle = dynamicPaletteStyle,
-                seedFromArtwork = true,
-            )
-            if (themeMode == "black") {
-                generated.pureBlackDynamicTheme()
-            } else {
-                generated
-            }
-        }
 
         // Android 12+ Material You wallpaper-based dynamic colours (fallback when no artwork)
         useSystemDynamicTheme -> {
@@ -271,8 +197,7 @@ fun StreamCloudTheme(content: @Composable () -> Unit) {
             ) else scheme
         }
     }
-    // Non-music routes use neutral surfaces; their selected palette remains
-    // available for focus, borders, and highlighted controls.
+    // App surfaces use the selected palette with neutral surface colors.
     val colors = baseColors.withNeutralPaletteSurfaces(
         light = !useDark,
         pureBlack = themeMode == "black",
@@ -281,7 +206,6 @@ fun StreamCloudTheme(content: @Composable () -> Unit) {
     val usesLightBars = when {
         themeMode == "black" -> false
         !useDark -> true
-        useAlbumArtDynamicTheme -> false
         useSystemDynamicTheme -> !useDark
         else -> false
     }
