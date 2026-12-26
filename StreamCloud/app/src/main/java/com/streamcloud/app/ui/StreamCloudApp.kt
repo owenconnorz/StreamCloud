@@ -331,7 +331,7 @@ fun StreamCloudApp(
     LaunchedEffect(navigationRouteRequest, libraryScopeReady, resolvedStartRoute) {
         val route = navigationRouteRequest ?: return@LaunchedEffect
         if (!libraryScopeReady || resolvedStartRoute == null) return@LaunchedEffect
-        if (route in setOf(Tab.Music.route, Tab.Movies.route, Tab.Library.route)) {
+        if (route in setOf(Tab.Music.route, Tab.Movies.route, Tab.Library.route, Tab.YouTube.route)) {
             nav.currentBackStackEntryFlow.first()
             navigateToTab(nav, route)
         }
@@ -4103,10 +4103,10 @@ private fun selectStreamCloudNavTab(
                 ),
             )
         } catch (failure: android.content.ActivityNotFoundException) {
-            android.util.Log.e("StreamCloud", "MeeTune is not available in this app build.", failure)
+            android.util.Log.e("StreamCloud", "StreamCloud Music is not available in this app build.", failure)
             android.widget.Toast.makeText(
                 context,
-                "MeeTune is not available in this build.",
+                "StreamCloud Music is not available in this build.",
                 android.widget.Toast.LENGTH_LONG,
             ).show()
         }

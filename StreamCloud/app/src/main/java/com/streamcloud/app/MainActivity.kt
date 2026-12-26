@@ -106,7 +106,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun navigationRouteRequest(incoming: Intent?): String? =
         incoming?.getStringExtra(EXTRA_NAVIGATION_ROUTE)
-            ?.takeIf { it in setOf("music", "movies", "library") }
+            ?.takeIf { it in setOf("music", "movies", "library", "youtube") }
 
     private fun showPreviousCrashIfAny() {
         val crashFile = File(filesDir, StreamCloudApplication.CRASH_FILE)

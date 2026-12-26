@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="meetune_name" translatable="false">Music</string>
+    <string name="meetune_name" translatable="false">StreamCloud Music</string>
     <string name="meetune_try">Try Music</string>
     <string name="meetune_home">Home</string>
     <string name="meetune_explore">Explore</string>
     <string name="meetune_library">Library</string>
     <string name="meetune_search">Search</string>
+    <string name="meetune_nav_music">Music</string>
+    <string name="meetune_nav_music_library">Music library</string>
+    <string name="meetune_nav_movies">Movies</string>
+    <string name="meetune_nav_youtube">YouTube</string>
+    <string name="meetune_nav_unavailable">That StreamCloud section is unavailable in this build.</string>
     <string name="meetune_search_hint">Songs, albums, artists</string>
     <string name="meetune_back">Back</string>
     <string name="meetune_settings">Music settings</string>

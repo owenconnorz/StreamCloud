@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -72,7 +73,10 @@ internal fun MusicSettingsScreen(onClose: () -> Unit) {
     val equalizerAvailable by MusicEqualizer.available.collectAsState()
     val downloadQuality by MusicSettings.downloadQuality.collectAsState()
     val wifiOnlyDownloads by MusicSettings.wifiOnlyDownloads.collectAsState()
+    val preferAddonSources by MusicSettings.preferAddonSources.collectAsState()
     val playback by MusicPlayer.state.collectAsState()
+    var dimWaitMinutes by remember(context) { mutableIntStateOf(MusicDim.waitMinutes()) }
+    var dimOpacity by remember(context) { mutableIntStateOf(MusicDim.opacityPercent()) }
     val firstFocus = remember { FocusRequester() }
     val windowInfo = LocalWindowInfo.current
     val off = stringResource(R.string.music_sources_off)
@@ -255,6 +259,17 @@ internal fun MusicSettingsScreen(onClose: () -> Unit) {
                         onSelect = { MusicSettings.setWifiOnlyDownloads(it == 1) }
                     )
                 }
+                item(key = "sources-label") {
+                    SettingsSection(stringResource(R.string.music_settings_section_sources))
+                }
+                item(key = "prefer-addons") {
+                    SettingsToggle(
+                        title = stringResource(R.string.music_settings_prefer_addons),
+                        detail = stringResource(R.string.music_settings_detail_prefer_addons),
+                        checked = preferAddonSources,
+                        onToggle = MusicSettings::setPreferAddonSources
+                    )
+                }
 
                 item(key = "timer-label") { SettingsSection(stringResource(R.string.music_settings_section_timer)) }
                 val timerOptions = listOf<Int?>(null, 15, 30, 45, 60, 90)
@@ -271,6 +286,54 @@ internal fun MusicSettingsScreen(onClose: () -> Unit) {
                         selectedIndex = timerOptions.indexOf(playback.sleepTimerMinutes)
                             .coerceAtLeast(0),
                         onSelect = { MusicPlayer.setSleepTimer(timerOptions[it]) }
+                    )
+                }
+
+                item(key = "screen-label") {
+                    SettingsSection(stringResource(R.string.music_settings_section_screen))
+                }
+                val looks = listOf(
+                    context.getString(R.string.music_settings_appearance_streamcloud),
+                    context.getString(R.string.music_settings_appearance_dark),
+                    context.getString(R.string.music_settings_appearance_light)
+                )
+                item(key = "appearance") {
+                    SettingsSelector(
+                        title = stringResource(R.string.music_settings_appearance),
+                        detail = stringResource(R.string.music_settings_detail_appearance),
+                        options = looks,
+                        selectedIndex = MusicLook.entries.indexOf(MusicPalette.look).coerceAtLeast(0),
+                        onSelect = { MusicPalette.use(context, MusicLook.entries[it].name) }
+                    )
+                }
+                val dimWaits = (MusicDim.waitOptions() + dimWaitMinutes).distinct().sorted()
+                val dimWaitLabels = dimWaits.map {
+                    if (it == 0) context.getString(R.string.music_settings_dim_off)
+                    else context.getString(R.string.music_settings_minutes, it)
+                }
+                item(key = "screen-dim-wait") {
+                    SettingsSelector(
+                        title = stringResource(R.string.music_settings_dim_wait),
+                        detail = stringResource(R.string.music_settings_detail_dim_wait),
+                        options = dimWaitLabels,
+                        selectedIndex = dimWaits.indexOf(dimWaitMinutes).coerceAtLeast(0),
+                        onSelect = {
+                            dimWaitMinutes = dimWaits[it]
+                            MusicDim.set(context, dimWaitMinutes, dimOpacity)
+                        }
+                    )
+                }
+                val dimLevels = (MusicDim.opacityOptions() + dimOpacity).distinct().sorted()
+                item(key = "screen-dim-opacity") {
+                    SettingsSelector(
+                        title = stringResource(R.string.music_settings_dim_strength),
+                        detail = stringResource(R.string.music_settings_detail_dim_strength),
+                        options = dimLevels.map { "$it%" },
+                        selectedIndex = dimLevels.indexOf(dimOpacity).coerceAtLeast(0),
+                        onSelect = {
+                            dimOpacity = dimLevels[it]
+                            MusicDim.set(context, dimWaitMinutes, dimOpacity)
+                        }
                     )
                 }
             }

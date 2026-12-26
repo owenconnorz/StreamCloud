@@ -66,8 +66,7 @@ private val RING = Brush.sweepGradient(
     listOf(Color(0xFF4285F4), Color(0xFFEA4335), Color(0xFFFBBC05), Color(0xFF34A853), Color(0xFF4285F4))
 )
 
-/** The top left corner as MeeTube's: the account's picture (signed out: MeeTune's logo), its ring turning for 2 seconds at
- * OK, and the menu that opens: the account, Settings and the way back to MeeTube */
+/** StreamCloud Music's top-left corner: account image, settings, and the way back to StreamCloud. */
 @Composable
 internal fun MusicBrand(
     name: String?,
@@ -112,7 +111,7 @@ internal fun MusicBrand(
                 }
             }
             Text(
-                "MeeTune", Modifier.padding(start = 7.dp), MusicPalette.text,
+                "StreamCloud Music", Modifier.padding(start = 7.dp), MusicPalette.text,
                 fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp, maxLines = 1
             )
         }
@@ -127,7 +126,7 @@ internal fun MusicBrand(
                         listOfNotNull(
                             (name ?: stringResource(R.string.music_account_sign_in).takeIf { BuildConfig.STANDALONE })?.let { it to onOpenAccount },
                             stringResource(R.string.music_sidebar_settings) to onOpenSettings,
-                            ("MeeTube" to onExit).takeUnless { BuildConfig.STANDALONE }
+                            ("StreamCloud" to onExit).takeUnless { BuildConfig.STANDALONE }
                         )
                     ) { open = false }
                 }

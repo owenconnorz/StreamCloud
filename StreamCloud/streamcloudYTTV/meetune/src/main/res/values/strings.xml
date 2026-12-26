@@ -60,7 +60,7 @@
     <string name="music_drive_connect_first">"Connect Google Drive first."</string>
     <string name="music_drive_declined">"Google Drive access was declined."</string>
     <string name="music_drive_expired">"Google Drive access expired. Connect again."</string>
-    <string name="music_drive_folder_failed">"Couldn't create the MeeTune folder in Drive."</string>
+    <string name="music_drive_folder_failed">"Couldn't create the StreamCloud Music folder in Drive."</string>
     <string name="music_drive_no_local">"No local music to upload."</string>
     <string name="music_drive_no_refresh">"Google didn't return a refresh token. Try connecting again."</string>
     <string name="music_drive_removed">"Google Drive access was removed. Connect again."</string>
@@ -245,7 +245,7 @@
     <string name="music_p2_nothing_to_explore">Nothing to explore</string>
     <string name="music_p2_nothing_to_play">Nothing to play</string>
     <string name="music_p2_now_playing">NOW PLAYING</string>
-    <string name="music_p2_nuvio_needs_permission_to_read">MeeTune needs permission to read music files on this device and on USB drives.</string>
+    <string name="music_p2_nuvio_needs_permission_to_read">StreamCloud Music needs permission to read music files on this device and on USB drives.</string>
     <string name="music_p2_offline">OFFLINE</string>
     <string name="music_p2_on_your_computer_open">On your computer, open:</string>
     <string name="music_p2_open">Open</string>
@@ -309,7 +309,7 @@
     <string name="music_p2_up_next">Up next</string>
     <string name="music_p2_upload">Upload</string>
     <string name="music_p2_upload_local_music">Upload local music</string>
-    <string name="music_p2_uploads_local_tracks_to_a">Uploads local tracks to a “MeeTune” folder in your own Drive.</string>
+    <string name="music_p2_uploads_local_tracks_to_a">Uploads local tracks to your StreamCloud Music folder in Drive.</string>
     <string name="music_p2_video">Video</string>
     <string name="music_p2_video_upload">Video upload</string>
     <string name="music_p2_waiting">Waiting…</string>
@@ -372,7 +372,7 @@
     <string name="music_play">"Play"</string>
     <string name="music_play_album">"Play album"</string>
     <string name="music_play_folder">"Play folder"</string>
-    <string name="music_playback_channel_description">"Controls for music playing in MeeTune"</string>
+    <string name="music_playback_channel_description">"Controls for music playing in StreamCloud"</string>
     <string name="music_playback_channel_name">"Music playback"</string>
     <string name="music_player_no_radio">"No radio tracks were found."</string>
     <string name="music_player_playback_failed">"Playback failed: %1$s"</string>
@@ -411,6 +411,16 @@
     <string name="music_settings_download_quality">Download quality</string>
     <string name="music_settings_downloads_mobile">"Downloads can use mobile data."</string>
     <string name="music_settings_downloads_wait">"Downloads wait for an unmetered network."</string>
+    <string name="music_settings_appearance">Appearance</string>
+    <string name="music_settings_appearance_streamcloud">StreamCloud</string>
+    <string name="music_settings_appearance_dark">Dark</string>
+    <string name="music_settings_appearance_light">Light</string>
+    <string name="music_settings_detail_appearance">Choose the Music screen colour theme.</string>
+    <string name="music_settings_dim_off">Off</string>
+    <string name="music_settings_dim_wait">Dim screen after</string>
+    <string name="music_settings_detail_dim_wait">Reduce screen brightness after inactivity.</string>
+    <string name="music_settings_dim_strength">Dim amount</string>
+    <string name="music_settings_detail_dim_strength">How dark the screen becomes.</string>
     <string name="music_settings_equalizer">Equalizer</string>
     <string name="music_settings_equalizer_bass">Bass</string>
     <string name="music_settings_equalizer_flat">Flat</string>
@@ -434,10 +444,14 @@
     <string name="music_settings_screen_title">Music settings</string>
     <string name="music_settings_section_playback">Playback</string>
     <string name="music_settings_section_sound">Sound</string>
+    <string name="music_settings_section_sources">Sources</string>
+    <string name="music_settings_section_screen">Screen</string>
     <string name="music_settings_section_timer">Timer</string>
+    <string name="music_settings_prefer_addons">Prefer music sources</string>
+    <string name="music_settings_detail_prefer_addons">Try connected music add-ons before YouTube Music when playing a match.</string>
     <string name="music_settings_skip_silence">Skip silence</string>
     <string name="music_settings_sleep_timer">Sleep timer</string>
-    <string name="music_settings_subtitle">Playback, sound, downloads and timers</string>
+    <string name="music_settings_subtitle">Playback, sound, downloads, sources and screen</string>
     <string name="music_settings_track_transition">Track transition</string>
     <string name="music_settings_unsupported">"Not supported on this device; the choice is remembered."</string>
     <string name="music_settings_volume_boost">Volume boost</string>
@@ -451,7 +465,7 @@
     <string name="music_share_no_match">"No tracks match that search."</string>
     <string name="music_share_no_network">"No network address was found. Connect the TV to Wi-Fi or Ethernet."</string>
     <string name="music_share_now_artist">"Your music, streamed from the TV"</string>
-    <string name="music_share_page_title">"MeeTune"</string>
+    <string name="music_share_page_title">"StreamCloud Music"</string>
     <string name="music_share_play">"Play"</string>
     <string name="music_share_previous">"Previous"</string>
     <string name="music_share_read_failed">"Couldn't read that file."</string>
@@ -495,7 +509,7 @@
     <string name="music_sources_output_usb">USB audio</string>
     <string name="music_sources_output_wired">wired output</string>
     <string name="music_sources_paste_url_first">"Paste the addon URL first."</string>
-    <string name="music_sources_prefer_help">"When a YouTube track starts, MeeTune looks for the same title, artist and length in your addons. If there is no confident match, YouTube plays normally."</string>
+    <string name="music_sources_prefer_help">"When a YouTube track starts, StreamCloud Music looks for the same title, artist and length in your add-ons. If there is no confident match, YouTube plays normally."</string>
     <string name="music_sources_prefer_off_subtitle">"YouTube plays first; addons are only used in search results."</string>
     <string name="music_sources_prefer_on_subtitle">"Addons are checked first for YouTube tracks."</string>
     <string name="music_sources_prefer_title">"Prefer addon playback"</string>

@@ -8,10 +8,13 @@ import android.view.View;
 import android.view.ViewGroup;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.content.ContextCompat;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.util.TypedValue;
 import android.widget.TextView;
 
@@ -49,6 +52,8 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
     private static final int EXPLORE = 1;
     private static final int LIBRARY = 2;
     private static final int SEARCH = 3;
+    private static final int STREAMCLOUD_MOVIES = -10;
+    private static final int STREAMCLOUD_YOUTUBE = -11;
 
     private static final int SORT_ADDED = 0;
     private static final int SORT_DEFAULT = 1;
@@ -106,6 +111,8 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
     private View mTitleSpace;
     private GlassNavBar mNavBar;
     private BottomNavigationView mNav;
+    private HorizontalScrollView mStreamCloudNavScroll;
+    private LinearLayout mStreamCloudNavTabs;
     private MobileMiniPlayerController mMiniPlayer;
     private MeeTuneMiniPill mPill;
 
@@ -302,6 +309,7 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
                         }
                     }
                 });
+        setupStreamCloudNavigation();
 
         mMiniPlayer = new MobileMiniPlayerController(this);
         mPill = new MeeTuneMiniPill(this, findViewById(R.id.meetune_nav_glass), mNav, mList,
@@ -412,8 +420,123 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
             com.newtube.mobile.ui.search.SiriGlow.play(this); // MeeTube's Search glow, as its Search opens
         }
         mTab = tab;
+        syncStreamCloudNavigation();
         show(current(), false);
         if (opening) typeSearch(); // straight to typing: the keyboard and the suggestions come up
+    }
+
+    /**
+     * MeeTune keeps its Home, Explore, Music Library and Search destinations. StreamCloud's
+     * Movies and YouTube destinations share the same scrollable bar so Music remains a first-class
+     * section without dropping any of the music screens on narrow phones.
+     */
+    private void setupStreamCloudNavigation() {
+        mStreamCloudNavScroll = findViewById(R.id.meetune_nav_scroll);
+        mStreamCloudNavTabs = findViewById(R.id.meetune_nav_tabs);
+        addStreamCloudNavTab(HOME, getString(R.string.meetune_nav_music), R.drawable.ic_nav_home);
+        addStreamCloudNavTab(EXPLORE, getString(R.string.meetune_explore), R.drawable.ic_meetune_explore);
+        addStreamCloudNavTab(LIBRARY, getString(R.string.meetune_nav_music_library), R.drawable.ic_meetune_library);
+        addStreamCloudNavTab(SEARCH, getString(R.string.meetune_search), R.drawable.ic_mobile_search);
+        addStreamCloudNavTab(STREAMCLOUD_MOVIES, getString(R.string.meetune_nav_movies), R.drawable.ic_streamcloud_movies);
+        addStreamCloudNavTab(STREAMCLOUD_YOUTUBE, getString(R.string.meetune_nav_youtube), R.drawable.ic_streamcloud_youtube);
+        syncStreamCloudNavigation();
+    }
+
+    private void addStreamCloudNavTab(int id, String label, int iconResource) {
+        LinearLayout tab = new LinearLayout(this);
+        tab.setOrientation(LinearLayout.VERTICAL);
+        tab.setGravity(android.view.Gravity.CENTER);
+        tab.setMinimumWidth(MeeTuneAdapter.dp(this, 62));
+        tab.setPadding(MeeTuneAdapter.dp(this, 5), MeeTuneAdapter.dp(this, 7),
+                MeeTuneAdapter.dp(this, 5), MeeTuneAdapter.dp(this, 7));
+        tab.setFocusable(true);
+        tab.setClickable(true);
+        tab.setTag(id);
+        tab.setContentDescription(label);
+
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconResource);
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
+                MeeTuneAdapter.dp(this, 22), MeeTuneAdapter.dp(this, 22));
+        tab.addView(icon, iconParams);
+
+        TextView text = new TextView(this);
+        text.setText(label);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+        text.setSingleLine(true);
+        text.setGravity(android.view.Gravity.CENTER);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        textParams.topMargin = MeeTuneAdapter.dp(this, 2);
+        tab.addView(text, textParams);
+        mStreamCloudNavTabs.addView(tab, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        tab.setOnClickListener(v -> {
+            Haptics.click(v);
+            if (id == STREAMCLOUD_MOVIES) {
+                openStreamCloudDestination("movies");
+            } else if (id == STREAMCLOUD_YOUTUBE) {
+                openStreamCloudDestination("youtube");
+            } else {
+                mNavBar.select(id);
+            }
+        });
+    }
+
+    private void syncStreamCloudNavigation() {
+        if (mStreamCloudNavTabs == null) return;
+        int selectedColor = ContextCompat.getColor(this, R.color.mobile_color_link);
+        int inactiveColor = ContextCompat.getColor(this, R.color.mobile_color_on_surface_secondary);
+        for (int index = 0; index < mStreamCloudNavTabs.getChildCount(); index++) {
+            View child = mStreamCloudNavTabs.getChildAt(index);
+            Object tag = child.getTag();
+            if (!(tag instanceof Integer)) continue;
+            int id = (Integer) tag;
+            boolean selected = id >= 0 && id == mTab;
+            child.setSelected(selected);
+            int tint = selected ? selectedColor : inactiveColor;
+            if (child instanceof LinearLayout) {
+                for (int childIndex = 0; childIndex < ((LinearLayout) child).getChildCount(); childIndex++) {
+                    View part = ((LinearLayout) child).getChildAt(childIndex);
+                    if (part instanceof ImageView) {
+                        ((ImageView) part).setColorFilter(tint);
+                    } else if (part instanceof TextView) {
+                        ((TextView) part).setTextColor(tint);
+                    }
+                }
+            }
+            if (selected && mStreamCloudNavScroll != null) {
+                int scrollTo = Math.max(
+                        0,
+                        child.getLeft() - (mStreamCloudNavScroll.getWidth() - child.getWidth()) / 2
+                );
+                mStreamCloudNavScroll.post(() -> mStreamCloudNavScroll.smoothScrollTo(scrollTo, 0));
+            }
+        }
+    }
+
+    private void openStreamCloudDestination(String route) {
+        try {
+            Intent intent = new Intent().setClassName(
+                    getPackageName(),
+                    "com.streamcloud.app.MainActivity"
+            );
+            intent.putExtra("com.streamcloud.app.EXTRA_NAVIGATION_ROUTE", route);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+            finish();
+        } catch (android.content.ActivityNotFoundException failure) {
+            android.util.Log.e("StreamCloud", "StreamCloud destination is not available: " + route, failure);
+            android.widget.Toast.makeText(
+                    this,
+                    getString(R.string.meetune_nav_unavailable),
+                    android.widget.Toast.LENGTH_LONG
+            ).show();
+        }
     }
 
     /** The search field focused with the keyboard up; its focus brings up the suggestions. */

@@ -10,11 +10,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
 
 /**
@@ -25,39 +25,60 @@ import kotlinx.coroutines.delay
  */
 internal object MusicDim {
     private val on = mutableStateOf(false)
+    private val minutes = mutableIntStateOf(1)
+    private val percent = mutableIntStateOf(70)
     private var pressed = SystemClock.uptimeMillis()
 
     fun use(context: Context, dim: String?) {
-        dim?.takeIf { it.isNotEmpty() }?.let { prefs(context).edit().putString("dim", it).apply() }
+        val store = prefs(context)
+        dim?.takeIf { it.isNotEmpty() }?.let { store.edit().putString("dim", it).apply() }
+        val values = (store.getString("dim", null) ?: "1,70")
+            .split(',')
+            .map { it.toIntOrNull() ?: 0 }
+        minutes.intValue = values.getOrElse(0) { 1 }.coerceIn(0, 60)
+        percent.intValue = values.getOrElse(1) { 70 }.coerceIn(0, 90)
     }
 
-    fun press() {
-        pressed = SystemClock.uptimeMillis()
-        on.value = false
+    fun set(context: Context, waitMinutes: Int, opacityPercent: Int) {
+        val safeMinutes = waitMinutes.coerceIn(0, 60)
+        val safePercent = opacityPercent.coerceIn(0, 90)
+        prefs(context).edit().putString("dim", "$safeMinutes,$safePercent").apply()
+        minutes.intValue = safeMinutes
+        percent.intValue = safePercent
+        press()
     }
+
+    fun waitMinutes(): Int = minutes.intValue
+
+    fun opacityPercent(): Int = percent.intValue
+
+    fun waitOptions(): List<Int> = listOf(0, 1, 5, 10)
+
+    fun opacityOptions(): List<Int> = listOf(30, 50, 70, 90)
 
     private fun prefs(context: Context) = context.getSharedPreferences("meetube", Context.MODE_PRIVATE)
 
-    private fun setting(context: Context) =
-        (prefs(context).getString("dim", null) ?: "1,70").split(',').map { it.toIntOrNull() ?: 0 } + listOf(0, 0)
-
-    /** The wait; once, in the screen */
     @Composable
     fun Watch() {
-        val minutes = setting(LocalContext.current)[0]
-        LaunchedEffect(minutes) {
-            while (minutes > 0) {
+        val wait = minutes.intValue
+        LaunchedEffect(wait) {
+            while (wait > 0) {
                 delay(5000)
-                if (SystemClock.uptimeMillis() - pressed >= minutes * 60_000L) on.value = true
+                if (SystemClock.uptimeMillis() - pressed >= wait * 60_000L) on.value = true
             }
         }
     }
 
     @Composable
     fun Veil() {
-        val percent = setting(LocalContext.current)[1]
+        val shade = percent.intValue
         val dark = on.value
-        val alpha by animateFloatAsState(if (dark) percent / 100f else 0f, tween(if (dark) 4000 else 250), label = "dim")
+        val alpha by animateFloatAsState(if (dark) shade / 100f else 0f, tween(if (dark) 4000 else 250), label = "dim")
         Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha }.background(Color.Black))
+    }
+
+    fun press() {
+        pressed = SystemClock.uptimeMillis()
+        on.value = false
     }
 }

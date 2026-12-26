@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
         }
         MusicPalette.use(this, intent.getStringExtra("theme")?.takeIf { heard })
         if (heard) MusicHours.use(this, intent.getStringExtra("clock"))
-        if (heard) MusicDim.use(this, intent.getStringExtra("dim"))
+        MusicDim.use(this, intent.getStringExtra("dim")?.takeIf { heard })
         window.setBackgroundDrawable(ColorDrawable(MusicPalette.background.toArgb()))
         askNotifications()
         setContent {
@@ -106,10 +106,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Back to MeeTube TV, which is under this screen unless a notification opened it */
+    /** Return to StreamCloud when Music was opened directly from its navigation. */
     private fun leave() {
         if (isTaskRoot && !BuildConfig.STANDALONE) {
-            packageManager.getLeanbackLaunchIntentForPackage("io.yash.meetube.tv")?.let(::startActivity)
+            val streamCloud = Intent().setClassName(packageName, "com.streamcloud.app.MainActivity")
+                .putExtra("com.streamcloud.app.EXTRA_NAVIGATION_ROUTE", "movies")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            runCatching { startActivity(streamCloud) }
         }
         finish()
     }

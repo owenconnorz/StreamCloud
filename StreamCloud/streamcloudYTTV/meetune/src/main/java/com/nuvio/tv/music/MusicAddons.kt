@@ -206,12 +206,12 @@ internal class MusicAddonClient(
                 val challenge = response.header("WWW-Authenticate").orEmpty()
                 if (response.code == 401 && challenge.contains("BitChord", ignoreCase = true)) {
                     throw IOException(
-                        "This addon requires BitChord app verification, which MeeTune can't provide."
+                        "This add-on requires BitChord app verification, which StreamCloud Music can't provide."
                     )
                 }
                 throw IOException(
                     when (response.code) {
-                        401, 403 -> "This addon asks for a sign-in MeeTune doesn't support yet."
+                        401, 403 -> "This add-on asks for a sign-in StreamCloud Music doesn't support yet."
                         404 -> "That addon doesn't hold this track."
                         429 -> "This addon is rate limiting requests. Try again shortly."
                         else -> "The addon returned HTTP ${response.code}."
@@ -491,7 +491,7 @@ object MusicAddonRegistry {
     fun add(rawUrl: String): Result<MusicAddonConfig> = test(rawUrl).mapCatching { manifest ->
         if (manifest.requiresBitChordAuth) {
             throw IOException(
-                "This addon requires BitChord app verification, which MeeTune can't provide."
+                "This add-on requires BitChord app verification, which StreamCloud Music can't provide."
             )
         }
         val base = MusicAddonClient.normalizeBase(rawUrl)

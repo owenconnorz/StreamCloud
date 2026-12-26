@@ -239,11 +239,11 @@
                 android:paddingEnd="16dp">
 
                 <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
+                    android:layout_width="30dp"
+                    android:layout_height="20dp"
                     android:layout_marginEnd="8dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_meetune" />
+                    android:src="@drawable/ic_streamcloud_brand" />
 
                 <TextView
                     android:id="@+id/meetune_brand_name"
@@ -460,22 +460,45 @@
         app:glassLiquid="?attr/meetubeNavLiquid"
         app:glassTint="?attr/meetubeNavTint">
 
-        <com.google.android.material.bottomnavigation.BottomNavigationView
-            android:id="@+id/meetune_nav"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@android:color/transparent"
-            app:elevation="0dp"
-            app:itemBackground="?attr/meetubeNavItemBackground"
-            app:itemIconSize="24dp"
-            app:itemIconTint="@color/mobile_bottom_nav_item"
-            app:itemRippleColor="@android:color/transparent"
-            app:itemTextAppearanceActive="@style/MobileBottomNavText"
-            app:itemTextAppearanceActiveBoldEnabled="false"
-            app:itemTextAppearanceInactive="@style/MobileBottomNavText"
-            app:itemTextColor="@color/mobile_bottom_nav_item"
-            app:labelVisibilityMode="labeled"
-            app:paddingBottomSystemWindowInsets="false" />
+            android:layout_height="wrap_content">
+
+            <HorizontalScrollView
+                android:id="@+id/meetune_nav_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fillViewport="true"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/meetune_nav_tabs"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <!-- Kept as the music tab state bridge for the mini-player and back handling. -->
+            <com.google.android.material.bottomnavigation.BottomNavigationView
+                android:id="@+id/meetune_nav"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:background="@android:color/transparent"
+                app:elevation="0dp"
+                app:itemBackground="?attr/meetubeNavItemBackground"
+                app:itemIconSize="24dp"
+                app:itemIconTint="@color/mobile_bottom_nav_item"
+                app:itemRippleColor="@android:color/transparent"
+                app:itemTextAppearanceActive="@style/MobileBottomNavText"
+                app:itemTextAppearanceActiveBoldEnabled="false"
+                app:itemTextAppearanceInactive="@style/MobileBottomNavText"
+                app:itemTextColor="@color/mobile_bottom_nav_item"
+                app:labelVisibilityMode="labeled"
+                app:paddingBottomSystemWindowInsets="false" />
+        </FrameLayout>
 
     </com.newtube.mobile.ui.common.GlassView>
 
