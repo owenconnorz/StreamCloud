@@ -81,6 +81,7 @@ final class MusicApi {
         /** The album and the first artist its line links to: the song menu's Open album and Open artist. */
         String album;
         String albumId;
+        String albumArtist;
         String artistId;
         /** A download still coming (MeeTune's Downloads): how far, 0..100, and how fast; -1 for none. */
         int downloadPercent = -1;
@@ -134,24 +135,46 @@ final class MusicApi {
     }
 
     static List<Shelf> browse(Context context, String browseId, @Nullable String params) throws Exception {
+        String account = MeeTunePages.accountKey(context);
+        boolean keepOnPhone = MeeTunePages.keeps(browseId);
+        if (keepOnPhone && com.newtube.mobile.ui.common.OfflineWatch.offline(context)) {
+            List<Shelf> saved = MeeTunePages.read(context, browseId, params);
+            if (saved != null) return saved;
+        }
         JSONObject body = new JSONObject().put("browseId", browseId);
         if (params != null) body.put("params", params);
-        String key = browseId + "|" + params + "|" + signedIn(context);
+        String key = browseId + "|" + params + "|" + account;
         Object[] kept = keep(browseId) ? PAGES.get(key) : null;
         JSONObject response;
+        boolean whole = true;
         if (kept != null && System.currentTimeMillis() - (Long) kept[0] < PAGE_TTL_MS) {
             response = (JSONObject) kept[1];
         } else {
-            response = post(context, "browse", body);
-            if (browseId.startsWith("VL")) restOfPlaylist(context, response);
-            if (browseId.startsWith("FEmusic_library") || browseId.startsWith("FEmusic_liked")) {
-                try {
-                    restOfLibrary(context, response);
-                } catch (Exception e) { // what came on the first page still shows
-                    android.util.Log.w("MeeTune", "library: rest not loaded: " + e);
+            try {
+                response = post(context, "browse", body);
+                if (browseId.startsWith("VL")) restOfPlaylist(context, response);
+                if (browseId.startsWith("FEmusic_library") || browseId.startsWith("FEmusic_liked")) {
+                    try {
+                        restOfLibrary(context, response);
+                    } catch (Exception e) { // what came on the first page still shows
+                        whole = false;
+                        android.util.Log.w("MeeTune", "library: rest not loaded: " + e);
+                    }
+                }
+            } catch (HttpError e) {
+                throw e; // a deleted or refused YouTube page must not be hidden by an old copy
+            } catch (IOException e) {
+                List<Shelf> saved = keepOnPhone ? MeeTunePages.read(context, browseId, params) : null;
+                if (saved == null) throw e;
+                return saved;
+            }
+            if (account.equals(MeeTunePages.accountKey(context))) {
+                if (keep(browseId)) {
+                    long now = System.currentTimeMillis();
+                    PAGES.values().removeIf(page -> now - (Long) page[0] >= PAGE_TTL_MS);
+                    PAGES.put(key, new Object[] {now, response});
                 }
             }
-            if (keep(browseId)) PAGES.put(key, new Object[] {System.currentTimeMillis(), response});
         }
         List<Shelf> shelves = new ArrayList<>();
         Shelf header = header(response);
@@ -163,7 +186,28 @@ final class MusicApi {
             shelves.add(header);
         }
         walk(response.opt("contents"), shelves);
+        if (header != null && browseId.startsWith("MPRE")) {
+            albumSongs(header.items.get(0), browseId, shelves);
+        }
+        if (keepOnPhone && whole && account.equals(MeeTunePages.accountKey(context))) {
+            MeeTunePages.save(context, browseId, params, shelves);
+        }
         return shelves;
+    }
+
+    /** Album rows omit their album, artist and track number; inherit those details from the page head. */
+    private static void albumSongs(Item head, String browseId, List<Shelf> shelves) {
+        int number = 0;
+        for (Shelf shelf : shelves) {
+            for (Item song : shelf.items) {
+                if (shelf.header || song.kind != SONG || song.art != null) continue;
+                song.number = ++number;
+                song.album = head.title;
+                song.albumId = browseId;
+                song.albumArtist = head.artist;
+                if (song.artist == null) song.artist = head.artist;
+            }
+        }
     }
 
     /**
@@ -355,13 +399,16 @@ final class MusicApi {
     static boolean save(Context context, String playlistId, boolean save) throws Exception {
         post(context, save ? "like/like" : "like/removelike",
                 new JSONObject().put("target", new JSONObject().put("playlistId", playlistId)));
+        forgetLibrary(context);
         return save;
     }
 
     /** Deletes a playlist the account made. Someone else's playlist is refused (an HTTP error throws). */
     static void deletePlaylist(Context context, String playlistId) throws Exception {
         post(context, "playlist/delete", new JSONObject().put("playlistId", playlistId));
-        PAGES.remove("VL" + playlistId);
+        PAGES.keySet().removeIf(key -> key.startsWith("VL" + playlistId + "|"));
+        MeeTunePages.forget(context, "VL" + playlistId);
+        forgetLibrary(context);
     }
 
     /** Renames a playlist the account made; throws when YouTube Music refuses it. */
@@ -371,7 +418,14 @@ final class MusicApi {
                         .put("action", "ACTION_SET_PLAYLIST_NAME").put("playlistName", name))));
         String status = result.optString("status", "STATUS_SUCCEEDED");
         if (!"STATUS_SUCCEEDED".equals(status)) throw new IOException("YouTube Music: " + status);
-        PAGES.remove("VL" + playlistId);
+        PAGES.keySet().removeIf(key -> key.startsWith("VL" + playlistId + "|"));
+        MeeTunePages.forget(context, "VL" + playlistId);
+        forgetLibrary(context);
+    }
+
+    private static void forgetLibrary(Context context) {
+        PAGES.keySet().removeIf(key -> key.startsWith("FEmusic_library"));
+        MeeTunePages.forget(context, MeeTunePages.LIBRARY);
     }
 
     /**

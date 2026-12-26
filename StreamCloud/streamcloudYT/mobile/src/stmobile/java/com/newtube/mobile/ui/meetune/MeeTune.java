@@ -1094,6 +1094,7 @@ public final class MeeTune {
         Video video = Video.from(item.videoId);
         video.title = item.title;
         video.author = artist(item.subtitle);
+        com.newtube.mobile.downloads.SongTags.know(item.videoId, item.album, item.albumArtist, item.number);
         video.cardImageUrl = item.art;
         video.playlistId = item.playlistId != null ? item.playlistId
                 : MeeTuneLocal.is(item.videoId) ? null : "RDAMVM" + item.videoId;
@@ -1136,8 +1137,10 @@ public final class MeeTune {
                     left >= 3600 ? left / 3600 + ":" + String.format(java.util.Locale.ROOT, "%02d:%02d", left / 60 % 60, left % 60)
                             : left / 60 + ":" + String.format(java.util.Locale.ROOT, "%02d", left % 60));
         }
-        item.subtitle = state == null ? download.author
-                : download.author != null ? download.author + " • " + state : state;
+        com.newtube.mobile.downloads.SongTags tags = com.newtube.mobile.downloads.SongTags.ready(context, download);
+        item.artist = tags != null && tags.artist() != null ? tags.artist() : download.author;
+        item.subtitle = state == null ? item.artist
+                : item.artist != null ? item.artist + " • " + state : state;
         item.downloadPercent = coming ? percent : -1;
         item.downloadSpeed = moving
                 ? com.newtube.mobile.downloads.DownloadOptions.formatBytes(Math.round(download.bytesPerSec)) + "/s" : null;

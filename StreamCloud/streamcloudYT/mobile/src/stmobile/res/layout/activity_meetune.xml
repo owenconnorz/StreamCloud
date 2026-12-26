@@ -124,6 +124,7 @@
         android:id="@+id/meetune_top"
         android:layout_width="match_parent"
         android:layout_height="64dp"
+        android:clipToPadding="false"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp">

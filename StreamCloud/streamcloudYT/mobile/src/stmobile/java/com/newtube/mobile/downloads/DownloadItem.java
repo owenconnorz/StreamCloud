@@ -46,6 +46,12 @@ public final class DownloadItem {
     public volatile long clipEndMs;
     /** MEETUNE: downloaded from MeeTune: listed on its Library's Downloads, not on MeeTube's. */
     public volatile boolean song;
+    /** The album page's metadata for a downloaded song, when it was downloaded from an album. */
+    @Nullable public volatile String album;
+    @Nullable public volatile String albumArtist;
+    public volatile int track;
+    /** Parsed description metadata, cached in memory after the first read. */
+    @Nullable public transient volatile SongTags tags;
 
     public volatile int state = STATE_QUEUED;
     public volatile long bytesDone;
@@ -99,6 +105,7 @@ public final class DownloadItem {
         item.audioLength = DownloadOptions.lengthOf(option.audio);
         item.setRanges(option.video, option.audio);
         item.bytesTotal = option.totalBytes;
+        SongTags.fill(item);
         return item;
     }
 
@@ -199,6 +206,9 @@ public final class DownloadItem {
         json.put("durationMs", durationMs);
         json.putOpt("error", error);
         if (song) json.put("song", true);
+        json.putOpt("album", album);
+        json.putOpt("albumArtist", albumArtist);
+        if (track > 0) json.put("track", track);
         return json;
     }
 
@@ -220,6 +230,9 @@ public final class DownloadItem {
         item.durationMs = json.optLong("durationMs", 0);
         item.error = optString(json, "error");
         item.song = json.optBoolean("song", false);
+        item.album = optString(json, "album");
+        item.albumArtist = optString(json, "albumArtist");
+        item.track = json.optInt("track", 0);
         return item;
     }
 

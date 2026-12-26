@@ -66,6 +66,8 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
         /** MeeTuneSettings.SETTINGS or EQUALIZER; 0 for music. */
         int settings;
         List<MeeTuneAdapter.Row> rows;
+        @Nullable
+        volatile MeeTuneDownloads groups;
         /** Its list's order (SORT_*) and the find box's words; the head's own queue before either. */
         int sort = SORT_DEFAULT;
         String find = "";
@@ -364,7 +366,7 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
     /** A download moved on: an open Downloads page shows each song's progress and speed as it comes. */
     private final com.newtube.mobile.downloads.DownloadRegistry.Listener mDownloadProgress = () -> {
         Page page = current();
-        if (page == null || page.rows == null || isFinishing() || !MeeTune.DOWNLOADS.equals(page.browseId)) return;
+        if (page == null || page.rows == null || isFinishing() || !MeeTuneDownloads.is(page.browseId)) return;
         // one pass over the registry, not a copy and scan per row: with thousands of offline songs that
         // ran on every progress tick and froze the page (#609)
         java.util.Map<String, com.newtube.mobile.downloads.DownloadItem> songs = new java.util.HashMap<>();
@@ -382,7 +384,20 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
 
     void downloadsChanged() {
         Page page = current();
-        if (page != null && MeeTune.DOWNLOADS.equals(page.browseId)) load(page, true);
+        if (page != null && MeeTuneDownloads.is(page.browseId)) load(page, true);
+    }
+
+    private void fetchDescriptions(Page page) {
+        new Thread(() -> {
+            if (com.newtube.mobile.downloads.DownloadDescription.fetchMissing(getApplicationContext()) == 0) return;
+            MeeTuneDownloads groups = MeeTuneDownloads.read(this);
+            runOnUiThread(() -> {
+                page.groups = groups;
+                if (isDestroyed() || current() != page) return;
+                if (page.section != 0 && (mDownloadPick == null || !mDownloadPick.isActive())) load(page, true);
+                else mDownloadProgress.onDownloadsChanged();
+            });
+        }, "song-descriptions").start();
     }
 
     private Page current() {
@@ -692,7 +707,12 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
                 }
                 return MeeTuneAdapter.rows(MeeTune.history(this), true, false);
             }
+            if (pushed && MeeTuneDownloads.isGroup(page.browseId)) {
+                return MeeTuneAdapter.rows(MeeTuneDownloads.page(this, page.browseId), true, false);
+            }
             if (pushed && MeeTune.DOWNLOADS.equals(page.browseId)) {
+                page.groups = MeeTuneDownloads.read(this);
+                fetchDescriptions(page);
                 return MeeTuneAdapter.rows(MeeTune.downloads(this), true, false);
             }
             if (pushed && MeeTuneLibrary.isPlaylist(page.browseId)) {
@@ -754,8 +774,12 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
         boolean account = MusicApi.signedIn(this);
         if (!account && !MeeTune.noAccount(this)) android.util.Log.w("MeeTune", "library: no YouTube web session, account playlists left out");
         try {
-            // Offline the account's library can't come: the phone's cards show now, not after a 20 s timeout (#526).
-            if (account && !mOffline) shelves = MusicApi.browse(this, "FEmusic_library_landing", null);
+            if (account && !mOffline) {
+                shelves = MusicApi.browse(this, MeeTunePages.LIBRARY, null);
+            } else if (account) {
+                List<MusicApi.Shelf> saved = MeeTunePages.read(this, MeeTunePages.LIBRARY, null);
+                if (saved != null) shelves = saved;
+            }
         } catch (Exception e) { // a weak spot: the cards on this phone still show, Cached songs among them
             android.util.Log.w("MeeTune", "library landing failed: " + e);
             shelves = new ArrayList<>();
@@ -837,6 +861,11 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
             if (!left.items.isEmpty()) others.add(left);
         }
         for (MusicApi.Item item : sections[0].items) dress(item);
+        if (!mOffline) {
+            List<MusicApi.Item> ahead = new ArrayList<>(sections[0].items);
+            ahead.addAll(sections[1].items);
+            MeeTunePages.fetchAhead(this, ahead);
+        }
         for (MusicApi.Shelf section : sections) if (!section.items.isEmpty()) out.add(section);
         out.addAll(others);
         return out;
@@ -1301,6 +1330,9 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
      */
     private List<MeeTuneAdapter.Row> display(Page page) {
         List<MeeTuneAdapter.Row> rows = shown(page);
+        if (MeeTune.DOWNLOADS.equals(page.browseId) && page.groups != null) {
+            return downloadsShown(page, rows);
+        }
         if (page.likedPhone != null) { // Liked music: the account's likes, or the ones kept on this phone
             List<MeeTuneAdapter.Row> out = new ArrayList<>(rows);
             out.add(head(rows) != null ? 1 : 0, MeeTuneAdapter.viewRow(sectionChips(page,
@@ -1354,6 +1386,48 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
             out.add(keep);
         }
         return out;
+    }
+
+    /** Downloads can show songs or group the files on this phone by album, artist, or playlist. */
+    private List<MeeTuneAdapter.Row> downloadsShown(Page page, List<MeeTuneAdapter.Row> rows) {
+        List<MeeTuneAdapter.Row> out = new ArrayList<>(rows);
+        View chips = sectionChips(page, java.util.Arrays.asList(getString(R.string.meetune_filter_songs),
+                getString(R.string.meetune_filter_albums), getString(R.string.meetune_filter_artists),
+                getString(R.string.meetune_filter_playlists)), () -> mAdapter.setTail(display(page)));
+        if (page.section > 0) {
+            if (out.size() > 1) out.subList(1, out.size()).clear();
+            String find = page.find.trim().toLowerCase(java.util.Locale.ROOT);
+            List<MusicApi.Item> cards = new ArrayList<>();
+            for (MusicApi.Item card : page.groups.cards.get(page.section - 1)) {
+                if (find.isEmpty() || has(card.title, find) || has(card.subtitle, find)) cards.add(card);
+            }
+            java.util.Comparator<MusicApi.Item> byTitle =
+                    (a, b) -> String.CASE_INSENSITIVE_ORDER.compare(a.title, b.title);
+            if (page.sort == SORT_AZ) cards.sort(byTitle);
+            else if (page.sort == SORT_ZA) cards.sort(byTitle.reversed());
+            out.addAll(cardRows(cards));
+            if (cards.isEmpty() && !page.rows.isEmpty()) {
+                TextView none = new TextView(this);
+                none.setText(R.string.meetune_empty);
+                none.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.mobile_color_on_surface_secondary));
+                none.setGravity(android.view.Gravity.CENTER);
+                none.setPadding(0, MeeTuneAdapter.dp(this, 32), 0, MeeTuneAdapter.dp(this, 32));
+                out.add(MeeTuneAdapter.viewRow(none));
+            }
+        }
+        out.add(Math.min(1, out.size()), MeeTuneAdapter.viewRow(chips));
+        return out;
+    }
+
+    private static List<MeeTuneAdapter.Row> cardRows(List<MusicApi.Item> cards) {
+        List<MeeTuneAdapter.Row> rows = new ArrayList<>();
+        for (MusicApi.Item card : cards) {
+            MeeTuneAdapter.Row row = new MeeTuneAdapter.Row(MeeTuneAdapter.SONG);
+            row.item = card;
+            row.siblings = cards;
+            rows.add(row);
+        }
+        return rows;
     }
 
     /** A page's section chips (an artist's, Liked music's), kept with the page so the pill stays where it was picked. */
@@ -1463,15 +1537,17 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
         android.widget.LinearLayout content = new android.widget.LinearLayout(this);
         android.widget.PopupWindow popup = glassPopup(content, 250);
         Page page = current();
-        if (MeeTune.DOWNLOADS.equals(page.browseId)) {
-            popupRow(content, getString(R.string.meetune_select), false, () -> {
-                popup.dismiss();
-                selection(true).start(java.util.Collections.emptyList());
-            });
-            popupRow(content, getString(R.string.meetune_cancel_all), false, () -> {
-                popup.dismiss();
-                cancelDownloads(pageSongIds());
-            });
+        if (MeeTuneDownloads.is(page.browseId)) {
+            if (MeeTuneDownloads.isGroup(page.browseId) || page.section == 0) {
+                popupRow(content, getString(R.string.meetune_select), false, () -> {
+                    popup.dismiss();
+                    selection(true).start(java.util.Collections.emptyList());
+                });
+                popupRow(content, getString(R.string.meetune_cancel_all), false, () -> {
+                    popup.dismiss();
+                    cancelDownloads(pageSongIds());
+                });
+            }
             MeeTuneSongMenu.place(this, popup, anchor, false);
             return;
         }
@@ -1877,7 +1953,7 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
             Page here = current();
             List<MusicApi.Item> then = new java.util.ArrayList<>();
             String id = here.browseId;
-            if ((MeeTuneAddons.is(item.videoId) || id != null && (MeeTune.CACHED.equals(id) || MeeTune.DOWNLOADS.equals(id) || MeeTuneLocal.PAGE.equals(id)
+            if ((MeeTuneAddons.is(item.videoId) || id != null && (MeeTune.CACHED.equals(id) || MeeTuneDownloads.is(id) || MeeTuneLocal.PAGE.equals(id)
                     || MeeTuneLibrary.isPlaylist(id) || id.startsWith("VL") || id.startsWith("MPRE"))) // albums, playlists (#394)
                     && siblings != null) { // the songs after it on the page play on, in the order shown
                 // The tapped row's own list: a playlist's song rows carry no shelf, so scanning rows for
@@ -1889,7 +1965,7 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
                 }
             }
             // A downloaded song from anywhere else: the other downloads play on, and only they (#353).
-            if (then.isEmpty() && !MeeTune.DOWNLOADS.equals(id)) then = MeeTune.downloadsAfter(this, item.videoId);
+            if (then.isEmpty() && !MeeTuneDownloads.is(id)) then = MeeTune.downloadsAfter(this, item.videoId);
             MeeTune.play(this, item, 0, then);
             return;
         }
@@ -1910,7 +1986,7 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
         Page page = new Page(mTab);
         page.browseId = item.browseId;
         page.params = item.params;
-        page.title = item.kind == MusicApi.MOOD || MeeTune.DOWNLOADS.equals(item.browseId)
+        page.title = item.kind == MusicApi.MOOD || MeeTuneDownloads.is(item.browseId)
                 || MeeTune.CACHED.equals(item.browseId) || MeeTuneLocal.PAGE.equals(item.browseId)
                 || MeeTuneLibrary.isPlaylist(item.browseId)
                 || MeeTune.HISTORY.equals(item.browseId) ? item.title : null;
