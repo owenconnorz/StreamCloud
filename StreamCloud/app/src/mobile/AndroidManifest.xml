@@ -26,7 +26,7 @@
             android:name="com.liskovsoft.smartyoutubetv2.common.misc.BackgroundPlaybackService"
             android:process=":youtube" />
         <service
-            android:name="com.streamcloud.app.data.sonos.SonosMeeTuneBridgeService"
+            android:name="com.streamcloud.app.data.sonos.StreamCloudMusicSonosBridgeService"
             android:exported="false"
             android:process=":youtube" />
         <service

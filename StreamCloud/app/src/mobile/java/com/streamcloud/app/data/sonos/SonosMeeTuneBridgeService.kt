@@ -20,8 +20,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.util.concurrent.CopyOnWriteArraySet
 
-/** Runs beside MeeTube's player and exposes StreamCloud's existing Sonos transport to its picker. */
-class SonosMeeTuneBridgeService : Service() {
+/** Runs beside MeeTube's player and exposes StreamCloud Music's Sonos transport to its picker. */
+class StreamCloudMusicSonosBridgeService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val clients = CopyOnWriteArraySet<Messenger>()
     private val incoming = Messenger(object : Handler(Looper.getMainLooper()) {
@@ -90,8 +90,8 @@ class SonosMeeTuneBridgeService : Service() {
     private fun connectToRequestedDevice(data: Bundle) {
         val track = SonosPlaybackSource.trackInfo()
         val player = SonosPlaybackSource.player()
-        if (player == null || track == null || !track.isMeeTuneMusic() || track.videoId.isBlank()) {
-            publishError("Open a MeeTune song before connecting to Sonos.")
+        if (player == null || track == null || !track.isStreamCloudMusic() || track.videoId.isBlank()) {
+            publishError("Open a StreamCloud Music song before connecting to Sonos.")
             return
         }
         val videoId = track.videoId
@@ -118,7 +118,7 @@ class SonosMeeTuneBridgeService : Service() {
             currentTrackProvider = {
                 SonosPlaybackSource.trackInfo()?.let { current ->
                     val currentId = current.videoId
-                    if (currentId.isBlank() || !current.isMeeTuneMusic()) null else Triple(
+                    if (currentId.isBlank() || !current.isStreamCloudMusic()) null else Triple(
                         currentId,
                         current.title,
                         "https://www.youtube.com/watch?v=$currentId",
@@ -215,6 +215,6 @@ class SonosMeeTuneBridgeService : Service() {
     }
 
     private companion object {
-        const val TAG = "SonosMeeTuneBridge"
+        const val TAG = "StreamCloudMusicSonosBridge"
     }
 }
