@@ -1819,6 +1819,15 @@ class StreamCloudMusicCore {
         prefs(context).edit().putBoolean("player_comments", on).apply();
     }
 
+    /** Let a downward swipe minimize StreamCloud Music from anywhere on its player page. */
+    public static boolean swipeDownAnywhereToMinimize(Context context) {
+        return prefs(context).getBoolean("player_swipe_down_anywhere", true);
+    }
+
+    static void setSwipeDownAnywhereToMinimize(Context context, boolean on) {
+        prefs(context).edit().putBoolean("player_swipe_down_anywhere", on).apply();
+    }
+
     /** The player's Best part pill. */
     public static boolean bestPart(Context context) {
         return prefs(context).getBoolean("best_part", true);

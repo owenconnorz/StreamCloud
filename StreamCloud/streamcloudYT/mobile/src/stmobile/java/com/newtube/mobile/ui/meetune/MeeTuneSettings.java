@@ -1061,6 +1061,13 @@ final class StreamCloudMusicSettings {
                 v -> StreamCloudMusic.setPlayerComments(mActivity, !StreamCloudMusic.playerComments(mActivity))),
                 () -> StreamCloudMusic.playerComments(mActivity));
         seekThumb(card);
+        LinearLayout minimizeCard = card();
+        row(minimizeCard, R.drawable.ic_player_minimize,
+                getString(R.string.streamcloud_music_swipe_down_anywhere),
+                getString(R.string.streamcloud_music_swipe_down_anywhere_summary),
+                StreamCloudMusic.swipeDownAnywhereToMinimize(mActivity), false,
+                v -> StreamCloudMusic.setSwipeDownAnywhereToMinimize(mActivity,
+                        !StreamCloudMusic.swipeDownAnywhereToMinimize(mActivity)));
         // The bottom row's buttons, a switch each; the picture lights the one it is.
         header(R.string.streamcloud_music_cust_player_buttons);
         card = card();

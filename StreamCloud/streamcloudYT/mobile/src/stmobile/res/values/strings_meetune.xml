@@ -226,6 +226,8 @@
     <string name="streamcloud_music_cust_player">Player</string>
     <string name="streamcloud_music_cust_player_summary">Player style, what the player shows, its buttons</string>
     <string name="streamcloud_music_cust_player_shows">What it shows</string>
+    <string name="streamcloud_music_swipe_down_anywhere">Swipe down anywhere to minimize</string>
+    <string name="streamcloud_music_swipe_down_anywhere_summary">A swipe down from any part of the player minimizes it. When off, the swipe must start in the video area.</string>
     <string name="streamcloud_music_cust_player_buttons">Bottom buttons</string>
     <string name="streamcloud_music_cust_brand">Name and font</string>
     <string name="streamcloud_music_cust_brand_summary">Music\'s name on Home, its label and the app\'s font</string>

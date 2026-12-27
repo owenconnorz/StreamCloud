@@ -1759,8 +1759,8 @@ public class MobilePlaybackActivity extends MobileActivity
 
     private void setupControls() {
         mContainer.setSwipeListener(this);
-        // Only let a swipe begin over the video box, so the watch content scrolls freely.
-        mContainer.setDragStartBoundView(mVideoArea);
+        // Keep watch-page gestures off scrollable content; Music can opt into the whole player.
+        updateMusicDragStartRegion();
         mSwipeLevels = new SwipeLevels(this, getWindow(), mContainer, new SwipeLevels.Pill() {
             /**
              * Shown or fading in. Every move of the finger updates the level, and a fade restarted
@@ -2993,6 +2993,7 @@ public class MobilePlaybackActivity extends MobileActivity
         if (mStreamCloudMusic != null) {
             mStreamCloudMusic.restore();
         }
+        updateMusicDragStartRegion();
         if (MiniPlayerBridge.isActive() && MiniPip.isHostEntering()) {
             // MEETUBE(mini-pip): resumed only because Home under us left for its PiP task; the
             // card is the PiP window, so keep the video there. The system stops us right after.
@@ -4936,6 +4937,7 @@ public class MobilePlaybackActivity extends MobileActivity
                 mStreamCloudMusic.hide();
                 ViewCompat.requestApplyInsets(findViewById(android.R.id.content));
             }
+            updateMusicDragStartRegion();
             if (mRelatedStale && item != null) {
                 renderRelatedList(); // MEETUBE: held while the song played
             }
@@ -4956,6 +4958,7 @@ public class MobilePlaybackActivity extends MobileActivity
         setPortraitFull(false);
         if (!isLandscape()) applySystemBarsForOrientation(Configuration.ORIENTATION_PORTRAIT);
         mStreamCloudMusic.show();
+        updateMusicDragStartRegion();
         ViewCompat.requestApplyInsets(findViewById(android.R.id.content));
         if (com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.isVideoSong(item)) {
             if (mAudioOnly) setAudioOnly(false, false); // a video song is watched
@@ -4963,6 +4966,13 @@ public class MobilePlaybackActivity extends MobileActivity
             setAudioOnly(true, false);
             mStreamCloudMusicAudioOnly = true;
         }
+    }
+
+    private void updateMusicDragStartRegion() {
+        if (mContainer == null || mVideoArea == null) return;
+        boolean musicSwipeAnywhere = mStreamCloudMusic != null && mStreamCloudMusic.isShown()
+                && com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.swipeDownAnywhereToMinimize(this);
+        mContainer.setDragStartBoundView(musicSwipeAnywhere ? null : mVideoArea);
     }
 
     private StreamCloudMusicPlayerSkin.Controls streamCloudMusicControls() {
