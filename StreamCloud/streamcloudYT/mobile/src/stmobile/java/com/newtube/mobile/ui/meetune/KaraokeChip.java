@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
@@ -31,7 +31,7 @@ public final class KaraokeChip extends LinearLayout {
         progress = findViewById(R.id.karaoke_chip_progress);
         int ink = label.getCurrentTextColor();
         GradientDrawable pill = new GradientDrawable();
-        pill.setCornerRadius(MeeTuneAdapter.dp(getContext(), 22));
+        pill.setCornerRadius(StreamCloudMusicAdapter.dp(getContext(), 22));
         pill.setColor(ColorUtils.setAlphaComponent(ink, 46));
         pill.setStroke(1, ColorUtils.setAlphaComponent(ink, 89));
         setBackground(pill);
@@ -40,47 +40,47 @@ public final class KaraokeChip extends LinearLayout {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        MeeTuneKaraoke.addStateListener(listener);
-        MeeTuneSlowed.addListener(listener);
+        StreamCloudMusicKaraoke.addStateListener(listener);
+        StreamCloudMusicSlowed.addListener(listener);
         refresh();
     }
 
     @Override
     protected void onDetachedFromWindow() {
-        MeeTuneKaraoke.removeStateListener(listener);
-        MeeTuneSlowed.removeListener(listener);
+        StreamCloudMusicKaraoke.removeStateListener(listener);
+        StreamCloudMusicSlowed.removeListener(listener);
         super.onDetachedFromWindow();
     }
 
     private void refresh() {
-        if (!MeeTuneKaraoke.isOn() && MeeTuneSlowed.isActive(getContext())) {
+        if (!StreamCloudMusicKaraoke.isOn() && StreamCloudMusicSlowed.isActive(getContext())) {
             mic.setImageResource(R.drawable.ic_mobile_tune);
             mic.setVisibility(VISIBLE);
             progress.setVisibility(GONE);
-            label.setText(MeeTuneSlowed.label(getContext()));
+            label.setText(StreamCloudMusicSlowed.label(getContext()));
             setVisibility(VISIBLE);
             setOnClickListener(v -> { // a tap opens its sheet
                 android.app.Activity a = activity();
-                if (a != null) MeeTuneSongMenu.slowedSheet(a);
+                if (a != null) StreamCloudMusicSongMenu.slowedSheet(a);
             });
             return;
         }
         setOnClickListener(v -> { // a tap asks before karaoke goes off
             android.app.Activity a = activity();
-            if (a == null || !MeeTuneKaraoke.isOn()) return;
-            MeeTuneSongMenu.glassConfirm(a, a.getString(R.string.meetune_karaoke_off_title),
-                    a.getString(R.string.meetune_karaoke_off_message), android.R.string.cancel,
-                    R.string.meetune_karaoke_off_action, () -> {
-                        MeeTuneKaraoke.setOn(false);
+            if (a == null || !StreamCloudMusicKaraoke.isOn()) return;
+            StreamCloudMusicSongMenu.glassConfirm(a, a.getString(R.string.streamcloud_music_karaoke_off_title),
+                    a.getString(R.string.streamcloud_music_karaoke_off_message), android.R.string.cancel,
+                    R.string.streamcloud_music_karaoke_off_action, () -> {
+                        StreamCloudMusicKaraoke.setOn(false);
                         MobileSnackbar.show(a, R.string.streamcloud_music_karaoke_off_snack);
                     });
         });
-        boolean preparing = MeeTuneKaraoke.isPreparing();
+        boolean preparing = StreamCloudMusicKaraoke.isPreparing();
         mic.setImageResource(R.drawable.ic_mobile_mic);
         mic.setVisibility(preparing ? GONE : VISIBLE);
         progress.setVisibility(preparing ? VISIBLE : GONE);
-        label.setText(preparing ? R.string.meetune_karaoke_preparing : R.string.meetune_karaoke);
-        setVisibility(MeeTuneKaraoke.isOn() ? VISIBLE : GONE);
+        label.setText(preparing ? R.string.streamcloud_music_karaoke_preparing : R.string.streamcloud_music_karaoke);
+        setVisibility(StreamCloudMusicKaraoke.isOn() ? VISIBLE : GONE);
     }
 
     private android.app.Activity activity() {

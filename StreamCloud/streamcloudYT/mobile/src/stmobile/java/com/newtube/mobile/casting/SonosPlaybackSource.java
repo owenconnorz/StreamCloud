@@ -7,13 +7,13 @@ import androidx.media3.exoplayer.ExoPlayer;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.newtube.mobile.ui.browse.MobileBrowseActivity;
-import com.newtube.mobile.ui.meetune.MeeTune;
+import com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic;
 import com.newtube.mobile.ui.playback.MiniPlayerBridge;
 import com.newtube.mobile.ui.playback.MobilePlaybackActivity;
 
 import java.lang.ref.WeakReference;
 
-/** Supplies the current MeeTune player to the in-process StreamCloud Sonos service. */
+/** Supplies the current StreamCloud Music player to the in-process Sonos service. */
 public final class SonosPlaybackSource {
     @Nullable private static volatile ExoPlayer sPlayer;
     @Nullable private static volatile Video sVideo;
@@ -56,15 +56,15 @@ public final class SonosPlaybackSource {
         return sVideo;
     }
 
-    public static boolean isMeeTuneMusic() {
-        return player() != null && MeeTune.isMusic(video());
+    public static boolean isStreamCloudMusic() {
+        return player() != null && StreamCloudMusic.isMusic(video());
     }
 
     @Nullable
     public static TrackInfo trackInfo() {
         Video current = video();
         if (current == null) return null;
-        return new TrackInfo(current.videoId, current.title, MeeTune.isMusic(current));
+        return new TrackInfo(current.videoId, current.title, StreamCloudMusic.isMusic(current));
     }
 
     @Nullable
@@ -94,12 +94,12 @@ public final class SonosPlaybackSource {
     public static final class TrackInfo {
         private final String videoId;
         private final String title;
-        private final boolean meeTuneMusic;
+        private final boolean streamCloudMusic;
 
-        private TrackInfo(@Nullable String videoId, @Nullable String title, boolean meeTuneMusic) {
+        private TrackInfo(@Nullable String videoId, @Nullable String title, boolean streamCloudMusic) {
             this.videoId = videoId != null ? videoId : "";
             this.title = title != null ? title : "";
-            this.meeTuneMusic = meeTuneMusic;
+            this.streamCloudMusic = streamCloudMusic;
         }
 
         public String getVideoId() {
@@ -110,8 +110,8 @@ public final class SonosPlaybackSource {
             return title;
         }
 
-        public boolean isMeeTuneMusic() {
-            return meeTuneMusic;
+        public boolean isStreamCloudMusic() {
+            return streamCloudMusic;
         }
     }
 }

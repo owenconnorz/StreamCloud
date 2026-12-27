@@ -12,7 +12,7 @@ Vendored from upstream commit `a32ad659bd354188d0df0692dade8221f0442579`, tests 
   `:youtube` process. TV builds do not include it.
 - Versions lowered to StreamCloud's build tools (compileSdk 36, Kotlin 2.0, OkHttp 4.12, Glide 4.16).
   OkHttp's `fastFallback` is not available in 4.12.
-- MeeTube's music app (MeeTune), launcher icon switching and shortcuts, widgets, Android Auto
+- StreamCloud Music, adapted from upstream MeeTune; launcher shortcuts, widgets, and Android Auto
   service, link handling and self-updater are off.
 - MeeTube's background jobs (new-upload notifications, automatic downloads, scheduled backups,
   remote control) do not run yet.

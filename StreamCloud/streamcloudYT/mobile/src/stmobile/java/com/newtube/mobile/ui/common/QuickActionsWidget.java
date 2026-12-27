@@ -19,7 +19,7 @@ public class QuickActionsWidget extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.widget_home, AppShortcuts.open(context, AppShortcuts.HOME));
         views.setOnClickPendingIntent(R.id.widget_shorts, AppShortcuts.open(context, AppShortcuts.SHORTS));
         views.setOnClickPendingIntent(R.id.widget_subscriptions, AppShortcuts.open(context, AppShortcuts.SUBSCRIPTIONS));
-        views.setOnClickPendingIntent(R.id.widget_meetune, AppShortcuts.open(context, AppShortcuts.MEETUNE));
+        views.setOnClickPendingIntent(R.id.widget_streamcloud_music, AppShortcuts.open(context, AppShortcuts.STREAMCLOUD_MUSIC));
         manager.updateAppWidget(ids, views);
     }
 }

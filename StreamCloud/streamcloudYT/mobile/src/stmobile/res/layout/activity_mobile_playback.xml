@@ -223,14 +223,14 @@
                     <!-- MEETUBE(issue #417): a song YouTube Music has goes on in MeeTune from where it
                          is (continueInMeeTune); shown only for those (updateMusicPill). -->
                     <com.newtube.mobile.ui.playback.PlayerButton
-                        android:id="@+id/mobile_player_meetune"
+                        android:id="@+id/mobile_player_streamcloud_music"
                         android:layout_width="@dimen/mobile_player_icon_button"
                         android:layout_height="@dimen/mobile_player_icon_button"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/mobile_player_open_meetune"
+                        android:contentDescription="@string/mobile_player_open_streamcloud_music"
                         android:padding="13dp"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/ic_meetune_mark"
+                        android:src="@drawable/ic_streamcloud_music_mark"
                         android:tint="@color/mobile_player_on_video"
                         android:visibility="gone" />
 

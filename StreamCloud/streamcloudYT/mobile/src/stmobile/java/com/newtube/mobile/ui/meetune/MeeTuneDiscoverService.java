@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Intent;
 
@@ -10,7 +10,7 @@ import androidx.media3.session.MediaSessionService;
  * MEETUBE(issue #432): keeps Discover's song playing with the app in the background. media3 posts the
  * media notification and holds the foreground while it plays; Discover owns the session and its player.
  */
-public final class MeeTuneDiscoverService extends MediaSessionService {
+class StreamCloudMusicDiscoverServiceBase extends MediaSessionService {
     @Nullable static MediaSession sSession;
 
     /** Where a tap on any of the app's media notifications goes while the reel plays; null without one. */

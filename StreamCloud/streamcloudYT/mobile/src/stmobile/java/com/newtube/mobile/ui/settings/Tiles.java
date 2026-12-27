@@ -113,7 +113,7 @@ public final class Tiles {
     static final int YOUTUBE_MODE = 49;
     /** MEETUBE(launch): the option's own launch animation on the app's background; plays on show and on a tap. */
     static final int SPLASH = 50;
-    // MEETUNE(customize): MeeTune's switches, drawn in the same hand (MeeTuneSettings).
+    // StreamCloud Music customization switches use the same setting-row style.
     public static final int MT_MINI_LIKE = 51;
     public static final int MT_COVER_GLOW = 52;
     public static final int MT_BEST_PART = 53;
@@ -931,7 +931,7 @@ public final class Tiles {
             float cy = b.centerY();
             if (mKind >= MT_BUTTON_MODE && mKind <= MT_BUTTON_COMMENTS) {
                 // The bottom row's five discs, this switch's one lit.
-                int[] icons = {R.drawable.ic_meetune_autoplay, R.drawable.ic_meetune_lyrics, R.drawable.ic_mobile_cast,
+                int[] icons = {R.drawable.ic_streamcloud_music_autoplay, R.drawable.ic_streamcloud_music_lyrics, R.drawable.ic_mobile_cast,
                         R.drawable.ic_player_queue, R.drawable.ic_watch_comment};
                 float step = w / icons.length, r = Math.min(step * 0.42f, h * 0.3f);
                 for (int i = 0; i < icons.length; i++) {

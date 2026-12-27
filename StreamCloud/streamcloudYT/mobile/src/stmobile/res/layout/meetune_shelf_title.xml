@@ -16,7 +16,7 @@
 
         <!-- A row's small line over its title (Because you played): gone for most rows. -->
         <TextView
-            android:id="@+id/meetune_shelf_strapline"
+            android:id="@+id/streamcloud_music_shelf_strapline"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
@@ -26,7 +26,7 @@
             android:visibility="gone" />
 
         <TextView
-            android:id="@+id/meetune_shelf_title"
+            android:id="@+id/streamcloud_music_shelf_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
@@ -37,12 +37,12 @@
     </LinearLayout>
 
     <TextView
-        android:id="@+id/meetune_shelf_more"
+        android:id="@+id/streamcloud_music_shelf_more"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:padding="4dp"
-        android:text="@string/meetune_show_all"
+        android:text="@string/streamcloud_music_show_all"
         android:textColor="@color/mobile_color_on_surface_secondary"
         android:textSize="14sp" />
 

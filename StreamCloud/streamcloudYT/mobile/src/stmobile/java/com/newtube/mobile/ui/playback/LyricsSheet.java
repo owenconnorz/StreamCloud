@@ -239,7 +239,7 @@ final class LyricsSheet {
         LinearLayout lines = content.findViewById(R.id.lyrics_sheet_lines);
         lines.removeAllViews();
         lines.setTag(lyrics.times); // the follow() of lyrics shown before stops
-        boolean romanized = com.newtube.mobile.ui.meetune.MeeTune.romanizedLyrics(content.getContext());
+        boolean romanized = com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.romanizedLyrics(content.getContext());
         if (lyrics.times == null) {
             TextView text = line(lines, lyrics.text(romanized), 16, R.color.mobile_color_on_surface);
             text.setLineSpacing(0, 1.3f);
@@ -263,7 +263,7 @@ final class LyricsSheet {
     private static Runnable follow(NestedScrollView scroll, LinearLayout lines, Lyrics lyrics, boolean romanized,
                                    LongSupplier position, BooleanSupplier showing) {
         long[] times = lyrics.times;
-        boolean words = com.newtube.mobile.ui.meetune.MeeTune.wordLyrics(scroll.getContext()); // the setting, line by line when off
+        boolean words = com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.wordLyrics(scroll.getContext()); // the setting, line by line when off
         int dim = ContextCompat.getColor(scroll.getContext(), R.color.mobile_color_on_surface_secondary);
         int lit = ContextCompat.getColor(scroll.getContext(), R.color.mobile_color_on_surface);
         long[] touchedAt = {-HANDS_OFF_MS};

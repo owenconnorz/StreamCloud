@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import java.util.Arrays;
 import java.util.HashMap;

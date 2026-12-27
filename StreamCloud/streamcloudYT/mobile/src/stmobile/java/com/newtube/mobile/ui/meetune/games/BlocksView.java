@@ -2,7 +2,7 @@
  * Adapted from Morphe Manager's BlocksGame.kt, Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-manager
  */
-package com.newtube.mobile.ui.meetune.games;
+package com.newtube.mobile.ui.streamcloudmusic.games;
 
 import android.content.Context;
 import android.graphics.Canvas;

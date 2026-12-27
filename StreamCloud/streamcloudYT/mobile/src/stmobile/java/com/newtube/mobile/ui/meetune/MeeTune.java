@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.app.Activity;
 import android.content.Context;
@@ -21,6 +21,7 @@ import androidx.lifecycle.LifecycleOwner;
 
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.ui.common.Motion;
+import com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
@@ -38,7 +39,7 @@ import java.util.concurrent.Executors;
  * or YouTube Music's radio "RDAMVM" + id), and every video of that playlist - the radio's next
  * songs too - opens in the music player instead of the video one.
  */
-public final class MeeTune {
+class StreamCloudMusicCore {
     private static final ExecutorService WORKER = Executors.newFixedThreadPool(3);
     /**
      * Home's side rows (Find your mood, Because you played) on their own threads: queued on WORKER
@@ -56,7 +57,7 @@ public final class MeeTune {
     /**
      * A music.youtube.com link, opened or shared to the app: a song plays in MeeTune (with its playlist
      * or album when the link has one), a playlist, album or artist opens as its MeeTune page, anything
-     * else opens MeeTune. False for any other link.
+     * else opens StreamCloud Music. False for any other link.
      */
     public static boolean openLink(Context context, @Nullable Intent intent) {
         if (intent == null || off(context)) return false; // off: the link plays in MeeTube
@@ -71,7 +72,7 @@ public final class MeeTune {
         String videoId = path.startsWith("/watch") ? uri.getQueryParameter("v") : null;
         if (path.startsWith("/playlist") && list != null) openOnReturn("VL" + list);
         else if (path.startsWith("/browse/") || path.startsWith("/channel/")) openOnReturn(uri.getLastPathSegment());
-        context.startActivity(new Intent(context, MeeTuneActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        context.startActivity(new Intent(context, StreamCloudMusicActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         if (videoId != null) {
             MusicApi.Item song = new MusicApi.Item();
             song.kind = MusicApi.SONG;
@@ -83,17 +84,17 @@ public final class MeeTune {
     }
 
     static { // a song never lands in MeeTube's (YouTube's) History, only in MeeTune's own
-        com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.sOwnHistory = MeeTune::isMusic;
+        com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.sOwnHistory = StreamCloudMusic::isMusic;
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.sStartOver =
-                video -> MeeTune.sApp != null && isMusic(video) && startOver(MeeTune.sApp); // issue #497
+                video -> appContext() != null && isMusic(video) && startOver(appContext());
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.sOwnVolume =
-                (context, video) -> isMusic(video) && MeeTuneBitPerfect.isActive(context) ? 1f : null; // untouched, no boost
+                (context, video) -> isMusic(video) && StreamCloudMusicBitPerfect.isActive(context) ? 1f : null; // untouched, no boost
         // Automix analyzes the next song's opening before the blend: fetch it a minute ahead, not 20 s.
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoLoaderController.sPrefetchLeadMs =
                 (context, video) -> context != null && isMusic(video) && automix(context) ? 60_000 : 0;
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.SuggestionsController.sMusicNext = (playing, usual) -> {
             if (!isMusic(playing)) return usual; // a MeeTube video: nothing changes
-            Context app = MeeTune.sApp;
+            Context app = appContext();
             if (app != null) {
                 boolean offline = !com.liskovsoft.smartyoutubetv2.common.utils.LoadFailure.hasValidatedNetwork(app);
                 // #484: a downloaded song goes on with downloaded songs only; the listener's own queue still comes first
@@ -113,6 +114,11 @@ public final class MeeTune {
     /** The app, for the next song's pick (it has no context of its own); set by every song played. */
     @Nullable
     private static Context sApp;
+
+    @Nullable
+    private static Context appContext() {
+        return sApp;
+    }
 
     /**
      * Offline: the queue's next song if the phone holds it, else the radio's next it holds, else
@@ -134,7 +140,7 @@ public final class MeeTune {
         }
         List<MusicApi.Item> held = new java.util.ArrayList<>();
         List<MusicApi.Shelf> shelves = new java.util.ArrayList<>(downloads(app));
-        if (!downloadsOnly) shelves.addAll(MeeTuneSongCache.songs(app));
+        if (!downloadsOnly) shelves.addAll(StreamCloudMusicSongCache.songs(app));
         for (MusicApi.Shelf shelf : shelves) {
             for (MusicApi.Item item : shelf.items) if (!shelf.header && item.videoId != null) held.add(item);
         }
@@ -188,12 +194,12 @@ public final class MeeTune {
         T run() throws Exception;
     }
 
-    private MeeTune() {
+    protected StreamCloudMusicCore() {
     }
 
     /** Settings' Add to Home screen (issue #378): the launcher asks the user to place MeeTune's icon. */
     static void pinShortcut(Activity activity) {
-        if (!com.newtube.mobile.ui.common.AppShortcuts.pinMeeTune(activity)) {
+        if (!com.newtube.mobile.ui.common.AppShortcuts.pinStreamCloudMusic(activity)) {
             // a launcher that can't pin one: the icon's own menu still has it
             com.newtube.mobile.ui.common.MobileSnackbar.show(activity, R.string.streamcloud_music_home_shortcut_summary);
         }
@@ -204,7 +210,7 @@ public final class MeeTune {
         if (off(home)) return;
         prefetch(home);
         pausePlaying(false);
-        home.startActivity(new Intent(home, MeeTuneActivity.class));
+        home.startActivity(new Intent(home, StreamCloudMusicActivity.class));
         home.overridePendingTransition(0, 0);
     }
 
@@ -215,8 +221,8 @@ public final class MeeTune {
         prefetch(from); // Home loads while MeeTube blurs away
         pausePlaying(false); // a MeeTube video doesn't play on into MeeTune
         blurAway(from, () -> {
-            from.startActivity(new Intent(from, MeeTuneActivity.class));
-            from.overridePendingTransition(R.anim.meetune_switch_enter, R.anim.mobile_stay);
+            from.startActivity(new Intent(from, StreamCloudMusicActivity.class));
+            from.overridePendingTransition(R.anim.streamcloud_music_switch_enter, R.anim.mobile_stay);
         });
     }
 
@@ -246,8 +252,8 @@ public final class MeeTune {
     /** The screen being left blurs and dims to its ground, then {@code then}; when it shows again it frosts back in. */
     private static void blurAway(Activity from, Runnable then) {
         View content = from.findViewById(android.R.id.content);
-        if (content.getTag(R.id.meetune_switching) != null) return; // a second tap mid-switch
-        content.setTag(R.id.meetune_switching, true);
+        if (content.getTag(R.id.streamcloud_music_switching) != null) return; // a second tap mid-switch
+        content.setTag(R.id.streamcloud_music_switching, true);
         float radius = 22 * content.getResources().getDisplayMetrics().density;
         ValueAnimator away = ValueAnimator.ofFloat(0f, 1f).setDuration(190);
         away.setInterpolator(Motion.EMPHASIZED_ACCELERATE);
@@ -277,7 +283,7 @@ public final class MeeTune {
             public void onResume(LifecycleOwner owner) {
                 if (!mLeft) return; // the catch-up call when added
                 owner.getLifecycle().removeObserver(this);
-                content.setTag(R.id.meetune_switching, null);
+                content.setTag(R.id.streamcloud_music_switching, null);
                 Motion.frostIn(content);
             }
         });
@@ -291,7 +297,7 @@ public final class MeeTune {
      * to refresh or another account asks YouTube Music for a new one.
      */
     @Nullable
-    private static List<MeeTuneAdapter.Row> sHome;
+    private static List<StreamCloudMusicAdapter.Row> sHome;
     private static String sHomeAccount = "";
     private static boolean sHomeLoading;
     private static final List<Runnable> sHomeWaiting = new ArrayList<>();
@@ -356,14 +362,14 @@ public final class MeeTune {
         if (sHomeLoading || sHome != null && account.equals(sHomeAccount)) return;
         sHomeLoading = true;
         WORKER.execute(() -> {
-            List<MeeTuneAdapter.Row> rows = null;
+            List<StreamCloudMusicAdapter.Row> rows = null;
             MusicApi.HomePage[] first = {null};
             try {
-                rows = MeeTuneAdapter.rows(home(app, first), false, true);
+                rows = StreamCloudMusicAdapter.rows(home(app, first), false, true);
             } catch (Exception ignored) {
                 // the page shows its retry
             }
-            List<MeeTuneAdapter.Row> loaded = rows;
+            List<StreamCloudMusicAdapter.Row> loaded = rows;
             MAIN.post(() -> {
                 sHomeLoading = false;
                 if (loaded != null) {
@@ -383,7 +389,7 @@ public final class MeeTune {
     static List<MusicApi.Item> sHomeChips = new ArrayList<>();
     /** MeeTune's screen, handed Home's later shelves as they land (it adds them under the ones shown). */
     @Nullable
-    static java.util.function.Consumer<List<MeeTuneAdapter.Row>> sHomeMore;
+    static java.util.function.Consumer<List<StreamCloudMusicAdapter.Row>> sHomeMore;
     /** How many of Home's later pages load: YouTube Music's own Home runs about this long. */
     private static final int HOME_PAGES = 6;
 
@@ -392,16 +398,16 @@ public final class MeeTune {
      * rest (Trending, New releases, Mixed for you, Forgotten favorites...) page by page. They load
      * behind the first page, which shows at once, and join {@code home} unless a new Home replaced it.
      */
-    private static void more(Context app, List<MeeTuneAdapter.Row> home, @Nullable String token) {
+    private static void more(Context app, List<StreamCloudMusicAdapter.Row> home, @Nullable String token) {
         if (token == null) return;
         WORKER.execute(() -> {
             String next = token;
             for (int i = 0; i < HOME_PAGES && next != null && sHome == home; i++) {
-                List<MeeTuneAdapter.Row> rows;
+                List<StreamCloudMusicAdapter.Row> rows;
                 try {
                     MusicApi.HomePage page = MusicApi.home(app, null, next);
                     shuffle(page.shelves);
-                    rows = MeeTuneAdapter.rows(page.shelves, false, false);
+                    rows = StreamCloudMusicAdapter.rows(page.shelves, false, false);
                     next = page.next;
                 } catch (Exception e) {
                     return; // Home keeps what it has
@@ -428,7 +434,7 @@ public final class MeeTune {
      * the load in flight lands (null: it failed).
      * {@code force}: a retry or an account switch, never the copy.
      */
-    static void home(Activity owner, boolean force, java.util.function.Consumer<List<MeeTuneAdapter.Row>> then) {
+    static void home(Activity owner, boolean force, java.util.function.Consumer<List<StreamCloudMusicAdapter.Row>> then) {
         String account = account(owner);
         if (force) {
             sHome = null;
@@ -450,7 +456,7 @@ public final class MeeTune {
 
     /**
      * MeeTube's Home has its feed: MeeTune's Home loads behind it, so MeeTune opens on it at once. Never
-     * before MeeTube's own feed, which it would slow, and only for someone who has opened MeeTune.
+     * before MeeTube's own feed, which it would slow, and only for someone who has opened StreamCloud Music.
      */
     public static void warmUp(Context context) {
         if (sHome == null && !off(context) && prefs(context).getBoolean("used", false)) prefetch(context);
@@ -467,7 +473,7 @@ public final class MeeTune {
         try {
             for (MusicApi.Shelf shelf : moods.get(left(deadline), java.util.concurrent.TimeUnit.MILLISECONDS)) {
                 if (shelf.allMoods()) {
-                    shelf.title = context.getString(R.string.meetune_mood);
+                    shelf.title = context.getString(R.string.streamcloud_music_mood);
                     shelf.moreBrowseId = "FEmusic_moods_and_genres";
                     shelf.moreParams = null;
                     shelves.add(shelf);
@@ -509,7 +515,7 @@ public final class MeeTune {
         java.util.Set<String> artists = new java.util.HashSet<>();
         for (int i = 0; i < played.size() && i < 20 && rows.size() < 3; i++) {
             MusicApi.Item seed = played.get(i);
-            if (seed.title == null || MeeTuneLocal.is(seed.videoId)) continue;
+            if (seed.title == null || StreamCloudMusicLocal.is(seed.videoId)) continue;
             if (!artists.add(seed.artist != null ? seed.artist.toLowerCase(java.util.Locale.ROOT) : seed.videoId)) continue;
             rows.add(HOME_EXTRAS.submit(() -> {
                 MusicApi.Shelf shelf = new MusicApi.Shelf();
@@ -533,7 +539,7 @@ public final class MeeTune {
     }
 
     /** Home filtered by one of its top chips: its first pages, all at once (a chip's Home is short). */
-    static List<MeeTuneAdapter.Row> homeChip(Context context, String params) throws Exception {
+    static List<StreamCloudMusicAdapter.Row> homeChip(Context context, String params) throws Exception {
         MusicApi.HomePage page = MusicApi.home(context, params, null);
         List<MusicApi.Shelf> shelves = new ArrayList<>(page.shelves);
         for (int i = 0; i < 2 && page.next != null; i++) { // ponytail: 2 more pages up front, no paging on scroll
@@ -541,7 +547,7 @@ public final class MeeTune {
             shelves.addAll(page.shelves);
         }
         shuffle(shelves);
-        return MeeTuneAdapter.rows(shelves, false, true);
+        return StreamCloudMusicAdapter.rows(shelves, false, true);
     }
 
     static <T> void run(Activity owner, Task<T> task, Result<T> result) {
@@ -579,13 +585,13 @@ public final class MeeTune {
                 String[] twin = MusicApi.songOf(app, video.videoId);
                 if (twin != null) {
                     song.videoId = twin[0];
-                    long ms = MeeTuneCanvas.durationMs(twin[1]);
+                    long ms = StreamCloudMusicCanvas.durationMs(twin[1]);
                     // the video's intro or outro moves the song: its spot only carries over when the two are as long
                     long length = video.getDurationMs();
                     if (ms <= 0 || length <= 0 || Math.abs(ms - length) > 5000) at = 0;
                 }
             } catch (Exception e) {
-                android.util.Log.w("MeeTune", "continueAsSong: no song for " + video.videoId + ": " + e);
+                android.util.Log.w("StreamCloudMusic", "continueAsSong: no song for " + video.videoId + ": " + e);
             }
             long from = at;
             MAIN.post(() -> play(app, song, from)); // app, not the Activity: it may be gone by now
@@ -611,7 +617,7 @@ public final class MeeTune {
         if (item.art != null) ART.put(item.videoId, item.art);
         Video video = video(item);
         offline(context, video);
-        if (video.localUri == null) MeeTuneAddons.warm(context, item);
+        if (video.localUri == null) StreamCloudMusicAddons.warm(context, item);
         sPlaylistId = video.playlistId;
         sVideoId = item.videoId;
         SONGS.add(item.videoId);
@@ -707,7 +713,7 @@ public final class MeeTune {
             if (id != null) return id;
             String artist = item.artist != null ? item.artist : artist(item.subtitle);
             // The most watched of the first few results named like the song: the first alone was a 12-view re-upload.
-            String want = MeeTuneCanvas.normal(item.title.replaceFirst("\\s*[(\\[].*$", ""));
+            String want = StreamCloudMusicCanvas.normal(item.title.replaceFirst("\\s*[(\\[].*$", ""));
             String best = null;
             double most = -1;
             int seen = 0;
@@ -715,7 +721,7 @@ public final class MeeTune {
                     MusicApi.FILTERS[2])) {
                 for (MusicApi.Item found : shelf.items) {
                     if (found.videoId == null || seen++ >= 6) continue;
-                    if (!want.isEmpty() && !MeeTuneCanvas.words(MeeTuneCanvas.normal(found.title), want)) continue;
+                    if (!want.isEmpty() && !StreamCloudMusicCanvas.words(StreamCloudMusicCanvas.normal(found.title), want)) continue;
                     double views = views(found.subtitle);
                     if (views > most) {
                         most = views;
@@ -781,7 +787,7 @@ public final class MeeTune {
         sForgotten = videoId;
         sResumeSaved = null;
         prefs(context).edit().remove("resume").apply();
-        MeeTuneWidget.idle(context);
+        StreamCloudMusicWidget.idle(context);
     }
 
     /** The saved song ({@code v, t, a, art, pos, dur}), or null. */
@@ -850,15 +856,15 @@ public final class MeeTune {
             video.localUri = null;
             return;
         }
-        if (MeeTuneLocal.is(video.videoId)) { // a song on the phone (Library's Phone music)
-            video.localUri = MeeTuneLocal.uri(video.videoId);
+        if (StreamCloudMusicLocal.is(video.videoId)) {
+            video.localUri = StreamCloudMusicLocal.uri(video.videoId);
             return;
         }
         video.localUri = com.newtube.mobile.downloads.DownloadsBridge.instance(context).localSongUri(video.videoId);
         // Else a song whole in the cache (Library's Cached songs) plays from it: no network needed.
         // With an add-on on, only when offline: the cached sound is YouTube Music's.
-        if (video.localUri == null && !(MeeTuneAddons.on(context)
-                && com.liskovsoft.smartyoutubetv2.common.utils.LoadFailure.hasValidatedNetwork(context))) video.localUri = MeeTuneSongCache.cachedUri(context, video.videoId);
+        if (video.localUri == null && !(StreamCloudMusicAddons.on(context)
+                && com.liskovsoft.smartyoutubetv2.common.utils.LoadFailure.hasValidatedNetwork(context))) video.localUri = StreamCloudMusicSongCache.cachedUri(context, video.videoId);
     }
 
     /** What MeeTune knows of a song (title, artist, cover), or null. */
@@ -924,7 +930,7 @@ public final class MeeTune {
         long heard = android.os.SystemClock.elapsedRealtime() - sPlayingSince;
         sPlayingId = id;
         sPlayingSince = android.os.SystemClock.elapsedRealtime();
-        if (before == null || heard >= 30_000 || MeeTuneLocal.is(before)) return;
+        if (before == null || heard >= 30_000 || StreamCloudMusicLocal.is(before)) return;
         AVOID.add(before);
         try {
             org.json.JSONArray old = new org.json.JSONArray(prefs(context).getString("skips", "[]"));
@@ -1018,7 +1024,7 @@ public final class MeeTune {
         loadAvoid(activity);
         noteSkip(activity, id);
         played(id);
-        if (MeeTuneLocal.is(id)) return; // a song on the phone has no YouTube Music radio
+        if (StreamCloudMusicLocal.is(id)) return;
         MusicApi.Item known = ITEMS.get(id);
         boolean knowsSong = known != null && known.albumId != null && known.artistId != null;
         // A new queue only when this one runs out: another fetched mid-queue (for a song's album) is
@@ -1075,7 +1081,7 @@ public final class MeeTune {
         video.title = item.title;
         video.author = artist(item.subtitle);
         PlaybackPresenter.instance(context).openVideo(video);
-        MeeTuneActivity.closeUnderPlayer(); // Back from the video goes to MeeTube, not MeeTune
+        StreamCloudMusicActivity.closeUnderPlayer();
     }
 
     /** Remove from cache: the song's streams the player kept on disk; how many it found (0: none cached). */
@@ -1097,7 +1103,7 @@ public final class MeeTune {
         com.newtube.mobile.downloads.SongTags.know(item.videoId, item.album, item.albumArtist, item.number);
         video.cardImageUrl = item.art;
         video.playlistId = item.playlistId != null ? item.playlistId
-                : MeeTuneLocal.is(item.videoId) ? null : "RDAMVM" + item.videoId;
+                : StreamCloudMusicLocal.is(item.videoId) ? null : "RDAMVM" + item.videoId;
         return video;
     }
 
@@ -1109,9 +1115,9 @@ public final class MeeTune {
     }
 
     /** The Library's Downloads card and page: not a YouTube Music page, read off this phone's downloads. */
-    static final String DOWNLOADS = "meetune:downloads";
-    /** The Library's Cached songs card and page: the songs whole in the player's cache (MeeTuneSongCache). */
-    static final String CACHED = "meetune:cached";
+    static final String DOWNLOADS = "streamcloud:downloads";
+    /** The Library's Cached songs card and page: songs stored in the player's cache. */
+    static final String CACHED = "streamcloud:cached";
 
     /** The song's MeeTune download (done, coming or failed), or null when it has none. */
     @androidx.annotation.Nullable
@@ -1206,7 +1212,7 @@ public final class MeeTune {
     }
 
     /** The Library's History card and page: the songs played in MeeTune, on this phone only. */
-    static final String HISTORY = "meetune:history";
+    static final String HISTORY = "streamcloud:history";
     private static final int HISTORY_MAX = 200;
 
     /** The music player opened {@code video}: it goes to the top of MeeTune's History. */
@@ -1228,14 +1234,14 @@ public final class MeeTune {
         if (videoId.equals(sLastRemembered)) return;
         sLastRemembered = videoId;
         // Issue #340: YouTube Music's History is the account's YouTube History, so Settings' "Don't save" stops it too.
-        if (!MeeTuneLocal.is(videoId) && syncingHistory(context) && com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData.instance(context).isHistorySaved()) { // as music.youtube.com does
+        if (!StreamCloudMusicLocal.is(videoId) && syncingHistory(context) && com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData.instance(context).isHistorySaved()) {
             Context app = context.getApplicationContext();
             WORKER.execute(() -> {
                 try {
                     MusicApi.addToHistory(app, videoId);
-                    android.util.Log.d("MeeTune", "History synced: " + videoId);
+                    android.util.Log.d("StreamCloudMusic", "History synced: " + videoId);
                 } catch (Exception e) {
-                    android.util.Log.w("MeeTune", "History sync failed: " + e.getMessage());
+                    android.util.Log.w("StreamCloudMusic", "History sync failed: " + e.getMessage());
                 }
             });
         }
@@ -1290,7 +1296,14 @@ public final class MeeTune {
     }
 
     /** Not a browse id: the music player's Equalizer row, MeeTune's Equalizer page on return. */
-    static final String EQUALIZER = "meetune:equalizer";
+    static final String EQUALIZER = "streamcloud:equalizer";
+
+    /** Upgrades page identifiers persisted by older app versions without breaking old saved routes. */
+    static String normalizePageId(@Nullable String id) {
+        return id != null && id.startsWith("meetune:")
+                ? "streamcloud:" + id.substring("meetune:".length())
+                : id;
+    }
 
     /** Songs liked from the music player this run (YouTube Music's like, or signed out the phone's Liked music). */
     private static final java.util.Set<String> LIKED = new java.util.HashSet<>();
@@ -1370,15 +1383,15 @@ public final class MeeTune {
     }
 
     @Nullable
-    private static java.lang.ref.WeakReference<MeeTuneMiniPill> sPill;
+    private static java.lang.ref.WeakReference<StreamCloudMusicMiniPillBase> sPill;
     private static final android.graphics.Rect sPillArt = new android.graphics.Rect();
     private static final android.graphics.Rect sPillText = new android.graphics.Rect();
 
     @Nullable
-    private static MeeTuneMiniPill pill() {
-        MeeTuneMiniPill pill = sPill != null ? sPill.get() : null;
+    private static StreamCloudMusicMiniPillBase pill() {
+        StreamCloudMusicMiniPillBase pill = sPill != null ? sPill.get() : null;
         // only when the music player minimizes into MeeTune (not into a MeeTube screen over it)
-        return pill != null && com.newtube.mobile.ui.playback.MiniPlayerBridge.getMiniHost() instanceof MeeTuneActivity
+        return pill != null && com.newtube.mobile.ui.playback.MiniPlayerBridge.getMiniHost() instanceof StreamCloudMusicActivity
                 ? pill : null;
     }
 
@@ -1393,7 +1406,7 @@ public final class MeeTune {
         return sPillText;
     }
 
-    static void setPill(@Nullable MeeTuneMiniPill pill, @Nullable android.graphics.Rect art, @Nullable android.graphics.Rect text) {
+    static void setPill(@Nullable StreamCloudMusicMiniPillBase pill, @Nullable android.graphics.Rect art, @Nullable android.graphics.Rect text) {
         sPill = pill != null ? new java.lang.ref.WeakReference<>(pill) : null;
         if (art != null) sPillArt.set(art); else sPillArt.setEmpty();
         if (text != null) sPillText.set(text); else sPillText.setEmpty();
@@ -1410,14 +1423,50 @@ public final class MeeTune {
     }
 
     public static void flyToPill(float f, @Nullable Video video, boolean playing, boolean carried) {
-        MeeTuneMiniPill pill = sPill != null ? sPill.get() : null;
+        StreamCloudMusicMiniPillBase pill = sPill != null ? sPill.get() : null;
         if (pill != null && (f <= 0f || pill() != null)) pill.fly(f, video, playing, carried);
     }
 
     // ----------------------------------------------------------------------------- settings
 
-    static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences("meetune", Context.MODE_PRIVATE);
+    private static final String PREFS_NAME = "streamcloud_music";
+    private static final String LEGACY_PREFS_NAME = "meetune";
+    private static volatile boolean sPrefsMigrated;
+
+    /** StreamCloud Music's settings, copied forward once from the previous preference file. */
+    public static SharedPreferences prefs(Context context) {
+        Context app = context.getApplicationContext();
+        SharedPreferences current = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        if (!sPrefsMigrated) {
+            synchronized (StreamCloudMusic.class) {
+                if (!sPrefsMigrated) {
+                    SharedPreferences legacy = app.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE);
+                    java.util.Map<String, ?> oldValues = legacy.getAll();
+                    if (!oldValues.isEmpty()) {
+                        SharedPreferences.Editor editor = current.edit();
+                        java.util.Map<String, ?> currentValues = current.getAll();
+                        for (java.util.Map.Entry<String, ?> entry : oldValues.entrySet()) {
+                            if (!currentValues.containsKey(entry.getKey())) {
+                                copyPreference(editor, entry.getKey(), entry.getValue());
+                            }
+                        }
+                        editor.apply();
+                    }
+                    sPrefsMigrated = true;
+                }
+            }
+        }
+        return current;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void copyPreference(SharedPreferences.Editor editor, String key, Object value) {
+        if (value instanceof String) editor.putString(key, (String) value);
+        else if (value instanceof Boolean) editor.putBoolean(key, (Boolean) value);
+        else if (value instanceof Integer) editor.putInt(key, (Integer) value);
+        else if (value instanceof Long) editor.putLong(key, (Long) value);
+        else if (value instanceof Float) editor.putFloat(key, (Float) value);
+        else if (value instanceof java.util.Set<?>) editor.putStringSet(key, (java.util.Set<String>) value);
     }
 
     /** MEETUNE(play mode): after a song, Autoplay (the default), Shuffle, Repeat this song or stop. */
@@ -1460,7 +1509,7 @@ public final class MeeTune {
         return prefs(context).getBoolean("ambient", true);
     }
 
-    /** A cover-only song's blurred backdrop pulses with the bass (MeeTunePulse): off unless turned on. */
+    /** A cover-only song's blurred backdrop pulses with the bass: off unless turned on. */
     public static boolean beatPulse(Context context) {
         return prefs(context).getBoolean("beat_pulse", false);
     }
@@ -1619,7 +1668,7 @@ public final class MeeTune {
         return link;
     }
 
-    /** "MeeTune" beside the heart on Home's brand pill; off, the heart alone. */
+    /** "StreamCloud Music" beside the heart on Home's brand pill; off, the heart alone. */
     static boolean brandName(Context context) {
         return prefs(context).getBoolean("brand_name", true);
     }
@@ -1628,7 +1677,7 @@ public final class MeeTune {
         prefs(context).edit().putBoolean("brand_name", on).apply();
     }
 
-    /** The name beside the heart, up to 10 characters (Customization); unset, "MeeTune". */
+    /** The name beside the heart, up to 10 characters (Customization); unset, StreamCloud's default name. */
     static String brandLabel(Context context) {
         return com.newtube.mobile.ui.common.BrandLabel.or(prefs(context).getString("brand_label", null),
                 context.getString(R.string.streamcloud_music_name));
@@ -1649,7 +1698,7 @@ public final class MeeTune {
 
     static void setStreamQuality(Context context, int quality) {
         prefs(context).edit().putInt("stream_quality", quality).apply();
-        MeeTuneAddons.forget();
+        StreamCloudMusicAddons.forget();
     }
 
     /** Crossfade between songs, 0 (off: gapless, each song to its end) to 12 seconds. */

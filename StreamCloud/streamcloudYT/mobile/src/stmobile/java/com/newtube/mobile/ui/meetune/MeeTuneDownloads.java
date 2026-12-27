@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 
@@ -19,29 +19,29 @@ import java.util.Map;
 import java.util.Set;
 
 /** Builds album, artist, and playlist groups from the songs downloaded on this device. */
-final class MeeTuneDownloads {
-    private static final String ALBUM = MeeTune.DOWNLOADS + ":album:";
-    private static final String ARTIST = MeeTune.DOWNLOADS + ":artist:";
-    private static final String LIST = MeeTune.DOWNLOADS + ":list:";
+final class StreamCloudMusicDownloads {
+    private static final String ALBUM = StreamCloudMusic.DOWNLOADS + ":album:";
+    private static final String ARTIST = StreamCloudMusic.DOWNLOADS + ":artist:";
+    private static final String LIST = StreamCloudMusic.DOWNLOADS + ":list:";
 
     final List<List<MusicApi.Item>> cards = new ArrayList<>();
     private final Map<String, Set<String>> mSongs = new HashMap<>();
 
-    private MeeTuneDownloads() {
+    private StreamCloudMusicDownloads() {
         for (int i = 0; i < 3; i++) cards.add(new ArrayList<>());
     }
 
     static boolean is(@Nullable String browseId) {
-        return MeeTune.DOWNLOADS.equals(browseId) || isGroup(browseId);
+        return StreamCloudMusic.DOWNLOADS.equals(browseId) || isGroup(browseId);
     }
 
     static boolean isGroup(@Nullable String browseId) {
-        return browseId != null && browseId.startsWith(MeeTune.DOWNLOADS + ":");
+        return browseId != null && browseId.startsWith(StreamCloudMusic.DOWNLOADS + ":");
     }
 
     /** Reads downloaded metadata and saved playlist pages; call from a worker thread. */
-    static MeeTuneDownloads read(Context context) {
-        MeeTuneDownloads out = new MeeTuneDownloads();
+    static StreamCloudMusicDownloads read(Context context) {
+        StreamCloudMusicDownloads out = new StreamCloudMusicDownloads();
         Map<String, String> arts = new LinkedHashMap<>();
         Map<String, Integer> tracks = new HashMap<>();
         for (DownloadItem download : DownloadRegistry.instance(context).itemsNewestFirst()) {
@@ -64,17 +64,17 @@ final class MeeTuneDownloads {
             songs.sort((a, b) -> Integer.compare(tracks.get(a), tracks.get(b)));
             out.mSongs.put(album.browseId, new LinkedHashSet<>(songs));
         }
-        for (MusicApi.Item card : MeeTuneLibrary.shelf(context).items) {
-            if (!MeeTuneLibrary.isPlaylist(card.browseId)) continue;
+        for (MusicApi.Item card : StreamCloudMusicLibrary.shelf(context).items) {
+            if (!StreamCloudMusicLibrary.isPlaylist(card.browseId)) continue;
             Set<String> songs = new LinkedHashSet<>();
-            for (MusicApi.Shelf shelf : MeeTuneLibrary.songs(context, card.browseId)) {
+            for (MusicApi.Shelf shelf : StreamCloudMusicLibrary.songs(context, card.browseId)) {
                 for (MusicApi.Item song : shelf.items) songs.add(song.videoId);
             }
             out.playlist(card.browseId, card.title, card.art, songs, arts);
         }
-        Set<String> library = MeeTunePages.libraryIds(context);
-        for (MeeTunePages.Playlist list : MeeTunePages.playlists(context)) {
-            boolean mine = library.contains(list.browseId) || MeeTuneLibrary.isSaved(context, list.browseId);
+        Set<String> library = StreamCloudMusicPages.libraryIds(context);
+        for (StreamCloudMusicPages.Playlist list : StreamCloudMusicPages.playlists(context)) {
+            boolean mine = library.contains(list.browseId) || StreamCloudMusicLibrary.isSaved(context, list.browseId);
             Set<String> here = new LinkedHashSet<>(list.songs);
             here.retainAll(arts.keySet());
             if (mine || here.size() * 2 > list.songs.size()) {
@@ -84,7 +84,7 @@ final class MeeTuneDownloads {
         for (List<MusicApi.Item> section : out.cards) {
             for (MusicApi.Item card : section) {
                 int count = out.mSongs.get(card.browseId).size();
-                String songs = context.getResources().getQuantityString(R.plurals.meetune_playlist_count, count, count);
+                String songs = context.getResources().getQuantityString(R.plurals.streamcloud_music_playlist_count, count, count);
                 card.subtitle = card.artist != null ? card.artist + " \u2022 " + songs : songs;
             }
         }
@@ -125,13 +125,13 @@ final class MeeTuneDownloads {
     }
 
     static List<MusicApi.Shelf> page(Context context, String browseId) {
-        MeeTuneDownloads groups = read(context);
+        StreamCloudMusicDownloads groups = read(context);
         List<MusicApi.Shelf> out = new ArrayList<>();
         for (List<MusicApi.Item> section : groups.cards) {
             for (MusicApi.Item card : section) {
                 if (!card.browseId.equals(browseId)) continue;
                 Map<String, MusicApi.Item> all = new HashMap<>();
-                for (MusicApi.Shelf shelf : MeeTune.downloads(context)) {
+                for (MusicApi.Shelf shelf : StreamCloudMusic.downloads(context)) {
                     for (MusicApi.Item song : shelf.items) {
                         if (song.videoId != null) all.put(song.videoId, song);
                     }

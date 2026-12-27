@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 import android.net.Uri;
@@ -38,26 +38,26 @@ import java.util.concurrent.Executors;
  * fetch: it is never retried, the player resolves its own when the song opens.
  */
 @UnstableApi
-public final class MeeTuneSongCache {
-    private static final String TAG = "MeeTuneSongCache";
+class StreamCloudMusicSongCacheBase {
+    private static final String TAG = "StreamCloudMusicSongCache";
     private static final long CHUNK_BYTES = 2L * 1024 * 1024;
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     /** The song being fetched; a newer target stops the older fetch at its next chunk. */
     private static volatile String sTarget;
 
-    private MeeTuneSongCache() {
+    protected StreamCloudMusicSongCacheBase() {
     }
 
     /** Fetch {@code videoId} in {@code formatId}'s format ("251", "251-drc"; null: the best Opus). */
     public static void fetch(Context context, String videoId, @Nullable String formatId) {
-        if (videoId == null || MeeTuneLocal.is(videoId) || videoId.equals(sTarget)) return;
+        if (videoId == null || StreamCloudMusicLocal.is(videoId) || videoId.equals(sTarget)) return;
         Context app = context.getApplicationContext();
         if (SabrSourcePreference.isPreferred(app)) return; // SABR reads no DASH links: nothing to match
         if (DownloadsBridge.instance(app).localSongUri(videoId) != null) return; // plays from its file
         sTarget = videoId;
         WORKER.execute(() -> {
             try {
-                if (MeeTuneAddons.has(app, videoId)) return; // plays from its add-on, found by now
+                if (StreamCloudMusicAddons.has(app, videoId)) return;
                 cache(app, videoId, formatId);
             } catch (Exception e) {
                 Log.d(TAG, "next song " + videoId + " not cached: " + e);
@@ -101,12 +101,43 @@ public final class MeeTuneSongCache {
      * link's id and itag, however old the link). Listed while its bytes are all there; the cache's
      * own eviction or Clear cache drops it.
      */
-    private static final String PREFS = "meetune_cached";
+    private static final String PREFS = "streamcloud_music_cached";
+    private static final String LEGACY_PREFS = "meetune_cached";
     private static volatile String sRemembered;
+
+    private static android.content.SharedPreferences prefs(Context context) {
+        Context app = context.getApplicationContext();
+        android.content.SharedPreferences current = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!current.getBoolean("__legacy_migrated", false)) {
+            synchronized (StreamCloudMusicSongCacheBase.class) {
+                if (!current.getBoolean("__legacy_migrated", false)) {
+                    android.content.SharedPreferences legacy = app.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE);
+                    android.content.SharedPreferences.Editor editor = current.edit();
+                    java.util.Map<String, ?> values = legacy.getAll();
+                    for (java.util.Map.Entry<String, ?> entry : values.entrySet()) {
+                        if (current.contains(entry.getKey())) continue;
+                        Object value = entry.getValue();
+                        if (value instanceof String) editor.putString(entry.getKey(), (String) value);
+                        else if (value instanceof Boolean) editor.putBoolean(entry.getKey(), (Boolean) value);
+                        else if (value instanceof Integer) editor.putInt(entry.getKey(), (Integer) value);
+                        else if (value instanceof Long) editor.putLong(entry.getKey(), (Long) value);
+                        else if (value instanceof Float) editor.putFloat(entry.getKey(), (Float) value);
+                        else if (value instanceof java.util.Set<?>) {
+                            @SuppressWarnings("unchecked")
+                            java.util.Set<String> set = (java.util.Set<String>) value;
+                            editor.putStringSet(entry.getKey(), set);
+                        }
+                    }
+                    editor.putBoolean("__legacy_migrated", true).commit();
+                }
+            }
+        }
+        return current;
+    }
 
     /** The playing song: noted as cached (the player fills the cache as it plays). */
     public static void remember(Context context, String videoId, @Nullable String formatId) {
-        if (videoId == null || MeeTuneLocal.is(videoId) || videoId.equals(sRemembered)) return;
+        if (videoId == null || StreamCloudMusicLocal.is(videoId) || videoId.equals(sRemembered)) return;
         Context app = context.getApplicationContext();
         if (SabrSourcePreference.isPreferred(app)) return;
         if (DownloadsBridge.instance(app).localSongUri(videoId) != null) return; // Downloads has it
@@ -131,14 +162,14 @@ public final class MeeTuneSongCache {
                     new androidx.media3.datasource.cache.ContentMetadataMutations();
             androidx.media3.datasource.cache.ContentMetadataMutations.setContentLength(mutations, length);
             cache.applyContentMetadataMutations(key(url), mutations);
-            MusicApi.Item item = MeeTune.known(videoId);
+            MusicApi.Item item = StreamCloudMusic.known(videoId);
             org.json.JSONObject song = new org.json.JSONObject()
                     .put("u", url).put("l", length)
                     .put("t", item != null ? item.title : null)
-                    .put("a", item != null ? (item.artist != null ? item.artist : MeeTune.artist(item.subtitle)) : null)
+                    .put("a", item != null ? (item.artist != null ? item.artist : StreamCloudMusic.artist(item.subtitle)) : null)
                     .put("i", item != null ? item.art : null)
                     .put("d", item != null ? item.duration : null);
-            android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            android.content.SharedPreferences prefs = prefs(context);
             org.json.JSONObject old = song.optString("t").isEmpty() ? read(prefs).optJSONObject(videoId) : null;
             if (old != null) { // known from before: its names and cover kept
                 song.put("t", old.opt("t")).put("a", old.opt("a")).put("i", old.opt("i")).put("d", old.opt("d"));
@@ -169,14 +200,14 @@ public final class MeeTuneSongCache {
 
     /** Starts reading the kept songs, so the first tap on play doesn't wait for the file. */
     static void warmUp(Context context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        prefs(context);
     }
 
     /** The link a song whole in the cache plays from, or null (not noted, or some of it gone). */
     @Nullable
     static String cachedUri(Context context, String videoId) {
         if (videoId == null) return null;
-        String json = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(videoId, null);
+        String json = prefs(context).getString(videoId, null);
         Cache cache = json != null ? Media3PlayerCache.get(context) : null;
         if (cache == null) return null;
         try {
@@ -192,7 +223,7 @@ public final class MeeTuneSongCache {
     static List<MusicApi.Shelf> songs(Context context) {
         MusicApi.Shelf shelf = new MusicApi.Shelf();
         Cache cache = Media3PlayerCache.get(context);
-        android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        android.content.SharedPreferences prefs = prefs(context);
         org.json.JSONObject all = read(prefs);
         List<String> ids = new java.util.ArrayList<>();
         for (java.util.Iterator<String> it = all.keys(); it.hasNext(); ) ids.add(it.next());

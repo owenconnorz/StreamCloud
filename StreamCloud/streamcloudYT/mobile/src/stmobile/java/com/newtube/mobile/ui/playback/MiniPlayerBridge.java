@@ -460,22 +460,22 @@ public final class MiniPlayerBridge {
     /** MeeTune's Streaming quality changed: the song playing (if one is) takes it now. */
     public static void applyMusicQuality() {
         MobilePlaybackActivity activity = sActivity.get();
-        if (activity != null) activity.applyMeeTuneQuality();
+        if (activity != null) activity.applyStreamCloudMusicQuality();
     }
 
     public static boolean claim(boolean music) {
         if (!isActive()) {
-            com.newtube.mobile.ui.meetune.MeeTubeSongPill.hide();
+            com.newtube.mobile.ui.streamcloudmusic.MeeTubeSongPill.hide();
             return false;
         }
         MobilePlaybackActivity activity = sActivity.get();
         // MEETUNE(song pill): a song playing when MeeTube comes to the front plays on there in its own pill
         if (music) {
-            com.newtube.mobile.ui.meetune.MeeTubeSongPill.hide(); // back in MeeTune: its own pill has the song
-        } else if (com.newtube.mobile.ui.meetune.MeeTubeSongPill.show()) {
+            com.newtube.mobile.ui.streamcloudmusic.MeeTubeSongPill.hide(); // back in StreamCloud Music: its own pill has the song
+        } else if (com.newtube.mobile.ui.streamcloudmusic.MeeTubeSongPill.show()) {
             return false;
         }
-        if (com.newtube.mobile.ui.meetune.MeeTune.isMusic(activity.getVideo()) == music) {
+        if (com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.isMusic(activity.getVideo()) == music) {
             return true;
         }
         activity.getSharedPlayer().pause();

@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -23,7 +23,7 @@ import com.newtube.mobile.ui.common.ThemeMode;
  * the middle at a fixed share of the card. No intrinsic size, so the cover's ImageView never scales
  * the icon up to fill the card (it did: the old 56dp layer set the size and centerCrop blew it up).
  */
-final class MeeTuneGlyphCard extends Drawable {
+final class StreamCloudMusicGlyphCard extends Drawable {
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Drawable mGlyph;
     private final int mInk;
@@ -31,7 +31,7 @@ final class MeeTuneGlyphCard extends Drawable {
     private final float mMaxGlyph;
     private LinearGradient mSheen;
 
-    MeeTuneGlyphCard(@NonNull Context context, int icon) {
+    StreamCloudMusicGlyphCard(@NonNull Context context, int icon) {
         mInk = ContextCompat.getColor(context, R.color.mobile_color_on_surface) & 0x00FFFFFF;
         mLight = ThemeMode.isLight(context);
         mGlyph = context.getDrawable(icon).mutate();

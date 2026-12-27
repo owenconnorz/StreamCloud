@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.app.Activity;
 import android.content.Context;
@@ -38,11 +38,13 @@ import java.util.function.Consumer;
  * <p>ponytail: one JSON string, rewritten on every change; fine to a few thousand songs. A database
  * when libraries grow past that.
  */
-public final class MeeTuneLibrary {
-    /** A playlist made on the phone: {@code meetune:local:<id>} as its browse id. */
-    static final String PLAYLIST = "meetune:local:";
+class StreamCloudMusicLibraryBase {
+    /** A playlist made on the phone: {@code streamcloud:local:<id>} as its browse id. */
+    static final String PLAYLIST = "streamcloud:local:";
+    private static final String LEGACY_PLAYLIST = "meetune:local:";
     /** The Library's New playlist card. */
-    static final String NEW = "meetune:new-playlist";
+    static final String NEW = "streamcloud:new-playlist";
+    private static final String LEGACY_NEW = "meetune:new-playlist";
     private static final String KEY = "local_library";
     private static final ExecutorService IMPORTS = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -51,30 +53,54 @@ public final class MeeTuneLibrary {
     @Nullable
     static Runnable sChanged;
 
-    private MeeTuneLibrary() {
+    protected StreamCloudMusicLibraryBase() {
     }
 
     // ------------------------------------------------------------------------------ store
 
     private static synchronized JSONObject load(Context c) {
         try {
-            JSONObject o = new JSONObject(MeeTune.prefs(c).getString(KEY, "{}"));
+            JSONObject o = new JSONObject(StreamCloudMusic.prefs(c).getString(KEY, "{}"));
             if (o.optJSONArray("playlists") == null) o.put("playlists", new JSONArray());
             if (o.optJSONArray("saved") == null) o.put("saved", new JSONArray());
+            boolean migrated = false;
+            JSONArray saved = o.optJSONArray("saved");
+            for (int i = 0; saved != null && i < saved.length(); i++) {
+                JSONObject item = saved.optJSONObject(i);
+                if (item == null) continue;
+                String browseId = item.optString("b");
+                String currentId = normalizeBrowseId(browseId);
+                if (!currentId.equals(browseId)) {
+                    item.put("b", currentId);
+                    migrated = true;
+                }
+            }
+            if (migrated) StreamCloudMusic.prefs(c).edit().putString(KEY, o.toString()).apply();
             return o;
         } catch (JSONException e) {
             return new JSONObject();
         }
     }
 
+    private static String normalizeBrowseId(String browseId) {
+        if (browseId == null) return null;
+        if (browseId.startsWith(LEGACY_PLAYLIST)) return PLAYLIST + browseId.substring(LEGACY_PLAYLIST.length());
+        return LEGACY_NEW.equals(browseId) ? NEW : browseId;
+    }
+
     private static synchronized void store(Context c, JSONObject library) {
-        MeeTune.prefs(c).edit().putString(KEY, library.toString()).apply();
+        StreamCloudMusic.prefs(c).edit().putString(KEY, library.toString()).apply();
         Runnable changed = sChanged;
         if (changed != null) MAIN.post(changed);
     }
 
     static boolean isPlaylist(@Nullable String browseId) {
-        return browseId != null && browseId.startsWith(PLAYLIST);
+        String currentId = normalizeBrowseId(browseId);
+        return currentId != null && currentId.startsWith(PLAYLIST);
+    }
+
+    static boolean isNewPlaylist(@Nullable String browseId) {
+        return NEW.equals(normalizeBrowseId(browseId));
     }
 
     static boolean exists(Context c, String browseId) {
@@ -83,20 +109,22 @@ public final class MeeTuneLibrary {
 
     @Nullable
     private static JSONObject playlist(JSONObject library, String browseId) {
+        String currentId = normalizeBrowseId(browseId);
         JSONArray all = library.optJSONArray("playlists");
         for (int i = 0; all != null && i < all.length(); i++) {
             JSONObject p = all.optJSONObject(i);
-            if (p != null && browseId.equals(PLAYLIST + p.optString("id"))) return p;
+            if (p != null && currentId != null && currentId.equals(PLAYLIST + p.optString("id"))) return p;
         }
         return null;
     }
 
     @Nullable
     private static JSONObject saved(JSONObject library, String browseId) {
+        String currentId = normalizeBrowseId(browseId);
         JSONArray all = library.optJSONArray("saved");
         for (int i = 0; all != null && i < all.length(); i++) {
             JSONObject s = all.optJSONObject(i);
-            if (s != null && browseId.equals(s.optString("b"))) return s;
+            if (s != null && currentId != null && currentId.equals(normalizeBrowseId(s.optString("b")))) return s;
         }
         return null;
     }
@@ -127,7 +155,7 @@ public final class MeeTuneLibrary {
             for (MusicApi.Item song : songs) {
                 if (song.videoId == null || !have.add(song.videoId)) continue;
                 list.put(new JSONObject().put("v", song.videoId).put("t", song.title)
-                        .put("a", song.artist != null ? song.artist : MeeTune.artist(song.subtitle)).put("art", song.art));
+                        .put("a", song.artist != null ? song.artist : StreamCloudMusic.artist(song.subtitle)).put("art", song.art));
                 added++;
             }
             p.put("songs", list);
@@ -162,13 +190,14 @@ public final class MeeTuneLibrary {
 
     /** A phone playlist deleted, or a saved page taken off the phone. */
     static synchronized void delete(Context c, String browseId) {
+        String currentId = normalizeBrowseId(browseId);
         JSONObject library = load(c);
         for (String key : new String[] {"playlists", "saved"}) {
             JSONArray all = library.optJSONArray(key);
             for (int i = 0; all != null && i < all.length(); i++) {
                 JSONObject o = all.optJSONObject(i);
                 String id = "playlists".equals(key) ? PLAYLIST + o.optString("id") : o.optString("b");
-                if (browseId.equals(id)) {
+                if (currentId != null && currentId.equals(normalizeBrowseId(id))) {
                     all.remove(i);
                     break;
                 }
@@ -183,6 +212,7 @@ public final class MeeTuneLibrary {
 
     /** An album or playlist page saved on the phone (or taken off): its card in the Library opens it again. */
     static synchronized void setSaved(Context c, String browseId, MusicApi.Item head, boolean on) {
+        browseId = normalizeBrowseId(browseId);
         JSONObject library = load(c);
         JSONObject s = saved(library, browseId);
         try {
@@ -220,7 +250,7 @@ public final class MeeTuneLibrary {
         make.kind = MusicApi.CARD;
         make.title = c.getString(R.string.streamcloud_music_new_playlist);
         make.browseId = NEW;
-        make.icon = R.drawable.ic_meetune_card_add;
+        make.icon = R.drawable.ic_streamcloud_music_card_add;
         shelf.items.add(make);
         JSONObject library = load(c);
         List<MusicApi.Item> pinned = new ArrayList<>(), rest = new ArrayList<>();
@@ -233,9 +263,9 @@ public final class MeeTuneLibrary {
             card.kind = MusicApi.CARD;
             card.title = p.optString("name");
             card.browseId = PLAYLIST + p.optString("id");
-            card.subtitle = c.getResources().getQuantityString(R.plurals.meetune_playlist_count, n, n);
+            card.subtitle = c.getResources().getQuantityString(R.plurals.streamcloud_music_playlist_count, n, n);
             card.art = n > 0 ? songs.optJSONObject(0).optString("art", null) : null;
-            if (card.art == null) card.icon = R.drawable.ic_meetune_card_playlist;
+            if (card.art == null) card.icon = R.drawable.ic_streamcloud_music_card_playlist;
             (p.optBoolean("pinned") ? pinned : rest).add(card);
         }
         JSONArray saved = library.optJSONArray("saved");
@@ -278,7 +308,7 @@ public final class MeeTuneLibrary {
     // ------------------------------------------------------------------------------ export, import
 
     static void export(Context c, Uri file) throws Exception {
-        JSONObject library = load(c).put("meetune_library", 1);
+        JSONObject library = load(c).put("streamcloud_music_library", 1);
         try (OutputStream out = c.getContentResolver().openOutputStream(file, "wt")) {
             if (out == null) throw new java.io.IOException("no file");
             out.write(library.toString(2).getBytes(StandardCharsets.UTF_8));
@@ -294,7 +324,9 @@ public final class MeeTuneLibrary {
             for (int n; (n = in.read(buffer)) > 0 && bytes.size() < 20 * 1024 * 1024; ) bytes.write(buffer, 0, n);
         }
         JSONObject theirs = new JSONObject(bytes.toString("UTF-8"));
-        if (theirs.optInt("meetune_library") != 1) throw new JSONException("not a MeeTune library");
+        if (theirs.optInt("streamcloud_music_library") != 1 && theirs.optInt("meetune_library") != 1) {
+            throw new JSONException("not a StreamCloud Music library");
+        }
         return merge(c, theirs);
     }
 
@@ -331,14 +363,14 @@ public final class MeeTuneLibrary {
      */
     static void addSheet(Activity a, MusicApi.Item song) {
         if (MusicApi.signedIn(a)) {
-            com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil.showAddToPlaylistDialog(a, MeeTune.video(song), null);
+            com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil.showAddToPlaylistDialog(a, StreamCloudMusic.video(song), null);
             return;
         }
         LinearLayout content = new LinearLayout(a);
-        PopupWindow popup = MeeTuneSongMenu.glassPopup(a, content, 264, 28);
+        PopupWindow popup = StreamCloudMusicSongMenu.glassPopup(a, content, 264, 28);
         List<MusicApi.Item> one = new ArrayList<>();
         one.add(song);
-        MeeTuneSongMenu.row(content, R.drawable.ic_mobile_add, a.getString(R.string.streamcloud_music_new_playlist), null, () -> {
+        StreamCloudMusicSongMenu.row(content, R.drawable.ic_mobile_add, a.getString(R.string.streamcloud_music_new_playlist), null, () -> {
             popup.dismiss();
             askName(a, null, name -> {
                 String id = create(a, name);
@@ -348,13 +380,13 @@ public final class MeeTuneLibrary {
         });
         for (MusicApi.Item card : shelf(a).items) {
             if (!isPlaylist(card.browseId)) continue;
-            MeeTuneSongMenu.row(content, R.drawable.ic_player_queue, card.title, card.subtitle, () -> {
+            StreamCloudMusicSongMenu.row(content, R.drawable.ic_player_queue, card.title, card.subtitle, () -> {
                 popup.dismiss();
                 MobileSnackbar.show(a, a.getString(add(a, card.browseId, one) > 0
                         ? R.string.streamcloud_music_added_to : R.string.streamcloud_music_already_in, card.title));
             });
         }
-        MeeTuneSongMenu.place(a, popup, null, true);
+        StreamCloudMusicSongMenu.place(a, popup, null, true);
     }
 
     /** A phone card's long press: pin, rename (a playlist made here), delete or take off the phone. */
@@ -362,24 +394,24 @@ public final class MeeTuneLibrary {
         String id = card.browseId;
         if (id == null || NEW.equals(id)) return;
         LinearLayout content = new LinearLayout(a);
-        PopupWindow popup = MeeTuneSongMenu.glassPopup(a, content, 250, 28);
+        PopupWindow popup = StreamCloudMusicSongMenu.glassPopup(a, content, 250, 28);
         boolean pinned = isPinned(a, id);
-        MeeTuneSongMenu.row(content, R.drawable.ic_menu_pin, a.getString(pinned ? R.string.streamcloud_music_unpin : R.string.streamcloud_music_pin), null, () -> {
+        StreamCloudMusicSongMenu.row(content, R.drawable.ic_menu_pin, a.getString(pinned ? R.string.streamcloud_music_unpin : R.string.streamcloud_music_pin), null, () -> {
             popup.dismiss();
             setPinned(a, id, !pinned);
         });
         if (isPlaylist(id)) {
-            MeeTuneSongMenu.row(content, R.drawable.ic_menu_edit, a.getString(R.string.streamcloud_music_rename), null, () -> {
+            StreamCloudMusicSongMenu.row(content, R.drawable.ic_menu_edit, a.getString(R.string.streamcloud_music_rename), null, () -> {
                 popup.dismiss();
                 askName(a, card.title, name -> rename(a, id, name));
             });
         }
-        MeeTuneSongMenu.row(content, R.drawable.ic_meetune_delete, a.getString(isPlaylist(id)
-                ? R.string.streamcloud_music_delete_playlist : R.string.meetune_unsave_phone), null, () -> {
+        StreamCloudMusicSongMenu.row(content, R.drawable.ic_streamcloud_music_delete, a.getString(isPlaylist(id)
+                ? R.string.streamcloud_music_delete_playlist : R.string.streamcloud_music_remove_from_phone), null, () -> {
             popup.dismiss();
             delete(a, id);
         });
-        MeeTuneSongMenu.place(a, popup, anchor, false);
+        StreamCloudMusicSongMenu.place(a, popup, anchor, false);
     }
 
     /** The playlist name box: {@code done} with a name that is not blank. */
@@ -394,22 +426,22 @@ public final class MeeTuneLibrary {
         field.setSingleLine(true);
         field.setHint(hint);
         if (current != null) field.setText(current);
-        int pad = MeeTuneAdapter.dp(a, 20);
+        int pad = StreamCloudMusicAdapter.dp(a, 20);
         LinearLayout box = new LinearLayout(a);
-        box.setPadding(pad, MeeTuneAdapter.dp(a, 8), pad, 0);
+        box.setPadding(pad, StreamCloudMusicAdapter.dp(a, 8), pad, 0);
         box.addView(field, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         LinearLayout content = new LinearLayout(a);
-        PopupWindow popup = MeeTuneSongMenu.glassPrompt(a, content, title, null, android.R.string.cancel);
+        PopupWindow popup = StreamCloudMusicSongMenu.glassPrompt(a, content, title, null, android.R.string.cancel);
         content.addView(box, 2); // under the title and the (hidden) message, above the buttons
         android.widget.TextView create = content.findViewById(android.R.id.button1);
         create.setText(action);
         create.setVisibility(View.VISIBLE);
         create.setOnClickListener(v -> {
             String name = field.getText().toString().trim();
-            if (!name.isEmpty()) MeeTuneSongMenu.dismissPrompt(popup, () -> done.accept(name));
+            if (!name.isEmpty()) StreamCloudMusicSongMenu.dismissPrompt(popup, () -> done.accept(name));
         });
         popup.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
-        MeeTuneSongMenu.place(a, popup, null, true);
+        StreamCloudMusicSongMenu.place(a, popup, null, true);
         field.requestFocus();
     }
 
@@ -421,14 +453,14 @@ public final class MeeTuneLibrary {
      * are added to the same playlist.
      */
     static void importSpotify(Activity a) {
-        if (!MeeTuneSpotify.signedIn()) {
-            MeeTuneSpotify.signIn(a, () -> {
-                if (MeeTuneSpotify.signedIn()) importSpotify(a);
+        if (!StreamCloudMusicSpotify.signedIn()) {
+            StreamCloudMusicSpotify.signIn(a, () -> {
+                if (StreamCloudMusicSpotify.signedIn()) importSpotify(a);
             });
             return;
         }
         Toast.makeText(a, R.string.streamcloud_music_spotify_loading, Toast.LENGTH_SHORT).show();
-        MeeTune.run(a, () -> MeeTuneSpotify.playlists(a), (lists, error) -> {
+        StreamCloudMusic.run(a, () -> StreamCloudMusicSpotify.playlists(a), (lists, error) -> {
             if (lists == null || lists.isEmpty()) {
                 Toast.makeText(a, lists == null ? R.string.streamcloud_music_spotify_import_failed : R.string.streamcloud_music_spotify_none,
                         Toast.LENGTH_LONG).show();
@@ -437,21 +469,21 @@ public final class MeeTuneLibrary {
             String[] names = new String[lists.size()];
             boolean[] picked = new boolean[lists.size()];
             for (int i = 0; i < names.length; i++) {
-                MeeTuneSpotify.Playlist p = lists.get(i);
-                names[i] = p.name + " (" + a.getResources().getQuantityString(R.plurals.meetune_playlist_count, p.count, p.count) + ")";
+                StreamCloudMusicSpotify.Playlist p = lists.get(i);
+                names[i] = p.name + " (" + a.getResources().getQuantityString(R.plurals.streamcloud_music_playlist_count, p.count, p.count) + ")";
             }
             new MaterialAlertDialogBuilder(a, R.style.MobileAlertDialog_GlassCheck)
                     .setTitle(R.string.streamcloud_music_spotify_import)
                     .setMultiChoiceItems(names, picked, (d, which, on) -> picked[which] = on)
                     .setPositiveButton(R.string.streamcloud_music_import_action, (d, w) -> {
-                        List<MeeTuneSpotify.Playlist> chosen = new ArrayList<>();
+                        List<StreamCloudMusicSpotify.Playlist> chosen = new ArrayList<>();
                         for (int i = 0; i < picked.length; i++) if (picked[i]) chosen.add(lists.get(i));
                         if (chosen.isEmpty()) return;
-                        Toast.makeText(a, a.getResources().getQuantityString(R.plurals.meetune_spotify_importing,
+                        Toast.makeText(a, a.getResources().getQuantityString(R.plurals.streamcloud_music_spotify_importing,
                                 chosen.size(), chosen.size()), Toast.LENGTH_LONG).show();
                         Context app = a.getApplicationContext();
                         IMPORTS.execute(() -> {
-                            for (MeeTuneSpotify.Playlist p : chosen) importOne(app, p);
+                            for (StreamCloudMusicSpotify.Playlist p : chosen) importOne(app, p);
                         });
                     })
                     .setNegativeButton(android.R.string.cancel, null)
@@ -460,12 +492,12 @@ public final class MeeTuneLibrary {
     }
 
     /** One Spotify playlist into its phone playlist; a toast with how many songs were found. */
-    private static void importOne(Context app, MeeTuneSpotify.Playlist from) {
+    private static void importOne(Context app, StreamCloudMusicSpotify.Playlist from) {
         String message;
         try {
-            List<MeeTuneSpotify.Track> tracks = MeeTuneSpotify.tracks(app, from.id);
+            List<StreamCloudMusicSpotify.Track> tracks = StreamCloudMusicSpotify.tracks(app, from.id);
             List<MusicApi.Item> found = new ArrayList<>();
-            for (MeeTuneSpotify.Track t : tracks) {
+            for (StreamCloudMusicSpotify.Track t : tracks) {
                 try {
                     MusicApi.Item song = MusicApi.findSong(app, t.title, t.artists, t.durationMs);
                     if (song != null) found.add(song);
@@ -484,7 +516,7 @@ public final class MeeTuneLibrary {
     }
 
     /** The phone playlist a Spotify playlist was imported into before, else a new one by its name. */
-    private static synchronized String spotifyPlaylist(Context c, MeeTuneSpotify.Playlist from) throws JSONException {
+    private static synchronized String spotifyPlaylist(Context c, StreamCloudMusicSpotify.Playlist from) throws JSONException {
         JSONObject library = load(c);
         JSONArray all = library.getJSONArray("playlists");
         for (int i = 0; i < all.length(); i++) {

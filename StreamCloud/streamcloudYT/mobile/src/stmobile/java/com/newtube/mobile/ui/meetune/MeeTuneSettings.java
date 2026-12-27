@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
@@ -50,11 +50,11 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * MEETUNE: MeeTune's settings and its Equalizer ({@link MeeTuneEq}), as pages of MeeTune's own screen,
+ * StreamCloud Music settings and its equalizer, as pages of its own screen,
  * drawn in MeeTube's settings look: the same row, header and note layouts on the same glass cards.
  * A page is one view that builds itself again when a value changes what it shows.
  */
-final class MeeTuneSettings {
+final class StreamCloudMusicSettings {
     static final int SETTINGS = 1;
     static final int EQUALIZER = 2;
     static final int CUSTOMIZE = 3;
@@ -85,7 +85,7 @@ final class MeeTuneSettings {
     private final LayoutInflater mInflater;
     private final LinearLayout mRoot;
 
-    private MeeTuneSettings(Activity activity, int which, Host host) {
+    private StreamCloudMusicSettings(Activity activity, int which, Host host) {
         mActivity = activity;
         mWhich = which;
         mHost = host;
@@ -96,7 +96,7 @@ final class MeeTuneSettings {
     }
 
     static View page(Activity activity, int which, Host host) {
-        MeeTuneSettings page = new MeeTuneSettings(activity, which, host);
+        StreamCloudMusicSettings page = new StreamCloudMusicSettings(activity, which, host);
         page.build();
         if (which == DOWNLOADS) page.watchOfflineStatus();
         return page.mRoot;
@@ -109,17 +109,17 @@ final class MeeTuneSettings {
         };
         mRoot.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View v) {
-                MeeTune.prefs(mActivity).registerOnSharedPreferenceChangeListener(listener);
+                StreamCloudMusic.prefs(mActivity).registerOnSharedPreferenceChangeListener(listener);
             }
             @Override public void onViewDetachedFromWindow(View v) {
-                MeeTune.prefs(mActivity).unregisterOnSharedPreferenceChangeListener(listener);
+                StreamCloudMusic.prefs(mActivity).unregisterOnSharedPreferenceChangeListener(listener);
             }
         });
     }
 
     static String title(Context context, int which) {
         switch (which) {
-            case EQUALIZER: return context.getString(R.string.meetune_eq);
+            case EQUALIZER: return context.getString(R.string.streamcloud_music_equalizer);
             case CUSTOMIZE: return context.getString(R.string.streamcloud_music_set_customize);
             case SOUND: return context.getString(R.string.streamcloud_music_set_sound_playback);
             case STREAMING: return context.getString(R.string.streamcloud_music_set_stream);
@@ -134,7 +134,7 @@ final class MeeTuneSettings {
             case CUSTOMIZE_BRAND: return context.getString(R.string.streamcloud_music_cust_brand);
             case CUSTOMIZE_HOME: return context.getString(R.string.streamcloud_music_cust_home);
             case CUSTOMIZE_EFFECTS: return context.getString(R.string.streamcloud_music_cust_effects);
-            default: return context.getString(R.string.meetune_settings);
+            default: return context.getString(R.string.streamcloud_music_settings_label);
         }
     }
 
@@ -172,8 +172,8 @@ final class MeeTuneSettings {
         header(R.string.mobile_settings_group_app);
         LinearLayout card = card();
         section(card, R.drawable.ic_settings_customize, CUSTOMIZE);
-        section(card, R.drawable.ic_meetune_history, HISTORY);
-        if (mActivity instanceof MeeTuneActivity) section(card, R.drawable.ic_settings_backup, LIBRARY);
+        section(card, R.drawable.ic_streamcloud_music_history, HISTORY);
+        if (mActivity instanceof StreamCloudMusicActivity) section(card, R.drawable.ic_settings_backup, LIBRARY);
         section(card, R.drawable.ic_nav_downloads_outline, DOWNLOADS);
         section(card, R.drawable.ic_settings_customize, WIDGETS);
 
@@ -181,16 +181,16 @@ final class MeeTuneSettings {
         card = card();
         section(card, R.drawable.ic_settings_audio, SOUND);
         section(card, R.drawable.ic_settings_quality, STREAMING);
-        section(card, R.drawable.ic_meetune_video, CANVAS);
+        section(card, R.drawable.ic_streamcloud_music_video, CANVAS);
 
         header(R.string.mobile_settings_group_other);
         card = card();
         section(card, R.drawable.ic_mobile_car, CAR);
-        section(card, R.drawable.ic_meetune_addon, ADD_ONS);
+        section(card, R.drawable.ic_streamcloud_music_addon, ADD_ONS);
 
         // The way back to MeeTube, as MeeTube's settings end with "MeeTune →".
-        mRoot.addView(MeeTune.switchLink(mActivity, getString(R.string.meetune_link_meetube),
-                v -> MeeTune.leave(mActivity)));
+        mRoot.addView(StreamCloudMusic.switchLink(mActivity, getString(R.string.streamcloud_music_link_streamcloud),
+                v -> StreamCloudMusic.leave(mActivity)));
     }
 
     /**
@@ -211,15 +211,15 @@ final class MeeTuneSettings {
         preview.setBackground(wallpaper);
         preview.setClipToOutline(true);
         preview.setPadding(dp(14), dp(14), dp(14), dp(14));
-        View pill = mInflater.inflate(R.layout.widget_meetune_pill, preview, false);
-        org.json.JSONObject saved = MeeTune.resumeState(mActivity);
-        ((TextView) pill.findViewById(R.id.mt_widget_title)).setText(saved != null ? saved.optString("t")
+        View pill = mInflater.inflate(R.layout.widget_streamcloud_music_pill, preview, false);
+        org.json.JSONObject saved = StreamCloudMusic.resumeState(mActivity);
+        ((TextView) pill.findViewById(R.id.streamcloud_music_widget_title)).setText(saved != null ? saved.optString("t")
                 : getString(R.string.streamcloud_music_name));
-        ((android.widget.ImageView) pill.findViewById(R.id.mt_widget_art)).setImageResource(R.drawable.bg_meetune_widget_art);
-        ((android.widget.ImageView) pill.findViewById(R.id.mt_widget_shuffle)).setColorFilter(
-                androidx.core.content.ContextCompat.getColor(mActivity, MeeTune.shuffle(mActivity)
+        ((android.widget.ImageView) pill.findViewById(R.id.streamcloud_music_widget_art)).setImageResource(R.drawable.bg_streamcloud_music_widget_art);
+        ((android.widget.ImageView) pill.findViewById(R.id.streamcloud_music_widget_shuffle)).setColorFilter(
+                androidx.core.content.ContextCompat.getColor(mActivity, StreamCloudMusic.shuffle(mActivity)
                         ? R.color.mobile_color_link : R.color.mobile_color_on_surface));
-        android.widget.ImageView glass = pill.findViewById(R.id.mt_widget_glass);
+        android.widget.ImageView glass = pill.findViewById(R.id.streamcloud_music_widget_glass);
         preview.addView(pill, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(64)));
         LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -227,7 +227,7 @@ final class MeeTuneSettings {
         card.addView(preview, previewParams);
         GlassSlider slider = new GlassSlider(mActivity);
         slider.setMax(100);
-        slider.setProgress(MeeTuneWidget.glass(mActivity));
+        slider.setProgress(StreamCloudMusicWidget.glass(mActivity));
         slider.setContentDescription(getString(R.string.mobile_settings_widget_glass));
         LinearLayout.LayoutParams sliderParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -253,7 +253,7 @@ final class MeeTuneSettings {
 
             @Override
             public void onStopTrackingTouch(SeekBar s) {
-                MeeTuneWidget.setGlass(mActivity, s.getProgress());
+                StreamCloudMusicWidget.setGlass(mActivity, s.getProgress());
             }
         });
         note(R.string.streamcloud_music_widgets_note);
@@ -268,7 +268,7 @@ final class MeeTuneSettings {
     private void sound() {
         header(R.string.streamcloud_music_eq_sound);
         LinearLayout card = card();
-        row(card, R.drawable.ic_player_equalizer, getString(R.string.meetune_eq), summary(), null, true,
+        row(card, R.drawable.ic_player_equalizer, getString(R.string.streamcloud_music_equalizer), summary(), null, true,
                 v -> mHost.open(EQUALIZER));
         // MEETUNE(issue #262): Spatial sound, for headphones.
         String[] spatial = {getString(R.string.mobile_menu_off), getString(R.string.streamcloud_music_spatial_light),
@@ -277,19 +277,19 @@ final class MeeTuneSettings {
         String[] spatialNotes = {getString(R.string.streamcloud_music_spatial_off_summary), getString(R.string.streamcloud_music_spatial_light_summary),
                 getString(R.string.streamcloud_music_spatial_strong_summary), getString(R.string.streamcloud_music_spatial_cinema_summary),
                 getString(R.string.streamcloud_music_spatial_wide_summary)};
-        int spatialLevel = MeeTuneSpatial.level(mActivity);
+        int spatialLevel = StreamCloudMusicSpatial.level(mActivity);
         card.addView(divider());
-        row(card, R.drawable.ic_player_volume_up, getString(R.string.meetune_spatial), spatial[spatialLevel], null, true,
-                v -> choose(getString(R.string.meetune_spatial), spatial, spatialNotes, spatialLevel,
-                        picked -> MeeTuneSpatial.setLevel(mActivity, picked)));
+        row(card, R.drawable.ic_player_volume_up, getString(R.string.streamcloud_music_spatial_sound), spatial[spatialLevel], null, true,
+                v -> choose(getString(R.string.streamcloud_music_spatial_sound), spatial, spatialNotes, spatialLevel,
+                        picked -> StreamCloudMusicSpatial.setLevel(mActivity, picked)));
         // MEETUNE(issue #262): Head tracking, by the phone's own spatial audio (Android 13+).
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             card.addView(divider());
             tip(card, R.drawable.ic_player_headphones, getString(R.string.streamcloud_music_head_tracking),
-                    getString(MeeTuneSpatial.systemSpatializes(mActivity, 48_000)
+                    getString(StreamCloudMusicSpatial.systemSpatializes(mActivity, 48_000)
                             ? R.string.streamcloud_music_head_tracking_summary : R.string.streamcloud_music_head_tracking_summary_none),
-                    MeeTuneSpatial.headTracking(mActivity), false,
-                    v -> MeeTuneSpatial.setHeadTracking(mActivity, !MeeTuneSpatial.headTracking(mActivity)));
+                    StreamCloudMusicSpatial.headTracking(mActivity), false,
+                    v -> StreamCloudMusicSpatial.setHeadTracking(mActivity, !StreamCloudMusicSpatial.headTracking(mActivity)));
         }
         // MeeTube's headphone correction (AutoEq): one pick for both, it already runs on songs.
         card.addView(divider());
@@ -306,11 +306,11 @@ final class MeeTuneSettings {
         // does it, on the session AudioEffects announces. MeeTube's Dolby-track switch stays in its video settings.
         // Bit-perfect USB DAC output: Android 14+ only, greyed out below.
         card.addView(divider());
-        boolean bitPerfect = MeeTuneBitPerfect.supported();
+        boolean bitPerfect = StreamCloudMusicBitPerfect.supported();
         View usb = tip(card, R.drawable.ic_player_headphones, getString(R.string.streamcloud_music_bit_perfect),
                 getString(bitPerfect ? R.string.streamcloud_music_bit_perfect_summary : R.string.streamcloud_music_bit_perfect_summary_none),
-                MeeTuneBitPerfect.isEnabled(mActivity), false,
-                v -> MeeTuneBitPerfect.setEnabled(mActivity, !MeeTuneBitPerfect.isEnabled(mActivity)));
+                StreamCloudMusicBitPerfect.isEnabled(mActivity), false,
+                v -> StreamCloudMusicBitPerfect.setEnabled(mActivity, !StreamCloudMusicBitPerfect.isEnabled(mActivity)));
         if (!bitPerfect) {
             usb.setEnabled(false);
             usb.setClickable(false);
@@ -320,41 +320,41 @@ final class MeeTuneSettings {
         // Loudness: songs levelled by YouTube's value, or left as recorded. Applies from the next song.
         card.addView(divider());
         tip(card, R.drawable.ic_player_volume_up, getString(R.string.streamcloud_music_loudness),
-                getString(R.string.streamcloud_music_loudness_summary), MeeTune.loudness(mActivity), false,
-                v -> MeeTune.setLoudness(mActivity, !MeeTune.loudness(mActivity)));
+                getString(R.string.streamcloud_music_loudness_summary), StreamCloudMusic.loudness(mActivity), false,
+                v -> StreamCloudMusic.setLoudness(mActivity, !StreamCloudMusic.loudness(mActivity)));
         header(R.string.streamcloud_music_set_playback);
         LinearLayout playback = card();
         tip(playback, R.drawable.ic_player_volume_up, getString(R.string.streamcloud_music_smooth_switch),
-                getString(R.string.streamcloud_music_smooth_switch_summary), MeeTune.smoothSwitch(mActivity), false,
-                v -> MeeTune.setSmoothSwitch(mActivity, !MeeTune.smoothSwitch(mActivity)));
+                getString(R.string.streamcloud_music_smooth_switch_summary), StreamCloudMusic.smoothSwitch(mActivity), false,
+                v -> StreamCloudMusic.setSmoothSwitch(mActivity, !StreamCloudMusic.smoothSwitch(mActivity)));
         playback.addView(divider());
         tip(playback, R.drawable.ic_player_replay, getString(R.string.streamcloud_music_start_over),
-                getString(R.string.streamcloud_music_start_over_summary), MeeTune.startOver(mActivity), false,
-                v -> MeeTune.setStartOver(mActivity, !MeeTune.startOver(mActivity))); // issue #497
+                getString(R.string.streamcloud_music_start_over_summary), StreamCloudMusic.startOver(mActivity), false,
+                v -> StreamCloudMusic.setStartOver(mActivity, !StreamCloudMusic.startOver(mActivity)));
         playback.addView(divider());
-        tip(playback, R.drawable.ic_meetune_lyrics, getString(R.string.streamcloud_music_word_lyrics),
-                getString(R.string.streamcloud_music_word_lyrics_summary), MeeTune.wordLyrics(mActivity), false,
-                v -> MeeTune.setWordLyrics(mActivity, !MeeTune.wordLyrics(mActivity)));
+        tip(playback, R.drawable.ic_streamcloud_music_lyrics, getString(R.string.streamcloud_music_word_lyrics),
+                getString(R.string.streamcloud_music_word_lyrics_summary), StreamCloudMusic.wordLyrics(mActivity), false,
+                v -> StreamCloudMusic.setWordLyrics(mActivity, !StreamCloudMusic.wordLyrics(mActivity)));
         if (android.os.Build.VERSION.SDK_INT >= 29) { // MEETUBE(issue #587): Android's own converter, from 10 on
             playback.addView(divider());
             tip(playback, R.drawable.ic_settings_font, getString(R.string.mobile_settings_romanized_lyrics),
-                    getString(R.string.mobile_settings_romanized_lyrics_summary), MeeTune.romanizedLyrics(mActivity), false,
-                    v -> MeeTune.setRomanizedLyrics(mActivity, !MeeTune.romanizedLyrics(mActivity)));
+                    getString(R.string.mobile_settings_romanized_lyrics_summary), StreamCloudMusic.romanizedLyrics(mActivity), false,
+                    v -> StreamCloudMusic.setRomanizedLyrics(mActivity, !StreamCloudMusic.romanizedLyrics(mActivity)));
         }
         // MEETUBE(issue #441): the lyrics' font and how the sung line lights.
-        String[] fonts = mActivity.getResources().getStringArray(R.array.meetune_lyrics_fonts);
-        int font = Math.min(MeeTune.lyricsFont(mActivity), fonts.length - 1);
+        String[] fonts = mActivity.getResources().getStringArray(R.array.streamcloud_music_lyrics_fonts);
+        int font = Math.min(StreamCloudMusic.lyricsFont(mActivity), fonts.length - 1);
         playback.addView(divider());
         row(playback, R.drawable.ic_settings_font, getString(R.string.streamcloud_music_lyrics_font), fonts[font], null, true,
                 v -> choose(getString(R.string.streamcloud_music_lyrics_font), fonts, null, font,
-                        picked -> MeeTune.setLyricsFont(mActivity, picked)));
-        String[] motions = mActivity.getResources().getStringArray(R.array.meetune_lyrics_motions);
-        String[] motionNotes = mActivity.getResources().getStringArray(R.array.meetune_lyrics_motion_notes);
-        int motion = Math.min(MeeTune.lyricsMotion(mActivity), motions.length - 1);
+                        picked -> StreamCloudMusic.setLyricsFont(mActivity, picked)));
+        String[] motions = mActivity.getResources().getStringArray(R.array.streamcloud_music_lyrics_motions);
+        String[] motionNotes = mActivity.getResources().getStringArray(R.array.streamcloud_music_lyrics_motion_notes);
+        int motion = Math.min(StreamCloudMusic.lyricsMotion(mActivity), motions.length - 1);
         playback.addView(divider());
-        row(playback, R.drawable.ic_meetune_lyrics, getString(R.string.streamcloud_music_lyrics_motion), motions[motion], null, true,
+        row(playback, R.drawable.ic_streamcloud_music_lyrics, getString(R.string.streamcloud_music_lyrics_motion), motions[motion], null, true,
                 v -> choose(getString(R.string.streamcloud_music_lyrics_motion), motions, motionNotes, motion,
-                        picked -> MeeTune.setLyricsMotion(mActivity, picked)));
+                        picked -> StreamCloudMusic.setLyricsMotion(mActivity, picked)));
         crossfade();
         karaoke();
     }
@@ -366,17 +366,17 @@ final class MeeTuneSettings {
         String[] streamNotes = {getString(R.string.streamcloud_music_stream_high_summary),
                 getString(R.string.streamcloud_music_stream_normal_summary), getString(R.string.streamcloud_music_stream_low_summary)};
         LinearLayout card = card();
-        int stream = MeeTune.streamQuality(mActivity);
+        int stream = StreamCloudMusic.streamQuality(mActivity);
         row(card, R.drawable.ic_mobile_tune, getString(R.string.streamcloud_music_stream_wifi), streams[stream], null, true,
                 v -> choose(getString(R.string.streamcloud_music_set_stream_wifi), streams, streamNotes, stream, picked -> {
-                    MeeTune.setStreamQuality(mActivity, picked);
+                    StreamCloudMusic.setStreamQuality(mActivity, picked);
                     com.newtube.mobile.ui.playback.MiniPlayerBridge.applyMusicQuality(); // the playing song too
                 }));
-        int mobileStream = MeeTune.mobileStreamQuality(mActivity);
+        int mobileStream = StreamCloudMusic.mobileStreamQuality(mActivity);
         card.addView(divider());
         row(card, R.drawable.ic_mobile_tune, getString(R.string.streamcloud_music_stream_mobile), streams[mobileStream], null, true,
                 v -> choose(getString(R.string.streamcloud_music_set_stream_mobile), streams, streamNotes, mobileStream, picked -> {
-                    MeeTune.setMobileStreamQuality(mActivity, picked);
+                    StreamCloudMusic.setMobileStreamQuality(mActivity, picked);
                     com.newtube.mobile.ui.playback.MiniPlayerBridge.applyMusicQuality();
                 }));
         note(R.string.streamcloud_music_stream_note);
@@ -385,24 +385,24 @@ final class MeeTuneSettings {
     /** Issue #305: History shared with YouTube Music (both ways) while signed in, or kept on the phone. */
     private void history() {
         LinearLayout card = card();
-        tip(card, R.drawable.ic_meetune_history, getString(R.string.meetune_history_sync),
-                getString(R.string.meetune_history_sync_summary), MeeTune.historySync(mActivity), false,
-                v -> MeeTune.setHistorySync(mActivity, !MeeTune.historySync(mActivity)));
+        tip(card, R.drawable.ic_streamcloud_music_history, getString(R.string.streamcloud_music_history_sync),
+                getString(R.string.streamcloud_music_history_sync_summary), StreamCloudMusic.historySync(mActivity), false,
+                v -> StreamCloudMusic.setHistorySync(mActivity, !StreamCloudMusic.historySync(mActivity)));
     }
 
     /** The library on this phone (no account): out to a file and back. */
     private void library() {
-        if (!(mActivity instanceof MeeTuneActivity)) return;
-        MeeTuneActivity screen = (MeeTuneActivity) mActivity;
+        if (!(mActivity instanceof StreamCloudMusicActivity)) return;
+        StreamCloudMusicActivity screen = (StreamCloudMusicActivity) mActivity;
         LinearLayout card = card();
-        tip(card, R.drawable.ic_meetune_share, getString(R.string.streamcloud_music_export),
+        tip(card, R.drawable.ic_streamcloud_music_share, getString(R.string.streamcloud_music_export),
                 getString(R.string.streamcloud_music_export_summary), null, true, v -> screen.exportLibrary());
         card.addView(divider());
-        tip(card, R.drawable.ic_meetune_download, getString(R.string.streamcloud_music_import),
+        tip(card, R.drawable.ic_streamcloud_music_download, getString(R.string.streamcloud_music_import),
                 getString(R.string.streamcloud_music_import_summary), null, true, v -> screen.importLibrary());
         card.addView(divider());
-        tip(card, R.drawable.ic_meetune_card_local, getString(R.string.streamcloud_music_local_folders),
-                getString(R.string.meetune_local_folders_summary), null, true, v -> MeeTuneLocal.pickFolders(mActivity, null));
+        tip(card, R.drawable.ic_streamcloud_music_card_local, getString(R.string.streamcloud_music_local_folders),
+                getString(R.string.streamcloud_music_local_folders_summary), null, true, v -> StreamCloudMusicLocal.pickFolders(mActivity, null));
         note(R.string.streamcloud_music_library_note);
     }
 
@@ -421,14 +421,14 @@ final class MeeTuneSettings {
         int[] values = {com.newtube.mobile.downloads.AutoDownload.AUDIO, com.newtube.mobile.downloads.DownloadPicker.AUDIO_LOW};
         String[] qualityLabels = {getString(R.string.streamcloud_music_stream_high), getString(R.string.streamcloud_music_stream_low)};
         String[] qualityNotes = {getString(R.string.streamcloud_music_download_high_summary), getString(R.string.streamcloud_music_download_low_summary)};
-        int quality = MeeTune.downloadQuality(mActivity) == values[1] ? 1 : 0;
+        int quality = StreamCloudMusic.downloadQuality(mActivity) == values[1] ? 1 : 0;
         row(card, R.drawable.ic_mobile_tune, getString(R.string.mobile_settings_download_quality), qualityLabels[quality],
                 null, true, v -> choose(getString(R.string.mobile_settings_download_quality), qualityLabels, qualityNotes,
-                        quality, picked -> MeeTune.setDownloadQuality(mActivity, values[picked])));
+                        quality, picked -> StreamCloudMusic.setDownloadQuality(mActivity, values[picked])));
         card.addView(divider());
-        tip(card, R.drawable.ic_meetune_lyrics, getString(R.string.streamcloud_music_download_lyrics),
-                getString(R.string.streamcloud_music_download_lyrics_summary), MeeTune.downloadLyrics(mActivity), false,
-                v -> MeeTune.setDownloadLyrics(mActivity, !MeeTune.downloadLyrics(mActivity)));
+        tip(card, R.drawable.ic_streamcloud_music_lyrics, getString(R.string.streamcloud_music_download_lyrics),
+                getString(R.string.streamcloud_music_download_lyrics_summary), StreamCloudMusic.downloadLyrics(mActivity), false,
+                v -> StreamCloudMusic.setDownloadLyrics(mActivity, !StreamCloudMusic.downloadLyrics(mActivity)));
         note(R.string.streamcloud_music_downloads_note);
         smartOffline();
     }
@@ -438,45 +438,45 @@ final class MeeTuneSettings {
         header(R.string.mobile_settings_smart_offline);
         LinearLayout card = card();
         tip(card, R.drawable.ic_nav_downloads_outline, getString(R.string.mobile_settings_smart_offline),
-                getString(R.string.meetune_offline_summary), MeeTuneOffline.enabled(mActivity), false,
-                v -> MeeTuneOffline.setEnabled(mActivity, !MeeTuneOffline.enabled(mActivity)));
+                getString(R.string.streamcloud_music_offline_summary), StreamCloudMusicOffline.enabled(mActivity), false,
+                v -> StreamCloudMusicOffline.setEnabled(mActivity, !StreamCloudMusicOffline.enabled(mActivity)));
         card.addView(divider());
-        row(card, R.drawable.ic_meetune_history, getString(R.string.streamcloud_music_liked), null,
-                MeeTuneOffline.liked(mActivity), false, v -> MeeTuneOffline.setLiked(mActivity, !MeeTuneOffline.liked(mActivity)));
+        row(card, R.drawable.ic_streamcloud_music_history, getString(R.string.streamcloud_music_liked), null,
+                StreamCloudMusicOffline.liked(mActivity), false, v -> StreamCloudMusicOffline.setLiked(mActivity, !StreamCloudMusicOffline.liked(mActivity)));
         card.addView(divider());
-        java.util.Map<String, String> sources = MeeTuneOffline.sources(mActivity);
+        java.util.Map<String, String> sources = StreamCloudMusicOffline.sources(mActivity);
         row(card, R.drawable.ic_settings_backup, getString(R.string.streamcloud_music_offline_sources),
                 sources.isEmpty() ? getString(R.string.mobile_settings_auto_none) : android.text.TextUtils.join(", ", sources.values()),
                 null, true, v -> pickOfflineSources());
         card.addView(divider());
-        int[] limits = MeeTuneOffline.LIMITS_GB;
+        int[] limits = StreamCloudMusicOffline.LIMITS_GB;
         String[] limitLabels = new String[limits.length];
         int limit = 0;
         for (int i = 0; i < limits.length; i++) {
             limitLabels[i] = limits[i] == 0 ? getString(R.string.mobile_settings_smart_no_limit) : limits[i] + " GB";
-            if (limits[i] == MeeTuneOffline.limitGb(mActivity)) limit = i;
+            if (limits[i] == StreamCloudMusicOffline.limitGb(mActivity)) limit = i;
         }
         int current = limit;
         row(card, R.drawable.ic_settings_quality, getString(R.string.mobile_settings_smart_limit), limitLabels[limit], null, true,
                 v -> choose(getString(R.string.mobile_settings_smart_limit), limitLabels, null, current, picked -> {
-                    MeeTuneOffline.setLimitGb(mActivity, limits[picked]);
+                    StreamCloudMusicOffline.setLimitGb(mActivity, limits[picked]);
                     rebuild();
                 }));
         card.addView(divider());
         tip(card, R.drawable.ic_settings_quality, getString(R.string.mobile_settings_smart_mobile_data),
-                getString(R.string.mobile_settings_smart_mobile_data_summary), MeeTuneOffline.mobileData(mActivity), false,
-                v -> MeeTuneOffline.setMobileData(mActivity, !MeeTuneOffline.mobileData(mActivity)));
+                getString(R.string.mobile_settings_smart_mobile_data_summary), StreamCloudMusicOffline.mobileData(mActivity), false,
+                v -> StreamCloudMusicOffline.setMobileData(mActivity, !StreamCloudMusicOffline.mobileData(mActivity)));
         card.addView(divider());
-        long[] status = MeeTuneOffline.status(mActivity);
-        String kept = status == null ? getString(R.string.meetune_offline_none)
-                : mActivity.getResources().getQuantityString(R.plurals.meetune_offline_kept, (int) status[0], (int) status[0],
+        long[] status = StreamCloudMusicOffline.status(mActivity);
+        String kept = status == null ? getString(R.string.streamcloud_music_offline_none)
+                : mActivity.getResources().getQuantityString(R.plurals.streamcloud_music_offline_kept, (int) status[0], (int) status[0],
                 android.text.format.Formatter.formatShortFileSize(mActivity, status[1]))
                 + (status[2] == 1 ? "\n" + getString(R.string.mobile_settings_smart_limited) : "");
-        row(card, R.drawable.ic_watch_download, getString(R.string.meetune_offline_sync), kept, null, false, v -> {
-            MeeTuneOffline.sync(mActivity);
-            MobileSnackbar.show(mActivity, R.string.meetune_offline_syncing);
+        row(card, R.drawable.ic_watch_download, getString(R.string.streamcloud_music_offline_sync), kept, null, false, v -> {
+            StreamCloudMusicOffline.sync(mActivity);
+            MobileSnackbar.show(mActivity, R.string.streamcloud_music_offline_syncing);
         });
-        note(R.string.meetune_offline_note);
+        note(R.string.streamcloud_music_offline_note);
     }
 
     /** The account's library playlists and albums, and the phone's playlists, as a list to tick. */
@@ -488,14 +488,14 @@ final class MeeTuneSettings {
             try {
                 if (MusicApi.signedIn(app)) shelves.addAll(MusicApi.browse(app, "FEmusic_library_landing", null));
             } catch (Exception e) {
-                android.util.Log.w("MeeTune", "offline sources: " + e);
+                android.util.Log.w("StreamCloudMusic", "offline sources: " + e);
             }
-            shelves.add(MeeTuneLibrary.shelf(app));
+            shelves.add(StreamCloudMusicLibrary.shelf(app));
             for (MusicApi.Shelf shelf : shelves) {
                 for (MusicApi.Item item : shelf.items) {
                     String id = item.browseId;
                     if (id != null && item.title != null && !"VLLM".equals(id)
-                            && (id.startsWith("VL") || id.startsWith("MPRE") || MeeTuneLibrary.isPlaylist(id))) {
+                            && (id.startsWith("VL") || id.startsWith("MPRE") || StreamCloudMusicLibrary.isPlaylist(id))) {
                         offered.put(id, item.title);
                     }
                 }
@@ -506,7 +506,7 @@ final class MeeTuneSettings {
                     MobileSnackbar.show(mActivity, R.string.mobile_settings_auto_sign_in);
                     return;
                 }
-                java.util.Map<String, String> picked = new java.util.LinkedHashMap<>(MeeTuneOffline.sources(mActivity));
+                java.util.Map<String, String> picked = new java.util.LinkedHashMap<>(StreamCloudMusicOffline.sources(mActivity));
                 java.util.List<String> ids = new java.util.ArrayList<>(offered.keySet());
                 CharSequence[] titles = offered.values().toArray(new CharSequence[0]);
                 boolean[] checked = new boolean[ids.size()];
@@ -518,13 +518,13 @@ final class MeeTuneSettings {
                             else picked.remove(ids.get(which));
                         })
                         .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                            MeeTuneOffline.setSources(mActivity, picked);
+                            StreamCloudMusicOffline.setSources(mActivity, picked);
                             rebuild();
                         })
                         .setNegativeButton(android.R.string.cancel, null)
                         .show();
             });
-        }, "MeeTuneOffline").start();
+        }, "StreamCloudMusicOffline").start();
     }
 
     /** Android Auto's own settings; where it's only the system stub (not set up), its Play Store page. */
@@ -546,117 +546,117 @@ final class MeeTuneSettings {
     /** MEETUBE(android auto, issue #253): how MeeTune plays in the car. */
     private void car() {
         // Sideloaded apps only show in Android Auto once its developer setting "Unknown sources" is on.
-        tip(card(), R.drawable.ic_mobile_car, getString(R.string.meetune_car_show),
-                getString(R.string.meetune_car_show_summary), null, true, v -> openAndroidAuto());
+        tip(card(), R.drawable.ic_mobile_car, getString(R.string.streamcloud_music_car_show),
+                getString(R.string.streamcloud_music_car_show_summary), null, true, v -> openAndroidAuto());
         LinearLayout card = card();
-        tip(card, R.drawable.ic_meetune_autoplay, getString(R.string.meetune_car_autoplay),
-                getString(R.string.meetune_car_autoplay_summary), CarMusic.autoplay(mActivity), false,
+        tip(card, R.drawable.ic_streamcloud_music_autoplay, getString(R.string.streamcloud_music_car_autoplay),
+                getString(R.string.streamcloud_music_car_autoplay_summary), CarMusic.autoplay(mActivity), false,
                 v -> CarMusic.setAutoplay(mActivity, !CarMusic.autoplay(mActivity)));
         card.addView(divider());
-        tip(card, R.drawable.ic_meetune_lyrics, getString(R.string.meetune_car_lyrics),
-                getString(R.string.meetune_car_lyrics_summary), CarMusic.lyrics(mActivity), false,
+        tip(card, R.drawable.ic_streamcloud_music_lyrics, getString(R.string.streamcloud_music_car_lyrics),
+                getString(R.string.streamcloud_music_car_lyrics_summary), CarMusic.lyrics(mActivity), false,
                 v -> CarMusic.setLyrics(mActivity, !CarMusic.lyrics(mActivity)));
-        note(R.string.meetune_car_note);
+        note(R.string.streamcloud_music_car_note);
     }
 
     /** The player's canvas: its sources, and when music-video loops may be fetched (Spotify's is an add-on). */
     private void canvas() {
         LinearLayout card = card();
-        tip(card, R.drawable.ic_meetune_album, getString(R.string.streamcloud_music_canvas_covers),
-                getString(R.string.streamcloud_music_canvas_covers_summary), MeeTuneCanvas.covers(mActivity), false,
-                v -> MeeTuneCanvas.setCovers(mActivity, !MeeTuneCanvas.covers(mActivity)));
+        tip(card, R.drawable.ic_streamcloud_music_album, getString(R.string.streamcloud_music_canvas_covers),
+                getString(R.string.streamcloud_music_canvas_covers_summary), StreamCloudMusicCanvas.covers(mActivity), false,
+                v -> StreamCloudMusicCanvas.setCovers(mActivity, !StreamCloudMusicCanvas.covers(mActivity)));
         card.addView(divider());
-        boolean loops = MeeTuneCanvas.videoLoops(mActivity);
-        tip(card, R.drawable.ic_meetune_video, getString(R.string.streamcloud_music_canvas_video),
+        boolean loops = StreamCloudMusicCanvas.videoLoops(mActivity);
+        tip(card, R.drawable.ic_streamcloud_music_video, getString(R.string.streamcloud_music_canvas_video),
                 getString(R.string.streamcloud_music_canvas_video_summary), loops, false, v -> {
-                    MeeTuneCanvas.setVideoLoops(mActivity, !loops);
+                    StreamCloudMusicCanvas.setVideoLoops(mActivity, !loops);
                     rebuild(); // its two rows below come and go with it
                 });
         if (loops) {
             card.addView(divider());
             tip(card, R.drawable.ic_mobile_tune, getString(R.string.streamcloud_music_canvas_mobile),
-                    getString(R.string.streamcloud_music_canvas_mobile_summary), MeeTuneCanvas.loopsOnMobile(mActivity), false,
-                    v -> MeeTuneCanvas.setLoopsOnMobile(mActivity, !MeeTuneCanvas.loopsOnMobile(mActivity)));
+                    getString(R.string.streamcloud_music_canvas_mobile_summary), StreamCloudMusicCanvas.loopsOnMobile(mActivity), false,
+                    v -> StreamCloudMusicCanvas.setLoopsOnMobile(mActivity, !StreamCloudMusicCanvas.loopsOnMobile(mActivity)));
             card.addView(divider());
             tip(card, R.drawable.ic_mobile_tune, getString(R.string.streamcloud_music_canvas_light),
-                    getString(R.string.streamcloud_music_canvas_light_summary), MeeTuneCanvas.lighter(mActivity), false,
-                    v -> MeeTuneCanvas.setLighter(mActivity, !MeeTuneCanvas.lighter(mActivity)));
+                    getString(R.string.streamcloud_music_canvas_light_summary), StreamCloudMusicCanvas.lighter(mActivity), false,
+                    v -> StreamCloudMusicCanvas.setLighter(mActivity, !StreamCloudMusicCanvas.lighter(mActivity)));
         }
         card.addView(divider());
-        String[] strengths = {getString(R.string.meetune_pulse_soft), getString(R.string.meetune_pulse_medium),
-                getString(R.string.meetune_pulse_strong)};
-        int strength = MeeTune.pulseStrength(mActivity);
-        row(card, R.drawable.ic_meetune_pulse, getString(R.string.streamcloud_music_pulse_strength), strengths[strength], null, true,
+        String[] strengths = {getString(R.string.streamcloud_music_pulse_soft), getString(R.string.streamcloud_music_pulse_medium),
+                getString(R.string.streamcloud_music_pulse_strong)};
+        int strength = StreamCloudMusic.pulseStrength(mActivity);
+        row(card, R.drawable.ic_streamcloud_music_pulse, getString(R.string.streamcloud_music_pulse_strength), strengths[strength], null, true,
                 v -> choose(getString(R.string.streamcloud_music_pulse_strength), strengths, null, strength,
-                        picked -> MeeTune.setPulseStrength(mActivity, picked)));
+                        picked -> StreamCloudMusic.setPulseStrength(mActivity, picked)));
         card.addView(divider());
         String[] speeds = {getString(R.string.streamcloud_music_ambient_instant), getString(R.string.streamcloud_music_ambient_fast),
                 getString(R.string.streamcloud_music_ambient_normal), getString(R.string.streamcloud_music_ambient_slow)};
-        int speed = MeeTune.ambientSpeed(mActivity);
-        row(card, R.drawable.ic_meetune_ambient, getString(R.string.streamcloud_music_ambient_speed), speeds[speed], null, true,
+        int speed = StreamCloudMusic.ambientSpeed(mActivity);
+        row(card, R.drawable.ic_streamcloud_music_ambient, getString(R.string.streamcloud_music_ambient_speed), speeds[speed], null, true,
                 v -> choose(getString(R.string.streamcloud_music_ambient_speed), speeds, null, speed,
-                        picked -> MeeTune.setAmbientSpeed(mActivity, picked)));
+                        picked -> StreamCloudMusic.setAmbientSpeed(mActivity, picked)));
         note(R.string.streamcloud_music_canvas_note);
     }
 
-    /** Optional services and downloads for MeeTune. */
+    /** Optional services and downloads for StreamCloud Music. */
     private void addOns() {
         LinearLayout card = card();
-        boolean signedIn = MeeTuneSpotify.signedIn();
-        row(card, R.drawable.ic_meetune_addon, getString(R.string.streamcloud_music_spotify),
+        boolean signedIn = StreamCloudMusicSpotify.signedIn();
+        row(card, R.drawable.ic_streamcloud_music_addon, getString(R.string.streamcloud_music_spotify),
                 getString(signedIn ? R.string.streamcloud_music_spotify_linked : R.string.streamcloud_music_spotify_not_linked), null, !signedIn, v -> {
                     if (signedIn) {
-                        MeeTuneSpotify.signOut();
-                        MeeTuneCanvas.setSpotifyFirst(mActivity, false);
+                        StreamCloudMusicSpotify.signOut();
+                        StreamCloudMusicCanvas.setSpotifyFirst(mActivity, false);
                         rebuild();
                     } else {
-                        MeeTuneSpotify.signIn(mActivity, this::rebuild);
+                        StreamCloudMusicSpotify.signIn(mActivity, this::rebuild);
                     }
                 });
         card.addView(divider());
-        boolean spotifyOn = MeeTuneCanvas.spotifyFirst(mActivity) && signedIn;
-        tip(card, R.drawable.ic_meetune_video, getString(R.string.streamcloud_music_canvas_spotify),
+        boolean spotifyOn = StreamCloudMusicCanvas.spotifyFirst(mActivity) && signedIn;
+        tip(card, R.drawable.ic_streamcloud_music_video, getString(R.string.streamcloud_music_canvas_spotify),
                 getString(R.string.streamcloud_music_canvas_spotify_summary), spotifyOn, false, v -> {
                     if (spotifyOn) {
-                        MeeTuneCanvas.setSpotifyFirst(mActivity, false);
+                        StreamCloudMusicCanvas.setSpotifyFirst(mActivity, false);
                     } else if (signedIn) {
-                        MeeTuneCanvas.setSpotifyFirst(mActivity, true);
+                        StreamCloudMusicCanvas.setSpotifyFirst(mActivity, true);
                     } else { // on once signed in; backed out of, the switch goes back off
-                        MeeTuneSpotify.signIn(mActivity, () -> {
-                            MeeTuneCanvas.setSpotifyFirst(mActivity, MeeTuneSpotify.signedIn());
+                        StreamCloudMusicSpotify.signIn(mActivity, () -> {
+                            StreamCloudMusicCanvas.setSpotifyFirst(mActivity, StreamCloudMusicSpotify.signedIn());
                             rebuild();
                         });
                     }
                 });
         card.addView(divider());
         tip(card, R.drawable.ic_player_queue, getString(R.string.streamcloud_music_spotify_import),
-                getString(R.string.streamcloud_music_spotify_import_summary), null, true, v -> MeeTuneLibrary.importSpotify(mActivity));
+                getString(R.string.streamcloud_music_spotify_import_summary), null, true, v -> StreamCloudMusicLibrary.importSpotify(mActivity));
         card.addView(divider());
         // MEETUNE(discord): the same Settings page as MeeTube's; songs show as "Listening to MeeTune".
-        tip(card, R.drawable.ic_meetune_addon, getString(R.string.discord_status), getString(R.string.discord_show_music_summary),
+        tip(card, R.drawable.ic_streamcloud_music_addon, getString(R.string.discord_status), getString(R.string.discord_show_music_summary),
                 null, true, v -> mActivity.startActivity(com.newtube.mobile.ui.settings.MobileSettingsActivity.intent(mActivity,
                         com.newtube.mobile.ui.settings.SettingsPages.DISCORD)));
         note(R.string.streamcloud_music_addons_note);
         sources();
     }
 
-    // MEETUNE(add-ons): the music sources the listener added by link (MeeTuneAddons), in the order they are asked.
+    // StreamCloud Music source add-ons, listed in the order they are used.
     private void sources() {
         header(R.string.streamcloud_music_sources);
         LinearLayout card = card();
-        for (MeeTuneAddons.Addon addon : MeeTuneAddons.list(mActivity)) {
-            row(card, R.drawable.ic_meetune_addon, addon.name, sourceSummary(addon), null, true, v -> sourceMenu(v, addon));
+        for (StreamCloudMusicAddons.Addon addon : StreamCloudMusicAddons.list(mActivity)) {
+            row(card, R.drawable.ic_streamcloud_music_addon, addon.name, sourceSummary(addon), null, true, v -> sourceMenu(v, addon));
             card.addView(divider());
         }
         row(card, R.drawable.ic_mobile_add, getString(R.string.streamcloud_music_source_add),
-                getString(R.string.streamcloud_music_source_add_summary), null, true, v -> MeeTuneLibrary.askText(mActivity,
+                getString(R.string.streamcloud_music_source_add_summary), null, true, v -> StreamCloudMusicLibrary.askText(mActivity,
                         getString(R.string.streamcloud_music_source_add), getString(R.string.streamcloud_music_source_hint), null, R.string.streamcloud_music_source_add_button,
                         link -> checkSource(link, null)));
         note(R.string.streamcloud_music_sources_note);
     }
 
     /** "On", what it gives, and where it is. */
-    private String sourceSummary(MeeTuneAddons.Addon addon) {
+    private String sourceSummary(StreamCloudMusicAddons.Addon addon) {
         List<String> gives = new ArrayList<>();
         if (addon.plays()) gives.add(getString(R.string.streamcloud_music_source_songs));
         if (addon.has("lyrics")) gives.add(getString(R.string.streamcloud_music_source_lyrics));
@@ -666,98 +666,98 @@ final class MeeTuneSettings {
     }
 
     /** One of the add-on's own settings, as it declares it: a list, a switch, or a box to type in. */
-    private void sourceSetting(LinearLayout content, android.widget.PopupWindow popup, List<MeeTuneAddons.Addon> all,
-                               MeeTuneAddons.Addon addon, org.json.JSONObject setting) {
+    private void sourceSetting(LinearLayout content, android.widget.PopupWindow popup, List<StreamCloudMusicAddons.Addon> all,
+                               StreamCloudMusicAddons.Addon addon, org.json.JSONObject setting) {
         String label = setting.optString("label", setting.optString("key"));
-        String value = MeeTuneAddons.value(addon, setting);
-        int type = MeeTuneAddons.type(setting);
-        Map<String, String> options = MeeTuneAddons.options(setting, "label");
+        String value = StreamCloudMusicAddons.value(addon, setting);
+        int type = StreamCloudMusicAddons.type(setting);
+        Map<String, String> options = StreamCloudMusicAddons.options(setting, "label");
         boolean on = value.matches("(?i)true|1|on|yes");
-        String shown = type == MeeTuneAddons.TOGGLE ? getString(on ? R.string.streamcloud_music_source_on : R.string.streamcloud_music_source_off)
+        String shown = type == StreamCloudMusicAddons.TOGGLE ? getString(on ? R.string.streamcloud_music_source_on : R.string.streamcloud_music_source_off)
                 : options.containsKey(value) ? options.get(value) : value;
         java.util.function.Consumer<String> pick = picked -> {
-            MeeTuneAddons.pick(addon, setting, picked);
+            StreamCloudMusicAddons.pick(addon, setting, picked);
             saveSources(all);
         };
-        MeeTuneSongMenu.row(content, R.drawable.ic_mobile_tune, label, shown, () -> {
+        StreamCloudMusicSongMenu.row(content, R.drawable.ic_mobile_tune, label, shown, () -> {
             popup.dismiss();
-            if (type == MeeTuneAddons.TOGGLE) {
+            if (type == StreamCloudMusicAddons.TOGGLE) {
                 // said back in the words of its own default: 1/0 for an add-on that counts, else true/false
                 boolean digits = setting.optString("default").matches("[01]");
                 pick.accept(digits ? (on ? "0" : "1") : String.valueOf(!on));
-            } else if (type == MeeTuneAddons.SELECT) {
+            } else if (type == StreamCloudMusicAddons.SELECT) {
                 List<String> values = new ArrayList<>(options.keySet());
-                Map<String, String> about = MeeTuneAddons.options(setting, "description");
+                Map<String, String> about = StreamCloudMusicAddons.options(setting, "description");
                 boolean described = !new ArrayList<>(about.values()).equals(values); // none given: the values themselves
                 choose(label, options.values().toArray(new String[0]), described ? about.values().toArray(new String[0]) : null,
                         values.indexOf(value), picked -> pick.accept(values.get(picked)));
             } else {
-                MeeTuneLibrary.askText(mActivity, label, setting.optString("hint", setting.optString("description")), value,
+                StreamCloudMusicLibrary.askText(mActivity, label, setting.optString("hint", setting.optString("description")), value,
                         R.string.streamcloud_music_source_save, pick);
             }
         });
     }
 
-    private void sourceMenu(View anchor, MeeTuneAddons.Addon addon) {
-        List<MeeTuneAddons.Addon> all = new ArrayList<>(MeeTuneAddons.list(mActivity));
+    private void sourceMenu(View anchor, StreamCloudMusicAddons.Addon addon) {
+        List<StreamCloudMusicAddons.Addon> all = new ArrayList<>(StreamCloudMusicAddons.list(mActivity));
         LinearLayout content = new LinearLayout(mActivity);
-        android.widget.PopupWindow popup = MeeTuneSongMenu.glassPopup(mActivity, content, 250, 28);
-        MeeTuneSongMenu.row(content, R.drawable.ic_meetune_addon, getString(addon.on ? R.string.streamcloud_music_source_turn_off
+        android.widget.PopupWindow popup = StreamCloudMusicSongMenu.glassPopup(mActivity, content, 250, 28);
+        StreamCloudMusicSongMenu.row(content, R.drawable.ic_streamcloud_music_addon, getString(addon.on ? R.string.streamcloud_music_source_turn_off
                 : R.string.streamcloud_music_source_turn_on), null, () -> {
             popup.dismiss();
             addon.on = !addon.on;
             saveSources(all);
         });
-        Map<String, String> qualities = MeeTuneAddons.qualities(addon);
+        Map<String, String> qualities = StreamCloudMusicAddons.qualities(addon);
         if (qualities.size() > 1) {
             List<String> values = new ArrayList<>(qualities.keySet());
-            MeeTuneSongMenu.row(content, R.drawable.ic_player_quality, getString(R.string.streamcloud_music_source_quality), null, () -> {
+            StreamCloudMusicSongMenu.row(content, R.drawable.ic_player_quality, getString(R.string.streamcloud_music_source_quality), null, () -> {
                 popup.dismiss();
                 choose(getString(R.string.streamcloud_music_source_quality), qualities.values().toArray(new String[0]), null,
                         Math.max(0, values.indexOf(addon.quality)), picked -> {
                             addon.quality = values.get(picked);
-                            MeeTuneAddons.save(mActivity, all);
+                            StreamCloudMusicAddons.save(mActivity, all);
                         });
             });
         }
-        for (org.json.JSONObject setting : MeeTuneAddons.settings(addon)) sourceSetting(content, popup, all, addon, setting);
+        for (org.json.JSONObject setting : StreamCloudMusicAddons.settings(addon)) sourceSetting(content, popup, all, addon, setting);
         if (all.indexOf(addon) > 0) {
-            MeeTuneSongMenu.row(content, R.drawable.ic_menu_arrow_up, getString(R.string.streamcloud_music_source_first), null, () -> {
+            StreamCloudMusicSongMenu.row(content, R.drawable.ic_menu_arrow_up, getString(R.string.streamcloud_music_source_first), null, () -> {
                 popup.dismiss();
                 all.remove(addon);
                 all.add(0, addon);
                 saveSources(all);
             });
         }
-        MeeTuneSongMenu.row(content, R.drawable.ic_menu_refresh, getString(R.string.streamcloud_music_source_check), null, () -> {
+        StreamCloudMusicSongMenu.row(content, R.drawable.ic_menu_refresh, getString(R.string.streamcloud_music_source_check), null, () -> {
             popup.dismiss();
             checkSource(addon.url, addon);
         });
-        MeeTuneSongMenu.row(content, R.drawable.ic_meetune_delete, getString(R.string.streamcloud_music_source_remove), null, () -> {
+        StreamCloudMusicSongMenu.row(content, R.drawable.ic_streamcloud_music_delete, getString(R.string.streamcloud_music_source_remove), null, () -> {
             popup.dismiss();
             all.remove(addon);
             saveSources(all);
         });
-        MeeTuneSongMenu.place(mActivity, popup, anchor, false);
+        StreamCloudMusicSongMenu.place(mActivity, popup, anchor, false);
     }
 
-    private void saveSources(List<MeeTuneAddons.Addon> all) {
-        MeeTuneAddons.save(mActivity, all);
+    private void saveSources(List<StreamCloudMusicAddons.Addon> all) {
+        StreamCloudMusicAddons.save(mActivity, all);
         rebuild();
     }
 
     /** Adds the add-on behind {@code link}, or reads {@code known}'s name and qualities again. */
-    private void checkSource(String link, @Nullable MeeTuneAddons.Addon known) {
+    private void checkSource(String link, @Nullable StreamCloudMusicAddons.Addon known) {
         MobileSnackbar.show(mActivity, R.string.streamcloud_music_source_checking);
-        MeeTune.run(mActivity, () -> MeeTuneAddons.identify(link), (found, error) -> {
+        StreamCloudMusic.run(mActivity, () -> StreamCloudMusicAddons.identify(link), (found, error) -> {
             if (found == null) {
-                MobileSnackbar.show(mActivity, error instanceof MeeTuneAddons.Refused
-                        ? ((MeeTuneAddons.Refused) error).message : R.string.streamcloud_music_source_unreachable);
+                MobileSnackbar.show(mActivity, error instanceof StreamCloudMusicAddons.Refused
+                        ? ((StreamCloudMusicAddons.Refused) error).message : R.string.streamcloud_music_source_unreachable);
                 return;
             }
-            List<MeeTuneAddons.Addon> all = new ArrayList<>(MeeTuneAddons.list(mActivity));
-            MeeTuneAddons.Addon same = known;
-            for (MeeTuneAddons.Addon addon : all) if (addon.key.equals(found.key)) same = addon;
+            List<StreamCloudMusicAddons.Addon> all = new ArrayList<>(StreamCloudMusicAddons.list(mActivity));
+            StreamCloudMusicAddons.Addon same = known;
+            for (StreamCloudMusicAddons.Addon addon : all) if (addon.key.equals(found.key)) same = addon;
             if (same != null) {
                 same.name = found.name;
                 same.settings = found.settings;
@@ -776,11 +776,11 @@ final class MeeTuneSettings {
         header(R.string.streamcloud_music_karaoke_beta);
         LinearLayout card = card();
         TextView value = new TextView(mActivity);
-        View item = tip(card, R.drawable.ic_mobile_mic, getString(R.string.meetune_karaoke_model),
-                getString(R.string.meetune_karaoke_model_hint), null, false, v -> {
+        View item = tip(card, R.drawable.ic_mobile_mic, getString(R.string.streamcloud_music_karaoke_model),
+                getString(R.string.streamcloud_music_karaoke_model_hint), null, false, v -> {
                     switch (KaraokePack.state(mActivity)) {
                         case NOT_DOWNLOADED:
-                            MeeTuneSongMenu.downloadKaraoke(mActivity, false);
+                            StreamCloudMusicSongMenu.downloadKaraoke(mActivity, false);
                             break;
                         case DOWNLOADING:
                             MobileSnackbar.show(mActivity, R.string.streamcloud_music_karaoke_still_downloading);
@@ -795,18 +795,18 @@ final class MeeTuneSettings {
         labels.addView(value, labels.indexOfChild(hint),
                 new LinearLayout.LayoutParams((LinearLayout.LayoutParams) hint.getLayoutParams()));
         ImageView delete = item.findViewById(R.id.settings_row_chevron);
-        delete.setImageResource(R.drawable.ic_meetune_delete);
-        delete.setContentDescription(getString(R.string.meetune_karaoke_delete_label));
+        delete.setImageResource(R.drawable.ic_streamcloud_music_delete);
+        delete.setContentDescription(getString(R.string.streamcloud_music_karaoke_delete_label));
         delete.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         delete.getLayoutParams().width = delete.getLayoutParams().height = dp(48);
         delete.setPadding(dp(14), dp(14), dp(14), dp(14));
-        delete.setOnClickListener(v -> MeeTuneSongMenu.glassConfirm(mActivity, null,
-                getString(R.string.meetune_karaoke_delete_message), android.R.string.cancel, R.string.mobile_comments_delete,
+        delete.setOnClickListener(v -> StreamCloudMusicSongMenu.glassConfirm(mActivity, null,
+                getString(R.string.streamcloud_music_karaoke_delete_message), android.R.string.cancel, R.string.mobile_comments_delete,
                 () -> KaraokePack.WORKER.execute(() -> {
-                    if (!KaraokePack.delete(mActivity)) karaokeError(R.string.meetune_karaoke_delete_failed);
+                    if (!KaraokePack.delete(mActivity)) karaokeError(R.string.streamcloud_music_karaoke_delete_failed);
                 })));
         observeKaraoke(item, () -> refreshKaraokeValue(value, delete));
-        note(R.string.meetune_karaoke_note);
+        note(R.string.streamcloud_music_karaoke_note);
     }
 
     private void observeKaraoke(View target, Runnable refresh) {
@@ -837,11 +837,11 @@ final class MeeTuneSettings {
                 value.setText(mActivity.getString(R.string.streamcloud_music_downloading, KaraokePack.percent()));
                 break;
             case READY:
-                value.setText(R.string.meetune_karaoke_downloaded);
+                value.setText(R.string.streamcloud_music_karaoke_downloaded);
                 break;
             case NOT_DOWNLOADED:
-                value.setText(mActivity.getString(R.string.meetune_karaoke_not_downloaded,
-                        MeeTuneSongMenu.karaokeMb(mActivity)));
+                value.setText(mActivity.getString(R.string.streamcloud_music_karaoke_not_downloaded,
+                        StreamCloudMusicSongMenu.karaokeMb(mActivity)));
                 break;
         }
     }
@@ -889,8 +889,8 @@ final class MeeTuneSettings {
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         line.addView(label, labelLp);
         ImageView info = new ImageView(mActivity);
-        info.setImageResource(R.drawable.ic_meetune_info);
-        info.setContentDescription(getString(R.string.meetune_hints));
+        info.setImageResource(R.drawable.ic_streamcloud_music_info);
+        info.setContentDescription(getString(R.string.streamcloud_music_hints));
         info.setPadding(dp(5), dp(5), dp(5), dp(5));
         info.setMinimumWidth(dp(26));
         tintInfo(mActivity, info, false);
@@ -1023,7 +1023,7 @@ final class MeeTuneSettings {
      */
     private void customize() {
         LinearLayout card = card();
-        topic(card, R.drawable.ic_meetune_play, CUSTOMIZE_PLAYER, R.string.streamcloud_music_cust_player_summary);
+        topic(card, R.drawable.ic_streamcloud_music_play, CUSTOMIZE_PLAYER, R.string.streamcloud_music_cust_player_summary);
         topic(card, R.drawable.ic_settings_font, CUSTOMIZE_BRAND, R.string.streamcloud_music_cust_brand_summary);
         topic(card, R.drawable.ic_nav_home_outline, CUSTOMIZE_HOME, R.string.streamcloud_music_cust_home_summary);
         topic(card, R.drawable.ic_settings_customize, CUSTOMIZE_EFFECTS, R.string.streamcloud_music_cust_effects_summary);
@@ -1041,38 +1041,38 @@ final class MeeTuneSettings {
         header(R.string.streamcloud_music_cust_player_shows);
         LinearLayout card = card();
         pictured(Tiles.MT_BEST_PART, row(card, 0, getString(R.string.streamcloud_music_best_part_pill), getString(R.string.streamcloud_music_best_part_pill_summary),
-                MeeTune.bestPart(mActivity), false, v -> MeeTune.setBestPart(mActivity, !MeeTune.bestPart(mActivity))),
-                () -> MeeTune.bestPart(mActivity));
+                StreamCloudMusic.bestPart(mActivity), false, v -> StreamCloudMusic.setBestPart(mActivity, !StreamCloudMusic.bestPart(mActivity))),
+                () -> StreamCloudMusic.bestPart(mActivity));
         pictured(Tiles.MT_LYRICS_LINE, row(card, 0, getString(R.string.streamcloud_music_lyrics_line), getString(R.string.streamcloud_music_lyrics_line_summary),
-                MeeTune.lyricsLine(mActivity), false, v -> MeeTune.setLyricsLine(mActivity, !MeeTune.lyricsLine(mActivity))),
-                () -> MeeTune.lyricsLine(mActivity)); // issue #590
+                StreamCloudMusic.lyricsLine(mActivity), false, v -> StreamCloudMusic.setLyricsLine(mActivity, !StreamCloudMusic.lyricsLine(mActivity))),
+                () -> StreamCloudMusic.lyricsLine(mActivity));
         pictured(Tiles.MT_LYRICS_HINT, row(card, 0, getString(R.string.streamcloud_music_lyrics_hint), getString(R.string.streamcloud_music_lyrics_hint_summary),
-                MeeTune.lyricsHint(mActivity), false, v -> MeeTune.setLyricsHint(mActivity, !MeeTune.lyricsHint(mActivity))),
-                () -> MeeTune.lyricsHint(mActivity));
+                StreamCloudMusic.lyricsHint(mActivity), false, v -> StreamCloudMusic.setLyricsHint(mActivity, !StreamCloudMusic.lyricsHint(mActivity))),
+                () -> StreamCloudMusic.lyricsHint(mActivity));
         // MEETUNE(issue #402): the player's volume and audio quality pill, off for good.
         pictured(Tiles.MT_VOLUME, row(card, 0, getString(R.string.streamcloud_music_player_volume), getString(R.string.streamcloud_music_player_volume_summary),
-                MeeTune.playerVolume(mActivity), false, v -> MeeTune.setPlayerVolume(mActivity, !MeeTune.playerVolume(mActivity))),
-                () -> MeeTune.playerVolume(mActivity));
+                StreamCloudMusic.playerVolume(mActivity), false, v -> StreamCloudMusic.setPlayerVolume(mActivity, !StreamCloudMusic.playerVolume(mActivity))),
+                () -> StreamCloudMusic.playerVolume(mActivity));
         pictured(Tiles.MT_FORMAT, row(card, 0, getString(R.string.streamcloud_music_player_format), getString(R.string.streamcloud_music_player_format_summary),
-                MeeTune.playerFormat(mActivity), false, v -> MeeTune.setPlayerFormat(mActivity, !MeeTune.playerFormat(mActivity))),
-                () -> MeeTune.playerFormat(mActivity));
+                StreamCloudMusic.playerFormat(mActivity), false, v -> StreamCloudMusic.setPlayerFormat(mActivity, !StreamCloudMusic.playerFormat(mActivity))),
+                () -> StreamCloudMusic.playerFormat(mActivity));
         pictured(Tiles.MT_COMMENTS, row(card, 0, getString(R.string.streamcloud_music_player_comments), getString(R.string.streamcloud_music_player_comments_summary),
-                MeeTune.playerComments(mActivity), false,
-                v -> MeeTune.setPlayerComments(mActivity, !MeeTune.playerComments(mActivity))),
-                () -> MeeTune.playerComments(mActivity));
+                StreamCloudMusic.playerComments(mActivity), false,
+                v -> StreamCloudMusic.setPlayerComments(mActivity, !StreamCloudMusic.playerComments(mActivity))),
+                () -> StreamCloudMusic.playerComments(mActivity));
         seekThumb(card);
         // The bottom row's buttons, a switch each; the picture lights the one it is.
         header(R.string.streamcloud_music_cust_player_buttons);
         card = card();
         int[] buttonTitles = {R.string.streamcloud_music_button_mode, R.string.streamcloud_music_button_lyrics, R.string.streamcloud_music_button_cast,
                 R.string.streamcloud_music_button_queue, R.string.streamcloud_music_button_comments};
-        for (int i = 0; i < MeeTune.PLAYER_BUTTONS.length; i++) {
-            String name = MeeTune.PLAYER_BUTTONS[i];
+        for (int i = 0; i < StreamCloudMusic.PLAYER_BUTTONS.length; i++) {
+            String name = StreamCloudMusic.PLAYER_BUTTONS[i];
             pictured(Tiles.MT_BUTTON_MODE + i, row(card, 0, getString(buttonTitles[i]),
                     i == 4 ? getString(R.string.streamcloud_music_player_comments_button_summary) : getString(R.string.streamcloud_music_button_summary),
-                    MeeTune.playerButton(mActivity, name), false,
-                    v -> MeeTune.setPlayerButton(mActivity, name, !MeeTune.playerButton(mActivity, name))),
-                    () -> MeeTune.playerButton(mActivity, name));
+                    StreamCloudMusic.playerButton(mActivity, name), false,
+                    v -> StreamCloudMusic.setPlayerButton(mActivity, name, !StreamCloudMusic.playerButton(mActivity, name))),
+                    () -> StreamCloudMusic.playerButton(mActivity, name));
         }
     }
 
@@ -1108,23 +1108,23 @@ final class MeeTuneSettings {
     private void customizeBrand() {
         LinearLayout card = card();
         pictured(Tiles.BRAND_NAME, row(card, 0, getString(R.string.streamcloud_music_set_brand_name), getString(R.string.streamcloud_music_set_brand_name_summary),
-                MeeTune.brandName(mActivity), false, v -> MeeTune.setBrandName(mActivity, !MeeTune.brandName(mActivity))),
-                () -> MeeTune.brandName(mActivity));
+                StreamCloudMusic.brandName(mActivity), false, v -> StreamCloudMusic.setBrandName(mActivity, !StreamCloudMusic.brandName(mActivity))),
+                () -> StreamCloudMusic.brandName(mActivity));
         row(card, R.drawable.ic_menu_edit, getString(R.string.mobile_settings_brand_label),
-                com.newtube.mobile.ui.common.BrandLabel.summary(mActivity, MeeTune.brandLabel(mActivity)), null, true,
-                v -> com.newtube.mobile.ui.common.BrandLabel.ask(mActivity, MeeTune.brandLabel(mActivity),
+                com.newtube.mobile.ui.common.BrandLabel.summary(mActivity, StreamCloudMusic.brandLabel(mActivity)), null, true,
+                v -> com.newtube.mobile.ui.common.BrandLabel.ask(mActivity, StreamCloudMusic.brandLabel(mActivity),
                         getString(R.string.streamcloud_music_name), label -> {
-                            MeeTune.setBrandLabel(mActivity, label);
+                            StreamCloudMusic.setBrandLabel(mActivity, label);
                             rebuild();
                         }));
-        card.addView(com.newtube.mobile.ui.common.BrandLabel.preview(mActivity, "meetune",
-                MeeTune.brandLabel(mActivity), R.drawable.ic_meetune));
+        card.addView(com.newtube.mobile.ui.common.BrandLabel.preview(mActivity, "streamcloud_music",
+                StreamCloudMusic.brandLabel(mActivity), R.drawable.ic_streamcloud_music));
         row(card, R.drawable.ic_settings_font, getString(R.string.mobile_settings_brand_font),
-                com.newtube.mobile.ui.common.BrandLabel.fontName(mActivity, "meetune"), null, true,
-                v -> com.newtube.mobile.ui.common.BrandLabel.askFont(mActivity, "meetune", this::rebuild));
+                com.newtube.mobile.ui.common.BrandLabel.fontName(mActivity, "streamcloud_music"), null, true,
+                v -> com.newtube.mobile.ui.common.BrandLabel.askFont(mActivity, "streamcloud_music", this::rebuild));
         row(card, R.drawable.ic_settings_font, getString(R.string.mobile_settings_brand_opacity),
-                com.newtube.mobile.ui.common.BrandLabel.opacityName(mActivity, "meetune"), null, true,
-                v -> com.newtube.mobile.ui.common.BrandLabel.askOpacity(mActivity, "meetune", this::rebuild));
+                com.newtube.mobile.ui.common.BrandLabel.opacityName(mActivity, "streamcloud_music"), null, true,
+                v -> com.newtube.mobile.ui.common.BrandLabel.askOpacity(mActivity, "streamcloud_music", this::rebuild));
         if (com.newtube.mobile.ui.common.AppFont.isSupported()) {
             header(R.string.mobile_settings_font);
             fonts();
@@ -1136,21 +1136,21 @@ final class MeeTuneSettings {
         LinearLayout card = card();
         // MEETUNE(issue #264): Home's "Listen again" as Speed dial; off keeps Home as it was.
         pictured(Tiles.MT_SPEED_DIAL, row(card, 0, getString(R.string.streamcloud_music_speed_dial), getString(R.string.streamcloud_music_speed_dial_summary),
-                MeeTune.speedDial(mActivity), false, v -> MeeTune.setSpeedDial(mActivity, !MeeTune.speedDial(mActivity))),
-                () -> MeeTune.speedDial(mActivity));
-        pictured(Tiles.MT_MINI_LIKE, row(card, 0, getString(R.string.meetune_mini_like), getString(R.string.meetune_mini_like_summary),
-                MeeTune.miniLike(mActivity), false, v -> MeeTune.setMiniLike(mActivity, !MeeTune.miniLike(mActivity))),
-                () -> MeeTune.miniLike(mActivity));
+                StreamCloudMusic.speedDial(mActivity), false, v -> StreamCloudMusic.setSpeedDial(mActivity, !StreamCloudMusic.speedDial(mActivity))),
+                () -> StreamCloudMusic.speedDial(mActivity));
+        pictured(Tiles.MT_MINI_LIKE, row(card, 0, getString(R.string.streamcloud_music_mini_like), getString(R.string.streamcloud_music_mini_like_summary),
+                StreamCloudMusic.miniLike(mActivity), false, v -> StreamCloudMusic.setMiniLike(mActivity, !StreamCloudMusic.miniLike(mActivity))),
+                () -> StreamCloudMusic.miniLike(mActivity));
         // What a scroll down folds the bar into: both circles (as before), or the tab's or Search's alone.
-        String[] folds = {getString(R.string.meetune_fold_both), getString(R.string.meetune_fold_tab),
-                getString(R.string.meetune_fold_search)};
-        int fold = MeeTune.foldCircles(mActivity);
+        String[] folds = {getString(R.string.streamcloud_music_fold_both), getString(R.string.streamcloud_music_fold_tab),
+                getString(R.string.streamcloud_music_fold_search)};
+        int fold = StreamCloudMusic.foldCircles(mActivity);
         row(card, 0, getString(R.string.streamcloud_music_fold), folds[fold], null, true,
                 v -> choose(getString(R.string.streamcloud_music_fold), folds, null, fold,
-                        picked -> MeeTune.setFoldCircles(mActivity, picked)));
+                        picked -> StreamCloudMusic.setFoldCircles(mActivity, picked)));
         // MEETUNE(issue #378): MeeTune's own icon on the home screen.
         tip(card, 0, getString(R.string.streamcloud_music_home_shortcut),
-                getString(R.string.streamcloud_music_home_shortcut_summary), null, true, v -> MeeTune.pinShortcut(mActivity));
+                getString(R.string.streamcloud_music_home_shortcut_summary), null, true, v -> StreamCloudMusic.pinShortcut(mActivity));
         // MEETUBE(issue #471): MeeTube's Home effect, the same row and setting as in its Customization.
         card.addView(Tiles.homeEffectPicker(card));
         row(card, 0, getString(R.string.mobile_settings_home_effect_home_only),
@@ -1167,8 +1167,8 @@ final class MeeTuneSettings {
         pictured(Tiles.MT_COVER_GLOW, row(card, 0, getString(R.string.streamcloud_music_cover_glow),
                 getString(com.newtube.mobile.ui.common.HomeEffect.running(mActivity)
                         ? R.string.mobile_settings_home_effect_glow_rest : R.string.streamcloud_music_cover_glow_summary),
-                MeeTune.coverGlow(mActivity), false, v -> MeeTune.setCoverGlow(mActivity, !MeeTune.coverGlow(mActivity))),
-                () -> MeeTune.coverGlow(mActivity));
+                StreamCloudMusic.coverGlow(mActivity), false, v -> StreamCloudMusic.setCoverGlow(mActivity, !StreamCloudMusic.coverGlow(mActivity))),
+                () -> StreamCloudMusic.coverGlow(mActivity));
         pictured(Tiles.SEARCH_GLOW, row(card, 0, getString(R.string.mobile_settings_search_glow), getString(R.string.mobile_settings_search_glow_summary),
                 com.newtube.mobile.ui.search.SiriGlow.enabled(mActivity), false,
                 v -> com.newtube.mobile.ui.search.SiriGlow.setEnabled(mActivity,
@@ -1196,18 +1196,18 @@ final class MeeTuneSettings {
      * builds its page again). Under them the Cover styles, the picked player style's own.
      */
     private void playerStyle() {
-        android.graphics.drawable.Drawable[] looks = new android.graphics.drawable.Drawable[MeeTuneSongMenu.STYLES.length];
+        android.graphics.drawable.Drawable[] looks = new android.graphics.drawable.Drawable[StreamCloudMusicSongMenu.STYLES.length];
         for (int i = 0; i < looks.length; i++) looks[i] = new StylePicture(mActivity, i);
-        android.graphics.drawable.Drawable[] covers = new android.graphics.drawable.Drawable[MeeTuneSongMenu.COVERS.length];
+        android.graphics.drawable.Drawable[] covers = new android.graphics.drawable.Drawable[StreamCloudMusicSongMenu.COVERS.length];
         for (int i = 0; i < covers.length; i++) covers[i] = new CoverPicture(mActivity, i);
         java.util.function.IntConsumer[] cover = new java.util.function.IntConsumer[1];
-        tiles(MeeTuneSongMenu.STYLES, looks, STYLE_TILE, 236, MeeTune.playerStyle(mActivity), style -> {
-            MeeTune.setPlayerStyle(mActivity, style);
-            cover[0].accept(MeeTune.coverStyle(mActivity));
+        tiles(StreamCloudMusicSongMenu.STYLES, looks, STYLE_TILE, 236, StreamCloudMusic.playerStyle(mActivity), style -> {
+            StreamCloudMusic.setPlayerStyle(mActivity, style);
+            cover[0].accept(StreamCloudMusic.coverStyle(mActivity));
         });
         header(R.string.streamcloud_music_cover_style);
-        cover[0] = tiles(MeeTuneSongMenu.COVERS, covers, COVER_TILE, 116, MeeTune.coverStyle(mActivity),
-                art -> MeeTune.setCoverStyle(mActivity, art));
+        cover[0] = tiles(StreamCloudMusicSongMenu.COVERS, covers, COVER_TILE, 116, StreamCloudMusic.coverStyle(mActivity),
+                art -> StreamCloudMusic.setCoverStyle(mActivity, art));
     }
 
     /** A sideways row of pictures, one checked; what it returns moves the check without picking. */
@@ -1329,29 +1329,29 @@ final class MeeTuneSettings {
 
     /** "Off", "Dynamic", or the Manual preset's name. */
     private String summary() {
-        if (!MeeTuneEq.isEnabled(mActivity)) {
+        if (!StreamCloudMusicEq.isEnabled(mActivity)) {
             return getString(R.string.streamcloud_music_eq_off);
         }
-        return MeeTuneEq.mode(mActivity) == MeeTuneEq.DYNAMIC ? getString(R.string.streamcloud_music_eq_dynamic) : presetName();
+        return StreamCloudMusicEq.mode(mActivity) == StreamCloudMusicEq.DYNAMIC ? getString(R.string.streamcloud_music_eq_dynamic) : presetName();
     }
 
     private String presetName() {
-        int preset = MeeTuneEq.preset(mActivity);
-        String[] names = mActivity.getResources().getStringArray(R.array.meetune_eq_presets);
+        int preset = StreamCloudMusicEq.preset(mActivity);
+        String[] names = mActivity.getResources().getStringArray(R.array.streamcloud_music_eq_presets);
         return preset >= 0 && preset < names.length ? names[preset] : getString(R.string.streamcloud_music_eq_custom);
     }
 
     private void equalizer() {
         LinearLayout card = card();
-        row(card, R.drawable.ic_player_equalizer, getString(R.string.meetune_eq), null,
-                MeeTuneEq.isEnabled(mActivity), false, v -> MeeTuneEq.setEnabled(mActivity, !MeeTuneEq.isEnabled(mActivity)));
+        row(card, R.drawable.ic_player_equalizer, getString(R.string.streamcloud_music_equalizer), null,
+                StreamCloudMusicEq.isEnabled(mActivity), false, v -> StreamCloudMusicEq.setEnabled(mActivity, !StreamCloudMusicEq.isEnabled(mActivity)));
         note(R.string.streamcloud_music_eq_note);
         modes();
 
-        if (MeeTuneEq.mode(mActivity) == MeeTuneEq.DYNAMIC) {
+        if (StreamCloudMusicEq.mode(mActivity) == StreamCloudMusicEq.DYNAMIC) {
             header(R.string.streamcloud_music_eq_tone);
             tone();
-            note(MeeTuneEq.isFocused(mActivity) ? R.string.streamcloud_music_eq_tone_note_focused : R.string.streamcloud_music_eq_tone_note_broad);
+            note(StreamCloudMusicEq.isFocused(mActivity) ? R.string.streamcloud_music_eq_tone_note_focused : R.string.streamcloud_music_eq_tone_note_broad);
         } else {
             header(R.string.streamcloud_music_eq_preset);
             GlassChipTrack presets = presets();
@@ -1359,13 +1359,13 @@ final class MeeTuneSettings {
             BandSliders sliders = bands(presets);
             mPresetsPicked = index -> {
                 Haptics.click(presets);
-                String[] names = mActivity.getResources().getStringArray(R.array.meetune_eq_presets);
+                String[] names = mActivity.getResources().getStringArray(R.array.streamcloud_music_eq_presets);
                 if (index < names.length) {
-                    MeeTuneEq.setPreset(mActivity, index);
+                    StreamCloudMusicEq.setPreset(mActivity, index);
                 } else {
-                    MeeTuneEq.setBands(mActivity, MeeTuneEq.bands(mActivity)); // the preset's curve, now your own
+                    StreamCloudMusicEq.setBands(mActivity, StreamCloudMusicEq.bands(mActivity));
                 }
-                sliders.show(MeeTuneEq.bands(mActivity));
+                sliders.show(StreamCloudMusicEq.bands(mActivity));
             };
             note(R.string.streamcloud_music_eq_bands_note);
         }
@@ -1398,13 +1398,13 @@ final class MeeTuneSettings {
         GlassChipTrack track = new GlassChipTrack(mActivity);
         track.setGlassSource(null);
         track.setChips(Arrays.asList(getString(R.string.streamcloud_music_eq_dynamic), getString(R.string.streamcloud_music_eq_manual)));
-        track.setSelected(MeeTuneEq.mode(mActivity));
+        track.setSelected(StreamCloudMusicEq.mode(mActivity));
         track.setOnPicked(index -> {
-            if (index == MeeTuneEq.mode(mActivity)) {
+            if (index == StreamCloudMusicEq.mode(mActivity)) {
                 return;
             }
             Haptics.click(track);
-            MeeTuneEq.setMode(mActivity, index);
+            StreamCloudMusicEq.setMode(mActivity, index);
             track.postDelayed(this::rebuild, 240);
         });
         frame.addView(track, new FrameLayout.LayoutParams(dp(240), dp(38), Gravity.CENTER_HORIZONTAL));
@@ -1416,7 +1416,7 @@ final class MeeTuneSettings {
 
     /** The presets as a sideways row of glass pills, Custom last: a tap sets the bands under it at once. */
     private GlassChipTrack presets() {
-        String[] names = mActivity.getResources().getStringArray(R.array.meetune_eq_presets);
+        String[] names = mActivity.getResources().getStringArray(R.array.streamcloud_music_eq_presets);
         java.util.List<String> labels = new java.util.ArrayList<>(Arrays.asList(names));
         labels.add(getString(R.string.streamcloud_music_eq_custom));
         FrameLayout frame = new FrameLayout(mActivity);
@@ -1425,8 +1425,8 @@ final class MeeTuneSettings {
         GlassChipTrack track = new GlassChipTrack(mActivity);
         track.setGlassSource(null);
         track.setChips(labels);
-        int preset = MeeTuneEq.preset(mActivity);
-        track.setSelected(preset == MeeTuneEq.CUSTOM ? names.length : preset);
+        int preset = StreamCloudMusicEq.preset(mActivity);
+        track.setSelected(preset == StreamCloudMusicEq.CUSTOM ? names.length : preset);
         track.setOnPicked(index -> {
             if (mPresetsPicked != null) {
                 mPresetsPicked.onPicked(index);
@@ -1453,15 +1453,15 @@ final class MeeTuneSettings {
             readout.setText(mActivity.getString(R.string.streamcloud_music_eq_tone_readout, signed(pad.mX), signed(pad.mY)));
             pad.setContentDescription(mActivity.getString(R.string.streamcloud_music_eq_tone_desc, signed(pad.mX), signed(pad.mY)));
         };
-        pad.set(MeeTuneEq.toneX(mActivity), MeeTuneEq.toneY(mActivity));
+        pad.set(StreamCloudMusicEq.toneX(mActivity), StreamCloudMusicEq.toneY(mActivity));
         show.run();
         pad.mMoved = () -> {
-            MeeTuneEq.setTone(mActivity, pad.mX, pad.mY);
+            StreamCloudMusicEq.setTone(mActivity, pad.mX, pad.mY);
             show.run();
         };
 
         // Broad / Focused, ticked like a choice dialog's rows, inside the pad's card.
-        boolean focused = MeeTuneEq.isFocused(mActivity);
+        boolean focused = StreamCloudMusicEq.isFocused(mActivity);
         int[] labels = {R.string.streamcloud_music_eq_broad, R.string.streamcloud_music_eq_focused};
         for (int i = 0; i < 2; i++) {
             card.addView(divider());
@@ -1480,11 +1480,11 @@ final class MeeTuneSettings {
             check.setVisibility(value == focused ? View.VISIBLE : View.INVISIBLE);
             option.addView(check, new LinearLayout.LayoutParams(dp(22), dp(22)));
             option.setOnClickListener(v -> {
-                if (MeeTuneEq.isFocused(mActivity) == value) {
+                if (StreamCloudMusicEq.isFocused(mActivity) == value) {
                     return;
                 }
                 Haptics.click(v);
-                MeeTuneEq.setFocused(mActivity, value);
+                StreamCloudMusicEq.setFocused(mActivity, value);
                 rebuild(); // the ticks, and the note under the card says what it does
             });
             card.addView(option);
@@ -1494,14 +1494,14 @@ final class MeeTuneSettings {
     private BandSliders bands(GlassChipTrack presets) {
         LinearLayout card = card();
         card.setPadding(0, 0, 0, 0);
-        BandSliders sliders = new BandSliders(mActivity, MeeTuneEq.bands(mActivity));
+        BandSliders sliders = new BandSliders(mActivity, StreamCloudMusicEq.bands(mActivity));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(270));
         params.setMargins(dp(8), dp(12), dp(8), dp(8));
         card.addView(sliders, params);
         sliders.mChanged = done -> {
-            MeeTuneEq.setBands(mActivity, sliders.mGains);
+            StreamCloudMusicEq.setBands(mActivity, sliders.mGains);
             if (done) {
-                presets.setSelected(MeeTuneEq.PRESETS.length); // a band moved: the curve is now Custom
+                presets.setSelected(StreamCloudMusicEq.PRESETS.length);
             }
         };
 
@@ -1513,9 +1513,9 @@ final class MeeTuneSettings {
         reset.setBackgroundResource(selectable());
         reset.setOnClickListener(v -> {
             Haptics.click(v);
-            MeeTuneEq.setPreset(mActivity, 0); // Flat
+            StreamCloudMusicEq.setPreset(mActivity, 0);
             presets.setSelected(0);
-            sliders.show(MeeTuneEq.bands(mActivity));
+            sliders.show(StreamCloudMusicEq.bands(mActivity));
         });
         card.addView(reset);
         return sliders;
@@ -1540,7 +1540,7 @@ final class MeeTuneSettings {
         card.addView(face, faceParams);
         GlassSlider slider = new GlassSlider(mActivity);
         slider.setMax(12);
-        slider.setProgress(MeeTune.crossfadeSeconds(mActivity));
+        slider.setProgress(StreamCloudMusic.crossfadeSeconds(mActivity));
         slider.setContentDescription(getString(R.string.streamcloud_music_crossfade));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1557,7 +1557,7 @@ final class MeeTuneSettings {
                 Haptics.tick(s);
                 show.run();
                 face.set(progress, true);
-                MeeTune.setCrossfadeSeconds(mActivity, progress);
+                StreamCloudMusic.setCrossfadeSeconds(mActivity, progress);
             }
 
             @Override
@@ -1572,7 +1572,7 @@ final class MeeTuneSettings {
         note(R.string.streamcloud_music_crossfade_note);
         LinearLayout mix = card();
         tip(mix, R.drawable.ic_badge_mix, getString(R.string.streamcloud_music_automix), getString(R.string.streamcloud_music_automix_summary),
-                MeeTune.automix(mActivity), false, v -> MeeTune.setAutomix(mActivity, !MeeTune.automix(mActivity)));
+                StreamCloudMusic.automix(mActivity), false, v -> StreamCloudMusic.setAutomix(mActivity, !StreamCloudMusic.automix(mActivity)));
     }
 
     private void balance() {
@@ -1593,7 +1593,7 @@ final class MeeTuneSettings {
 
         GlassSlider slider = new GlassSlider(mActivity);
         slider.setMax(200);
-        slider.setProgress(Math.round((MeeTuneEq.balance(mActivity) + 1) * 100));
+        slider.setProgress(Math.round((StreamCloudMusicEq.balance(mActivity) + 1) * 100));
         slider.setContentDescription(getString(R.string.streamcloud_music_eq_balance));
         LinearLayout.LayoutParams sliderParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1612,7 +1612,7 @@ final class MeeTuneSettings {
                     Haptics.tick(s);
                 }
                 show.run();
-                MeeTuneEq.setBalance(mActivity, (s.getProgress() - 100) / 100f);
+                StreamCloudMusicEq.setBalance(mActivity, (s.getProgress() - 100) / 100f);
             }
 
             @Override
@@ -1797,7 +1797,7 @@ final class MeeTuneSettings {
      * round puck that follows the finger and settles on the nearest dot. A tick per dot crossed.
      */
     private static final class TonePad extends View {
-        private static final int DOTS = MeeTuneEq.TONE_STEPS * 2 + 1;
+        private static final int DOTS = StreamCloudMusicEq.TONE_STEPS * 2 + 1;
         int mX;
         int mY;
         Runnable mMoved;
@@ -1826,7 +1826,7 @@ final class MeeTuneSettings {
             if (mLiftAnimator != null) {
                 mLiftAnimator.cancel();
             }
-            mLiftAnimator = MeeTuneSettings.lift(mLift, to, a -> {
+            mLiftAnimator = StreamCloudMusicSettings.lift(mLift, to, a -> {
                 mLift = (float) a.getAnimatedValue();
                 invalidate();
             });
@@ -1853,17 +1853,17 @@ final class MeeTuneSettings {
         }
 
         private float dotX(int step) {
-            return inset() + (step + MeeTuneEq.TONE_STEPS) * cellX();
+            return inset() + (step + StreamCloudMusicEq.TONE_STEPS) * cellX();
         }
 
         private float dotY(int step) {
-            return inset() + (MeeTuneEq.TONE_STEPS - step) * cellY(); // up is +
+            return inset() + (StreamCloudMusicEq.TONE_STEPS - step) * cellY();
         }
 
         @Override
         protected void onDraw(@NonNull Canvas canvas) {
-            for (int x = -MeeTuneEq.TONE_STEPS; x <= MeeTuneEq.TONE_STEPS; x++) {
-                for (int y = -MeeTuneEq.TONE_STEPS; y <= MeeTuneEq.TONE_STEPS; y++) {
+            for (int x = -StreamCloudMusicEq.TONE_STEPS; x <= StreamCloudMusicEq.TONE_STEPS; x++) {
+                for (int y = -StreamCloudMusicEq.TONE_STEPS; y <= StreamCloudMusicEq.TONE_STEPS; y++) {
                     mDot.setColor(x == 0 || y == 0 ? mStrong : mFaint);
                     canvas.drawCircle(dotX(x), dotY(y), 2.2f * mDp, mDot);
                 }
@@ -1886,8 +1886,8 @@ final class MeeTuneSettings {
                 case MotionEvent.ACTION_MOVE: {
                     mPuckX = Math.max(inset(), Math.min(getWidth() - inset(), event.getX()));
                     mPuckY = Math.max(inset(), Math.min(getHeight() - inset(), event.getY()));
-                    int x = Math.round((mPuckX - inset()) / cellX()) - MeeTuneEq.TONE_STEPS;
-                    int y = MeeTuneEq.TONE_STEPS - Math.round((mPuckY - inset()) / cellY());
+                    int x = Math.round((mPuckX - inset()) / cellX()) - StreamCloudMusicEq.TONE_STEPS;
+                    int y = StreamCloudMusicEq.TONE_STEPS - Math.round((mPuckY - inset()) / cellY());
                     if (x != mX || y != mY) {
                         mX = x;
                         mY = y;
@@ -1991,7 +1991,7 @@ final class MeeTuneSettings {
             if (mLiftAnimator != null) {
                 mLiftAnimator.cancel();
             }
-            mLiftAnimator = MeeTuneSettings.lift(mLift, to, a -> {
+            mLiftAnimator = StreamCloudMusicSettings.lift(mLift, to, a -> {
                 mLift = (float) a.getAnimatedValue();
                 invalidate();
             });
@@ -2002,7 +2002,7 @@ final class MeeTuneSettings {
         }
 
         private float y(float db) {
-            return zero() - db / MeeTuneEq.MAX_DB * (bottom() - top()) / 2;
+            return zero() - db / StreamCloudMusicEq.MAX_DB * (bottom() - top()) / 2;
         }
 
         private float x(int band) {
@@ -2026,7 +2026,7 @@ final class MeeTuneSettings {
                 canvas.drawText(signed(mGains[i]), x, top() - 18 * mDp, mText);
                 mText.setColor(mSecondary);
                 mText.setTypeface(com.newtube.mobile.ui.common.AppFont.regular(getContext()));
-                canvas.drawText(MeeTuneEq.LABELS[i], x, bottom() + 30 * mDp, mText);
+                canvas.drawText(StreamCloudMusicEq.LABELS[i], x, bottom() + 30 * mDp, mText);
             }
         }
 
@@ -2046,8 +2046,8 @@ final class MeeTuneSettings {
                     if (mBand < 0) {
                         return true;
                     }
-                    float db = (zero() - event.getY()) / ((bottom() - top()) / 2) * MeeTuneEq.MAX_DB;
-                    db = Math.max(-MeeTuneEq.MAX_DB, Math.min(MeeTuneEq.MAX_DB, Math.round(db * 2) / 2f));
+                    float db = (zero() - event.getY()) / ((bottom() - top()) / 2) * StreamCloudMusicEq.MAX_DB;
+                    db = Math.max(-StreamCloudMusicEq.MAX_DB, Math.min(StreamCloudMusicEq.MAX_DB, Math.round(db * 2) / 2f));
                     if (db != mGains[mBand]) {
                         if (Math.floor(db) != Math.floor(mGains[mBand])) {
                             Haptics.tick(this);
@@ -2079,7 +2079,7 @@ final class MeeTuneSettings {
         private void describe() {
             StringBuilder text = new StringBuilder();
             for (int i = 0; i < mGains.length; i++) {
-                text.append(MeeTuneEq.LABELS[i]).append(": ").append(signed(mGains[i])).append(" dB. ");
+                text.append(StreamCloudMusicEq.LABELS[i]).append(": ").append(signed(mGains[i])).append(" dB. ");
             }
             setContentDescription(text);
         }
@@ -2230,7 +2230,7 @@ final class MeeTuneSettings {
             canvas.drawRoundRect(mRect, round, round, mPaint);
             float side = w * 0.74f, top = b.top + h * 0.1f, r = side / 2f, cy = top + r;
             mRect.set(cx - r, top, cx + r, top + side);
-            if (mArt == MeeTune.ART_IMMERSIVE) {
+            if (mArt == StreamCloudMusic.ART_IMMERSIVE) {
                 mRect.set(b);
                 mPaint.setShader(new android.graphics.LinearGradient(0, b.top, 0, b.top + h * 0.78f,
                         new int[] {0xFFFF8A65, 0xFFB03A8C, 0x00B03A8C}, new float[] {0f, 0.6f, 1f}, android.graphics.Shader.TileMode.CLAMP));
@@ -2238,13 +2238,13 @@ final class MeeTuneSettings {
             } else {
                 mPaint.setShader(new android.graphics.LinearGradient(mRect.left, mRect.top, mRect.right, mRect.bottom,
                         0xFFFF8A65, 0xFFB03A8C, android.graphics.Shader.TileMode.CLAMP));
-                float corner = mArt == MeeTune.ART_CARD ? 8 * mDp : r;
+                float corner = mArt == StreamCloudMusic.ART_CARD ? 8 * mDp : r;
                 canvas.drawRoundRect(mRect, corner, corner, mPaint);
             }
             mPaint.setShader(null);
-            if (mArt == MeeTune.ART_VINYL) {
+            if (mArt == StreamCloudMusic.ART_VINYL) {
                 dot(canvas, cx, cy, r * 0.13f, 0xFF140F1C);
-            } else if (mArt == MeeTune.ART_VINYL_LEGACY) {
+            } else if (mArt == StreamCloudMusic.ART_VINYL_LEGACY) {
                 mPaint.setStyle(Paint.Style.STROKE);
                 mPaint.setStrokeWidth(r * 0.2f);
                 mPaint.setColor(0xFF141418);
@@ -2302,9 +2302,9 @@ final class MeeTuneSettings {
         private final android.graphics.Path mPath = new android.graphics.Path();
 
         StylePicture(Context context, int style) {
-            mGlacier = style == MeeTune.STYLE_GLACIER || style == MeeTune.STYLE_GLASTIC;
-            mMinimal = style == MeeTune.STYLE_MINIMAL;
-            mGlastic = style == MeeTune.STYLE_GLASTIC;
+            mGlacier = style == StreamCloudMusic.STYLE_GLACIER || style == StreamCloudMusic.STYLE_GLASTIC;
+            mMinimal = style == StreamCloudMusic.STYLE_MINIMAL;
+            mGlastic = style == StreamCloudMusic.STYLE_GLASTIC;
             mDp = context.getResources().getDisplayMetrics().density;
         }
 

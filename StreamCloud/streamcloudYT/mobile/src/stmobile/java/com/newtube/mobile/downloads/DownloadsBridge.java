@@ -140,7 +140,7 @@ public final class DownloadsBridge implements VideoDownloads.Handler {
 
     @Override
     public boolean dropIfGone(String localUri) {
-        if (PartialPlay.is(localUri) || com.newtube.mobile.ui.meetune.MeeTuneAddons.is(localUri) // MEETUNE: no file
+        if (PartialPlay.is(localUri) || com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicAddons.is(localUri)
                 || !new DownloadStorage(mContext).gone(localUri)) {
             return false;
         }

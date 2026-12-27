@@ -123,9 +123,9 @@
          and the player's over the video - one dark frost in both themes, white text. -->
     <color name="meetube_toast_glass">#A3303034</color>
     <color name="meetube_toast_rim">#3DFFFFFF</color>
-    <!-- MEETUNE --><color name="meetune_accent">#FF2D55</color>
+    <!-- MEETUNE --><color name="streamcloud_music_accent">#FF2D55</color>
     <!-- MEETUNE: the music player's glass buttons, white glass over the art in both themes. -->
-    <color name="meetune_player_glass">#29FFFFFF</color>
+    <color name="streamcloud_music_player_glass">#29FFFFFF</color>
     <!-- MEETUBE(widget): Quick actions' search bar and tiles. -->
     <color name="mobile_color_widget_tile">#0F000000</color>
     <!-- MEETUBE(widget): glass on the wallpaper; launchers give widgets no blur, so a tint and a light rim. -->

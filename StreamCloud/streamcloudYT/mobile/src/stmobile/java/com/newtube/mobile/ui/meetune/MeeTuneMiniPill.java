@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
@@ -33,7 +33,7 @@ import java.util.Objects;
  * down folds the bar into the open tab's circle and Search's with the pill between them, and
  * scrolling up (or tapping the tab's circle) unfolds it. OG Mode's docked bar never folds.
  */
-public final class MeeTuneMiniPill {
+class StreamCloudMusicMiniPillBase {
     private final Activity mActivity;
     private final View mPill;
     private final View mTab;
@@ -97,30 +97,30 @@ public final class MeeTuneMiniPill {
     private final android.view.TextureView mArtVideo;
     private boolean mVideoOn;
 
-    MeeTuneMiniPill(Activity activity, View navGlass, BottomNavigationView nav, RecyclerView list, Runnable search) {
+    StreamCloudMusicMiniPillBase(Activity activity, View navGlass, BottomNavigationView nav, RecyclerView list, Runnable search) {
         mActivity = activity;
         mNavGlass = navGlass;
         mNav = nav;
         mList = list;
-        mPill = activity.findViewById(R.id.meetune_mini);
-        mTab = activity.findViewById(R.id.meetune_mini_tab);
-        mSearch = activity.findViewById(R.id.meetune_mini_search);
-        mArt = activity.findViewById(R.id.meetune_mini_art);
-        mTitle = activity.findViewById(R.id.meetune_mini_title);
-        mArtist = activity.findViewById(R.id.meetune_mini_artist);
-        mKaraoke = activity.findViewById(R.id.meetune_mini_karaoke);
-        mPlay = activity.findViewById(R.id.meetune_mini_play);
-        mNext = activity.findViewById(R.id.meetune_mini_next);
-        mTabIcon = activity.findViewById(R.id.meetune_mini_tab_icon);
-        mSearchIcon = activity.findViewById(R.id.meetune_mini_search_icon);
+        mPill = activity.findViewById(R.id.streamcloud_music_mini);
+        mTab = activity.findViewById(R.id.streamcloud_music_mini_tab);
+        mSearch = activity.findViewById(R.id.streamcloud_music_mini_search);
+        mArt = activity.findViewById(R.id.streamcloud_music_mini_art);
+        mTitle = activity.findViewById(R.id.streamcloud_music_mini_title);
+        mArtist = activity.findViewById(R.id.streamcloud_music_mini_artist);
+        mKaraoke = activity.findViewById(R.id.streamcloud_music_mini_karaoke);
+        mPlay = activity.findViewById(R.id.streamcloud_music_mini_play);
+        mNext = activity.findViewById(R.id.streamcloud_music_mini_next);
+        mTabIcon = activity.findViewById(R.id.streamcloud_music_mini_tab_icon);
+        mSearchIcon = activity.findViewById(R.id.streamcloud_music_mini_search_icon);
         // The heart: likes the song on YouTube Music, as the player's own (mNext's place, once Next).
         mNext.setOnClickListener(v -> {
             Haptics.click(v);
             Motion.pop(v);
-            MeeTune.toggleLike(mActivity, mVideo, this::showLike);
+            StreamCloudMusic.toggleLike(mActivity, mVideo, this::showLike);
         });
         mListPad = list.getPaddingBottom();
-        mDp = MeeTuneAdapter.dp(activity, 1);
+        mDp = StreamCloudMusicAdapter.dp(activity, 1);
         mKaraoke.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (mFoldTo > 0f && !chipFitsFolded()) fold(false);
         });
@@ -159,7 +159,7 @@ public final class MeeTuneMiniPill {
                     Haptics.click(v);
                     // The player grows its cover out of the pill's, like a song tapped in a list.
                     com.newtube.mobile.ui.playback.PlayerTransitionBridge.prepare(mArt);
-                    MeeTune.resume(mActivity);
+                    StreamCloudMusic.resume(mActivity);
                 }
                 return;
             }
@@ -175,7 +175,7 @@ public final class MeeTuneMiniPill {
                     Haptics.click(v);
                     // The player grows its cover out of the pill's, like a song tapped in a list.
                     com.newtube.mobile.ui.playback.PlayerTransitionBridge.prepare(mArt);
-                    MeeTune.resume(mActivity);
+                    StreamCloudMusic.resume(mActivity);
                 }
                 return;
             }
@@ -187,8 +187,8 @@ public final class MeeTuneMiniPill {
             Haptics.click(v);
             Motion.pop(v);
             fold(false);
-            if (mNav.getMenu().findItem(MeeTuneActivity.HOME) != null) {
-                mNav.setSelectedItemId(MeeTuneActivity.HOME);
+            if (mNav.getMenu().findItem(StreamCloudMusicActivity.HOME) != null) {
+                mNav.setSelectedItemId(StreamCloudMusicActivity.HOME);
             }
         });
         mSearch.setOnClickListener(v -> {
@@ -251,7 +251,7 @@ public final class MeeTuneMiniPill {
 
     void release() {
         mPill.removeCallbacks(mTick);
-        MeeTune.setPill(null, null, null);
+        StreamCloudMusic.setPill(null, null, null);
         if (mPlayer != null) mPlayer.removeListener(mListener);
         mPlayer = null;
     }
@@ -312,7 +312,7 @@ public final class MeeTuneMiniPill {
         mPill.setTranslationY((1f - shown) * 32 * mDp);
         // The pill's own cover and name fade in over the flight's last fifth as the player's fade out
         // (MeeTune#handoff): their sizes differ a little (14/12sp against 22/20sp scaled), so a hard swap jumped.
-        float own = carried ? MeeTune.handoff(shown) : 1f;
+        float own = carried ? StreamCloudMusic.handoff(shown) : 1f;
         mArt.setAlpha(own);
         ((View) mTitle.getParent()).setAlpha(own);
     }
@@ -328,8 +328,8 @@ public final class MeeTuneMiniPill {
     }
 
     private void showLike() {
-        ((ImageView) mNext).setImageResource(MeeTune.liked(mVideoId)
-                ? R.drawable.ic_meetune_heart_filled : R.drawable.ic_meetune_heart);
+        ((ImageView) mNext).setImageResource(StreamCloudMusic.liked(mVideoId)
+                ? R.drawable.ic_streamcloud_music_heart_filled : R.drawable.ic_streamcloud_music_heart);
     }
 
     private void fill(Video video, boolean playing) {
@@ -338,14 +338,14 @@ public final class MeeTuneMiniPill {
             mVideoId = video.videoId;
             mVideo = video;
             showLike();
-            if (MeeTune.miniLike(mActivity)) MeeTune.checkLike(mActivity, mVideoId, this::showLike);
+            if (StreamCloudMusic.miniLike(mActivity)) StreamCloudMusic.checkLike(mActivity, mVideoId, this::showLike);
         }
-        if (MeeTune.miniLike(mActivity) == (mNext.getVisibility() == View.GONE)) place(); // the switch in Settings flipped
+        if (StreamCloudMusic.miniLike(mActivity) == (mNext.getVisibility() == View.GONE)) place();
         boolean changed = !android.text.TextUtils.equals(mTitle.getText(), video.title);
         mTitle.setText(video.title);
         if (changed && mSwipe != null) mSwipe.songChanged();
         mArtist.setText(video.author);
-        String art = MeeTune.art(video);
+        String art = StreamCloudMusic.art(video);
         if (!Objects.equals(art, mArtUrl)) {
             mArtUrl = art;
             Glide.with(mArt).load(art).into(mArt);
@@ -359,7 +359,7 @@ public final class MeeTuneMiniPill {
         android.graphics.drawable.Drawable cover = mArt.getDrawable();
         if (cover != null && cover != mRingArt && cover.getIntrinsicWidth() > 0) { // the ring glows in the cover's colour
             mRingArt = cover;
-            int accent = com.newtube.mobile.ui.playback.MeeTunePlayerSkin.accent(cover);
+            int accent = com.newtube.mobile.ui.playback.StreamCloudMusicPlayerSkin.accent(cover);
             mRing.setColor(accent == 0xFFF2F2F2 ? 0 : accent); // a grey cover: the theme's own ink
         }
         mPill.removeCallbacks(mTick);
@@ -374,7 +374,7 @@ public final class MeeTuneMiniPill {
     private void setIcon(boolean playing) {
         mPlay.setImageDrawable(new android.graphics.drawable.ScaleDrawable(
                 androidx.core.content.ContextCompat.getDrawable(mActivity,
-                        playing ? R.drawable.ic_meetune_pause : R.drawable.ic_meetune_play),
+                        playing ? R.drawable.ic_streamcloud_music_pause : R.drawable.ic_streamcloud_music_play),
                 android.view.Gravity.CENTER, 1f, 1f));
         mPlay.setImageLevel(10000);
         mPlay.setImageAlpha(255);
@@ -573,13 +573,13 @@ public final class MeeTuneMiniPill {
     private boolean refresh() {
         if (mFlight) return true; // the player is landing here: fly() keeps the pill up
         Video video = MiniPlayerBridge.getVideo();
-        boolean music = video != null && MeeTune.isMusic(video) && MeeTune.musicPlayer(mActivity);
+        boolean music = video != null && StreamCloudMusic.isMusic(video) && StreamCloudMusic.musicPlayer(mActivity);
         mResuming = false;
-        if (!music && video == null && MeeTune.musicPlayer(mActivity)) {
-            org.json.JSONObject saved = MeeTune.resumeState(mActivity);
+        if (!music && video == null && StreamCloudMusic.musicPlayer(mActivity)) {
+            org.json.JSONObject saved = StreamCloudMusic.resumeState(mActivity);
             if (saved != null) { // closed while paused (or a restart since): the last song, where it was
                 mResuming = true;
-                fill(MeeTune.resumeVideo(saved), false);
+                fill(StreamCloudMusic.resumeVideo(saved), false);
                 long duration = saved.optLong("dur");
                 mRing.setLevel(duration > 0 ? saved.optLong("pos") / (float) duration : 0f, false);
                 if (mPill.getVisibility() != View.VISIBLE) {
@@ -603,8 +603,8 @@ public final class MeeTuneMiniPill {
         ExoPlayer player = MiniPlayerBridge.getPlayer();
         fill(video, player != null && player.getPlayWhenReady());
         // Only while docked: open, the player's own card has the picture (taking it here froze that card).
-        showVideo(player, MeeTune.isVideoSong(video) && MiniPlayerBridge.isActive());
-        MeeTune.remember(mActivity, video); // History, even when the song changed with the player minimized
+        showVideo(player, StreamCloudMusic.isVideoSong(video) && MiniPlayerBridge.isActive());
+        StreamCloudMusic.remember(mActivity, video);
         if (mPill.getVisibility() != View.VISIBLE) {
             mPill.setTranslationX(0f);
             mPill.setVisibility(View.VISIBLE); // no fade: the player's cover has just landed right here
@@ -632,8 +632,8 @@ public final class MeeTuneMiniPill {
         mFoldTo = to;
         mScrolled = 0;
         if (fold) {
-            MenuItem open = mNav.getMenu().findItem(MeeTuneActivity.HOME); // Home whatever tab is open
-            ((ImageView) mActivity.findViewById(R.id.meetune_mini_tab_icon))
+            MenuItem open = mNav.getMenu().findItem(StreamCloudMusicActivity.HOME);
+            ((ImageView) mActivity.findViewById(R.id.streamcloud_music_mini_tab_icon))
                     .setImageDrawable(open != null ? open.getIcon() : null);
             mTab.setContentDescription(open != null ? open.getTitle() : null);
         }
@@ -651,9 +651,9 @@ public final class MeeTuneMiniPill {
         if (mKaraoke.getVisibility() != View.VISIBLE) return true;
         // The folded pill sits between two 56dp circles with 8dp gaps. Its cover,
         // margins and play control use another 108dp; the artist can yield its space.
-        int circles = MeeTune.foldCircles(mActivity) == MeeTune.FOLD_BOTH ? 2 : 1;
-        int available = mNavGlass.getWidth() - circles * 64 * mDp - MeeTuneAdapter.dp(mActivity, 108);
-        return mKaraoke.contentWidth() + MeeTuneAdapter.dp(mActivity, 4) <= available;
+        int circles = StreamCloudMusic.foldCircles(mActivity) == StreamCloudMusic.FOLD_BOTH ? 2 : 1;
+        int available = mNavGlass.getWidth() - circles * 64 * mDp - StreamCloudMusicAdapter.dp(mActivity, 108);
+        return mKaraoke.contentWidth() + StreamCloudMusicAdapter.dp(mActivity, 4) <= available;
     }
 
     /** Lays the pill, the bar and the two circles out for {@link #mFold}. */
@@ -669,9 +669,9 @@ public final class MeeTuneMiniPill {
         int rowBottom = navBottom + (mNavGlass.getHeight() - size) / 2;
         int openBottom = navBottom + mNavGlass.getHeight() + gap;
         // Settings can keep one circle only: the pill runs on to that side's edge.
-        int circles = MeeTune.foldCircles(mActivity);
-        boolean tab = circles != MeeTune.FOLD_SEARCH;
-        boolean search = circles != MeeTune.FOLD_TAB;
+        int circles = StreamCloudMusic.foldCircles(mActivity);
+        boolean tab = circles != StreamCloudMusic.FOLD_SEARCH;
+        boolean search = circles != StreamCloudMusic.FOLD_TAB;
         int pillMarginLeft = Math.round(left + (tab ? size + gap : 0) * f);
         int pillMarginRight = Math.round(right + (search ? size + gap : 0) * f);
         margins(mPill, pillMarginLeft, pillMarginRight, Math.round(openBottom + (rowBottom - openBottom) * f));
@@ -682,7 +682,7 @@ public final class MeeTuneMiniPill {
         int pillTop = at[1] + parent.getHeight() - Math.round(openBottom + (rowBottom - openBottom) * f) - size;
         int pillWidth = parent.getWidth() - pillMarginLeft - pillMarginRight;
         int textRight = pillLeft + pillWidth - Math.round((6 + 44 + 44 * (1f - f)) * mDp);
-        MeeTune.setPill(this,
+        StreamCloudMusic.setPill(this,
                 new android.graphics.Rect(pillLeft + 8 * mDp, pillTop + 8 * mDp, pillLeft + 48 * mDp, pillTop + 48 * mDp),
                 new android.graphics.Rect(pillLeft + 58 * mDp, pillTop, Math.max(pillLeft + 58 * mDp, textRight), pillTop + size));
 
@@ -722,19 +722,19 @@ public final class MeeTuneMiniPill {
         android.view.ViewGroup.MarginLayoutParams next = (android.view.ViewGroup.MarginLayoutParams) mNext.getLayoutParams();
         // Its real width: mDp is a dp rounded to whole pixels (3 on a 2.5 or 2.75 screen), and 44 of
         // those pulled pause past the pill's padding, its ring against the rounded end (#516).
-        int room = -Math.round(MeeTuneAdapter.dp(mActivity, 44) * f);
+        int room = -Math.round(StreamCloudMusicAdapter.dp(mActivity, 44) * f);
         if (next.getMarginStart() != room) {
             next.setMarginStart(room);
             mNext.setLayoutParams(next);
         }
-        mNext.setVisibility(!MeeTune.miniLike(mActivity) ? View.GONE
+        mNext.setVisibility(!StreamCloudMusic.miniLike(mActivity) ? View.GONE
                 : gone >= 1f ? View.INVISIBLE : View.VISIBLE); // its taps stop once it has faded
     }
 
     /** Dragged down (issue #533): the song stops and the pill goes, not to come back with it. */
     private void dismiss() {
         ExoPlayer player = mResuming ? null : MiniPlayerBridge.getPlayer();
-        MeeTune.forgetResume(mActivity, mVideoId);
+        StreamCloudMusic.forgetResume(mActivity, mVideoId);
         if (player != null) {
             player.setPlayWhenReady(false);
             MiniPlayerBridge.close();
@@ -868,7 +868,7 @@ public final class MeeTuneMiniPill {
                             Haptics.click(mPill);
                             mPill.animate().translationY(mPill.getHeight() * 1.5f).alpha(0f).setDuration(Motion.EXIT_MS)
                                     .setInterpolator(Motion.EMPHASIZED_ACCELERATE)
-                                    .withEndAction(MeeTuneMiniPill.this::dismiss).start();
+                                    .withEndAction(StreamCloudMusicMiniPillBase.this::dismiss).start();
                         } else {
                             mPill.animate().translationY(0f).alpha(1f).setDuration(Motion.EXIT_MS).start();
                         }
@@ -884,7 +884,7 @@ public final class MeeTuneMiniPill {
                     }
                     Haptics.click(mPill);
                     if (mResuming) { // the saved song has no queue yet: it plays, as a tap
-                        MeeTune.resume(mActivity);
+                        StreamCloudMusic.resume(mActivity);
                         mSpring.animateToFinalPosition(0f);
                         return true;
                     }

@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MEETUNE(widgets): MeeTune's cover card (MeeTuneWidget.Square): the cover fills it, the song's name
+<!-- StreamCloud Music widget's cover card (StreamCloudMusicWidget.Square): the cover fills it, the song's name
      and the controls on a dark fade at its foot. Glass, cover and fade follow MeeTune's Widget transparency.
      The text is light in both themes: it always sits on the cover's dark fade. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/mt_widget_root"
+    android:id="@+id/streamcloud_music_widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_meetune_widget_square"
+    android:background="@drawable/bg_streamcloud_music_widget_square"
     android:clipToOutline="true">
 
     <ImageView
-        android:id="@+id/mt_widget_glass"
+        android:id="@+id/streamcloud_music_widget_glass"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:importantForAccessibility="no"
@@ -18,19 +18,19 @@
         android:src="@drawable/bg_widget_glass" />
 
     <ImageView
-        android:id="@+id/mt_widget_art"
+        android:id="@+id/streamcloud_music_widget_art"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:importantForAccessibility="no"
         android:scaleType="centerCrop" />
 
     <ImageView
-        android:id="@+id/mt_widget_scrim"
+        android:id="@+id/streamcloud_music_widget_scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:importantForAccessibility="no"
         android:scaleType="fitXY"
-        android:src="@drawable/bg_meetune_widget_scrim" />
+        android:src="@drawable/bg_streamcloud_music_widget_scrim" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -49,7 +49,7 @@
             android:orientation="vertical">
 
             <TextView
-                android:id="@+id/mt_widget_title"
+                android:id="@+id/streamcloud_music_widget_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
@@ -61,7 +61,7 @@
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/mt_widget_artist"
+                android:id="@+id/streamcloud_music_widget_artist"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
@@ -73,11 +73,11 @@
         </LinearLayout>
 
         <ImageButton
-            android:id="@+id/mt_widget_previous"
+            android:id="@+id/streamcloud_music_widget_previous"
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:layout_marginStart="6dp"
-            android:background="@drawable/bg_meetune_widget_orb"
+            android:background="@drawable/bg_streamcloud_music_widget_orb"
             android:padding="9dp"
             android:contentDescription="@string/widget_previous"
             android:scaleType="fitCenter"
@@ -85,24 +85,24 @@
             android:tint="#FFFFFFFF" />
 
         <ImageButton
-            android:id="@+id/mt_widget_play"
+            android:id="@+id/streamcloud_music_widget_play"
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:layout_marginStart="6dp"
-            android:background="@drawable/bg_meetune_widget_orb_play"
+            android:background="@drawable/bg_streamcloud_music_widget_orb_play"
             android:elevation="4dp"
             android:padding="11dp"
             android:contentDescription="@string/widget_play_pause"
             android:scaleType="fitCenter"
-            android:src="@drawable/ic_meetune_play"
+            android:src="@drawable/ic_streamcloud_music_play"
             android:tint="#FF111114" />
 
         <ImageButton
-            android:id="@+id/mt_widget_next"
+            android:id="@+id/streamcloud_music_widget_next"
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:layout_marginStart="6dp"
-            android:background="@drawable/bg_meetune_widget_orb"
+            android:background="@drawable/bg_streamcloud_music_widget_orb"
             android:padding="9dp"
             android:contentDescription="@string/widget_next"
             android:scaleType="fitCenter"
@@ -115,5 +115,5 @@
         android:layout_height="match_parent"
         android:importantForAccessibility="no"
         android:scaleType="fitXY"
-        android:src="@drawable/bg_meetune_widget_rim" />
+        android:src="@drawable/bg_streamcloud_music_widget_rim" />
 </FrameLayout>

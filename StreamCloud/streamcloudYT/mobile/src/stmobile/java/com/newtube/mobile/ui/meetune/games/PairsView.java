@@ -1,5 +1,5 @@
 /* Adapted from Morphe Manager's PairsGame.kt, Copyright 2026 Morphe. */
-package com.newtube.mobile.ui.meetune.games;
+package com.newtube.mobile.ui.streamcloudmusic.games;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -16,10 +16,10 @@ final class PairsView extends GameView {
     private static final int SIDE = 4, TILE = 90, TOP = 24;
     private static final int STRIKES = 8;
     private static final int[] SYMBOL_IDS = {
-            R.drawable.ic_meetune_star_filled, R.drawable.ic_meetune_heart_filled,
+            R.drawable.ic_streamcloud_music_star_filled, R.drawable.ic_streamcloud_music_heart_filled,
             R.drawable.ic_badge_music, R.drawable.ic_player_headphones,
             R.drawable.ic_mobile_mic, R.drawable.ic_menu_bell,
-            R.drawable.ic_player_shuffle, R.drawable.ic_meetune_download
+            R.drawable.ic_player_shuffle, R.drawable.ic_streamcloud_music_download
     };
     private final int[] cards = new int[SIDE * SIDE];
     private final boolean[] matched = new boolean[cards.length];

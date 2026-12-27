@@ -8,7 +8,7 @@
     android:orientation="vertical">
 
     <com.google.android.material.card.MaterialCardView
-        android:id="@+id/meetune_art_card"
+        android:id="@+id/streamcloud_music_art_card"
         android:layout_width="152dp"
         android:layout_height="152dp"
         app:cardBackgroundColor="@color/mobile_color_card"
@@ -16,7 +16,7 @@
         app:cardElevation="0dp">
 
         <ImageView
-            android:id="@+id/meetune_art"
+            android:id="@+id/streamcloud_music_art"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@null"
@@ -25,7 +25,7 @@
     </com.google.android.material.card.MaterialCardView>
 
     <TextView
-        android:id="@+id/meetune_title"
+        android:id="@+id/streamcloud_music_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -35,7 +35,7 @@
         android:textSize="15sp" />
 
     <TextView
-        android:id="@+id/meetune_subtitle"
+        android:id="@+id/streamcloud_music_subtitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:ellipsize="end"

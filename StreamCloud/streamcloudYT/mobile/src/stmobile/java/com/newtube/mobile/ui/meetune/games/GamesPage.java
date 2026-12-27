@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune.games;
+package com.newtube.mobile.ui.streamcloudmusic.games;
 
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
@@ -81,7 +81,7 @@ public final class GamesPage extends LinearLayout {
             row = new LinearLayout(getContext());
             tiles.addView(row, LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         }
-        View tile = LayoutInflater.from(getContext()).inflate(R.layout.meetune_game_tile, row, false);
+        View tile = LayoutInflater.from(getContext()).inflate(R.layout.streamcloud_music_game_tile, row, false);
         row.addView(tile);
         tile.setBackground(rounded(GameView.tint(ink, 0.10f), 12));
         tile.setClipToOutline(true);
@@ -107,7 +107,7 @@ public final class GamesPage extends LinearLayout {
     public void setOnSelectionChanged(Runnable listener) {
         onSelectionChanged = () -> {
             findViewById(R.id.game_back).setContentDescription(getResources().getString(
-                    game != null ? R.string.streamcloud_music_games_return_picker : R.string.meetune_games_return_song));
+                    game != null ? R.string.streamcloud_music_games_return_picker : R.string.streamcloud_music_games_return_song));
             listener.run();
         };
     }

@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
@@ -29,21 +29,25 @@ import java.util.Arrays;
 import java.util.Objects;
 
 /**
- * MEETUNE(widgets): MeeTune's two home screen widgets, a cover card ({@link Square}) and a glass pill
- * ({@link Pill}). They show the MeeTune song playing, else the last one, paused where it was
- * (MeeTune#resumeState): play goes on from there, even after a restart. No app logo on either.
+ * StreamCloud Music's two home screen widgets, a cover card ({@link Square}) and a glass pill
+ * ({@link Pill}). They show the song playing, else the last one, paused where it was
+ * (StreamCloudMusic#resumeState): play goes on from there, even after a restart. No app logo on either.
  */
-public class MeeTuneWidget extends AppWidgetProvider {
-    public static class Square extends MeeTuneWidget {
+class StreamCloudMusicWidgetBase extends AppWidgetProvider {
+    public static class Square extends StreamCloudMusicWidgetBase {
     }
 
-    public static class Pill extends MeeTuneWidget {
+    public static class Pill extends StreamCloudMusicWidgetBase {
     }
 
-    private static final String ACTION_PREVIOUS = "io.yash.meetube.meetune.widget.PREVIOUS";
-    private static final String ACTION_PLAY_PAUSE = "io.yash.meetube.meetune.widget.PLAY_PAUSE";
-    private static final String ACTION_NEXT = "io.yash.meetube.meetune.widget.NEXT";
-    private static final String ACTION_SHUFFLE = "io.yash.meetube.meetune.widget.SHUFFLE";
+    private static final String ACTION_PREVIOUS = "com.streamcloud.app.action.STREAMCLOUD_MUSIC_PREVIOUS";
+    private static final String ACTION_PLAY_PAUSE = "com.streamcloud.app.action.STREAMCLOUD_MUSIC_PLAY_PAUSE";
+    private static final String ACTION_NEXT = "com.streamcloud.app.action.STREAMCLOUD_MUSIC_NEXT";
+    private static final String ACTION_SHUFFLE = "com.streamcloud.app.action.STREAMCLOUD_MUSIC_SHUFFLE";
+    private static final String LEGACY_ACTION_PREVIOUS = "io.yash.meetube.meetune.widget.PREVIOUS";
+    private static final String LEGACY_ACTION_PLAY_PAUSE = "io.yash.meetube.meetune.widget.PLAY_PAUSE";
+    private static final String LEGACY_ACTION_NEXT = "io.yash.meetube.meetune.widget.NEXT";
+    private static final String LEGACY_ACTION_SHUFFLE = "io.yash.meetube.meetune.widget.SHUFFLE";
     /** The look the widgets came with, as MeeTube's own. */
     static final int DEFAULT_GLASS = 63;
 
@@ -70,20 +74,22 @@ public class MeeTuneWidget extends AppWidgetProvider {
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
         String action = intent.getAction();
-        if (ACTION_SHUFFLE.equals(action)) {
-            MeeTune.setShuffle(context, !MeeTune.shuffle(context));
+        if (ACTION_SHUFFLE.equals(action) || LEGACY_ACTION_SHUFFLE.equals(action)) {
+            StreamCloudMusic.setShuffle(context, !StreamCloudMusic.shuffle(context));
             refresh(context);
             return;
         }
-        if (!ACTION_PREVIOUS.equals(action) && !ACTION_PLAY_PAUSE.equals(action) && !ACTION_NEXT.equals(action)) return;
+        if (!ACTION_PREVIOUS.equals(action) && !LEGACY_ACTION_PREVIOUS.equals(action)
+                && !ACTION_PLAY_PAUSE.equals(action) && !LEGACY_ACTION_PLAY_PAUSE.equals(action)
+                && !ACTION_NEXT.equals(action) && !LEGACY_ACTION_NEXT.equals(action)) return;
         MediaSessionCompat session = NowPlayingWidget.session();
         if (session == null) { // the app was killed under a playing widget: the saved song, paused
             idle(context);
             return;
         }
         MediaControllerCompat.TransportControls controls = session.getController().getTransportControls();
-        if (ACTION_PREVIOUS.equals(action)) controls.skipToPrevious();
-        else if (ACTION_NEXT.equals(action)) controls.skipToNext();
+        if (ACTION_PREVIOUS.equals(action) || LEGACY_ACTION_PREVIOUS.equals(action)) controls.skipToPrevious();
+        else if (ACTION_NEXT.equals(action) || LEGACY_ACTION_NEXT.equals(action)) controls.skipToNext();
         else if (sPlaying) controls.pause();
         else controls.play();
     }
@@ -111,7 +117,7 @@ public class MeeTuneWidget extends AppWidgetProvider {
     public static void idle(Context context) {
         sPlaying = false;
         if (!hasWidgets(context)) return;
-        org.json.JSONObject saved = MeeTune.resumeState(context);
+        org.json.JSONObject saved = StreamCloudMusic.resumeState(context);
         if (saved == null) {
             draw(context, new Object[] {null});
             return;
@@ -131,9 +137,9 @@ public class MeeTuneWidget extends AppWidgetProvider {
                     if (shown != null && shown.length > 1 && !(Boolean) shown[4]) idle(app);
                 });
             } catch (Exception e) {
-                android.util.Log.w("MeeTuneWidget", "cover: " + e);
+        android.util.Log.w("StreamCloudMusicWidget", "cover: " + e);
             }
-        }, "MeeTuneWidget").start();
+        }, "StreamCloudMusicWidget").start();
     }
 
     private static void draw(Context context, Object[] state) {
@@ -142,8 +148,8 @@ public class MeeTuneWidget extends AppWidgetProvider {
             if (Arrays.equals(state, sShown) || !hasWidgets(app)) return;
             sShown = state;
             AppWidgetManager manager = AppWidgetManager.getInstance(app);
-            push(app, manager, Square.class, R.layout.widget_meetune_square, state);
-            push(app, manager, Pill.class, R.layout.widget_meetune_pill, state);
+            push(app, manager, Square.class, R.layout.widget_streamcloud_music_square, state);
+            push(app, manager, Pill.class, R.layout.widget_streamcloud_music_pill, state);
         });
     }
 
@@ -155,46 +161,46 @@ public class MeeTuneWidget extends AppWidgetProvider {
         boolean any = state.length > 1;
         boolean live = any && (Boolean) state[4];
         boolean playing = any && (Boolean) state[3];
-        views.setTextViewText(R.id.mt_widget_title, any ? (String) state[0] : context.getString(R.string.streamcloud_music_name));
-        views.setTextViewText(R.id.mt_widget_artist, any ? Objects.toString(state[1], "")
+        views.setTextViewText(R.id.streamcloud_music_widget_title, any ? (String) state[0] : context.getString(R.string.streamcloud_music_name));
+        views.setTextViewText(R.id.streamcloud_music_widget_artist, any ? Objects.toString(state[1], "")
                 : context.getString(R.string.widget_nothing_playing));
         Bitmap art = any ? (Bitmap) state[2] : null;
         // Small copies: a widget's whole update goes through a 1 MB binder parcel.
-        if (art != null) views.setImageViewBitmap(R.id.mt_widget_art, square ? scaled(art, 360) : round(art, 160));
-        else views.setImageViewResource(R.id.mt_widget_art, square ? android.R.color.transparent : R.drawable.bg_meetune_widget_art);
-        views.setImageViewResource(R.id.mt_widget_play, playing ? R.drawable.ic_meetune_pause : R.drawable.ic_meetune_play);
-        views.setInt(R.id.mt_widget_shuffle, "setColorFilter", ContextCompat.getColor(context,
-                MeeTune.shuffle(context) ? R.color.mobile_color_link : R.color.mobile_color_on_surface));
+        if (art != null) views.setImageViewBitmap(R.id.streamcloud_music_widget_art, square ? scaled(art, 360) : round(art, 160));
+        else views.setImageViewResource(R.id.streamcloud_music_widget_art, square ? android.R.color.transparent : R.drawable.bg_streamcloud_music_widget_art);
+        views.setImageViewResource(R.id.streamcloud_music_widget_play, playing ? R.drawable.ic_streamcloud_music_pause : R.drawable.ic_streamcloud_music_play);
+        views.setInt(R.id.streamcloud_music_widget_shuffle, "setColorFilter", ContextCompat.getColor(context,
+                StreamCloudMusic.shuffle(context) ? R.color.mobile_color_link : R.color.mobile_color_on_surface));
         int alpha = Math.round(glass(context) * 2.55f);
-        views.setInt(R.id.mt_widget_glass, "setImageAlpha", alpha);
+        views.setInt(R.id.streamcloud_music_widget_glass, "setImageAlpha", alpha);
         if (square) {
-            views.setInt(R.id.mt_widget_art, "setImageAlpha", alpha);
-            views.setInt(R.id.mt_widget_scrim, "setImageAlpha", alpha);
+            views.setInt(R.id.streamcloud_music_widget_art, "setImageAlpha", alpha);
+            views.setInt(R.id.streamcloud_music_widget_scrim, "setImageAlpha", alpha);
         }
 
-        PendingIntent open = live && sOpen != null ? sOpen : AppShortcuts.open(context, AppShortcuts.MEETUNE);
-        views.setOnClickPendingIntent(R.id.mt_widget_root, open);
+        PendingIntent open = live && sOpen != null ? sOpen : AppShortcuts.open(context, AppShortcuts.STREAMCLOUD_MUSIC);
+        views.setOnClickPendingIntent(R.id.streamcloud_music_widget_root, open);
         if (live) {
-            views.setOnClickPendingIntent(R.id.mt_widget_previous, button(context, ACTION_PREVIOUS));
-            views.setOnClickPendingIntent(R.id.mt_widget_play, button(context, ACTION_PLAY_PAUSE));
-            views.setOnClickPendingIntent(R.id.mt_widget_next, button(context, ACTION_NEXT));
+            views.setOnClickPendingIntent(R.id.streamcloud_music_widget_previous, button(context, ACTION_PREVIOUS));
+            views.setOnClickPendingIntent(R.id.streamcloud_music_widget_play, button(context, ACTION_PLAY_PAUSE));
+            views.setOnClickPendingIntent(R.id.streamcloud_music_widget_next, button(context, ACTION_NEXT));
         } else { // nothing in the player: MeeTune opens and the saved song goes on
-            PendingIntent resume = any ? AppShortcuts.open(context, AppShortcuts.MEETUNE_RESUME) : open;
-            views.setOnClickPendingIntent(R.id.mt_widget_previous, resume);
-            views.setOnClickPendingIntent(R.id.mt_widget_play, resume);
-            views.setOnClickPendingIntent(R.id.mt_widget_next, resume);
+            PendingIntent resume = any ? AppShortcuts.open(context, AppShortcuts.STREAMCLOUD_MUSIC_RESUME) : open;
+            views.setOnClickPendingIntent(R.id.streamcloud_music_widget_previous, resume);
+            views.setOnClickPendingIntent(R.id.streamcloud_music_widget_play, resume);
+            views.setOnClickPendingIntent(R.id.streamcloud_music_widget_next, resume);
         }
-        views.setOnClickPendingIntent(R.id.mt_widget_shuffle, button(context, ACTION_SHUFFLE));
+        views.setOnClickPendingIntent(R.id.streamcloud_music_widget_shuffle, button(context, ACTION_SHUFFLE));
         manager.updateAppWidget(name, views);
     }
 
     /** How solid the widgets' glass (and the card's cover) is, 0 clear to 100 solid. */
     static int glass(Context context) {
-        return MeeTune.prefs(context).getInt("widget_glass", DEFAULT_GLASS);
+        return StreamCloudMusic.prefs(context).getInt("widget_glass", DEFAULT_GLASS);
     }
 
     static void setGlass(Context context, int percent) {
-        MeeTune.prefs(context).edit().putInt("widget_glass", percent).apply();
+        StreamCloudMusic.prefs(context).edit().putInt("widget_glass", percent).apply();
         refresh(context.getApplicationContext());
     }
 

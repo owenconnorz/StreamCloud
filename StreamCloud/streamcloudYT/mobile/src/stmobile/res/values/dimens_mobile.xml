@@ -72,5 +72,5 @@
     <!-- The room a list's end leaves for the "Search settings" pill floating over it (52dp + gap). -->
     <dimen name="mobile_settings_search_room">60dp</dimen>
     <!-- MEETUNE: the nav bar plus a mini card over it -->
-    <dimen name="meetune_bottom_clearance">120dp</dimen>
+    <dimen name="streamcloud_music_bottom_clearance">120dp</dimen>
 </resources>

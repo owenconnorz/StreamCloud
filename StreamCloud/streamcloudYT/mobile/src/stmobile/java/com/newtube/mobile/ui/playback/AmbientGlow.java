@@ -403,7 +403,7 @@ public final class AmbientGlow implements Runnable {
             for (int hue = 0; hue < 12; hue++) {
                 if (!taken[hue] && (best < 0 || weight[hue] > weight[best])) best = hue;
             }
-            if (best < 0 || weight[best] < pixels.length * MeeTunePlayerSkin.MIN_COLOUR_SHARE / 2) break;
+            if (best < 0 || weight[best] < pixels.length * StreamCloudMusicPlayerSkin.MIN_COLOUR_SHARE / 2) break;
             Color.RGBToHSV(Math.round(sum[best][0] / weight[best]), Math.round(sum[best][1] / weight[best]),
                     Math.round(sum[best][2] / weight[best]), hsv);
             hsv[1] = Math.min(hsv[1], 0.8f); // never neon

@@ -510,7 +510,7 @@ final class ShortsOverlay {
     }
 
     void setLiked(boolean liked) {
-        mLikeIcon.setImageResource(liked ? R.drawable.ic_meetune_heart_filled : R.drawable.ic_meetune_heart);
+        mLikeIcon.setImageResource(liked ? R.drawable.ic_streamcloud_music_heart_filled : R.drawable.ic_streamcloud_music_heart);
         mLikeIcon.setSelected(liked);
         if (liked != mLiked && justTapped(mLikeTapAt)) {
             mLikeTapAt = 0;
@@ -525,8 +525,8 @@ final class ShortsOverlay {
 
     /** The broken heart fills while the short is disliked, as the heart does while it is liked. */
     void setDisliked(boolean disliked) {
-        mDislikeIcon.setImageResource(disliked ? R.drawable.ic_meetune_heart_broken_filled
-                : R.drawable.ic_meetune_heart_broken);
+        mDislikeIcon.setImageResource(disliked ? R.drawable.ic_streamcloud_music_heart_broken_filled
+                : R.drawable.ic_streamcloud_music_heart_broken);
         mDislikeIcon.setSelected(disliked);
         if (disliked != mDisliked && justTapped(mDislikeTapAt)) {
             mDislikeTapAt = 0;

@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -38,14 +38,15 @@ import java.util.Set;
  * any other provider is saved. Demand-driven like the video side: it syncs when turned on, when
  * the picks change and on Sync now, never on a timer. Nothing is deleted to make room.
  */
-public final class MeeTuneOffline {
-    private static final String TAG = "MeeTuneOffline";
-    private static final String WORK = "meetune_smart_offline";
+class StreamCloudMusicOfflineBase {
+    private static final String TAG = "StreamCloudMusicOffline";
+    private static final String WORK = "streamcloud_music_smart_offline";
+    private static final String LEGACY_WORK = "meetune_smart_offline";
     private static final String LIKED = "VLLM";
     private static final String SEP = "\u001F";
     public static final int[] LIMITS_GB = {1, 2, 5, 10, 20, 0};
 
-    private MeeTuneOffline() {
+    protected StreamCloudMusicOfflineBase() {
     }
 
     static boolean enabled(Context context) {
@@ -55,7 +56,10 @@ public final class MeeTuneOffline {
     static void setEnabled(Context context, boolean on) {
         prefs(context).edit().putBoolean("offline_on", on).apply();
         if (on) sync(context);
-        else WorkManager.getInstance(context).cancelUniqueWork(WORK);
+        else {
+            WorkManager.getInstance(context).cancelUniqueWork(WORK);
+            WorkManager.getInstance(context).cancelUniqueWork(LEGACY_WORK);
+        }
     }
 
     static boolean liked(Context context) {
@@ -114,7 +118,9 @@ public final class MeeTuneOffline {
 
     /** Queues what the picks hold and isn't here yet; Wi-Fi only unless mobile data is allowed. */
     static void sync(Context context) {
-        WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE,
+        WorkManager manager = WorkManager.getInstance(context);
+        manager.cancelUniqueWork(LEGACY_WORK);
+        manager.enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE,
                 new OneTimeWorkRequest.Builder(Job.class)
                         .setConstraints(new Constraints.Builder()
                                 .setRequiredNetworkType(mobileData(context) && !AutoDownload.wifiOnlyAll(context)
@@ -132,7 +138,7 @@ public final class MeeTuneOffline {
         Map<String, MusicApi.Item> songs = new LinkedHashMap<>(); // in order, each once
         for (String id : ids) {
             try {
-                List<MusicApi.Shelf> shelves = MeeTuneLibrary.isPlaylist(id) ? MeeTuneLibrary.songs(context, id)
+                List<MusicApi.Shelf> shelves = StreamCloudMusicLibrary.isPlaylist(id) ? StreamCloudMusicLibrary.songs(context, id)
                         : MusicApi.browse(context, id, null);
                 for (MusicApi.Shelf shelf : shelves) {
                     if (shelf.header) continue;
@@ -162,7 +168,7 @@ public final class MeeTuneOffline {
             }
         }
         boolean limited = false;
-        int quality = MeeTune.downloadQuality(context);
+        int quality = StreamCloudMusic.downloadQuality(context);
         for (MusicApi.Item song : missing) {
             try {
                 MediaItemFormatInfo info = YouTubeMediaItemService.instance().getFormatInfo(song.videoId);
@@ -195,7 +201,7 @@ public final class MeeTuneOffline {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return MeeTune.prefs(context);
+        return StreamCloudMusic.prefs(context);
     }
 
     /** One sync, then the queue drains as any download's does. */

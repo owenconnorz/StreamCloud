@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.os.SystemClock;
 
@@ -7,18 +7,18 @@ import android.os.SystemClock;
  * in the middle, the voice beside it, the highs outside. Each bar is measured against its own last seconds, so
  * a quiet song moves as much as a loud one; quick up, slower down.
  */
-public final class MeeTuneBars {
+class StreamCloudMusicBarsBase {
     private static final int[][] THREE = {{3, 6}, {0, 2}, {7, 9}};
     private static final int[][] FIVE = {{7, 8}, {2, 3}, {0, 1}, {4, 6}, {9, 9}};
     private final int[][] mSplit;
-    private final float[] mBands = new float[MeeTuneEq.BANDS];
+    private final float[] mBands = new float[StreamCloudMusicEq.BANDS];
     private final float[] mHigh, mLow;
     /** Each bar's height, 0..1. */
     public final float[] level;
     private long mLast;
 
     /** Three bars or five. */
-    public MeeTuneBars(int count) {
+    protected StreamCloudMusicBarsBase(int count) {
         mSplit = count == 3 ? THREE : FIVE;
         level = new float[mSplit.length];
         mHigh = new float[mSplit.length];
@@ -28,7 +28,7 @@ public final class MeeTuneBars {
     /** Moves the bars on to now: call once a frame. */
     public void update() {
         long now = SystemClock.uptimeMillis();
-        MeeTuneEq.bands(mBands);
+        StreamCloudMusicEq.bands(mBands);
         step(mBands, Math.min(0.1f, (now - mLast) / 1000f));
         mLast = now;
     }

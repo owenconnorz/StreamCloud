@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -21,7 +21,7 @@ import java.util.Random;
  * colours on a deep ground under a glass sheen, picked from its name, so the same album always
  * gets the same cover and two albums rarely share one.
  */
-final class MeeTuneCover extends Drawable {
+final class StreamCloudMusicCover extends Drawable {
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int mGround;
     private final int[] mColors = new int[3];
@@ -29,12 +29,12 @@ final class MeeTuneCover extends Drawable {
     private final RadialGradient[] mLights = new RadialGradient[3];
     private LinearGradient mSheen;
 
-    MeeTuneCover(@Nullable String name) {
+    StreamCloudMusicCover(@Nullable String name) {
         this(name, -1f);
     }
 
     /** A section card (New releases, a mood): its lights all near its colour. */
-    MeeTuneCover(@Nullable String name, int color) {
+    StreamCloudMusicCover(@Nullable String name, int color) {
         this(name, hue(color));
     }
 
@@ -44,7 +44,7 @@ final class MeeTuneCover extends Drawable {
         return hsv[0];
     }
 
-    private MeeTuneCover(@Nullable String name, float baseHue) {
+    private StreamCloudMusicCover(@Nullable String name, float baseHue) {
         String seed = name != null ? name.trim() : "";
         Random random = new Random(seed.hashCode());
         boolean free = baseHue < 0;

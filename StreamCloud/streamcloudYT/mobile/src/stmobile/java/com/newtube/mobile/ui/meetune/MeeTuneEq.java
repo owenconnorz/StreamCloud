@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -22,7 +22,7 @@ import java.util.Locale;
  * </ul>
  * Balance quietens one ear. Off, or a MeeTube video playing: the processor copies the sound untouched.
  */
-public final class MeeTuneEq {
+class StreamCloudMusicEqBase {
     static final int[] FREQUENCIES = {60, 150, 400, 1000, 2500, 6000, 14000};
     static final String[] LABELS = {"60", "150", "400", "1k", "2.5k", "6k", "14k"};
     static final float MAX_DB = 12f;
@@ -57,12 +57,12 @@ public final class MeeTuneEq {
     private static volatile boolean sPlaying;
     private static boolean sLoaded;
 
-    private MeeTuneEq() {
+    protected StreamCloudMusicEqBase() {
     }
 
     /** A processor for one audio sink; it follows every change here live. */
     public static AudioProcessor processor(Context context) {
-        synchronized (MeeTuneEq.class) {
+        synchronized (StreamCloudMusicEq.class) {
             if (!sLoaded) {
                 sLoaded = true;
                 apply(context);
@@ -166,13 +166,13 @@ public final class MeeTuneEq {
         sPlaying = playing;
     }
 
-    /** A MeeTune song is playing now (MeeTuneSpatial follows it too). */
+    /** A StreamCloud Music song is playing now (spatial processing follows it too). */
     static boolean isPlaying() {
         return sPlaying;
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences("meetune", Context.MODE_PRIVATE);
+        return StreamCloudMusic.prefs(context);
     }
 
     // ------------------------------------------------------------------------------ settings

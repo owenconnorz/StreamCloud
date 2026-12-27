@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -45,34 +45,20 @@ import okhttp3.Response;
 /**
  * A song's canvas: a short silent loop over its cover. Asked of, in order:
  * <ol>
- * <li>Spotify's own canvas, when "Spotify canvas first" is on and Spotify is signed in ({@link MeeTuneSpotify});</li>
+ * <li>Spotify's own canvas, when "Spotify canvas first" is on and Spotify is signed in ({@link StreamCloudMusicSpotify});</li>
  * <li>an animated cover: Apple Music's motion artwork, Tidal's video cover, then the community canvas
  *     list;</li>
  * <li>a music-video loop: a few seconds of the song's official music video, picked from its most
  *     replayed moment, fetched once (on Wi-Fi unless allowed on mobile data) and played from the phone after.</li>
  * </ol>
- * Each source can be switched off in MeeTune's settings; a song can be left without one, or without its
+ * Each source can be switched off in StreamCloud Music settings; a song can be left without one, or without its
  * video, from the player's menu. Cover and Spotify answers are remembered for the run, a miss too.
  *
  * <p>Everything here uses its own plain connection, not the app's InnerTube client: its interceptors
  * add YouTube's headers, which have no business going to someone else's server. The music video's
- * bytes come through {@link StreamFetcher} (MeeTube's media client), like a download's.
+ * bytes come through {@link StreamFetcher} (StreamCloud's media client), like a download's.
  */
-public final class MeeTuneCanvas {
-    /** What the player plays: a link or a file, the whole of it or {@code startMs..endMs} round and round. */
-    public static final class Clip {
-        public final String uri;
-        public final long startMs;
-        /** 0: the whole clip. */
-        public final long endMs;
-
-        Clip(String uri, long startMs, long endMs) {
-            this.uri = uri;
-            this.startMs = startMs;
-            this.endMs = endMs;
-        }
-    }
-
+class StreamCloudMusicCanvasBase {
     private static final String INDEX = "https://vivimusicanvas.mkmdevilmi.workers.dev/canvas.json";
     private static final long INDEX_TTL_MS = 30L * 60 * 1000;
     /** How long a music-video loop runs: cut to whole fragments, so up to a fragment more. */
@@ -95,13 +81,13 @@ public final class MeeTuneCanvas {
     private static String sAppleToken;
     private static long sAppleTokenUntil;
 
-    private MeeTuneCanvas() {
+    protected StreamCloudMusicCanvasBase() {
     }
 
     // ------------------------------------------------------------------------------ settings
 
     public static boolean covers(Context c) {
-        return MeeTune.prefs(c).getBoolean("canvas_covers", true);
+        return StreamCloudMusic.prefs(c).getBoolean("canvas_covers", true);
     }
 
     public static void setCovers(Context c, boolean on) {
@@ -109,7 +95,7 @@ public final class MeeTuneCanvas {
     }
 
     public static boolean videoLoops(Context c) {
-        return MeeTune.prefs(c).getBoolean("canvas_video", true);
+        return StreamCloudMusic.prefs(c).getBoolean("canvas_video", true);
     }
 
     public static void setVideoLoops(Context c, boolean on) {
@@ -117,7 +103,7 @@ public final class MeeTuneCanvas {
     }
 
     public static boolean spotifyFirst(Context c) {
-        return MeeTune.prefs(c).getBoolean("canvas_spotify", false);
+        return StreamCloudMusic.prefs(c).getBoolean("canvas_spotify", false);
     }
 
     public static void setSpotifyFirst(Context c, boolean on) {
@@ -126,7 +112,7 @@ public final class MeeTuneCanvas {
 
     /** Music-video loops may be fetched on mobile data (off: Wi-Fi only). Data Saver never fetches them. */
     public static boolean loopsOnMobile(Context c) {
-        return MeeTune.prefs(c).getBoolean("canvas_mobile", false);
+        return StreamCloudMusic.prefs(c).getBoolean("canvas_mobile", false);
     }
 
     public static void setLoopsOnMobile(Context c, boolean on) {
@@ -135,7 +121,7 @@ public final class MeeTuneCanvas {
 
     /** Lighter loops: cut from the 480p stream instead of 720p, about half the size. */
     public static boolean lighter(Context c) {
-        return MeeTune.prefs(c).getBoolean("canvas_light", false);
+        return StreamCloudMusic.prefs(c).getBoolean("canvas_light", false);
     }
 
     public static void setLighter(Context c, boolean on) {
@@ -143,7 +129,7 @@ public final class MeeTuneCanvas {
     }
 
     private static void put(Context c, String key, boolean on) {
-        MeeTune.prefs(c).edit().putBoolean(key, on).apply();
+        StreamCloudMusic.prefs(c).edit().putBoolean(key, on).apply();
         synchronized (COVERS) {
             SPOTIFY.clear(); // a source switched: every song asks again
             COVERS.clear();
@@ -172,7 +158,7 @@ public final class MeeTuneCanvas {
 
     /** The song's music-video loop moves on to its next most replayed part. */
     public static void nextPart(Context c, String songId) {
-        SharedPreferences p = MeeTune.prefs(c);
+        SharedPreferences p = StreamCloudMusic.prefs(c);
         p.edit().putInt("canvas_part_" + songId, p.getInt("canvas_part_" + songId, 0) + 1).apply();
     }
 
@@ -185,13 +171,13 @@ public final class MeeTuneCanvas {
     }
 
     private static boolean inSet(Context c, String key, String id) {
-        return MeeTune.prefs(c).getStringSet(key, java.util.Collections.emptySet()).contains(id);
+        return StreamCloudMusic.prefs(c).getStringSet(key, java.util.Collections.emptySet()).contains(id);
     }
 
     private static void toSet(Context c, String key, String id, boolean in) {
-        Set<String> set = new HashSet<>(MeeTune.prefs(c).getStringSet(key, java.util.Collections.emptySet()));
+        Set<String> set = new HashSet<>(StreamCloudMusic.prefs(c).getStringSet(key, java.util.Collections.emptySet()));
         if (in) set.add(id); else set.remove(id);
-        MeeTune.prefs(c).edit().putStringSet(key, set).apply();
+        StreamCloudMusic.prefs(c).edit().putStringSet(key, set).apply();
     }
 
     /**
@@ -210,38 +196,38 @@ public final class MeeTuneCanvas {
     // ------------------------------------------------------------------------------ lookup
 
     /** The song's canvas, or null, on the main thread. */
-    public static void find(Context context, Video video, Consumer<Clip> done) {
+    public static void find(Context context, Video video, Consumer<StreamCloudMusicClip> done) {
         if (video == null || video.videoId == null) return;
         Context app = context.getApplicationContext();
         String id = video.videoId;
-        MusicApi.Item item = MeeTune.item(video);
+        MusicApi.Item item = StreamCloudMusic.item(video);
         String title = item.title != null ? item.title : video.getTitle();
-        String artist = item.artist != null ? item.artist : MeeTune.artist(item.subtitle != null ? item.subtitle : video.getAuthor());
+        String artist = item.artist != null ? item.artist : StreamCloudMusic.artist(item.subtitle != null ? item.subtitle : video.getAuthor());
         String album = item.album;
         long durationMs = durationMs(item.duration);
         WORKER.execute(() -> {
-            Clip clip = null;
+            StreamCloudMusicClip clip = null;
             try {
                 clip = lookup(app, id, title, artist, album, durationMs);
             } catch (Exception e) { // offline or a source hiccup: the still cover, and the next play asks again
-                android.util.Log.w("MeeTuneCanvas", "lookup failed: " + e);
+                android.util.Log.w("StreamCloudMusicCanvas", "lookup failed: " + e);
             }
-            Clip found = clip;
+            StreamCloudMusicClip found = clip;
             new Handler(Looper.getMainLooper()).post(() -> done.accept(found));
         });
     }
 
     @Nullable
-    private static Clip lookup(Context c, String id, @Nullable String title, @Nullable String artist,
+    private static StreamCloudMusicClip lookup(Context c, String id, @Nullable String title, @Nullable String artist,
                                @Nullable String album, long durationMs) throws Exception {
         if (isOff(c, id) || title == null || artist == null) return null;
-        if (spotifyFirst(c) && MeeTuneSpotify.signedIn()) {
-            String url = remembered(SPOTIFY, id, () -> MeeTuneSpotify.canvas(c, title, artist, durationMs));
-            if (url != null) return new Clip(url, 0, 0);
+        if (spotifyFirst(c) && StreamCloudMusicSpotify.signedIn()) {
+            String url = remembered(SPOTIFY, id, () -> StreamCloudMusicSpotify.canvas(c, title, artist, durationMs));
+            if (url != null) return new StreamCloudMusicClip(url, 0, 0);
         }
         if (covers(c)) {
             String url = remembered(COVERS, id, () -> cover(title, artist, album));
-            if (url != null) return new Clip(url, 0, 0);
+            if (url != null) return new StreamCloudMusicClip(url, 0, 0);
         }
         if (videoLoops(c) && !isNotVideo(c, id)) return videoLoop(c, id);
         return null;
@@ -408,7 +394,7 @@ public final class MeeTuneCanvas {
      * start, which is a key frame, so the loop shows at once and comes round without a stall.
      */
     @Nullable
-    private static Clip videoLoop(Context c, String songId) throws Exception {
+    private static StreamCloudMusicClip videoLoop(Context c, String songId) throws Exception {
         String omv;
         synchronized (VIDEOS) {
             omv = VIDEOS.get(songId);
@@ -420,13 +406,13 @@ public final class MeeTuneCanvas {
             }
         }
         if (omv == null || omv.isEmpty()) return null;
-        int part = MeeTune.prefs(c).getInt("canvas_part_" + songId, 0);
+        int part = StreamCloudMusic.prefs(c).getInt("canvas_part_" + songId, 0);
         boolean light = lighter(c);
         File dir = new File(c.getCacheDir(), "canvas");
         String prefix = omv + "_" + part + (light ? "l" : "") + "_";
         File[] kept = dir.listFiles();
         for (int i = 0; kept != null && i < kept.length; i++) {
-            Clip clip = keptLoop(kept[i], prefix);
+            StreamCloudMusicClip clip = keptLoop(kept[i], prefix);
             if (clip != null) {
                 //noinspection ResultOfMethodCallIgnored
                 kept[i].setLastModified(System.currentTimeMillis());
@@ -463,18 +449,18 @@ public final class MeeTuneCanvas {
         File file = new File(dir, prefix + plan.startMs + "_" + end + ".mp4");
         if (!part0.renameTo(file)) return null;
         trim(dir);
-        return new Clip(android.net.Uri.fromFile(file).toString(), plan.startMs, end);
+        return new StreamCloudMusicClip(android.net.Uri.fromFile(file).toString(), plan.startMs, end);
     }
 
     /** {@code <omv>_<part>[l]_<startMs>_<endMs>.mp4}, when it is this prefix's. */
     @Nullable
-    static Clip keptLoop(File file, String prefix) {
+    static StreamCloudMusicClip keptLoop(File file, String prefix) {
         String name = file.getName();
         if (!name.startsWith(prefix) || !name.endsWith(".mp4")) return null;
         String[] times = name.substring(prefix.length(), name.length() - 4).split("_");
         if (times.length != 2) return null;
         long start = parseLong(times[0]), end = parseLong(times[1]);
-        return end > start ? new Clip(android.net.Uri.fromFile(file).toString(), start, end) : null;
+        return end > start ? new StreamCloudMusicClip(android.net.Uri.fromFile(file).toString(), start, end) : null;
     }
 
     private static boolean mayFetch(Context c) {

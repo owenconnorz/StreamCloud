@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- An Explore card (New releases, Charts, a mood): its first song's cover as a stack of songs, two
      narrower dimmer cards peeking out behind the front one. Until the cover loads (or with none),
-     soft blurred lights in the card's colour (MeeTuneCover). -->
+     soft blurred lights in the card's colour (StreamCloudMusicCover). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="178dp"
@@ -10,7 +10,7 @@
     android:clipChildren="false">
 
     <com.google.android.material.card.MaterialCardView
-        android:id="@+id/meetune_mood_back2"
+        android:id="@+id/streamcloud_music_mood_back2"
         android:layout_width="match_parent"
         android:layout_height="110dp"
         android:layout_marginHorizontal="18dp"
@@ -19,7 +19,7 @@
         app:cardElevation="0dp">
 
         <ImageView
-            android:id="@+id/meetune_mood_art_back2"
+            android:id="@+id/streamcloud_music_mood_art_back2"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@null"
@@ -29,7 +29,7 @@
     </com.google.android.material.card.MaterialCardView>
 
     <com.google.android.material.card.MaterialCardView
-        android:id="@+id/meetune_mood_back1"
+        android:id="@+id/streamcloud_music_mood_back1"
         android:layout_width="match_parent"
         android:layout_height="110dp"
         android:layout_marginHorizontal="9dp"
@@ -39,7 +39,7 @@
         app:cardElevation="0dp">
 
         <ImageView
-            android:id="@+id/meetune_mood_art_back1"
+            android:id="@+id/streamcloud_music_mood_art_back1"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@null"
@@ -49,7 +49,7 @@
     </com.google.android.material.card.MaterialCardView>
 
     <com.google.android.material.card.MaterialCardView
-        android:id="@+id/meetune_mood_card"
+        android:id="@+id/streamcloud_music_mood_card"
         android:layout_width="match_parent"
         android:layout_height="110dp"
         android:layout_marginTop="12dp"
@@ -61,7 +61,7 @@
         app:strokeWidth="1dp">
 
         <ImageView
-            android:id="@+id/meetune_mood_art"
+            android:id="@+id/streamcloud_music_mood_art"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@null"
@@ -71,10 +71,10 @@
             android:layout_width="match_parent"
             android:layout_height="70dp"
             android:layout_gravity="bottom"
-            android:background="@drawable/meetune_mood_scrim" />
+            android:background="@drawable/streamcloud_music_mood_scrim" />
 
         <TextView
-            android:id="@+id/meetune_title"
+            android:id="@+id/streamcloud_music_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"

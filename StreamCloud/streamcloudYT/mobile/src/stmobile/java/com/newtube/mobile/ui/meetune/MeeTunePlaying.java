@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -22,7 +22,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
  * itself, so a list never has to be rebound when the song changes; for any other song it draws
  * nothing and looks again in a second.
  */
-final class MeeTunePlaying extends Drawable {
+final class StreamCloudMusicPlaying extends Drawable {
     private static final float REST = 0.35f;
 
     private final Context mContext;
@@ -33,11 +33,11 @@ final class MeeTunePlaying extends Drawable {
     private final Paint mBar = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mRect = new RectF();
     private final float[] mLevel = {REST, REST, REST};
-    private final MeeTuneBars mBars = new MeeTuneBars(3);
+    private final StreamCloudMusicBars mBars = new StreamCloudMusicBars(3);
     private long mLast;
     private final Runnable mTick = this::invalidateSelf;
 
-    private MeeTunePlaying(Context context, String videoId) {
+    private StreamCloudMusicPlaying(Context context, String videoId) {
         mContext = context.getApplicationContext();
         mVideoId = videoId;
         mVeil.setColor(0x33000000);
@@ -50,7 +50,7 @@ final class MeeTunePlaying extends Drawable {
     /** The playing mark for a song's cover; null (no foreground) for an album, artist or playlist. */
     @Nullable
     static Drawable on(Context context, @Nullable String videoId) {
-        return videoId == null ? null : new MeeTunePlaying(context, videoId);
+        return videoId == null ? null : new StreamCloudMusicPlaying(context, videoId);
     }
 
     @Override
@@ -58,7 +58,7 @@ final class MeeTunePlaying extends Drawable {
         PlaybackPresenter player = PlaybackPresenter.instance(mContext);
         Video video = player.getVideo();
         // The last song stays the player's video after it closes: no player, no mark (the cover kept it).
-        boolean current = video != null && player.getView() != null && mVideoId.equals(video.videoId) && MeeTune.isMusic(video);
+        boolean current = video != null && player.getView() != null && mVideoId.equals(video.videoId) && StreamCloudMusic.isMusic(video);
         boolean playing = current && player.isPlaying();
         long now = SystemClock.uptimeMillis();
         boolean settling = false;

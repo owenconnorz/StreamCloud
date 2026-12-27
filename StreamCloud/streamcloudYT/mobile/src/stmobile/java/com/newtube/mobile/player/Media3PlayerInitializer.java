@@ -569,13 +569,13 @@ public class Media3PlayerInitializer {
         protected androidx.media3.exoplayer.audio.AudioSink buildAudioSink(Context context,
                 boolean enableFloatOutput, boolean enableAudioOutputPlaybackParams) {
             // MEETUNE(issue #281): Karaoke, MeeTune songs only; the sink tells it where seeks land, for its cache
-            androidx.media3.common.audio.AudioProcessor karaoke = com.newtube.mobile.ui.meetune.MeeTuneKaraoke.processor(context);
+            androidx.media3.common.audio.AudioProcessor karaoke = com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicKaraoke.processor(context);
             // MEETUNE: its own equalizer, only on MeeTune songs (untouched copy otherwise); the sink tells it when its sound is heard
-            androidx.media3.common.audio.AudioProcessor eq = com.newtube.mobile.ui.meetune.MeeTuneEq.processor(context);
+            androidx.media3.common.audio.AudioProcessor eq = com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicEq.processor(context);
             // MEETUNE: wrapped to ask a USB DAC for bit-perfect output of each song's format
-            return com.newtube.mobile.ui.meetune.MeeTuneBitPerfect.wrap(context,
-                    com.newtube.mobile.ui.meetune.MeeTuneEq.withClock(eq,
-                    com.newtube.mobile.ui.meetune.MeeTuneKaraoke.withSongPosition(karaoke,
+            return com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicBitPerfect.wrap(context,
+                    com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicEq.withClock(eq,
+                    com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicKaraoke.withSongPosition(karaoke,
                     new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
@@ -584,8 +584,8 @@ public class Media3PlayerInitializer {
                             karaoke,
                             eq,
                             // MEETUNE(issue #262): Spatial sound, after the equalizer, MeeTune songs only
-                            com.newtube.mobile.ui.meetune.MeeTuneSpatial.processor(context),
-                            com.newtube.mobile.ui.meetune.MeeTuneSlowed.processor(context), // MEETUNE: Slowed + reverb, songs only
+                            com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicSpatial.processor(context),
+                            com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicSlowed.processor(context),
                             mBassSwap.processor(), // MEETUNE(automix)
                             StableVolume.processor(context)}) // MEETUBE(issue #663): last, it levels what is heard
                     .build())));

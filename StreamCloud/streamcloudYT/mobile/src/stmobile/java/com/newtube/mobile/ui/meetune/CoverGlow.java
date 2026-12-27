@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.graphics.Bitmap;
 import android.graphics.BlurMaskFilter;
@@ -17,7 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.card.MaterialCardView;
 import com.liskovsoft.smartyoutubetv2.tv.R;
-import com.newtube.mobile.ui.playback.MeeTunePlayerSkin;
+import com.newtube.mobile.ui.playback.StreamCloudMusicPlayerSkin;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -61,7 +61,7 @@ final class CoverGlow extends RecyclerView.ItemDecoration {
 
     @Override
     public void onDraw(@NonNull Canvas canvas, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
-        if (!MeeTune.coverGlow(parent.getContext())) return;
+        if (!StreamCloudMusic.coverGlow(parent.getContext())) return;
         // MEETUBE(issue #471): the Home effect's frames take the glow's share, for the same smoothness.
         if (com.newtube.mobile.ui.common.HomeEffect.running(parent.getContext())) return;
         for (int i = 0; i < parent.getChildCount(); i++) {
@@ -72,7 +72,7 @@ final class CoverGlow extends RecyclerView.ItemDecoration {
     private void draw(Canvas canvas, RecyclerView list, View view) {
         if (view.getVisibility() != View.VISIBLE || view.getAlpha() < 0.05f) return;
         if (view instanceof RecyclerView) return; // a shelf inside the list glows its own covers
-        if (view.getId() == R.id.meetune_art && view instanceof ImageView) {
+        if (view.getId() == R.id.streamcloud_music_art && view instanceof ImageView) {
             glow(canvas, list, (ImageView) view);
             return;
         }
@@ -84,12 +84,12 @@ final class CoverGlow extends RecyclerView.ItemDecoration {
 
     private void glow(Canvas canvas, RecyclerView list, ImageView art) {
         Drawable cover = art.getDrawable();
-        boolean icon = cover instanceof MeeTuneGlyphCard; // an icon card (New playlist): no art, a soft white glow, a shadow in light
+        boolean icon = cover instanceof StreamCloudMusicGlyphCard; // an icon card (New playlist): no art, a soft white glow, a shadow in light
         if (cover == null || (!icon && cover.getIntrinsicWidth() <= 0)) return;
         Integer accent = icon ? Integer.valueOf(com.newtube.mobile.ui.common.ThemeMode.isLight(art.getContext()) ? 0xFF000000 : 0xFFF2F2F2)
                 : ACCENTS.get(cover);
         if (accent == null) {
-            accent = MeeTunePlayerSkin.accent(cover);
+            accent = StreamCloudMusicPlayerSkin.accent(cover);
             ACCENTS.put(cover, accent);
         }
         boolean grey = icon || accent == 0xFFF2F2F2; // black and white or grey: a softer white glow

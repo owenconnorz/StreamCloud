@@ -1026,7 +1026,7 @@ public class MobileBrowseActivity extends MobileActivity
         mMiniClosing = false;
         MiniPlayerBridge.setClosing(null);
         foldMiniCard();
-        if (MiniPlayerBridge.close()) { // MEETUNE: the other side's session lives on, paused: its sound back
+        if (MiniPlayerBridge.close()) { // StreamCloud Music: the other side's session lives on, paused: its sound back
             MiniPlayerBridge.setVolume(mMiniVolumeBeforeClose);
         }
     }
@@ -1044,7 +1044,7 @@ public class MobileBrowseActivity extends MobileActivity
     private void syncMiniPlayer() {
         finishMiniClose(); // a card closing when this runs is closed, not brought back
         ExoPlayer player = MiniPlayerBridge.getPlayer();
-        if (player == null || !MiniPlayerBridge.claim(false)) { // MEETUNE: a song stays in MeeTune
+        if (player == null || !MiniPlayerBridge.claim(false)) { // StreamCloud Music keeps the song session
             hideMiniPlayer();
             return;
         }
@@ -1958,11 +1958,11 @@ public class MobileBrowseActivity extends MobileActivity
     }
 
     private void openStreamCloudTab(String route) {
-        // The Music destination inside MeeTube should open MeeTube's own MeeTune screen.
-        // Do not fall through to StreamCloud Music when MeeTune is disabled in Advanced settings.
+        // The Music destination should open StreamCloud Music.
+        // Do not fall through to another section when Music is disabled in Advanced settings.
         // Movies and Library remain StreamCloud destinations in the host app.
         if ("music".equals(route)) {
-            com.newtube.mobile.ui.meetune.MeeTune.open(this);
+            com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.open(this);
             return;
         }
         Intent intent = new Intent()
@@ -2956,7 +2956,7 @@ public class MobileBrowseActivity extends MobileActivity
                 && mBottomNav.getMenu().findItem(toMenuItemId(mCurrentSectionId)) == null;
         mTopBar.show(subScreen, mYouShowing ? getString(R.string.mobile_nav_you) : getCurrentSectionTitle());
         updateChipRow();
-        syncMeeTuneHint();
+        syncStreamCloudMusicHint();
         syncHomeEffect();
     }
 
@@ -2985,14 +2985,14 @@ public class MobileBrowseActivity extends MobileActivity
 
     /**
      * MEETUBE(issue #471): once, after the update, a frosted card under the logo: background
-     * effects are in Settings. It waits for the MeeTune card, which sits in the same place.
+     * effects are in Settings. It waits for the Music card, which sits in the same place.
      */
     private void syncEffectsHint() {
         View hint = findViewById(R.id.mobile_effects_hint);
         View brand = findViewById(R.id.mobile_brand_glass);
         if (hint == null) return;
         boolean show = brand != null && com.newtube.mobile.ui.common.HomeEffect.hintDue(this)
-                && !com.newtube.mobile.ui.meetune.MeeTune.homeHint(this)
+                && !com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.homeHint(this)
                 && !mYouShowing && mCurrentSectionId == MediaGroup.TYPE_HOME
                 && findViewById(R.id.mobile_title_back).getVisibility() != View.VISIBLE;
         if (!show) {
@@ -3000,7 +3000,7 @@ public class MobileBrowseActivity extends MobileActivity
             return;
         }
         com.newtube.mobile.ui.common.HomeEffect.hintShown(this);
-        com.newtube.mobile.ui.meetune.MeeTune.showSwitchHint(this, hint, brand, findViewById(R.id.mobile_blur_target),
+        com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.showSwitchHint(this, hint, brand, findViewById(R.id.mobile_blur_target),
                 R.id.mobile_effects_hint_close, () -> {
                     com.newtube.mobile.ui.common.HomeEffect.closeHint(this);
                     startActivity(com.newtube.mobile.ui.settings.MobileSettingsActivity.intent(this,
@@ -3009,13 +3009,12 @@ public class MobileBrowseActivity extends MobileActivity
     }
 
     /**
-     * MEETUNE: "Tap the icon to switch to MeeTune" under the brand pill, on Home's own screen only,
-     * until its X closes it or the user first switches to MeeTune. It rides with the pill.
+     * StreamCloud Music: the tap hint below the brand pill appears on Home until dismissed or Music opens.
      */
-    private void syncMeeTuneHint() {
-        View hint = findViewById(R.id.mobile_meetune_hint);
+    private void syncStreamCloudMusicHint() {
+        View hint = findViewById(R.id.mobile_streamcloud_music_hint);
         View brand = findViewById(R.id.mobile_brand_glass);
-        boolean show = hint != null && brand != null && com.newtube.mobile.ui.meetune.MeeTune.homeHint(this)
+        boolean show = hint != null && brand != null && com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.homeHint(this)
                 && !mYouShowing && mCurrentSectionId == MediaGroup.TYPE_HOME
                 && findViewById(R.id.mobile_title_back).getVisibility() != View.VISIBLE;
         if (hint == null) return;
@@ -3023,9 +3022,9 @@ public class MobileBrowseActivity extends MobileActivity
             hint.setVisibility(View.GONE);
             return;
         }
-        com.newtube.mobile.ui.meetune.MeeTune.showSwitchHint(this, hint, brand, findViewById(R.id.mobile_blur_target),
-                R.id.mobile_meetune_hint_close, () -> com.newtube.mobile.ui.meetune.MeeTune.open(this),
-                () -> com.newtube.mobile.ui.meetune.MeeTune.closeHomeHint(this));
+        com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.showSwitchHint(this, hint, brand, findViewById(R.id.mobile_blur_target),
+                R.id.mobile_streamcloud_music_hint_close, () -> com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.open(this),
+                () -> com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.closeHomeHint(this));
     }
 
     /** MEETUBE(you page): Subscriptions and Downloads stay in Library while on the bottom bar too. */
@@ -3450,7 +3449,7 @@ public class MobileBrowseActivity extends MobileActivity
         mCurrentSectionId = sectionId;
         showNav();
         updateStrip();
-        syncMeeTuneHint();
+        syncStreamCloudMusicHint();
         syncHomeEffect();
         applyVideoLayout();
         paintCachedSnapshot(sectionId, switched);
@@ -4803,15 +4802,15 @@ public class MobileBrowseActivity extends MobileActivity
     /** MEETUBE(issue #378): an entry of the app icon's menu (AppShortcuts), opened from Home. */
     private void openShortcut(@Nullable String target) {
         if (target == null) return;
-        if (target.startsWith(com.newtube.mobile.ui.common.AppShortcuts.MEETUNE)
-                && com.newtube.mobile.ui.meetune.MeeTune.off(this)) return; // off: the app just opens
+        if (target.startsWith(com.newtube.mobile.ui.common.AppShortcuts.STREAMCLOUD_MUSIC)
+                && com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.off(this)) return; // off: the app just opens
         switch (target) {
-            case com.newtube.mobile.ui.common.AppShortcuts.MEETUNE:
-                com.newtube.mobile.ui.meetune.MeeTune.openFromShortcut(this);
+            case com.newtube.mobile.ui.common.AppShortcuts.STREAMCLOUD_MUSIC:
+                com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.openFromShortcut(this);
                 break;
-            case com.newtube.mobile.ui.common.AppShortcuts.MEETUNE_RESUME:
-                com.newtube.mobile.ui.meetune.MeeTune.openFromShortcut(this);
-                com.newtube.mobile.ui.meetune.MeeTune.resume(this);
+            case com.newtube.mobile.ui.common.AppShortcuts.STREAMCLOUD_MUSIC_RESUME:
+                com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.openFromShortcut(this);
+                com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.resume(this);
                 break;
             case com.newtube.mobile.ui.common.AppShortcuts.SEARCH:
                 SearchPresenter.instance(this).startSearch(null);
@@ -4878,7 +4877,7 @@ public class MobileBrowseActivity extends MobileActivity
 
         List<DownloadItem> items = new ArrayList<>();
         for (DownloadItem item : DownloadRegistry.instance(this).itemsNewestFirst()) {
-            if (!item.song) items.add(item); // MeeTune's songs are not on this page
+            if (!item.song) items.add(item); // StreamCloud Music songs are not on this page
         }
         Set<String> shown = new HashSet<>();
         for (Video card : downloadCards()) {
@@ -5144,7 +5143,7 @@ public class MobileBrowseActivity extends MobileActivity
         if (mOfflineWatch == null) mOfflineWatch = new com.newtube.mobile.ui.common.OfflineWatch(this, this::syncOffline);
         mOfflineWatch.start();
         com.newtube.mobile.downloads.DownloadRegistry.saveMissingSponsorBlock(this); // MEETUBE(issue #366)
-        syncMeeTuneHint(); // MEETUNE
+        syncStreamCloudMusicHint();
         syncHomeEffect();
         openShortcut(com.newtube.mobile.ui.common.AppShortcuts.take()); // MEETUBE(issue #378)
         // MEETUBE(nav style): Settings > Customization's style, size and spacing.
@@ -5794,7 +5793,7 @@ public class MobileBrowseActivity extends MobileActivity
             }
             mCurrentSectionId = section.getId();
             updateStrip();
-            syncMeeTuneHint();
+            syncStreamCloudMusicHint();
             syncHomeEffect();
             applyVideoLayout();
             paintCachedSnapshot(section.getId(), switched);
@@ -5938,7 +5937,7 @@ public class MobileBrowseActivity extends MobileActivity
             checkFeedRunway();
             maybeLaunchShorts();
             if (mCurrentSectionId == MediaGroup.TYPE_HOME && !mAwaitingFreshContent && !mCurrentVideos.isEmpty()) {
-                com.newtube.mobile.ui.meetune.MeeTune.warmUp(this); // MEETUNE: its Home, behind ours
+                com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.warmUp(this); // StreamCloud Music: its Home, behind ours
             }
 
             if (isDownloadsSectionShowing()) {

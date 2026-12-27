@@ -8,7 +8,7 @@ import android.util.Log;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.newtube.mobile.player.Media3PlayerController;
-import com.newtube.mobile.ui.meetune.MeeTune;
+import com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic;
 
 import org.json.JSONObject;
 
@@ -16,15 +16,15 @@ import java.lang.ref.WeakReference;
 import java.util.Locale;
 
 /**
- * MEETUBE(discord): the player's state as a Discord activity. A MeeTune song is "Listening to
- * MeeTune", anything else "Watching MeeTube". Discord runs the progress bar on its own clock from
+ * MEETUBE(discord): the player's state as a Discord activity. A StreamCloud Music song is "Listening to
+ * StreamCloud Music", anything else "Watching MeeTube". Discord runs the progress bar on its own clock from
  * two instants, so only play, pause, seek, speed and a new video send anything; a pause takes the
  * card down, or Discord would keep counting. Updates wait 1 s, so scrubbing or a quick pause and
  * play sends one. Main thread only.
  */
 public final class DiscordPresence {
     /**
-     * MeeTube's and MeeTune's Discord application ids (discord.com/developers/applications). Empty
+     * MeeTube and StreamCloud Music Discord application IDs. Empty
      * means no artwork and no button on the card; the rest works without them.
      */
     static final String MEETUBE_APP_ID = "1575206723822682123";
@@ -76,7 +76,7 @@ public final class DiscordPresence {
     private static String activity(Media3PlayerController player) {
         Video video = player.getVideo();
         if (video == null || video.videoId == null || !player.isPlaying()) return null;
-        boolean music = MeeTune.isMusic(video);
+        boolean music = StreamCloudMusic.isMusic(video);
         if (!(music ? DiscordAddon.music(sContext) : DiscordAddon.videos(sContext))) return null;
         float speed = player.getSpeed() > 0 ? player.getSpeed() : 1f;
         long now = System.currentTimeMillis();
@@ -86,7 +86,7 @@ public final class DiscordPresence {
             JSONObject a = new JSONObject()
                     .put("type", music ? "listening" : "watching")
                     .put("appId", music ? MEETUNE_APP_ID : MEETUBE_APP_ID)
-                    .put("name", music ? "MeeTune" : "MeeTube")
+                    .put("name", music ? "StreamCloud Music" : "MeeTube")
                     .put("details", title)
                     .put("state", video.getAuthor() != null ? video.getAuthor() : "")
                     .put("image", video.cardImageUrl != null && video.cardImageUrl.startsWith("https://")

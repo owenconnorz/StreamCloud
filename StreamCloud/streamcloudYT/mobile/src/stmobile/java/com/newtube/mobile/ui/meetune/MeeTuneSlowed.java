@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -20,7 +20,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * processor adds a hall reverb (Freeverb's combs and allpasses) and a bass shelf below ~120 Hz, only on
  * MeeTune songs; off, or a MeeTube video, it is an untouched copy. Changes glide in over ~50 ms.
  */
-public final class MeeTuneSlowed {
+class StreamCloudMusicSlowedBase {
     static final float[] SLOWED = {0.85f, 0.4f, 0.2f};
     static final float[] NIGHTCORE = {1.25f, 0f, 0f};
 
@@ -29,7 +29,7 @@ public final class MeeTuneSlowed {
     private static volatile float sBass;
     private static final CopyOnWriteArrayList<Runnable> sListeners = new CopyOnWriteArrayList<>();
 
-    private MeeTuneSlowed() {
+    protected StreamCloudMusicSlowedBase() {
     }
 
     public static AudioProcessor processor(Context context) {
@@ -38,7 +38,7 @@ public final class MeeTuneSlowed {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences("meetune", Context.MODE_PRIVATE);
+        return StreamCloudMusic.prefs(context);
     }
 
     private static void load(Context context) {
@@ -53,7 +53,7 @@ public final class MeeTuneSlowed {
     }
 
     public static boolean isActive(Context context) {
-        return isOn(context) && (MeeTune.speed(context) != 1f || reverb(context) > 0f || bass(context) > 0f);
+        return isOn(context) && (StreamCloudMusic.speed(context) != 1f || reverb(context) > 0f || bass(context) > 0f);
     }
 
     static float reverb(Context context) {
@@ -81,16 +81,16 @@ public final class MeeTuneSlowed {
     /** MEETUNE: a song's pitch: the speed's while slowed (or 1 with Keep original pitch); {@code pitch} when off. */
     public static float pitch(Context context, float pitch) {
         if (!isOn(context)) return pitch;
-        return keepPitch(context) ? 1f : MeeTune.speed(context);
+        return keepPitch(context) ? 1f : StreamCloudMusic.speed(context);
     }
 
     /** For the chip: "0.85x · Reverb · Bass", what is changed. */
     static String label(Context context) {
         StringBuilder text = new StringBuilder();
-        float speed = MeeTune.speed(context);
+        float speed = StreamCloudMusic.speed(context);
         if (speed != 1f) text.append(String.format(java.util.Locale.getDefault(), "%.2fx", speed).replace(".00x", "x"));
-        if (reverb(context) > 0f) join(text).append(context.getString(R.string.meetune_slowed_reverb));
-        if (bass(context) > 0f) join(text).append(context.getString(R.string.meetune_slowed_bass));
+        if (reverb(context) > 0f) join(text).append(context.getString(R.string.streamcloud_music_slowed_reverb));
+        if (bass(context) > 0f) join(text).append(context.getString(R.string.streamcloud_music_slowed_bass));
         return text.toString();
     }
 
@@ -193,7 +193,7 @@ public final class MeeTuneSlowed {
             int size = input.remaining();
             if (size == 0) return;
             ByteBuffer output = replaceOutputBuffer(size);
-            boolean music = MeeTuneEq.isPlaying();
+            boolean music = StreamCloudMusicEq.isPlaying();
             float goal = music ? Math.max(0f, sReverb) : 0f;
             float bassGoal = music ? sBass : 0f;
             if (goal == 0f && mWet < 1e-4f && bassGoal == 0f && mBassWet < 1e-4f) {

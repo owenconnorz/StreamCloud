@@ -1,90 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="meetune_try">Dùng thử Music</string>
+    <string name="streamcloud_music_try">Dùng thử Music</string>
     <string name="streamcloud_music_home">Trang chủ</string>
-    <string name="meetune_explore">Khám phá</string>
-    <string name="meetune_library">Thư viện</string>
-    <string name="meetune_search">Tìm kiếm</string>
-    <string name="meetune_search_hint">Bài hát, album, nghệ sĩ</string>
-    <string name="meetune_back">Quay lại</string>
-    <string name="meetune_settings">Cài đặt Music</string>
+    <string name="streamcloud_music_explore_label">Khám phá</string>
+    <string name="streamcloud_music_library_label">Thư viện</string>
+    <string name="streamcloud_music_search_label">Tìm kiếm</string>
+    <string name="streamcloud_music_search_hint">Bài hát, album, nghệ sĩ</string>
+    <string name="streamcloud_music_back">Quay lại</string>
+    <string name="streamcloud_music_settings_label">Cài đặt Music</string>
     <string name="streamcloud_music_stats_hero_label">trong Music hôm nay</string>
     <string name="streamcloud_music_stats_listened">Đã nghe</string>
     <string name="streamcloud_music_stats_day">%1$s: %2$s trong Music, đã nghe %3$s, %4$s bài hát</string>
-    <string name="meetune_sleep_idle">Hẹn giờ tắt · %1$d phút</string>
-    <string name="meetune_sleep_running">Hẹn giờ tắt · %1$s</string>
-    <string name="meetune_account">Tài khoản và cài đặt</string>
+    <string name="streamcloud_music_sleep_idle">Hẹn giờ tắt · %1$d phút</string>
+    <string name="streamcloud_music_sleep_running">Hẹn giờ tắt · %1$s</string>
+    <string name="streamcloud_music_account">Tài khoản và cài đặt</string>
     <string name="streamcloud_music_add_account">Thêm tài khoản</string>
-    <string name="meetune_to_meetube">Quay lại StreamCloud</string>
-    <string name="meetune_show_all">Hiện tất cả</string>
-    <string name="meetune_more">Thêm</string>
-    <string name="meetune_play">Phát</string>
+    <string name="streamcloud_music_to_meetube">Quay lại StreamCloud</string>
+    <string name="streamcloud_music_show_all">Hiện tất cả</string>
+    <string name="streamcloud_music_more">Thêm</string>
+    <string name="streamcloud_music_play">Phát</string>
     <string name="streamcloud_music_play_pause">Phát hoặc tạm dừng</string>
-    <string name="meetune_next">Tiếp theo</string>
+    <string name="streamcloud_music_next">Tiếp theo</string>
     <string name="streamcloud_music_lyrics_finding">Đang tìm lời bài hát</string>
     <string name="streamcloud_music_lyrics_coming">Đang tải lời bài hát…</string>
     <string name="streamcloud_music_lyrics_none">Không có lời cho bài hát này</string>
-    <string name="meetune_share">Chia sẻ</string>
-    <string name="meetune_shuffle">Phát ngẫu nhiên</string>
-    <string name="meetune_mood">Tìm theo tâm trạng</string>
+    <string name="streamcloud_music_share">Chia sẻ</string>
+    <string name="streamcloud_music_shuffle">Phát ngẫu nhiên</string>
+    <string name="streamcloud_music_mood">Tìm theo tâm trạng</string>
     <string name="streamcloud_music_error">Không thể kết nối với YouTube Music.</string>
     <string name="streamcloud_music_retry">Thử lại</string>
     <string name="streamcloud_music_empty">Chưa có gì ở đây cả.</string>
-    <string name="meetune_search_empty">Tìm kiếm bài hát, album và nghệ sĩ.</string>
-    <string name="meetune_library_signed_out">Đăng nhập vào YouTube để xem danh sách phát, album và bài hát đã thích của bạn.</string>
-    <string name="meetune_sign_in">Đăng nhập</string>
+    <string name="streamcloud_music_search_empty">Tìm kiếm bài hát, album và nghệ sĩ.</string>
+    <string name="streamcloud_music_library_signed_out">Đăng nhập vào YouTube để xem danh sách phát, album và bài hát đã thích của bạn.</string>
+    <string name="streamcloud_music_sign_in">Đăng nhập</string>
     <string name="streamcloud_music_liked">Nhạc đã thích</string>
-    <string name="meetune_playlist">Danh sách phát</string>
-    <string name="meetune_explicit">Nhạy cảm</string>
-    <string name="meetune_clear">Xóa</string>
+    <string name="streamcloud_music_playlist">Danh sách phát</string>
+    <string name="streamcloud_music_explicit">Nhạy cảm</string>
+    <string name="streamcloud_music_clear">Xóa</string>
     <string name="streamcloud_music_filter_all">Tất cả</string>
     <string name="streamcloud_music_filter_songs">Bài hát</string>
-    <string name="meetune_filter_videos">Video</string>
+    <string name="streamcloud_music_filter_videos">Video</string>
     <string name="streamcloud_music_filter_albums">Album</string>
     <string name="streamcloud_music_filter_artists">Nghệ sĩ</string>
     <string name="streamcloud_music_filter_playlists">Danh sách phát</string>
     <string name="streamcloud_music_set_customize">Tùy biến</string>
     <string name="streamcloud_music_set_brand_name">Hiện tên Music cạnh logo</string>
     <string name="streamcloud_music_set_brand_name_summary">Khi tắt, góc Trang chủ chỉ hiện biểu tượng trái tim</string>
-    <string name="meetune_link_meetube">StreamCloud →</string>
-    <string name="meetune_link_meetune">Music →</string>
-    <string name="meetune_home_hint">Chạm vào biểu tượng để mở Music</string>
-    <string name="meetune_meetube_hint">Chạm vào biểu tượng để mở StreamCloud</string>
+    <string name="streamcloud_music_link_streamcloud">StreamCloud →</string>
+    <string name="streamcloud_music_link">Music →</string>
+    <string name="streamcloud_music_home_hint">Chạm vào biểu tượng để mở Music</string>
+    <string name="streamcloud_music_meetube_hint">Chạm vào biểu tượng để mở StreamCloud</string>
     <string name="streamcloud_music_cached">Bài hát đã lưu đệm</string>
     <string name="streamcloud_music_cached_summary">Nghe không cần mạng</string>
     <string name="streamcloud_music_storage_songs">Bài hát Music (trong bộ nhớ đệm)</string>
-    <plurals name="meetune_storage_songs_value">
+    <plurals name="streamcloud_music_storage_songs_value">
         <item quantity="one">%1$s · %2$d bài hát</item>
         <item quantity="other">%1$s · %2$d bài hát</item>
     </plurals>
-    <string name="meetune_queue">Tiếp theo</string>
-    <string name="meetune_queue_title">Hàng chờ</string>
-    <string name="meetune_queue_search">Tìm bài hát</string>
-    <string name="meetune_queue_close">Đóng hàng chờ</string>
-    <string name="meetune_queue_playing_next">Phát tiếp theo</string>
-    <string name="meetune_queue_autoplay">Tự động phát</string>
-    <string name="meetune_queue_autoplay_summary">Tự chọn nhạc tương tự để phát tiếp</string>
-    <string name="meetune_queue_remove">Xóa khỏi hàng chờ</string>
-    <string name="meetune_queue_move">Kéo để di chuyển</string>
-    <string name="meetune_lyrics">Lời bài hát</string>
-    <string name="meetune_focus">Tập trung vào lời bài hát</string>
-    <string name="meetune_cast">Truyền phát</string>
-    <string name="meetune_minimize">Thu nhỏ</string>
+    <string name="streamcloud_music_queue">Tiếp theo</string>
+    <string name="streamcloud_music_queue_title">Hàng chờ</string>
+    <string name="streamcloud_music_queue_search">Tìm bài hát</string>
+    <string name="streamcloud_music_queue_close">Đóng hàng chờ</string>
+    <string name="streamcloud_music_queue_playing_next">Phát tiếp theo</string>
+    <string name="streamcloud_music_queue_autoplay">Tự động phát</string>
+    <string name="streamcloud_music_queue_autoplay_summary">Tự chọn nhạc tương tự để phát tiếp</string>
+    <string name="streamcloud_music_queue_remove">Xóa khỏi hàng chờ</string>
+    <string name="streamcloud_music_queue_move">Kéo để di chuyển</string>
+    <string name="streamcloud_music_lyrics">Lời bài hát</string>
+    <string name="streamcloud_music_focus">Tập trung vào lời bài hát</string>
+    <string name="streamcloud_music_cast">Truyền phát</string>
+    <string name="streamcloud_music_minimize">Thu nhỏ</string>
     <string name="streamcloud_music_like">Thích</string>
-    <string name="meetune_this_phone">Điện thoại này</string>
-    <string name="meetune_sort">Sắp xếp</string>
-    <string name="meetune_sort_added">Ngày thêm</string>
-    <string name="meetune_sort_default">Thứ tự mặc định</string>
-    <string name="meetune_sort_az">Theo bảng chữ cái (A đến Z)</string>
-    <string name="meetune_sort_za">Theo bảng chữ cái (Z đến A)</string>
-    <string name="meetune_find">Tìm trong bài hát</string>
-    <string name="meetune_library_search">Tìm trong thư viện</string>
-    <string name="meetune_save">Thêm vào thư viện</string>
+    <string name="streamcloud_music_this_phone">Điện thoại này</string>
+    <string name="streamcloud_music_sort">Sắp xếp</string>
+    <string name="streamcloud_music_sort_added">Ngày thêm</string>
+    <string name="streamcloud_music_sort_default">Thứ tự mặc định</string>
+    <string name="streamcloud_music_sort_az">Theo bảng chữ cái (A đến Z)</string>
+    <string name="streamcloud_music_sort_za">Theo bảng chữ cái (Z đến A)</string>
+    <string name="streamcloud_music_find">Tìm trong bài hát</string>
+    <string name="streamcloud_music_library_search">Tìm trong thư viện</string>
+    <string name="streamcloud_music_save">Thêm vào thư viện</string>
     <string name="streamcloud_music_unsave">Xóa khỏi thư viện</string>
-    <string name="meetune_save_sign_in">Đăng nhập để lưu nhạc vào thư viện</string>
+    <string name="streamcloud_music_save_sign_in">Đăng nhập để lưu nhạc vào thư viện</string>
     <string name="streamcloud_music_save_failed">Không thể cập nhật thư viện của bạn</string>
     <!-- MeeTune's Equalizer -->
-    <string name="meetune_eq">Bộ chỉnh âm Music</string>
+    <string name="streamcloud_music_equalizer">Bộ chỉnh âm Music</string>
     <string name="streamcloud_music_eq_sound">Âm thanh</string>
     <string name="streamcloud_music_eq_off">Tắt</string>
     <string name="streamcloud_music_eq_note">Tinh chỉnh chất âm các bài hát của Music ngay trong ứng dụng trước khi phát ra loa điện thoại. Video trên StreamCloud vẫn giữ âm thanh gốc.</string>
@@ -99,7 +99,7 @@
     <string name="streamcloud_music_eq_tone_note_focused">Kéo sang trái để âm ấm hơn, sang phải để âm sáng hơn; kéo xuống để giảm dải trung, kéo lên để đẩy giọng hát nổi rõ hơn. Chế độ Tập trung chỉ điều chỉnh hai đầu dải tần và một vùng trung hẹp.</string>
     <string name="streamcloud_music_eq_preset">Cấu hình sẵn</string>
     <string name="streamcloud_music_eq_custom">Tùy chỉnh</string>
-    <string-array name="meetune_eq_presets">
+    <string-array name="streamcloud_music_eq_presets">
         <item>Phẳng</item>
         <item>Tăng âm trầm (Bass)</item>
         <item>Giảm âm trầm (Bass)</item>
@@ -130,53 +130,53 @@
     <string name="streamcloud_music_liked_done">Đã thêm vào danh sách nhạc đã thích</string>
     <string name="streamcloud_music_unliked">Đã xóa khỏi danh sách nhạc đã thích</string>
     <string name="streamcloud_music_disliked">Bạn sẽ ít thấy nội dung tương tự hơn</string>
-    <string name="meetune_rate_sign_in">Đăng nhập để thích bài hát</string>
+    <string name="streamcloud_music_rate_sign_in">Đăng nhập để thích bài hát</string>
     <string name="streamcloud_music_rate_failed">Không thể đánh giá bài hát này</string>
     <string name="streamcloud_music_start_radio">Bắt đầu đài phát</string>
-    <string name="meetune_play_next">Phát tiếp theo</string>
+    <string name="streamcloud_music_play_next">Phát tiếp theo</string>
     <string name="streamcloud_music_add_queue">Thêm vào hàng chờ</string>
-    <string name="meetune_queued_next">Sẽ phát tiếp theo</string>
-    <string name="meetune_queued">Đã thêm vào hàng chờ</string>
+    <string name="streamcloud_music_queued_next">Sẽ phát tiếp theo</string>
+    <string name="streamcloud_music_queued">Đã thêm vào hàng chờ</string>
     <string name="streamcloud_music_download">Tải xuống</string>
     <string name="streamcloud_music_convert_video">Chuyển sang video</string>
     <string name="streamcloud_music_connect_car">Kết nối với ô tô</string>
     <string name="streamcloud_music_uncache">Xóa khỏi bộ nhớ đệm</string>
     <string name="streamcloud_music_uncached">Đã xóa khỏi bộ nhớ đệm</string>
     <string name="streamcloud_music_uncache_none">Bài hát này chưa có dữ liệu đệm nào</string>
-    <string name="meetune_open_album">Mở album</string>
-    <string name="meetune_open_artist">Mở nghệ sĩ</string>
+    <string name="streamcloud_music_open_album">Mở album</string>
+    <string name="streamcloud_music_open_artist">Mở nghệ sĩ</string>
     <string name="streamcloud_music_song_info">Thông tin bài hát</string>
-    <string name="meetune_karaoke">Karaoke</string>
-    <string name="meetune_karaoke_name">Music AI Karaoke</string>
+    <string name="streamcloud_music_karaoke">Karaoke</string>
+    <string name="streamcloud_music_karaoke_name">Music AI Karaoke</string>
     <string name="streamcloud_music_karaoke_beta">Music AI Karaoke (Beta)</string>
-    <string name="meetune_karaoke_beta_detail">%1$s · Beta</string>
-    <string name="meetune_karaoke_on_snack">Đã bật Music AI Karaoke. Đang tách giọng hát, bài hát sẽ phát sau giây lát</string>
-    <string name="meetune_karaoke_preparing">Đang tách giọng hát…</string>
+    <string name="streamcloud_music_karaoke_beta_detail">%1$s · Beta</string>
+    <string name="streamcloud_music_karaoke_on_snack">Đã bật Music AI Karaoke. Đang tách giọng hát, bài hát sẽ phát sau giây lát</string>
+    <string name="streamcloud_music_karaoke_preparing">Đang tách giọng hát…</string>
     <string name="streamcloud_music_karaoke_off_snack">Đã tắt Karaoke</string>
-    <string name="meetune_karaoke_off_title">Tắt Karaoke?</string>
-    <string name="meetune_karaoke_off_message">Bài hát sẽ phát lại cùng giọng hát.</string>
-    <string name="meetune_karaoke_off_action">Tắt</string>
-    <string name="meetune_karaoke_download">Tải xuống (%1$d MB)</string>
-    <string name="meetune_karaoke_download_message">Để tách giọng hát, Music sẽ tải mô hình YkAI một lần (%1$d MB). Mô hình chạy trực tiếp trên điện thoại và không tải bất cứ gì lên mạng. Music AI Karaoke đang ở giai đoạn thử nghiệm (Beta) nên có thể chưa tách hết mọi giọng hát.\n\nBạn có thể xóa mô hình YkAI bất cứ lúc nào trong cài đặt Music.</string>
-    <string name="meetune_karaoke_downloading_snack">Đang tải Music AI Karaoke</string>
+    <string name="streamcloud_music_karaoke_off_title">Tắt Karaoke?</string>
+    <string name="streamcloud_music_karaoke_off_message">Bài hát sẽ phát lại cùng giọng hát.</string>
+    <string name="streamcloud_music_karaoke_off_action">Tắt</string>
+    <string name="streamcloud_music_karaoke_download">Tải xuống (%1$d MB)</string>
+    <string name="streamcloud_music_karaoke_download_message">Để tách giọng hát, Music sẽ tải mô hình YkAI một lần (%1$d MB). Mô hình chạy trực tiếp trên điện thoại và không tải bất cứ gì lên mạng. Music AI Karaoke đang ở giai đoạn thử nghiệm (Beta) nên có thể chưa tách hết mọi giọng hát.\n\nBạn có thể xóa mô hình YkAI bất cứ lúc nào trong cài đặt Music.</string>
+    <string name="streamcloud_music_karaoke_downloading_snack">Đang tải Music AI Karaoke</string>
     <string name="streamcloud_music_karaoke_still_downloading">Music AI Karaoke vẫn đang được tải xuống</string>
-    <string name="meetune_karaoke_download_failed">Tải Music AI Karaoke thất bại. Hãy kiểm tra kết nối và thử lại</string>
-    <string name="meetune_karaoke_load_failed">Không thể khởi động Music AI Karaoke. Hãy thử lại</string>
-    <string name="meetune_karaoke_note">Music AI Karaoke xử lý trực tiếp trên điện thoại của bạn, không tải gì lên mạng. Bật tính năng này từ menu trong trình phát.</string>
-    <string name="meetune_karaoke_not_downloaded">Chưa tải (%1$d MB)</string>
-    <string name="meetune_karaoke_model">Mô hình YkAI</string>
-    <string name="meetune_karaoke_model_hint">Mô hình AI giúp tách giọng hát cho Music AI Karaoke. Chỉ cần tải một lần, chạy ngay trên máy và có thể xóa tại đây bất cứ lúc nào.</string>
-    <string name="meetune_karaoke_downloaded">Đã tải xuống</string>
-    <string name="meetune_karaoke_delete_label">Xóa mô hình YkAI</string>
-    <string name="meetune_karaoke_delete_message">Xóa mô hình YkAI? Music AI Karaoke sẽ tắt cho đến khi bạn tải lại.</string>
-    <string name="meetune_karaoke_delete_failed">Không thể xóa Karaoke. Hãy thử lại</string>
+    <string name="streamcloud_music_karaoke_download_failed">Tải Music AI Karaoke thất bại. Hãy kiểm tra kết nối và thử lại</string>
+    <string name="streamcloud_music_karaoke_load_failed">Không thể khởi động Music AI Karaoke. Hãy thử lại</string>
+    <string name="streamcloud_music_karaoke_note">Music AI Karaoke xử lý trực tiếp trên điện thoại của bạn, không tải gì lên mạng. Bật tính năng này từ menu trong trình phát.</string>
+    <string name="streamcloud_music_karaoke_not_downloaded">Chưa tải (%1$d MB)</string>
+    <string name="streamcloud_music_karaoke_model">Mô hình YkAI</string>
+    <string name="streamcloud_music_karaoke_model_hint">Mô hình AI giúp tách giọng hát cho Music AI Karaoke. Chỉ cần tải một lần, chạy ngay trên máy và có thể xóa tại đây bất cứ lúc nào.</string>
+    <string name="streamcloud_music_karaoke_downloaded">Đã tải xuống</string>
+    <string name="streamcloud_music_karaoke_delete_label">Xóa mô hình YkAI</string>
+    <string name="streamcloud_music_karaoke_delete_message">Xóa mô hình YkAI? Music AI Karaoke sẽ tắt cho đến khi bạn tải lại.</string>
+    <string name="streamcloud_music_karaoke_delete_failed">Không thể xóa Karaoke. Hãy thử lại</string>
     <string name="streamcloud_music_info_title">Tên bài hát</string>
     <string name="streamcloud_music_info_artist">Nghệ sĩ</string>
     <string name="streamcloud_music_info_album">Album</string>
     <string name="streamcloud_music_info_length">Thời lượng</string>
     <string name="streamcloud_music_info_audio">Âm thanh</string>
     <!-- Settings: Spatial sound (issue #262) -->
-    <string name="meetune_spatial">Âm thanh không gian</string>
+    <string name="streamcloud_music_spatial_sound">Âm thanh không gian</string>
     <string name="streamcloud_music_spatial_off_summary">Giữ nguyên âm thanh như bản thu gốc</string>
     <string name="streamcloud_music_spatial_light">Nhẹ</string>
     <string name="streamcloud_music_spatial_light_summary">Âm trường rộng hơn trên tai nghe, giữ gần với bản gốc</string>
@@ -218,7 +218,7 @@
     <string name="streamcloud_music_stream_low_summary">Khoảng 70 kbps, dành cho mạng chậm hoặc tiết kiệm dữ liệu</string>
     <string name="streamcloud_music_download_high_summary">AAC 128 kbps, chất lượng âm thanh tốt nhất khi tải bài hát</string>
     <string name="streamcloud_music_download_low_summary">AAC 48 kbps, dung lượng chỉ khoảng một phần ba</string>
-    <plurals name="meetune_download_count">
+    <plurals name="streamcloud_music_download_count">
         <item quantity="one">%1$d bài hát trên điện thoại này</item>
         <item quantity="other">%1$d bài hát trên điện thoại này</item>
     </plurals>
@@ -226,8 +226,8 @@
     <string name="streamcloud_music_download_lyrics">Tải lời bài hát</string>
     <string name="streamcloud_music_download_lyrics_summary">Lưu kèm lời của từng bài hát để hiển thị khi không có mạng</string>
     <string name="streamcloud_music_downloads_note">Bài hát luôn được tải về dưới dạng chỉ âm thanh, lưu vào thư mục Nhạc ở trên.</string>
-    <string name="meetune_upgrade_quality">Nâng cấp chất lượng</string>
-    <string name="meetune_upgraded">Bài hát này hiện đang phát ở chất lượng tốt nhất</string>
+    <string name="streamcloud_music_upgrade_quality">Nâng cấp chất lượng</string>
+    <string name="streamcloud_music_upgraded">Bài hát này hiện đang phát ở chất lượng tốt nhất</string>
     <string name="streamcloud_music_set_canvas">Canvas</string>
     <string name="streamcloud_music_canvas">Canvas</string>
     <string name="streamcloud_music_canvas_covers">Ảnh bìa chuyển động</string>
@@ -251,14 +251,14 @@
     <string name="streamcloud_music_lyrics_later">−0.5 giây</string>
     <string name="streamcloud_music_lyrics_reset">Đặt lại</string>
     <string name="streamcloud_music_lyrics_sooner">+0.5 giây</string>
-    <string name="meetune_send_log">Gửi nhật ký</string>
+    <string name="streamcloud_music_send_log">Gửi nhật ký</string>
     <string name="streamcloud_music_sleep_end_of_song">Hết bài hát</string>
-    <string name="meetune_sleep_toast_end">Bài hát sẽ tạm dừng khi kết thúc</string>
+    <string name="streamcloud_music_sleep_toast_end">Bài hát sẽ tạm dừng khi kết thúc</string>
     <string name="streamcloud_music_downloads">Tải xuống</string>
     <string name="streamcloud_music_history">Lịch sử</string>
-    <string name="meetune_history_sync">Đồng bộ với YouTube Music</string>
-    <string name="meetune_history_sync_summary">Các bài bạn nghe ở đây sẽ hiện trong lịch sử YouTube Music, và mục Lịch sử cũng hiện những bài bạn đã nghe bên đó. Tắt đi để tạm dừng đồng bộ và chỉ lưu lịch sử trên máy này. Cần đăng nhập tài khoản.</string>
-    <plurals name="meetune_history_count">
+    <string name="streamcloud_music_history_sync">Đồng bộ với YouTube Music</string>
+    <string name="streamcloud_music_history_sync_summary">Các bài bạn nghe ở đây sẽ hiện trong lịch sử YouTube Music, và mục Lịch sử cũng hiện những bài bạn đã nghe bên đó. Tắt đi để tạm dừng đồng bộ và chỉ lưu lịch sử trên máy này. Cần đăng nhập tài khoản.</string>
+    <plurals name="streamcloud_music_history_count">
         <item quantity="one">Đã nghe %1$d bài hát</item>
         <item quantity="other">Đã nghe %1$d bài hát</item>
     </plurals>
@@ -267,9 +267,9 @@
     <string name="streamcloud_music_downloading">Đang tải %1$d%%</string>
     <string name="streamcloud_music_download_failed">Tải xuống thất bại</string>
     <!-- MEETUNE(play mode): the player's mode button, shown as the tap's message too. -->
-    <string name="meetune_mode_autoplay">Tự động phát: Bật</string>
-    <string name="meetune_mode_shuffle">Trộn bài: Bật</string>
-    <string name="meetune_mode_repeat_one">Lặp lại bài này</string>
+    <string name="streamcloud_music_mode_autoplay">Tự động phát: Bật</string>
+    <string name="streamcloud_music_mode_shuffle">Trộn bài: Bật</string>
+    <string name="streamcloud_music_mode_repeat_one">Lặp lại bài này</string>
     <string name="streamcloud_music_mode_off">Tự động phát: Tắt</string>
     <!-- MEETUNE(library on this phone): playlists and saved pages with no account. -->
     <string name="streamcloud_music_on_phone">Trên điện thoại này</string>
@@ -287,10 +287,10 @@
     <string name="streamcloud_music_playlist_renamed">Đã đổi tên danh sách phát</string>
     <string name="streamcloud_music_playlist_refused">YouTube Music không cho phép thao tác này</string>
     <string name="streamcloud_music_remove_from_playlist">Xóa khỏi danh sách phát này</string>
-    <string name="meetune_save_phone">Lưu trên điện thoại này</string>
-    <string name="meetune_unsave_phone">Xóa khỏi điện thoại này</string>
-    <string name="meetune_saved_phone">Đã lưu trên điện thoại này</string>
-    <string name="meetune_unsaved_phone">Đã xóa khỏi điện thoại này</string>
+    <string name="streamcloud_music_save_to_phone">Lưu trên điện thoại này</string>
+    <string name="streamcloud_music_remove_from_phone">Xóa khỏi điện thoại này</string>
+    <string name="streamcloud_music_saved_on_phone">Đã lưu trên điện thoại này</string>
+    <string name="streamcloud_music_removed_from_phone">Đã xóa khỏi điện thoại này</string>
     <string name="streamcloud_music_added_to">Đã thêm vào %1$s</string>
     <string name="streamcloud_music_already_in">Đã có trong %1$s</string>
     <string name="streamcloud_music_set_library">Thư viện trên điện thoại này</string>
@@ -310,11 +310,11 @@
     <string name="streamcloud_music_spotify_import_failed">Spotify không phản hồi. Hãy thử lại sau</string>
     <string name="streamcloud_music_spotify_imported">%1$s: tìm thấy %2$d/%3$d bài hát</string>
     <string name="streamcloud_music_import_action">Nhập</string>
-    <plurals name="meetune_playlist_count">
+    <plurals name="streamcloud_music_playlist_count">
         <item quantity="one">%1$d bài hát</item>
         <item quantity="other">%1$d bài hát</item>
     </plurals>
-    <plurals name="meetune_spotify_importing">
+    <plurals name="streamcloud_music_spotify_importing">
         <item quantity="one">Đang nhập %1$d danh sách phát. Mỗi danh sách sẽ báo khi xong</item>
         <item quantity="other">Đang nhập %1$d danh sách phát. Mỗi danh sách sẽ báo khi xong</item>
     </plurals>
@@ -323,30 +323,30 @@
     <string name="streamcloud_music_spotify_linked">Đã liên kết. Chạm để đăng xuất</string>
     <string name="streamcloud_music_spotify_not_linked">Chưa liên kết. Chạm để đăng nhập</string>
     <string name="streamcloud_music_addons_note">Tiện ích mở rộng giúp kết nối Music với các dịch vụ khác. Đây là tính năng không chính thức, chỉ có quyền đọc và có thể ngừng hoạt động khi các dịch vụ đó thay đổi.</string>
-    <string name="meetune_hints">Giải thích tính năng</string>
+    <string name="streamcloud_music_hints">Giải thích tính năng</string>
     <!-- Android Auto (CarMediaService) -->
-    <string name="meetune_car_unlike">Bỏ thích</string>
-    <string name="meetune_car_shuffle_off">Tắt trộn bài</string>
-    <string name="meetune_car_repeat">Lặp lại</string>
-    <string name="meetune_car_repeat_off">Tắt lặp lại</string>
-    <string name="meetune_car_lyrics_show">Hiện lời bài hát</string>
-    <string name="meetune_car_lyrics_hide">Ẩn lời bài hát</string>
-    <string name="meetune_car_shuffle_play">Phát ngẫu nhiên</string>
+    <string name="streamcloud_music_car_unlike">Bỏ thích</string>
+    <string name="streamcloud_music_car_shuffle_off">Tắt trộn bài</string>
+    <string name="streamcloud_music_car_repeat">Lặp lại</string>
+    <string name="streamcloud_music_car_repeat_off">Tắt lặp lại</string>
+    <string name="streamcloud_music_car_lyrics_show">Hiện lời bài hát</string>
+    <string name="streamcloud_music_car_lyrics_hide">Ẩn lời bài hát</string>
+    <string name="streamcloud_music_car_shuffle_play">Phát ngẫu nhiên</string>
     <string name="streamcloud_music_car_songs">%1$d bài hát</string>
-    <string name="meetune_car_made_for_you">Dành cho bạn</string>
-    <string name="meetune_car_recents">Gần đây</string>
-    <string name="meetune_car_artist_mix">Mix %1$s</string>
-    <string name="meetune_car_mix_based">Dựa trên %1$s</string>
-    <string name="meetune_car_your_mixes">Theo lịch sử nghe của bạn</string>
-    <string name="meetune_car_close">Đóng trình phát</string>
+    <string name="streamcloud_music_car_made_for_you">Dành cho bạn</string>
+    <string name="streamcloud_music_car_recents">Gần đây</string>
+    <string name="streamcloud_music_car_artist_mix">Mix %1$s</string>
+    <string name="streamcloud_music_car_mix_based">Dựa trên %1$s</string>
+    <string name="streamcloud_music_car_your_mixes">Theo lịch sử nghe của bạn</string>
+    <string name="streamcloud_music_car_close">Đóng trình phát</string>
     <string name="streamcloud_music_set_car">Android Auto</string>
-    <string name="meetune_car_autoplay">Tự động phát trên ô tô</string>
-    <string name="meetune_car_autoplay_summary">Khi phát hết các bài bạn đã chọn, các bài tương tự sẽ tự động phát tiếp.</string>
-    <string name="meetune_car_lyrics">Lời bài hát trên màn hình ô tô</string>
-    <string name="meetune_car_lyrics_summary">Câu hát hiện tại sẽ hiển thị thay cho tên bài hát. Trình phát trên ô tô cũng có nút bật/tắt tương tự.</string>
-    <string name="meetune_car_note">Trên ô tô sẽ phát theo mức Chất lượng phát nhạc của bạn. Bạn có thể nói \"Hey Google, play my liked songs on Music\" (hoặc my downloads, my recents, my mix, hoặc tên bài hát hay nghệ sĩ bất kỳ).</string>
-    <string name="meetune_car_show">Hiện Music trong Android Auto</string>
-    <string name="meetune_car_show_summary">Android Auto sẽ ẩn các ứng dụng không cài từ Play Store cho đến khi bạn cho phép. Chạm vào đây để mở cài đặt của Android Auto, cuộn xuống và nhấn vào mục Phiên bản khoảng 10 lần, sau đó mở menu ba chấm &gt; Cài đặt cho nhà phát triển rồi bật Nguồn không xác định. Kết nối lại với ô tô, Music sẽ xuất hiện cùng các ứng dụng nghe nhạc khác.</string>
+    <string name="streamcloud_music_car_autoplay">Tự động phát trên ô tô</string>
+    <string name="streamcloud_music_car_autoplay_summary">Khi phát hết các bài bạn đã chọn, các bài tương tự sẽ tự động phát tiếp.</string>
+    <string name="streamcloud_music_car_lyrics">Lời bài hát trên màn hình ô tô</string>
+    <string name="streamcloud_music_car_lyrics_summary">Câu hát hiện tại sẽ hiển thị thay cho tên bài hát. Trình phát trên ô tô cũng có nút bật/tắt tương tự.</string>
+    <string name="streamcloud_music_car_note">Trên ô tô sẽ phát theo mức Chất lượng phát nhạc của bạn. Bạn có thể nói \"Hey Google, play my liked songs on Music\" (hoặc my downloads, my recents, my mix, hoặc tên bài hát hay nghệ sĩ bất kỳ).</string>
+    <string name="streamcloud_music_car_show">Hiện Music trong Android Auto</string>
+    <string name="streamcloud_music_car_show_summary">Android Auto sẽ ẩn các ứng dụng không cài từ Play Store cho đến khi bạn cho phép. Chạm vào đây để mở cài đặt của Android Auto, cuộn xuống và nhấn vào mục Phiên bản khoảng 10 lần, sau đó mở menu ba chấm &gt; Cài đặt cho nhà phát triển rồi bật Nguồn không xác định. Kết nối lại với ô tô, Music sẽ xuất hiện cùng các ứng dụng nghe nhạc khác.</string>
     <string name="streamcloud_music_loudness">Chuẩn hóa âm lượng</string>
     <string name="streamcloud_music_loudness_summary">Đưa mọi bài hát về cùng một mức âm lượng. Khi tắt, các bài nhỏ và lớn trong album sẽ giữ nguyên như bản thu. Áp dụng từ bài tiếp theo</string>
     <string name="streamcloud_music_smooth_switch">Chuyển bài mượt mà</string>
@@ -355,32 +355,32 @@
     <string name="streamcloud_music_cover_glow_summary">Một vầng sáng nhẹ phía sau mỗi ảnh bìa. Tắt đi để cuộn mượt hơn</string>
     <string name="streamcloud_music_lyrics_font">Phông chữ lời bài hát</string>
     <string name="streamcloud_music_lyrics_motion">Hiệu ứng lời bài hát</string>
-    <string-array name="meetune_lyrics_fonts">
+    <string-array name="streamcloud_music_lyrics_fonts">
         <item>Phông của ứng dụng</item>
         <item>Có chân</item>
         <item>Hẹp</item>
         <item>Đơn cách</item>
         <item>Viết tay</item>
     </string-array>
-    <string-array name="meetune_lyrics_motions">
+    <string-array name="streamcloud_music_lyrics_motions">
         <item>Cổ điển</item>
         <item>Mờ dần</item>
         <item>Phóng to</item>
         <item>Phát sáng</item>
         <item>Tập trung</item>
     </string-array>
-    <string-array name="meetune_lyrics_motion_notes">
+    <string-array name="streamcloud_music_lyrics_motion_notes">
         <item>Dòng đang hát sáng lên ngay lập tức</item>
         <item>Dòng đang hát sáng dần lên rồi mờ đi</item>
         <item>Dòng đang hát to lên một chút</item>
         <item>Dòng đang hát phát sáng theo màu ảnh bìa</item>
         <item>Các dòng càng xa dòng đang hát càng mờ</item>
     </string-array>
-    <string name="meetune_smooth_switch_hint">Chuyển bài có vẻ chậm? Hãy tắt Chuyển bài mượt mà trong Cài đặt Music</string>
+    <string name="streamcloud_music_smooth_switch_hint">Chuyển bài có vẻ chậm? Hãy tắt Chuyển bài mượt mà trong Cài đặt Music</string>
     <string name="streamcloud_music_download_all_queued">Đang tải %1$d bài hát. Xem trong Thư viện &gt; Tải xuống</string>
     <string name="streamcloud_music_download_all_skipped">Đang tải %1$d bài hát. %2$d bài không khả dụng.</string>
-    <string name="meetune_select">Chọn</string>
-    <string name="meetune_cancel_all">Hủy tất cả</string>
+    <string name="streamcloud_music_select">Chọn</string>
+    <string name="streamcloud_music_cancel_all">Hủy tất cả</string>
     <string name="streamcloud_music_downloads_paused">Đã tạm dừng %1$d lượt tải</string>
     <string name="streamcloud_music_downloads_resumed">Đã tiếp tục %1$d lượt tải</string>
     <string name="streamcloud_music_downloads_cancelled">Đã hủy %1$d lượt tải</string>
@@ -390,39 +390,39 @@
     <string name="streamcloud_music_discover">Music Reels</string>
     <string name="streamcloud_music_discover_summary">Vuốt qua những bài hát chọn cho bạn</string>
     <string name="streamcloud_music_discover_empty">Hiện chưa có gì để khám phá. Hãy kiểm tra kết nối và thử lại.</string>
-    <string name="meetune_discover_next">Bài tiếp theo</string>
+    <string name="streamcloud_music_discover_next">Bài tiếp theo</string>
     <string name="streamcloud_music_discover_open">Mở trong trình phát</string>
     <string name="streamcloud_music_discover_swipe_hint">Vuốt lên để nghe bài tiếp theo</string>
     <string name="streamcloud_music_library_podcasts">Podcast</string>
     <string name="streamcloud_music_liked_summary">Mọi bài hát bạn đã thích</string>
     <string name="streamcloud_music_liked_named">Một danh sách phát, không phải bài đã thích</string>
-    <string name="meetune_offline_summary">Giữ Bài hát đã thích và các danh sách phát, album bạn chọn luôn được tải qua Wi-Fi để nghe khi không có mạng. Chỉ lưu bài hát YouTube Music.</string>
+    <string name="streamcloud_music_offline_summary">Giữ Bài hát đã thích và các danh sách phát, album bạn chọn luôn được tải qua Wi-Fi để nghe khi không có mạng. Chỉ lưu bài hát YouTube Music.</string>
     <string name="streamcloud_music_offline_sources">Danh sách phát và album</string>
-    <string name="meetune_offline_sync">Đồng bộ ngay</string>
-    <string name="meetune_offline_none">Chưa đồng bộ</string>
-    <string name="meetune_offline_syncing">Đang đồng bộ nhạc ngoại tuyến</string>
-    <string name="meetune_offline_note">Đồng bộ khi bạn bật, đổi những gì cần giữ hoặc nhấn Đồng bộ ngay, không bao giờ tự chạy. Bài hát dùng chất lượng tải xuống ở trên và giới hạn bộ nhớ riêng. Không có gì bị xóa để lấy chỗ.</string>
-    <plurals name="meetune_offline_kept">
+    <string name="streamcloud_music_offline_sync">Đồng bộ ngay</string>
+    <string name="streamcloud_music_offline_none">Chưa đồng bộ</string>
+    <string name="streamcloud_music_offline_syncing">Đang đồng bộ nhạc ngoại tuyến</string>
+    <string name="streamcloud_music_offline_note">Đồng bộ khi bạn bật, đổi những gì cần giữ hoặc nhấn Đồng bộ ngay, không bao giờ tự chạy. Bài hát dùng chất lượng tải xuống ở trên và giới hạn bộ nhớ riêng. Không có gì bị xóa để lấy chỗ.</string>
+    <plurals name="streamcloud_music_offline_kept">
         <item quantity="other">Đã giữ %1$d bài hát, %2$s</item>
     </plurals>
     <string name="streamcloud_music_player_style_minimal">Kiểu Minimal</string>
     <string name="streamcloud_music_player_appearance">Giao diện trình phát</string>
     <string name="streamcloud_music_player_appearance_summary">Chủ đề, thanh tua và bố cục trình phát</string>
     <string name="streamcloud_music_back_to_menu">Quay lại menu bài hát</string>
-    <string name="meetune_min_theme">Chủ đề trình phát</string>
+    <string name="streamcloud_music_min_theme">Chủ đề trình phát</string>
     <string name="streamcloud_music_cover_style">Kiểu ảnh bìa</string>
-    <string name="meetune_min_seek">Kiểu thanh tua</string>
-    <string name="meetune_min_default">Mặc định</string>
-    <string name="meetune_min_legacy">Cổ điển</string>
-    <string name="meetune_min_simple">Đơn giản</string>
+    <string name="streamcloud_music_min_seek">Kiểu thanh tua</string>
+    <string name="streamcloud_music_min_default">Mặc định</string>
+    <string name="streamcloud_music_min_legacy">Cổ điển</string>
+    <string name="streamcloud_music_min_simple">Đơn giản</string>
     <string name="streamcloud_music_cover_immersive">Tràn màn hình</string>
     <string name="streamcloud_music_cover_vinyl">Đĩa than</string>
     <string name="streamcloud_music_cover_vinyl_legacy">Đĩa than cổ điển</string>
     <string name="streamcloud_music_cover_card">Thẻ</string>
-    <string name="meetune_min_capsule">Viên nang</string>
-    <string name="meetune_min_waveform">Dạng sóng</string>
-    <string name="meetune_min_tall">Ảnh bìa 4:3</string>
-    <string name="meetune_min_total">Hiện tổng thời lượng</string>
-    <string name="meetune_min_no_volume">Ẩn thanh âm lượng</string>
-    <string name="meetune_min_no_handle">Ẩn tay cầm trình phát</string>
+    <string name="streamcloud_music_min_capsule">Viên nang</string>
+    <string name="streamcloud_music_min_waveform">Dạng sóng</string>
+    <string name="streamcloud_music_min_tall">Ảnh bìa 4:3</string>
+    <string name="streamcloud_music_min_total">Hiện tổng thời lượng</string>
+    <string name="streamcloud_music_min_no_volume">Ẩn thanh âm lượng</string>
+    <string name="streamcloud_music_min_no_handle">Ẩn tay cầm trình phát</string>
 </resources>

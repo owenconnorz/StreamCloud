@@ -37,14 +37,14 @@ public final class AudioPreferences {
         prefs(context).edit().putBoolean("volume_boost", enabled).apply();
     }
 
-    /** Spatial sound on videos, a MeeTuneSpatial level: Wide by default, as on MeeTune songs. */
+    /** Spatial sound on videos, using StreamCloud Music's spatial-audio levels. */
     public static int getSpatialLevel(Context context) {
-        return prefs(context).getInt("spatial", com.newtube.mobile.ui.meetune.MeeTuneSpatial.WIDE);
+        return prefs(context).getInt("spatial", com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicSpatial.WIDE);
     }
 
     public static void setSpatialLevel(Context context, int level) {
         prefs(context).edit().putInt("spatial", level).apply();
-        com.newtube.mobile.ui.meetune.MeeTuneSpatial.setVideoLevel(level);
+        com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicSpatial.setVideoLevel(level);
     }
 
     /** MEETUBE(issue #256): a dubbed video starts on its original track (the default). */

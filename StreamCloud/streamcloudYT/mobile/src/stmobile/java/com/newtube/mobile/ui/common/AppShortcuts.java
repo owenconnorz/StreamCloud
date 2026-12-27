@@ -28,13 +28,16 @@ public final class AppShortcuts {
     public static final String SHORTS = "shorts";
     public static final String SEARCH = "search";
     public static final String SUBSCRIPTIONS = "subscriptions";
-    public static final String MEETUNE = "meetune";
-    /** MeeTune's widgets: MeeTune, and its last song goes on where it was. */
-    public static final String MEETUNE_RESUME = "meetune_resume";
+    public static final String STREAMCLOUD_MUSIC = "streamcloud_music";
+    /** StreamCloud Music's widgets: open the player at its last song. */
+    public static final String STREAMCLOUD_MUSIC_RESUME = "streamcloud_music_resume";
+    private static final String LEGACY_MEETUNE = "meetune";
+    private static final String LEGACY_MEETUNE_RESUME = "meetune_resume";
     /** Quick actions widget only. */
     public static final String HOME = "home";
     public static final String VOICE = "voice";
-    private static final String ACTION = "io.yash.meetube.action.SHORTCUT";
+    private static final String ACTION = "com.streamcloud.app.action.MUSIC_SHORTCUT";
+    private static final String LEGACY_ACTION = "io.yash.meetube.action.SHORTCUT";
     private static final String EXTRA_TARGET = "target";
     private static final String SPLASH = "com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity";
     /** Red of the app's heart. */
@@ -59,8 +62,8 @@ public final class AppShortcuts {
                 list.add(build(app, SEARCH, R.string.title_search, glyph(app, R.drawable.ic_mobile_search), 1));
                 list.add(build(app, SUBSCRIPTIONS, R.string.header_subscriptions,
                         glyph(app, R.drawable.ic_nav_subscriptions_fill), 2));
-                if (!com.newtube.mobile.ui.meetune.MeeTune.off(app)) {
-                    list.add(meetune(app));
+                if (!com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.off(app)) {
+                    list.add(streamcloudMusic(app));
                 }
                 ShortcutManagerCompat.setDynamicShortcuts(app, list);
             } catch (RuntimeException ignored) { // a rate limit or a vendor quirk: the menu is optional
@@ -69,14 +72,19 @@ public final class AppShortcuts {
     }
 
     /** MeeTune settings' Add to Home screen: the launcher asks where to place it. */
-    public static boolean pinMeeTune(Activity activity) {
+    public static boolean pinStreamCloudMusic(Activity activity) {
         return ShortcutManagerCompat.isRequestPinShortcutSupported(activity)
-                && ShortcutManagerCompat.requestPinShortcut(activity, meetune(activity), null);
+                && ShortcutManagerCompat.requestPinShortcut(activity, streamcloudMusic(activity), null);
     }
 
     /** Splash got an intent: one of ours waits for Home. */
     public static void fromIntent(@Nullable Intent intent) {
-        if (intent != null && ACTION.equals(intent.getAction())) sPending = intent.getStringExtra(EXTRA_TARGET);
+        if (intent != null && (ACTION.equals(intent.getAction()) || LEGACY_ACTION.equals(intent.getAction()))) {
+            String target = intent.getStringExtra(EXTRA_TARGET);
+            if (LEGACY_MEETUNE.equals(target)) target = STREAMCLOUD_MUSIC;
+            else if (LEGACY_MEETUNE_RESUME.equals(target)) target = STREAMCLOUD_MUSIC_RESUME;
+            sPending = target;
+        }
     }
 
     /** Home, resumed: the shortcut it should open, once. */
@@ -87,9 +95,9 @@ public final class AppShortcuts {
         return target;
     }
 
-    private static ShortcutInfoCompat meetune(Context context) {
-        return build(context, MEETUNE, R.string.streamcloud_music_name, IconCompat.createWithResource(context,
-                Build.VERSION.SDK_INT >= 26 ? R.mipmap.ic_meetune_shortcut : R.drawable.ic_meetune), 3);
+    private static ShortcutInfoCompat streamcloudMusic(Context context) {
+        return build(context, STREAMCLOUD_MUSIC, R.string.streamcloud_music_name, IconCompat.createWithResource(context,
+                Build.VERSION.SDK_INT >= 26 ? R.mipmap.ic_streamcloud_music_shortcut : R.drawable.ic_streamcloud_music), 3);
     }
 
     private static Intent intent(Context context, String target) {

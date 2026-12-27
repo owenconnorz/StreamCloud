@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 import android.util.Log;
@@ -33,9 +33,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Keeps recently opened library pages on-device, scoped to the YouTube account that loaded them. */
-final class MeeTunePages {
+final class StreamCloudMusicPages {
     static final String LIBRARY = "FEmusic_library_landing";
-    private static final String TAG = "MeeTunePages";
+    private static final String TAG = "StreamCloudMusicPages";
     private static final int MAX_FILES = 200;
     private static final int AHEAD = 30;
     private static final long DAY_MS = 24 * 3_600_000L;
@@ -43,7 +43,7 @@ final class MeeTunePages {
     private static final Map<String, Playlist> READ = new ConcurrentHashMap<>();
     private static volatile boolean sAhead;
 
-    private MeeTunePages() {
+    private StreamCloudMusicPages() {
     }
 
     static final class Playlist {
@@ -58,8 +58,14 @@ final class MeeTunePages {
                 || browseId.startsWith("MPRE") || browseId.startsWith("UC"));
     }
 
-    private static File dir(Context context) {
-        return new File(context.getApplicationContext().getFilesDir(), "meetune_pages");
+    private static synchronized File dir(Context context) {
+        File files = context.getApplicationContext().getFilesDir();
+        File current = new File(files, "streamcloud_music_pages");
+        File legacy = new File(files, "meetune_pages");
+        if (!current.exists() && legacy.isDirectory() && !legacy.renameTo(current)) {
+            return legacy;
+        }
+        return current;
     }
 
     static String accountKey(Context context) {
@@ -69,7 +75,7 @@ final class MeeTunePages {
         synchronized (store) {
             id = MusicApi.sapisid(store.get(MusicApi.ORIGIN + "/"));
         }
-        return id == null ? "0" : Integer.toHexString(id.hashCode()) + "_" + MeeTune.slot(context);
+        return id == null ? "0" : Integer.toHexString(id.hashCode()) + "_" + StreamCloudMusic.slot(context);
     }
 
     private static File file(Context context, String browseId, @Nullable String params) {

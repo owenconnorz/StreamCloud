@@ -1,5 +1,5 @@
 /* Adapted from Morphe Manager's Game2048.kt, Copyright 2026 Morphe. */
-package com.newtube.mobile.ui.meetune.games;
+package com.newtube.mobile.ui.streamcloudmusic.games;
 
 import android.content.Context;
 import android.graphics.Canvas;

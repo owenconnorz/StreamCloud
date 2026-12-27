@@ -32,7 +32,7 @@ import com.newtube.mobile.player.Media3PlayerInitializer;
  * Anything not ready in time (a slow build, a seek, a pause, a MeeTube video) drops the tail and the
  * song ends as it always did. Off at 0 s.
  *
- * <p>Automix (Beta) makes it a DJ's blend. {@link MeeTuneBeats} finds the beat grid of this song's ending
+ * <p>Automix (Beta) makes it a DJ's blend. {@link StreamCloudMusicBeats} finds the beat grid of this song's ending
  * (as soon as it plays) and of the next one's opening (once it is known, {@link #analyzeNext}, a minute
  * before the end). The blend then ends where this song's music does (before a fade-out or silence) on a bar
  * line. Only the next song moves (the audible outgoing one never does): stretched, pitch kept, to the outgoing
@@ -42,7 +42,7 @@ import com.newtube.mobile.player.Media3PlayerInitializer;
  * outgoing song fade. After the blend the next song eases back to its own tempo. Grids too weak or tempos
  * too far apart: the plain crossfade.
  */
-final class MeeTuneCrossfade {
+final class StreamCloudMusicCrossfade {
     interface Host {
         @Nullable Media3PlayerController controller();
 
@@ -63,7 +63,7 @@ final class MeeTuneCrossfade {
         @Nullable BassSwap mainBass();
     }
 
-    private static final String TAG = "MeeTuneCrossfade";
+    private static final String TAG = "StreamCloudMusicCrossfade";
     static final long LEAD_MS = 2500;
     private static final long TICK_MS = 50;
     private static final long IDLE_TICK_MS = 500;
@@ -108,14 +108,14 @@ final class MeeTuneCrossfade {
     private float mMainFadeMs;
     private boolean mRunning;
     // Automix: the grids being found or found, by song, and the blend's.
-    @Nullable private MeeTuneBeats.Probe mOutProbe;
-    @Nullable private MeeTuneBeats.Probe mInProbe;
+    @Nullable private StreamCloudMusicBeats.Probe mOutProbe;
+    @Nullable private StreamCloudMusicBeats.Probe mInProbe;
     @Nullable private String mOutGridId;
     @Nullable private String mInGridId;
-    @Nullable private MeeTuneBeats.Grid mOutGrid;
-    @Nullable private MeeTuneBeats.Grid mInGrid;
-    @Nullable private MeeTuneBeats.Grid mMixOut;
-    @Nullable private MeeTuneBeats.Grid mMixIn;
+    @Nullable private StreamCloudMusicBeats.Grid mOutGrid;
+    @Nullable private StreamCloudMusicBeats.Grid mInGrid;
+    @Nullable private StreamCloudMusicBeats.Grid mMixOut;
+    @Nullable private StreamCloudMusicBeats.Grid mMixIn;
     @Nullable private String mMixInId;
     private double mMatch;
     private boolean mAligned;
@@ -135,7 +135,7 @@ final class MeeTuneCrossfade {
     private int mSeeks;
     private long mCheckAt;
 
-    MeeTuneCrossfade(Context context, Host host) {
+    StreamCloudMusicCrossfade(Context context, Host host) {
         mContext = context; // the activity: made before it has a base context, used only after
         mHost = host;
     }
@@ -156,8 +156,8 @@ final class MeeTuneCrossfade {
 
     /** The blend's length, 0 when off. */
     private long fadeMs() {
-        int seconds = com.newtube.mobile.ui.meetune.MeeTune.crossfadeSeconds(mContext);
-        if (seconds == 0 && com.newtube.mobile.ui.meetune.MeeTune.automix(mContext)) seconds = AUTOMIX_DEFAULT_S;
+        int seconds = com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.crossfadeSeconds(mContext);
+        if (seconds == 0 && com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.automix(mContext)) seconds = AUTOMIX_DEFAULT_S;
         return seconds * 1000L;
     }
 
@@ -172,7 +172,7 @@ final class MeeTuneCrossfade {
         String currentId = mHost.videoId();
         String nextId = next.getVideoId();
         long fade = fadeMs();
-        if (!mRunning || !com.newtube.mobile.ui.meetune.MeeTune.automix(mContext) || fade <= 0 || main == null
+        if (!mRunning || !com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.automix(mContext) || fade <= 0 || main == null
                 || !mHost.crossfades()
                 || current == null || currentId == null || !currentId.equals(current.getVideoId())
                 || nextId == null || current.isLive() || next.isLive() || main.getDuration() == C.TIME_UNSET) {
@@ -197,7 +197,7 @@ final class MeeTuneCrossfade {
      * its second decoder, started with the song, took CPU from the player's opening.
      */
     private void probeEnding(Media3PlayerController controller, ExoPlayer main, @Nullable String id) {
-        if (id == null || id.equals(mOutGridId) || !com.newtube.mobile.ui.meetune.MeeTune.automix(mContext)
+        if (id == null || id.equals(mOutGridId) || !com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.automix(mContext)
                 || !main.isPlaying() || fadeMs() <= 0 || !mHost.crossfades()) {
             return;
         }
@@ -226,7 +226,7 @@ final class MeeTuneCrossfade {
      */
     @Nullable
     private long[] planBlend(String id, long duration, long fade) {
-        MeeTuneBeats.Grid out = id.equals(mOutGridId) ? mOutGrid : null;
+        StreamCloudMusicBeats.Grid out = id.equals(mOutGridId) ? mOutGrid : null;
         if (out == null) return null;
         double end = Math.min(duration, out.musicEndMs());
         if (!out.strong()) { // no beat to trust, but where the music ends still holds: fade out by then
@@ -246,14 +246,14 @@ final class MeeTuneCrossfade {
     }
 
     private void probe(Media3PlayerController controller, MediaItemFormatInfo info, long fromMs, long lengthMs,
-                       boolean out, java.util.function.Consumer<MeeTuneBeats.Grid> done) {
+                       boolean out, java.util.function.Consumer<StreamCloudMusicBeats.Grid> done) {
         String id = info.getVideoId();
         if (out && mOutProbe != null) mOutProbe.release();
         if (!out && mInProbe != null) mInProbe.release();
         controller.buildSourceAsync(info, source -> {
             if (source == null || !mRunning || !id.equals(out ? mOutGridId : mInGridId)) return;
-            MeeTuneBeats.Probe probe = new MeeTuneBeats.Probe(mContext,
-                    com.newtube.mobile.ui.meetune.MeeTuneAddons.same(mContext, id, source), fromMs, lengthMs,
+            StreamCloudMusicBeats.Probe probe = new StreamCloudMusicBeats.Probe(mContext,
+                    com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicAddons.same(mContext, id, source), fromMs, lengthMs,
                     (out ? "out " : "in ") + id, done);
             if (out) mOutProbe = probe; else mInProbe = probe;
         });
@@ -420,7 +420,7 @@ final class MeeTuneCrossfade {
             }
             mTailBass = new BassSwap();
             mTail = Media3PlayerInitializer.createTailPlayer(mContext, mHost.maxAudioBitrate(), mTailBass);
-            mTail.setMediaSource(com.newtube.mobile.ui.meetune.MeeTuneAddons.same(mContext, id, source), handoff);
+            mTail.setMediaSource(com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicAddons.same(mContext, id, source), handoff);
             mTail.setPlayWhenReady(false);
             mTail.prepare();
         });
@@ -476,10 +476,10 @@ final class MeeTuneCrossfade {
 
     /** Automix: the next song ({@code inId}) started; beat-match it if both grids hold and the tempos are close. */
     private void startMix(@Nullable String inId) {
-        MeeTuneBeats.Grid out = mMixOut;
-        MeeTuneBeats.Grid in = inId != null && inId.equals(mInGridId) ? mInGrid : null;
+        StreamCloudMusicBeats.Grid out = mMixOut;
+        StreamCloudMusicBeats.Grid in = inId != null && inId.equals(mInGridId) ? mInGrid : null;
         if (out == null || in == null || !in.strong() || mTail == null) {
-            if (com.newtube.mobile.ui.meetune.MeeTune.automix(mContext)) {
+            if (com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.automix(mContext)) {
                 Log.d(TAG, "automix off: out=" + out + " in=" + in);
             }
             bass(1f, 0);

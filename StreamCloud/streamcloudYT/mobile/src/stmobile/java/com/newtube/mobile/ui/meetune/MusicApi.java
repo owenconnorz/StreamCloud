@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 
@@ -135,10 +135,10 @@ final class MusicApi {
     }
 
     static List<Shelf> browse(Context context, String browseId, @Nullable String params) throws Exception {
-        String account = MeeTunePages.accountKey(context);
-        boolean keepOnPhone = MeeTunePages.keeps(browseId);
+        String account = StreamCloudMusicPages.accountKey(context);
+        boolean keepOnPhone = StreamCloudMusicPages.keeps(browseId);
         if (keepOnPhone && com.newtube.mobile.ui.common.OfflineWatch.offline(context)) {
-            List<Shelf> saved = MeeTunePages.read(context, browseId, params);
+            List<Shelf> saved = StreamCloudMusicPages.read(context, browseId, params);
             if (saved != null) return saved;
         }
         JSONObject body = new JSONObject().put("browseId", browseId);
@@ -158,17 +158,17 @@ final class MusicApi {
                         restOfLibrary(context, response);
                     } catch (Exception e) { // what came on the first page still shows
                         whole = false;
-                        android.util.Log.w("MeeTune", "library: rest not loaded: " + e);
+                        android.util.Log.w("StreamCloudMusic", "library: rest not loaded: " + e);
                     }
                 }
             } catch (HttpError e) {
                 throw e; // a deleted or refused YouTube page must not be hidden by an old copy
             } catch (IOException e) {
-                List<Shelf> saved = keepOnPhone ? MeeTunePages.read(context, browseId, params) : null;
+                List<Shelf> saved = keepOnPhone ? StreamCloudMusicPages.read(context, browseId, params) : null;
                 if (saved == null) throw e;
                 return saved;
             }
-            if (account.equals(MeeTunePages.accountKey(context))) {
+            if (account.equals(StreamCloudMusicPages.accountKey(context))) {
                 if (keep(browseId)) {
                     long now = System.currentTimeMillis();
                     PAGES.values().removeIf(page -> now - (Long) page[0] >= PAGE_TTL_MS);
@@ -189,8 +189,8 @@ final class MusicApi {
         if (header != null && browseId.startsWith("MPRE")) {
             albumSongs(header.items.get(0), browseId, shelves);
         }
-        if (keepOnPhone && whole && account.equals(MeeTunePages.accountKey(context))) {
-            MeeTunePages.save(context, browseId, params, shelves);
+        if (keepOnPhone && whole && account.equals(StreamCloudMusicPages.accountKey(context))) {
+            StreamCloudMusicPages.save(context, browseId, params, shelves);
         }
         return shelves;
     }
@@ -344,15 +344,15 @@ final class MusicApi {
         for (Shelf shelf : shelves) if (shelf.top && !shelf.items.isEmpty()) { top = shelf; break; }
         if (top == null || !"MUSIC_VIDEO_TYPE_OMV".equals(top.items.get(0).videoType)) return;
         Item video = top.items.get(0);
-        String want = MeeTuneCanvas.normal(video.title);
-        String artist = MeeTuneCanvas.normal(video.artist);
+        String want = StreamCloudMusicCanvas.normal(video.title);
+        String artist = StreamCloudMusicCanvas.normal(video.artist);
         for (Shelf shelf : shelves) {
             for (int i = 0; i < shelf.items.size(); i++) {
                 Item song = shelf.items.get(i);
                 if (!"MUSIC_VIDEO_TYPE_ATV".equals(song.videoType)
-                        || !MeeTuneCanvas.sameTitle(want, MeeTuneCanvas.normal(song.title))) continue;
-                String by = MeeTuneCanvas.normal(song.artist != null ? song.artist : song.subtitle);
-                if (!artist.isEmpty() && !MeeTuneCanvas.words(by, artist)) continue;
+                        || !StreamCloudMusicCanvas.sameTitle(want, StreamCloudMusicCanvas.normal(song.title))) continue;
+                String by = StreamCloudMusicCanvas.normal(song.artist != null ? song.artist : song.subtitle);
+                if (!artist.isEmpty() && !StreamCloudMusicCanvas.words(by, artist)) continue;
                 shelf.items.remove(i);
                 top.items.add(0, song);
                 return;
@@ -392,7 +392,7 @@ final class MusicApi {
     }
 
     static boolean signedIn(Context context) {
-        return MeeTune.signedIn(context) && WebSession.getCookieStore() != null;
+        return StreamCloudMusic.signedIn(context) && WebSession.getCookieStore() != null;
     }
 
     /** Saves a playlist or album to the library (a like), or takes it out. */
@@ -407,7 +407,7 @@ final class MusicApi {
     static void deletePlaylist(Context context, String playlistId) throws Exception {
         post(context, "playlist/delete", new JSONObject().put("playlistId", playlistId));
         PAGES.keySet().removeIf(key -> key.startsWith("VL" + playlistId + "|"));
-        MeeTunePages.forget(context, "VL" + playlistId);
+        StreamCloudMusicPages.forget(context, "VL" + playlistId);
         forgetLibrary(context);
     }
 
@@ -419,13 +419,13 @@ final class MusicApi {
         String status = result.optString("status", "STATUS_SUCCEEDED");
         if (!"STATUS_SUCCEEDED".equals(status)) throw new IOException("YouTube Music: " + status);
         PAGES.keySet().removeIf(key -> key.startsWith("VL" + playlistId + "|"));
-        MeeTunePages.forget(context, "VL" + playlistId);
+        StreamCloudMusicPages.forget(context, "VL" + playlistId);
         forgetLibrary(context);
     }
 
     private static void forgetLibrary(Context context) {
         PAGES.keySet().removeIf(key -> key.startsWith("FEmusic_library"));
-        MeeTunePages.forget(context, MeeTunePages.LIBRARY);
+        StreamCloudMusicPages.forget(context, StreamCloudMusicPages.LIBRARY);
     }
 
     /**
@@ -522,19 +522,19 @@ final class MusicApi {
     @Nullable
     static Item findSong(Context context, String title, List<String> artists, long durationMs) throws Exception {
         String plain = title.replaceFirst("\\s+-\\s+.*$", "");
-        String wantTitle = MeeTuneCanvas.normal(plain);
+        String wantTitle = StreamCloudMusicCanvas.normal(plain);
         for (Shelf shelf : search(context, plain + " " + (artists.isEmpty() ? "" : artists.get(0)), FILTERS[1])) {
             for (Item item : shelf.items) {
                 if (item.kind != SONG || item.videoId == null) continue;
-                if (!MeeTuneCanvas.sameTitle(wantTitle, MeeTuneCanvas.normal(item.title))) continue;
-                String by = MeeTuneCanvas.normal(item.artist != null ? item.artist : item.subtitle);
+                if (!StreamCloudMusicCanvas.sameTitle(wantTitle, StreamCloudMusicCanvas.normal(item.title))) continue;
+                String by = StreamCloudMusicCanvas.normal(item.artist != null ? item.artist : item.subtitle);
                 boolean artistOk = artists.isEmpty();
                 for (String a : artists) {
-                    String name = MeeTuneCanvas.normal(a);
-                    artistOk |= !name.isEmpty() && MeeTuneCanvas.words(by, name);
+                    String name = StreamCloudMusicCanvas.normal(a);
+                    artistOk |= !name.isEmpty() && StreamCloudMusicCanvas.words(by, name);
                 }
                 if (!artistOk) continue;
-                long ms = MeeTuneCanvas.durationMs(item.duration != null ? item.duration : lastTime(item.subtitle));
+                long ms = StreamCloudMusicCanvas.durationMs(item.duration != null ? item.duration : lastTime(item.subtitle));
                 if (durationMs > 0 && ms > 0 && Math.abs(ms - durationMs) > 5000) continue;
                 return item;
             }
@@ -650,7 +650,7 @@ final class MusicApi {
                 if (e.code != 400) throw e;
                 if (visitor != null) {
                     visitor = sVisitor = null;
-                    MeeTune.prefs(context).edit().remove("visitor").apply();
+                    StreamCloudMusic.prefs(context).edit().remove("visitor").apply();
                     client.remove("visitorData");
                 } else if (!"US".equals(client.optString("gl"))) {
                     sRejectedGl = client.optString("gl", ""); // ponytail: one remembered country; a locale switch mid-session costs one 400
@@ -665,7 +665,7 @@ final class MusicApi {
     /** The signed-out visitor id, kept across launches (prefs "meetune"). */
     @Nullable
     private static String visitor(Context context) {
-        if (sVisitor == null) sVisitor = MeeTune.prefs(context).getString("visitor", null);
+        if (sVisitor == null) sVisitor = StreamCloudMusic.prefs(context).getString("visitor", null);
         return sVisitor;
     }
 
@@ -676,7 +676,7 @@ final class MusicApi {
             String fresh = response != null ? response.optString("visitorData", "") : "";
             if (!fresh.isEmpty()) {
                 sVisitor = fresh;
-                MeeTune.prefs(context).edit().putString("visitor", fresh).apply();
+                StreamCloudMusic.prefs(context).edit().putString("visitor", fresh).apply();
             }
         }
         return answer;
@@ -732,7 +732,7 @@ final class MusicApi {
         for (int i = 0; i < 16; i++) cpn.append(cpnChars.charAt(random.nextInt(64)));
         ping(context, url + "&ver=2&c=WEB_REMIX&cpn=" + cpn);
         Object watchtime = path(player, "playbackTracking", "videostatsWatchtimeUrl", "baseUrl");
-        if (watchtime instanceof String) MeeTuneWatchtime.track(videoId, (String) watchtime, cpn.toString()); // issue #372
+        if (watchtime instanceof String) StreamCloudMusicWatchtime.track(videoId, (String) watchtime, cpn.toString());
     }
 
     /** A stats link (playback, watchtime) called as the signed-in account. Blocking. */
@@ -757,7 +757,7 @@ final class MusicApi {
         }
         if (auth != null) {
             request.header("Cookie", cookies).header("Authorization", auth)
-                    .header("X-Goog-AuthUser", String.valueOf(MeeTune.slot(context))); // MeeTune's own account
+                    .header("X-Goog-AuthUser", String.valueOf(StreamCloudMusic.slot(context)));
         }
         return execute(request.build(), auth != null ? store : null, auth != null ? sapisid(cookies) : null);
     }

@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 
@@ -25,9 +25,9 @@ public final class CarMusic {
     /** YouTube Music's own mixes for the account (empty when signed out). */
     public static final String MIXED_FOR_YOU = "FEmusic_mixed_for_you";
     /** The songs whole in the player's cache: they play with no network. */
-    public static final String CACHED = MeeTune.CACHED;
+    public static final String CACHED = StreamCloudMusic.CACHED;
     /** The music files already on the phone (MeeTune's Phone music, issue #383). */
-    public static final String LOCAL = MeeTuneLocal.PAGE;
+    public static final String LOCAL = StreamCloudMusicLocal.PAGE;
 
     public static final class Row {
         @NonNull public final String title;
@@ -70,14 +70,14 @@ public final class CarMusic {
     @NonNull
     public static List<Row> page(@NonNull Context context, @NonNull String browseId, @Nullable String params)
             throws Exception {
-        if (MeeTuneLibrary.isPlaylist(browseId)) {
-            return rows(MeeTuneLibrary.songs(context, browseId)); // a playlist made on the phone
+        if (StreamCloudMusicLibrary.isPlaylist(browseId)) {
+            return rows(StreamCloudMusicLibrary.songs(context, browseId)); // a playlist made on the phone
         }
         if (CACHED.equals(browseId)) {
-            return rows(MeeTuneSongCache.songs(context));
+            return rows(StreamCloudMusicSongCache.songs(context));
         }
         if (LOCAL.equals(browseId)) {
-            return rows(MeeTuneLocal.songs(context));
+            return rows(StreamCloudMusicLocal.songs(context));
         }
         return rows(MusicApi.browse(context, browseId, params));
     }
@@ -85,8 +85,8 @@ public final class CarMusic {
     /** MeeTune's library on this phone, no account needed: its playlists, and albums and playlists saved. */
     @NonNull
     public static List<Row> phoneLibrary(@NonNull Context context) {
-        MusicApi.Shelf shelf = MeeTuneLibrary.shelf(context);
-        shelf.items.removeIf(item -> MeeTuneLibrary.NEW.equals(item.browseId));
+        MusicApi.Shelf shelf = StreamCloudMusicLibrary.shelf(context);
+        shelf.items.removeIf(item -> StreamCloudMusicLibrary.isNewPlaylist(item.browseId));
         List<MusicApi.Shelf> shelves = new ArrayList<>();
         shelves.add(shelf);
         return rows(shelves);
@@ -95,8 +95,8 @@ public final class CarMusic {
     /** Where a song whole in the player's cache plays from with no network, or null. */
     @Nullable
     public static String cachedUri(@NonNull Context context, @NonNull String videoId) {
-        if (MeeTuneLocal.is(videoId)) return MeeTuneLocal.uri(videoId); // a song on the phone
-        return MeeTuneSongCache.cachedUri(context, videoId);
+        if (StreamCloudMusicLocal.is(videoId)) return StreamCloudMusicLocal.uri(videoId);
+        return StreamCloudMusicSongCache.cachedUri(context, videoId);
     }
 
     /** YouTube Music's songs for a spoken or typed query, best match first. Blocking. */
@@ -109,7 +109,7 @@ public final class CarMusic {
     @NonNull
     public static List<Row> radio(@NonNull Context context, @NonNull String videoId) throws Exception {
         List<Row> rows = new ArrayList<>();
-        if (MeeTuneLocal.is(videoId)) return rows; // a song on the phone has no YouTube Music radio
+        if (StreamCloudMusicLocal.is(videoId)) return rows;
         for (MusicApi.Item item : MusicApi.radio(context, videoId, "RDAMVM" + videoId)) {
             if (!videoId.equals(item.videoId)) {
                 rows.add(new Row(item, null));
@@ -120,7 +120,7 @@ public final class CarMusic {
 
     /** Whether the phone's music can be read (the permission is asked on the phone, in MeeTune). */
     public static boolean phoneMusicAllowed(@NonNull Context context) {
-        return MeeTuneLocal.allowed(context);
+        return StreamCloudMusicLocal.allowed(context);
     }
 
     public static boolean signedIn(@NonNull Context context) {
@@ -134,7 +134,7 @@ public final class CarMusic {
         }
         String playlist = phoneLiked(context, false);
         if (playlist != null) {
-            for (MusicApi.Shelf shelf : MeeTuneLibrary.songs(context, playlist)) {
+            for (MusicApi.Shelf shelf : StreamCloudMusicLibrary.songs(context, playlist)) {
                 for (MusicApi.Item item : shelf.items) {
                     if (videoId.equals(item.videoId)) {
                         return true;
@@ -168,9 +168,9 @@ public final class CarMusic {
             song.art = art;
             List<MusicApi.Item> one = new ArrayList<>();
             one.add(song);
-            MeeTuneLibrary.add(context, playlist, one);
+            StreamCloudMusicLibrary.add(context, playlist, one);
         } else {
-            MeeTuneLibrary.remove(context, playlist, videoId);
+            StreamCloudMusicLibrary.remove(context, playlist, videoId);
         }
     }
 
@@ -183,15 +183,15 @@ public final class CarMusic {
     /** The phone playlist the car's likes go in, made if {@code make} (again, if it was deleted). */
     @Nullable
     static synchronized String phoneLiked(Context context, boolean make) {
-        String id = MeeTune.prefs(context).getString("car_liked", null);
-        if (id != null && MeeTuneLibrary.exists(context, id)) {
+        String id = StreamCloudMusic.prefs(context).getString("car_liked", null);
+        if (id != null && StreamCloudMusicLibrary.exists(context, id)) {
             return id;
         }
         if (!make) {
             return null;
         }
-        id = MeeTuneLibrary.create(context, context.getString(R.string.streamcloud_music_liked));
-        MeeTune.prefs(context).edit().putString("car_liked", id).apply();
+        id = StreamCloudMusicLibrary.create(context, context.getString(R.string.streamcloud_music_liked));
+        StreamCloudMusic.prefs(context).edit().putString("car_liked", id).apply();
         return id;
     }
 
@@ -211,7 +211,7 @@ public final class CarMusic {
     @Nullable
     public static Phone takeFromPhone(@Nullable com.liskovsoft.smartyoutubetv2.common.app.models.data.Video playing,
                                       @Nullable androidx.media3.exoplayer.ExoPlayer player) {
-        if (playing == null || player == null || !MeeTune.isMusic(playing)) {
+        if (playing == null || player == null || !StreamCloudMusic.isMusic(playing)) {
             return null;
         }
         List<com.liskovsoft.smartyoutubetv2.common.app.models.data.Video> order = new ArrayList<>();
@@ -221,20 +221,20 @@ public final class CarMusic {
         if (queued != null) { // null with nothing queued
             order.addAll(queued);
         }
-        List<com.liskovsoft.smartyoutubetv2.common.app.models.data.Video> upNext = MeeTune.upNext(playing);
+        List<com.liskovsoft.smartyoutubetv2.common.app.models.data.Video> upNext = StreamCloudMusic.upNext(playing);
         if (upNext != null) {
             order.addAll(upNext);
         }
         Phone phone = new Phone();
         Set<String> seen = new LinkedHashSet<>();
         for (com.liskovsoft.smartyoutubetv2.common.app.models.data.Video video : order) {
-            if (video == null || video.videoId == null || !MeeTune.isMusic(video) || !seen.add(video.videoId)) {
+            if (video == null || video.videoId == null || !StreamCloudMusic.isMusic(video) || !seen.add(video.videoId)) {
                 continue; // a MeeTube video queued after the song stays on the phone
             }
-            MusicApi.Item item = MeeTune.item(video);
-            String art = item.art != null ? item.art : MeeTune.art(video);
+            MusicApi.Item item = StreamCloudMusic.item(video);
+            String art = item.art != null ? item.art : StreamCloudMusic.art(video);
             phone.songs.add(new Row(video.videoId, item.title != null ? item.title : "",
-                    item.artist != null ? item.artist : MeeTune.artist(item.subtitle), MusicApi.sized(art, 544)));
+                    item.artist != null ? item.artist : StreamCloudMusic.artist(item.subtitle), MusicApi.sized(art, 544)));
             phone.files.add(video.localUri);
         }
         phone.position = player.getCurrentPosition();
@@ -245,36 +245,36 @@ public final class CarMusic {
     /** The songs played in MeeTune on this phone, newest first: MeeTune's History. */
     @NonNull
     public static List<Row> recents(@NonNull Context context) {
-        return rows(MeeTune.history(context));
+        return rows(StreamCloudMusic.history(context));
     }
 
     /** A song the car played goes into MeeTune's History too. Main thread. */
     public static void remember(@NonNull Context context, @NonNull String videoId, @Nullable String title,
                                 @Nullable String artist, @Nullable String art) {
-        MeeTune.remember(context, videoId, title, artist, art);
+        StreamCloudMusic.remember(context, videoId, title, artist, art);
     }
 
     /** Car settings (MeeTune's settings page has them): similar songs after the queue's end. */
     public static boolean autoplay(@NonNull Context context) {
-        return MeeTune.prefs(context).getBoolean("car_autoplay", true);
+        return StreamCloudMusic.prefs(context).getBoolean("car_autoplay", true);
     }
 
     static void setAutoplay(@NonNull Context context, boolean on) {
-        MeeTune.prefs(context).edit().putBoolean("car_autoplay", on).apply();
+        StreamCloudMusic.prefs(context).edit().putBoolean("car_autoplay", on).apply();
     }
 
     /** The line being sung in the title's place on the car's screen. */
     public static boolean lyrics(@NonNull Context context) {
-        return MeeTune.prefs(context).getBoolean("car_lyrics", false);
+        return StreamCloudMusic.prefs(context).getBoolean("car_lyrics", false);
     }
 
     public static void setLyrics(@NonNull Context context, boolean on) {
-        MeeTune.prefs(context).edit().putBoolean("car_lyrics", on).apply();
+        StreamCloudMusic.prefs(context).edit().putBoolean("car_lyrics", on).apply();
     }
 
     /** The sound the car fetches at most: MeeTune's Streaming quality for the network it is on. */
     public static int maxAudioBitrate(@NonNull Context context) {
-        return MeeTune.maxAudioBitrate(context);
+        return StreamCloudMusic.maxAudioBitrate(context);
     }
 
     private static List<Row> rows(List<MusicApi.Shelf> shelves) {

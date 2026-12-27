@@ -10,15 +10,15 @@
     android:paddingBottom="12dp">
 
     <view
-        android:id="@+id/meetune_hero"
-        class="com.newtube.mobile.ui.playback.MeeTunePlayerSkin$FadeImage"
+        android:id="@+id/streamcloud_music_hero"
+        class="com.newtube.mobile.ui.playback.StreamCloudMusicPlayerSkinBase$FadeImage"
         android:layout_width="match_parent"
         android:layout_height="360dp"
         android:contentDescription="@null"
         android:scaleType="centerCrop" />
 
     <TextView
-        android:id="@+id/meetune_title"
+        android:id="@+id/streamcloud_music_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="-28dp"
@@ -30,7 +30,7 @@
         android:textStyle="bold" />
 
     <TextView
-        android:id="@+id/meetune_artist"
+        android:id="@+id/streamcloud_music_artist"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
@@ -38,11 +38,11 @@
         android:gravity="center"
         android:maxLines="1"
         android:paddingHorizontal="24dp"
-        android:textColor="@color/meetune_accent"
+        android:textColor="@color/streamcloud_music_accent"
         android:textSize="17sp" />
 
     <TextView
-        android:id="@+id/meetune_meta"
+        android:id="@+id/streamcloud_music_meta"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -55,7 +55,7 @@
         android:textSize="12sp" />
 
     <LinearLayout
-        android:id="@+id/meetune_header_actions"
+        android:id="@+id/streamcloud_music_header_actions"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="18dp"
@@ -63,12 +63,12 @@
         android:orientation="horizontal">
 
         <com.newtube.mobile.ui.common.GlassView
-            android:id="@+id/meetune_add"
+            android:id="@+id/streamcloud_music_add"
             android:layout_width="50dp"
             android:layout_height="50dp"
             android:layout_marginHorizontal="6dp"
             android:clickable="true"
-            android:contentDescription="@string/meetune_save"
+            android:contentDescription="@string/streamcloud_music_save"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackgroundBorderless"
             app:glassCornerRadius="25dp"
@@ -76,7 +76,7 @@
             app:glassTint="?attr/meetubeNavTint">
 
             <ImageView
-                android:id="@+id/meetune_add_icon"
+                android:id="@+id/streamcloud_music_add_icon"
                 android:layout_width="22dp"
                 android:layout_height="22dp"
                 android:layout_gravity="center"
@@ -87,12 +87,12 @@
         </com.newtube.mobile.ui.common.GlassView>
 
         <com.newtube.mobile.ui.common.GlassView
-            android:id="@+id/meetune_shuffle"
+            android:id="@+id/streamcloud_music_shuffle"
             android:layout_width="50dp"
             android:layout_height="50dp"
             android:layout_marginHorizontal="6dp"
             android:clickable="true"
-            android:contentDescription="@string/meetune_shuffle"
+            android:contentDescription="@string/streamcloud_music_shuffle"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackgroundBorderless"
             app:glassCornerRadius="25dp"
@@ -104,19 +104,19 @@
                 android:layout_height="22dp"
                 android:layout_gravity="center"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_meetune_shuffle"
+                android:src="@drawable/ic_streamcloud_music_shuffle"
                 android:tint="@color/mobile_color_on_surface" />
 
         </com.newtube.mobile.ui.common.GlassView>
 
         <FrameLayout
-            android:id="@+id/meetune_play"
+            android:id="@+id/streamcloud_music_play"
             android:layout_width="62dp"
             android:layout_height="62dp"
             android:layout_marginHorizontal="6dp"
-            android:background="@drawable/meetune_play_disc"
+            android:background="@drawable/streamcloud_music_play_disc"
             android:clickable="true"
-            android:contentDescription="@string/meetune_play"
+            android:contentDescription="@string/streamcloud_music_play"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackgroundBorderless">
 
@@ -125,18 +125,18 @@
                 android:layout_height="28dp"
                 android:layout_gravity="center"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_meetune_play"
+                android:src="@drawable/ic_streamcloud_music_play"
                 android:tint="@color/mobile_color_background" />
 
         </FrameLayout>
 
         <com.newtube.mobile.ui.common.GlassView
-            android:id="@+id/meetune_find"
+            android:id="@+id/streamcloud_music_find"
             android:layout_width="50dp"
             android:layout_height="50dp"
             android:layout_marginHorizontal="6dp"
             android:clickable="true"
-            android:contentDescription="@string/meetune_find"
+            android:contentDescription="@string/streamcloud_music_find"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackgroundBorderless"
             app:glassCornerRadius="25dp"
@@ -154,12 +154,12 @@
         </com.newtube.mobile.ui.common.GlassView>
 
         <com.newtube.mobile.ui.common.GlassView
-            android:id="@+id/meetune_page_more"
+            android:id="@+id/streamcloud_music_page_more"
             android:layout_width="50dp"
             android:layout_height="50dp"
             android:layout_marginHorizontal="6dp"
             android:clickable="true"
-            android:contentDescription="@string/meetune_more"
+            android:contentDescription="@string/streamcloud_music_more"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackgroundBorderless"
             app:glassCornerRadius="25dp"
@@ -171,7 +171,7 @@
                 android:layout_height="22dp"
                 android:layout_gravity="center"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_meetune_more"
+                android:src="@drawable/ic_streamcloud_music_more"
                 android:tint="@color/mobile_color_on_surface" />
 
         </com.newtube.mobile.ui.common.GlassView>
@@ -179,7 +179,7 @@
     </LinearLayout>
 
     <com.newtube.mobile.ui.common.GlassView
-        android:id="@+id/meetune_find_glass"
+        android:id="@+id/streamcloud_music_find_glass"
         android:layout_width="match_parent"
         android:layout_height="44dp"
         android:layout_marginHorizontal="20dp"
@@ -189,11 +189,11 @@
         app:glassTint="?attr/meetubeNavTint">
 
         <EditText
-            android:id="@+id/meetune_find_field"
+            android:id="@+id/streamcloud_music_find_field"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="@null"
-            android:hint="@string/meetune_find"
+            android:hint="@string/streamcloud_music_find"
             android:imeOptions="actionSearch"
             android:importantForAutofill="no"
             android:inputType="text"

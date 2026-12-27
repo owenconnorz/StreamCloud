@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 import android.media.AudioAttributes;
@@ -26,15 +26,15 @@ import androidx.media3.exoplayer.audio.ForwardingAudioSink;
  * a DAC that doesn't offer that format, and the switch off all clear the request (the shared mixer
  * as usual). The volume boost stays off for it; the equalizer and Spatial sound still shape the samples.
  */
-public final class MeeTuneBitPerfect {
-    private static final String TAG = "MeeTuneBitPerfect";
+class StreamCloudMusicBitPerfectBase {
+    private static final String TAG = "StreamCloudMusicBitPerfect";
     /** The usage the request is keyed by: every player here plays USAGE_MEDIA. */
     private static final AudioAttributes MEDIA = new AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA).build();
     @Nullable
     private static AudioDeviceInfo sRequested;
 
-    private MeeTuneBitPerfect() {
+    protected StreamCloudMusicBitPerfectBase() {
     }
 
     public static boolean supported() {
@@ -42,7 +42,7 @@ public final class MeeTuneBitPerfect {
     }
 
     public static boolean isEnabled(Context context) {
-        return supported() && MeeTune.prefs(context).getBoolean("bit_perfect", false);
+        return supported() && StreamCloudMusic.prefs(context).getBoolean("bit_perfect", false);
     }
 
     /** On with a DAC plugged in: songs play without the volume boost, which would change every sample. */
@@ -51,7 +51,7 @@ public final class MeeTuneBitPerfect {
     }
 
     static void setEnabled(Context context, boolean enabled) {
-        MeeTune.prefs(context).edit().putBoolean("bit_perfect", enabled).apply();
+        StreamCloudMusic.prefs(context).edit().putBoolean("bit_perfect", enabled).apply();
         if (!enabled && supported()) {
             clear(context);
         }
@@ -80,7 +80,7 @@ public final class MeeTuneBitPerfect {
     @OptIn(markerClass = UnstableApi.class)
     @RequiresApi(34)
     private static synchronized void request(Context context, Format format) {
-        AudioDeviceInfo dac = isEnabled(context) && MeeTuneEq.isPlaying()
+        AudioDeviceInfo dac = isEnabled(context) && StreamCloudMusicEq.isPlaying()
                 && MimeTypes.AUDIO_RAW.equals(format.sampleMimeType) ? usbDac(context) : null;
         AudioManager audio = context.getSystemService(AudioManager.class);
         AudioMixerAttributes match = null;

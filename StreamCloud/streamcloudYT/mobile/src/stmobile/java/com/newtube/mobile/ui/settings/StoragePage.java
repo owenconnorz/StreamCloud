@@ -262,7 +262,7 @@ public final class StoragePage {
                     }
                     totalLine.setText(context.getString(R.string.mobile_settings_storage_total, size(context, (long) (sum * f))));
                     int n = Math.round(songs[1] * f);
-                    songLine.setText(context.getResources().getQuantityString(R.plurals.meetune_storage_songs_value,
+                    songLine.setText(context.getResources().getQuantityString(R.plurals.streamcloud_music_storage_songs_value,
                             n, size(context, (long) (songs[0] * f)), n));
                 });
                 count.start();

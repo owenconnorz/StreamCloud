@@ -113,13 +113,13 @@
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/widget_meetune"
+                android:id="@+id/widget_streamcloud_music"
                 style="@style/WidgetTile"
                 android:layout_marginStart="6dp">
 
                 <ImageView
                     style="@style/WidgetTileIcon"
-                    android:src="@drawable/ic_meetune"
+                    android:src="@drawable/ic_streamcloud_music"
                     android:tint="@null" />
 
                 <TextView

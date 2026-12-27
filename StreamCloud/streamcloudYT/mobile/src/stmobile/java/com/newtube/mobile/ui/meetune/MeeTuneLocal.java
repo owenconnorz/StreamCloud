@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.Manifest;
 import android.content.ContentUris;
@@ -23,28 +23,33 @@ import java.util.TreeMap;
 
 /**
  * MEETUNE(local music, issue #383): the songs already on the phone (any app's, any folder the system
- * indexes), read from MediaStore. A song's id is {@code local:<MediaStore id>}: MeeTune.offline plays
+ * indexes), read from MediaStore. A song's id is {@code local:<MediaStore id>}: StreamCloud Music offline plays
  * it from its file, so it works in a queue, a phone playlist and History like any song, with no network.
  */
-final class MeeTuneLocal {
+final class StreamCloudMusicLocal {
     /** The Library's Phone music card and page. */
-    static final String PAGE = "meetune:local";
+    static final String PAGE = "streamcloud:local";
+    private static final String LEGACY_PAGE = "meetune:local";
     private static final String PREFIX = "local:";
     /** Issue #428: the folders the user unticked (call and voice recordings); their files stay out. */
     private static final String HIDDEN = "local_hidden_folders";
     static final int REQUEST = 383;
 
-    private MeeTuneLocal() {
+    private StreamCloudMusicLocal() {
     }
 
     /** A song YouTube Music knows nothing of: one on the phone, or one only an add-on has. */
     static boolean is(@Nullable String videoId) {
-        return videoId != null && videoId.startsWith(PREFIX) || MeeTuneAddons.is(videoId);
+        return videoId != null && videoId.startsWith(PREFIX) || StreamCloudMusicAddons.is(videoId);
+    }
+
+    static boolean isPage(@Nullable String browseId) {
+        return PAGE.equals(browseId) || LEGACY_PAGE.equals(browseId);
     }
 
     /** The file of a {@code local:} song; an add-on's song is opened by its id. */
     static String uri(String videoId) {
-        if (MeeTuneAddons.is(videoId)) return videoId;
+        if (StreamCloudMusicAddons.is(videoId)) return videoId;
         return ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                 Long.parseLong(videoId.substring(PREFIX.length()))).toString();
     }
@@ -82,7 +87,7 @@ final class MeeTuneLocal {
                     shelf.items.add(item);
                 }
             } catch (RuntimeException e) {
-                android.util.Log.w("MeeTuneLocal", "query failed: " + e);
+                android.util.Log.w("StreamCloudMusicLocal", "query failed: " + e);
             }
         }
         List<MusicApi.Shelf> shelves = new ArrayList<>();
@@ -103,7 +108,7 @@ final class MeeTuneLocal {
     }
 
     private static Set<String> hidden(Context context) {
-        return new HashSet<>(MeeTune.prefs(context).getStringSet(HIDDEN, new HashSet<>()));
+        return new HashSet<>(StreamCloudMusic.prefs(context).getStringSet(HIDDEN, new HashSet<>()));
     }
 
     /**
@@ -115,7 +120,7 @@ final class MeeTuneLocal {
             activity.requestPermissions(new String[]{permission()}, REQUEST);
             return;
         }
-        MeeTune.run(activity, () -> {
+        StreamCloudMusic.run(activity, () -> {
             TreeMap<String, Integer> counts = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
             try (Cursor c = query(activity, new String[]{MediaStore.Audio.Media.DATA}, null)) {
                 while (c != null && c.moveToNext()) {
@@ -126,7 +131,7 @@ final class MeeTuneLocal {
             return counts;
         }, (counts, error) -> {
             if (counts == null || counts.isEmpty()) {
-                android.widget.Toast.makeText(activity, R.string.meetune_local_folders_none, android.widget.Toast.LENGTH_SHORT).show();
+                android.widget.Toast.makeText(activity, R.string.streamcloud_music_local_folders_none, android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
             Set<String> hidden = hidden(activity);
@@ -136,7 +141,7 @@ final class MeeTuneLocal {
             boolean[] shown = new boolean[folders.length];
             for (int i = 0; i < folders.length; i++) {
                 String name = folders[i].startsWith(root) ? folders[i].substring(root.length()) : folders[i];
-                labels[i] = name + " (" + activity.getResources().getQuantityString(R.plurals.meetune_playlist_count,
+                labels[i] = name + " (" + activity.getResources().getQuantityString(R.plurals.streamcloud_music_playlist_count,
                         counts.get(folders[i]), counts.get(folders[i])) + ")";
                 shown[i] = !hidden.contains(folders[i]);
             }
@@ -150,7 +155,7 @@ final class MeeTuneLocal {
                             else now.add(folders[i]);
                         }
                         if (now.equals(hidden)) return;
-                        MeeTune.prefs(activity).edit().putStringSet(HIDDEN, now).apply();
+                        StreamCloudMusic.prefs(activity).edit().putStringSet(HIDDEN, now).apply();
                         if (done != null) done.run();
                     })
                     .setNegativeButton(android.R.string.cancel, null)

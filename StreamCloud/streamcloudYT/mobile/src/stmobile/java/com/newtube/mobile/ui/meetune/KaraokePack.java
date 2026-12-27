@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 import android.os.Handler;
@@ -306,13 +306,13 @@ public final class KaraokePack {
     /** Session changes share a lock with deletion, independent of archive transfers. */
     static synchronized boolean enable(Context context) {
         if (!load(context)) return false;
-        MeeTuneKaraoke.setOn(true);
+        StreamCloudMusicKaraoke.setOn(true);
         return true;
     }
 
     private static boolean load(Context context) {
         if (state(context) != State.READY) return false;
-        if (MeeTuneKaraoke.isLoaded()) return true;
+        if (StreamCloudMusicKaraoke.isLoaded()) return true;
         File runtime = directory(context, RUNTIME);
         try {
             // Android binds native libraries to their loader. Reuse it after a delete and re-download.
@@ -321,7 +321,7 @@ public final class KaraokePack {
                         runtime.getAbsolutePath(), KaraokePack.class.getClassLoader());
             }
             OrtSession session = new OrtSession(loader, new File(directory(context, MODEL), MDX));
-            MeeTuneKaraoke.modelLoaded(session::run, () -> WORKER.execute(() -> close(session)));
+        StreamCloudMusicKaraoke.modelLoaded(session::run, () -> WORKER.execute(() -> close(session)));
             return true;
         } catch (Exception | LinkageError e) {
             Log.e(TAG, "Could not load Karaoke", e);
@@ -334,7 +334,7 @@ public final class KaraokePack {
         File model = directory(context, MODEL);
         File runtime = directory(context, RUNTIME);
         if (!cleanUp(new File(model, "ok"))) return false;
-        MeeTuneKaraoke.removeModel();
+        StreamCloudMusicKaraoke.removeModel();
         boolean removed = cleanUp(model.getParentFile());
         removed = cleanUp(new File(runtime, "ok")) && cleanUp(runtime.getParentFile()) && removed;
         notifyListeners();

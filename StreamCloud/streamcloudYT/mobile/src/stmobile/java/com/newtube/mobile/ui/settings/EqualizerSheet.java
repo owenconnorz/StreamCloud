@@ -72,7 +72,7 @@ public final class EqualizerSheet {
             for (int preset = 0; preset < mBands.presets.length; preset++) {
                 addPreset(mBands.presets[preset], preset);
             }
-            String bass = context.getResources().getStringArray(R.array.meetune_eq_presets)[1];
+            String bass = context.getResources().getStringArray(R.array.streamcloud_music_eq_presets)[1];
             if (!java.util.Arrays.asList(mBands.presets).contains(bass)) { // the phone's own, when it has one
                 addPreset(bass, AudioPreferences.BASS_BOOST);
             }

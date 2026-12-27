@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 import android.app.PendingIntent;
@@ -41,7 +41,7 @@ import com.newtube.mobile.player.HomePreviewPlayer;
 import com.newtube.mobile.ui.common.AppFont;
 import com.newtube.mobile.ui.common.Haptics;
 import com.newtube.mobile.ui.common.MobileActivity;
-import com.newtube.mobile.ui.playback.MeeTunePlayerSkin;
+import com.newtube.mobile.ui.playback.StreamCloudMusicPlayerSkin;
 import com.newtube.mobile.ui.playback.MiniPlayerBridge;
 
 import java.util.ArrayList;
@@ -61,12 +61,12 @@ import com.google.common.util.concurrent.ListenableFuture;
  * played left out; near the end, the radio of the song on screen joins, so the feed follows the taste.
  * A media surface like the player: dark over the cover in both themes.
  */
-public final class MeeTuneDiscover extends MobileActivity implements HomePreviewPlayer.Callback {
+class StreamCloudMusicDiscoverBase extends MobileActivity implements HomePreviewPlayer.Callback {
     /** Explore's Discover card. */
-    static final String PAGE = "meetune:discover";
+    static final String PAGE = "streamcloud:discover";
 
     static void open(Context context) {
-        context.startActivity(new Intent(context, MeeTuneDiscover.class));
+        context.startActivity(new Intent(context, StreamCloudMusicDiscover.class));
     }
 
     /** Explore's first row: the Discover card, a song played lately as its cover. */
@@ -76,9 +76,9 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
         card.title = context.getString(R.string.streamcloud_music_discover);
         card.subtitle = context.getString(R.string.streamcloud_music_discover_summary);
         card.browseId = PAGE;
-        List<MusicApi.Shelf> played = MeeTune.history(context);
+        List<MusicApi.Shelf> played = StreamCloudMusic.history(context);
         card.art = played.isEmpty() ? null : played.get(0).items.get(0).art;
-        if (card.art == null) card.icon = R.drawable.ic_meetune_explore;
+        if (card.art == null) card.icon = R.drawable.ic_streamcloud_music_explore;
         MusicApi.Shelf shelf = new MusicApi.Shelf();
         shelf.items.add(card);
         return shelf;
@@ -90,7 +90,7 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
     private RecyclerView mPager;
     private LinearLayoutManager mLayout;
     private HomePreviewPlayer mPreview;
-    private MeeTunePlayerSkin.GlowIcon mPlay;
+    private StreamCloudMusicPlayerSkin.GlowIcon mPlay;
     /** The song on screen's lyrics, for its flipped cover: null lines while asked, or when there are none. */
     @Nullable private String mLyricsId;
     @Nullable private List<CharSequence> mLyricLines;
@@ -98,7 +98,7 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
     private boolean mLyricsAsked;
     private int mLyricLit = -1;
     private ImageView mLike;
-    private MeeTunePlayerSkin.GlowSeek mSeek;
+    private StreamCloudMusicPlayerSkin.GlowSeek mSeek;
     private TextView mElapsed;
     private TextView mRemaining;
     private ImageView mBackdrop;
@@ -212,15 +212,15 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
         FrameLayout bar = new FrameLayout(this);
         bar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0x99000000, 0x00000000}));
         ImageView close = button(R.drawable.ic_sheet_close, 44, 24);
-        close.setContentDescription(getString(R.string.meetune_back));
+        close.setContentDescription(getString(R.string.streamcloud_music_back));
         close.setOnClickListener(v -> finish());
         bar.addView(close, new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.START | Gravity.CENTER_VERTICAL));
         TextView title = text(17, 0xFFFFFFFF, true);
         title.setText(R.string.streamcloud_music_discover);
         bar.addView(title, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         // Lyrics: the close's mirror; flips the cover over to the song's words (a sideways swipe on it too).
-        ImageView lyrics = button(R.drawable.ic_meetune_lyrics, 44, 24);
-        lyrics.setContentDescription(getString(R.string.meetune_lyrics));
+        ImageView lyrics = button(R.drawable.ic_streamcloud_music_lyrics, 44, 24);
+        lyrics.setContentDescription(getString(R.string.streamcloud_music_lyrics));
         lyrics.setOnClickListener(v -> {
             Card card = card();
             if (card != null) flip(card, !card.flipped, 1);
@@ -234,10 +234,10 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
         box.setOrientation(LinearLayout.VERTICAL);
         box.setClipChildren(false); // the bar's glow reaches past its ends
         box.setClipToPadding(false);
-        mSeek = new MeeTunePlayerSkin.GlowSeek(this, null); // the player's own bar, glow and all
+        mSeek = new StreamCloudMusicPlayerSkin.GlowSeek(this, null);
         mSeek.setPictureThumb(true);
         mSeek.setBackground(null);
-        mSeek.setProgressDrawable(getDrawable(R.drawable.meetune_seek));
+        mSeek.setProgressDrawable(getDrawable(R.drawable.streamcloud_music_seek));
         mSeek.setThumb(new android.graphics.drawable.ColorDrawable(0));
         mSeek.setSplitTrack(false);
         mSeek.setPadding(0, 0, 0, 0);
@@ -270,26 +270,26 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
         box.addView(times, new LinearLayout.LayoutParams(-1, -2));
 
         // Play alone, a bare icon over the bar's glow: songs change by swiping, as a feed does.
-        mPlay = glowIcon(R.drawable.ic_meetune_pause, 20);
+        mPlay = glowIcon(R.drawable.ic_streamcloud_music_pause, 20);
         mPlay.setContentDescription(getString(R.string.streamcloud_music_play_pause));
         mPlay.setOnClickListener(v -> togglePlay());
         box.addView(wrap(mPlay, dp(112)), new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        mLike = button(R.drawable.ic_meetune_heart, 48, 24);
+        mLike = button(R.drawable.ic_streamcloud_music_heart, 48, 24);
         mLike.setContentDescription(getString(R.string.streamcloud_music_like));
         mLike.setOnClickListener(v -> {
             MusicApi.Item song = current();
-            if (song != null) MeeTune.toggleLike(this, song, this::bindControls);
+            if (song != null) StreamCloudMusic.toggleLike(this, song, this::bindControls);
         });
         ImageView add = button(R.drawable.ic_player_playlist_add, 48, 24);
         add.setContentDescription(getString(R.string.mobile_menu_playlist_add));
         add.setOnClickListener(v -> {
             MusicApi.Item song = current();
-            if (song != null) MeeTuneLibrary.addSheet(this, song);
+            if (song != null) StreamCloudMusicLibrary.addSheet(this, song);
         });
-        ImageView full = button(R.drawable.ic_meetune_mark, 48, 24); // MeeTune's mark, white like the rest: its player
+        ImageView full = button(R.drawable.ic_streamcloud_music_mark, 48, 24); // StreamCloud Music mark, white like the rest: its player
         full.setContentDescription(getString(R.string.streamcloud_music_discover_open));
         full.setOnClickListener(v -> openInPlayer());
         for (View b : new View[] {mLike, add, full}) {
@@ -320,8 +320,8 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
         return b;
     }
 
-    private MeeTunePlayerSkin.GlowIcon glowIcon(int icon, int padDp) {
-        MeeTunePlayerSkin.GlowIcon b = new MeeTunePlayerSkin.GlowIcon(this, null);
+    private StreamCloudMusicPlayerSkin.GlowIcon glowIcon(int icon, int padDp) {
+        StreamCloudMusicPlayerSkin.GlowIcon b = new StreamCloudMusicPlayerSkin.GlowIcon(this, null);
         b.setImageResource(icon);
         b.setPadding(dp(padDp), dp(padDp), dp(padDp), dp(padDp));
         b.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -352,9 +352,9 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
     /** {@code seed} null: the first batch, around a song played lately. Else more, around {@code seed}. */
     private void load(@Nullable MusicApi.Item seed) {
         mLoadingMore = true;
-        MeeTune.run(this, () -> {
+        StreamCloudMusic.run(this, () -> {
             List<MusicApi.Item> played = new ArrayList<>();
-            for (MusicApi.Shelf shelf : MeeTune.history(this)) played.addAll(shelf.items);
+            for (MusicApi.Shelf shelf : StreamCloudMusic.history(this)) played.addAll(shelf.items);
             MusicApi.Item from = seed;
             if (from == null && !played.isEmpty()) { // one of the last ten, so each visit starts elsewhere
                 from = played.get(new java.util.Random().nextInt(Math.min(10, played.size())));
@@ -397,7 +397,7 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
      * back) under a pill saying so. Gone at the first touch.
      */
     private void swipeHint() {
-        android.content.SharedPreferences prefs = MeeTune.prefs(this);
+        android.content.SharedPreferences prefs = StreamCloudMusic.prefs(this);
         if (isFinishing() || prefs.getBoolean("discover_swipe_hint", false)) return;
         prefs.edit().putBoolean("discover_swipe_hint", true).apply();
         LinearLayout pill = new LinearLayout(this);
@@ -472,7 +472,7 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
         com.bumptech.glide.Glide.with(this).load(song.art).override(24, 24)
                 .transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(400))
                 .into(mBackdrop);
-        MeeTune.checkLike(this, song.videoId, this::bindControls);
+        StreamCloudMusic.checkLike(this, song.videoId, this::bindControls);
         bindControls();
         if (mSongPlayer != null) mSongPlayer.refresh(); // the notification's title and cover
         if (mStarted) Haptics.tick(mPager);
@@ -482,7 +482,7 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
         }
         RecyclerView.ViewHolder holder = mPager.findViewHolderForAdapterPosition(at);
         if (holder != null) { // the cover settles in
-            View cover = holder.itemView.findViewById(R.id.meetune_art_card);
+            View cover = holder.itemView.findViewById(R.id.streamcloud_music_art_card);
             cover.setScaleX(0.92f);
             cover.setScaleY(0.92f);
             cover.animate().scaleX(1f).scaleY(1f).setDuration(320)
@@ -493,10 +493,10 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
 
     private void bindControls() {
         MusicApi.Item song = current();
-        boolean liked = song != null && MeeTune.liked(song.videoId);
-        mLike.setImageResource(liked ? R.drawable.ic_meetune_heart_filled : R.drawable.ic_meetune_heart);
+        boolean liked = song != null && StreamCloudMusic.liked(song.videoId);
+        mLike.setImageResource(liked ? R.drawable.ic_streamcloud_music_heart_filled : R.drawable.ic_streamcloud_music_heart);
         boolean showPlay = mPaused || mFailed;
-        mPlay.setImageResource(showPlay ? R.drawable.ic_meetune_play : R.drawable.ic_meetune_pause);
+        mPlay.setImageResource(showPlay ? R.drawable.ic_streamcloud_music_play : R.drawable.ic_streamcloud_music_pause);
     }
 
     private void togglePlay() {
@@ -525,7 +525,7 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
         mHandedOff = true;
         mPaused = true;
         bindControls();
-        MeeTune.play(this, song, at, new ArrayList<>(mSongs.subList(mCurrent + 1, mSongs.size())));
+        StreamCloudMusic.play(this, song, at, new ArrayList<>(mSongs.subList(mCurrent + 1, mSongs.size())));
         // The feed lives on as the player's queue. Its Back goes to MeeTune (its parent screen), which left this
         // screen buried under the docked player: it closes once the player is over it.
         mMain.postDelayed(this::finish, 700);
@@ -600,7 +600,7 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
     // ------------------------------------------------------------------ MEETUBE(issue #432) background play
 
     /**
-     * The feed's player as a media session, served by {@link MeeTuneDiscoverService}: the media
+     * The feed's player as a media session, served by {@link StreamCloudMusicDiscoverService}: the media
      * notification, the foreground that keeps it playing with the app in the background, and a tap that
      * comes back here at the song playing. It takes audio focus as music does, and its pauses (a call,
      * headphones out, the notification) show on the play button.
@@ -619,27 +619,27 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
             }
         });
         mSongPlayer = new SongPlayer(player);
-        PendingIntent back = PendingIntent.getActivity(this, 0, new Intent(this, MeeTuneDiscover.class)
+        PendingIntent back = PendingIntent.getActivity(this, 0, new Intent(this, StreamCloudMusicDiscover.class)
                 .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         try {
             mSession = new MediaSession.Builder(this, mSongPlayer)
                     .setId("meetune-discover-" + System.identityHashCode(this))
                     .setSessionActivity(back)
                     .build();
-            MeeTuneDiscoverService.sSession = mSession;
-            startService(new Intent(this, MeeTuneDiscoverService.class));
+            StreamCloudMusicDiscoverService.sSession = mSession;
+            startService(new Intent(this, StreamCloudMusicDiscoverService.class));
             com.newtube.mobile.ui.playback.MobilePlaybackService.refreshNotification(); // its tap opens the reel now
         } catch (RuntimeException e) { // no session: the feed still plays on screen
-            android.util.Log.w("MeeTuneDiscover", "No background session: " + e);
+            android.util.Log.w("StreamCloudMusicDiscover", "No background session: " + e);
             stopSession();
         }
     }
 
     private void stopSession() {
         if (mSession == null) return;
-        if (MeeTuneDiscoverService.sSession == mSession) {
-            MeeTuneDiscoverService.sSession = null;
-            stopService(new Intent(this, MeeTuneDiscoverService.class));
+        if (StreamCloudMusicDiscoverService.sSession == mSession) {
+            StreamCloudMusicDiscoverService.sSession = null;
+            stopService(new Intent(this, StreamCloudMusicDiscoverService.class));
             com.newtube.mobile.ui.playback.MobilePlaybackService.refreshNotification(); // and its own player again
         }
         mSession.release();
@@ -708,7 +708,7 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
         mLyricsAsked = false;
         mLyricLit = -1;
         if (id == null) return;
-        MeeTunePlayerSkin.findLyrics(this, id, song.title, song.artist != null ? song.artist : song.subtitle, (lines, times) -> {
+        StreamCloudMusicPlayerSkin.findLyrics(this, id, song.title, song.artist != null ? song.artist : song.subtitle, (lines, times) -> {
             if (!id.equals(mLyricsId) || isDestroyed()) return; // an answer for a song swiped past
             mLyricsAsked = true;
             mLyricLines = lines;
@@ -880,13 +880,13 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
                     return super.dispatchTouchEvent(event);
                 }
             };
-            card.setId(R.id.meetune_art_card);
+            card.setId(R.id.streamcloud_music_art_card);
             card.setRadius(dp(20));
             card.setCardElevation(0); // the cover glow is its light
             card.setStrokeWidth(0);
             card.setCardBackgroundColor(0xFF1A1A1A);
             ImageView art = new ImageView(parent.getContext());
-            art.setId(R.id.meetune_art);
+            art.setId(R.id.streamcloud_music_art);
             art.setScaleType(ImageView.ScaleType.CENTER_CROP);
             card.addView(art, new FrameLayout.LayoutParams(-1, -1));
             // The back: the blurred cover darkened, the words over it.
@@ -913,11 +913,11 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
             cardLp.bottomMargin = dp(28);
             column.addView(card, cardLp);
             TextView title = text(24, 0xFFFFFFFF, true);
-            title.setId(R.id.meetune_title);
+            title.setId(R.id.streamcloud_music_title);
             title.setGravity(Gravity.CENTER);
             column.addView(title, new LinearLayout.LayoutParams(-1, -2));
             TextView artist = text(16, 0xB3FFFFFF, false);
-            artist.setId(R.id.meetune_subtitle);
+            artist.setId(R.id.streamcloud_music_subtitle);
             artist.setGravity(Gravity.CENTER);
             artist.setMaxLines(1);
             LinearLayout.LayoutParams artistLp = new LinearLayout.LayoutParams(-1, -2);
@@ -936,11 +936,11 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
             MusicApi.Item song = mSongs.get(position);
             View page = holder.itemView;
             faceUp((Card) holder); // a reused page comes cover up
-            ((TextView) page.findViewById(R.id.meetune_title)).setText(song.title);
-            ((TextView) page.findViewById(R.id.meetune_subtitle)).setText(song.artist != null ? song.artist : song.subtitle);
-            ImageView art = page.findViewById(R.id.meetune_art);
+            ((TextView) page.findViewById(R.id.streamcloud_music_title)).setText(song.title);
+            ((TextView) page.findViewById(R.id.streamcloud_music_subtitle)).setText(song.artist != null ? song.artist : song.subtitle);
+            ImageView art = page.findViewById(R.id.streamcloud_music_art);
             String big = song.art != null ? MusicApi.sized(song.art, 544) : null;
-            Glide.with(art).load(big).placeholder(new MeeTuneCover(song.title)).into(art);
+            Glide.with(art).load(big).placeholder(new StreamCloudMusicCover(song.title)).into(art);
         }
 
         @Override

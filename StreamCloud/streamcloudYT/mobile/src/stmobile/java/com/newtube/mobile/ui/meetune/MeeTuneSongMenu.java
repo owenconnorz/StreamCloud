@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.app.Activity;
 import android.content.Context;
@@ -26,7 +26,7 @@ import java.util.function.Supplier;
  * the top, then its rows. Each action is MeeTube's own where it has one. MeeTune's lists open it from
  * a song's More; the music player opens it from its More, with its own rows added.
  */
-public final class MeeTuneSongMenu {
+class StreamCloudMusicSongMenuBase {
     /** A player action with an optional detail shown below its label. */
     public static final class Row {
         final int icon;
@@ -60,7 +60,7 @@ public final class MeeTuneSongMenu {
         }
     }
 
-    private MeeTuneSongMenu() {
+    protected StreamCloudMusicSongMenuBase() {
     }
 
     /**
@@ -71,7 +71,7 @@ public final class MeeTuneSongMenu {
      */
     public static void showForPlayer(Activity activity, Video video, Runnable minimize, @Nullable View anchor,
             @Nullable Row upgrade, Row... tail) {
-        MusicApi.Item item = MeeTune.item(video);
+        MusicApi.Item item = StreamCloudMusic.item(video);
         Row car = null;
         if (com.newtube.mobile.car.CarMediaService.carConnected()
                 && activity instanceof com.newtube.mobile.ui.playback.MobilePlaybackActivity) {
@@ -86,9 +86,9 @@ public final class MeeTuneSongMenu {
             });
         }
         PopupWindow popup = build(activity, item, browseId -> {
-            MeeTune.openOnReturn(browseId);
+            StreamCloudMusic.openOnReturn(browseId);
             minimize.run();
-            showMeeTune(activity);
+            showStreamCloudMusic(activity);
         }, car, upgrade, withEqualizer(activity, tail, minimize));
         place(activity, popup, anchor, false);
     }
@@ -96,13 +96,13 @@ public final class MeeTuneSongMenu {
     /** The player's menu alone: MeeTune's Equalizer, opened in MeeTune with the song minimized. */
     private static Row[] withEqualizer(Activity activity, Row[] tail, Runnable minimize) {
         Row[] rows = new Row[tail.length + 2];
-        rows[0] = new Row(R.drawable.ic_player_equalizer, R.string.meetune_eq, () -> {
-            MeeTune.openOnReturn(MeeTune.EQUALIZER);
+        rows[0] = new Row(R.drawable.ic_player_equalizer, R.string.streamcloud_music_equalizer, () -> {
+            StreamCloudMusic.openOnReturn(StreamCloudMusic.EQUALIZER);
             minimize.run();
-            showMeeTune(activity);
+            showStreamCloudMusic(activity);
         });
-        rows[1] = new Row(R.drawable.ic_mobile_tune, R.string.meetune_slowed, () -> activity.getString(
-                MeeTuneSlowed.isActive(activity) ? R.string.mobile_menu_on : R.string.mobile_menu_off),
+        rows[1] = new Row(R.drawable.ic_mobile_tune, R.string.streamcloud_music_slowed, () -> activity.getString(
+                StreamCloudMusicSlowed.isActive(activity) ? R.string.mobile_menu_on : R.string.mobile_menu_off),
                 () -> slowedSheet(activity));
         System.arraycopy(tail, 0, rows, 2, tail.length);
         return rows;
@@ -113,35 +113,35 @@ public final class MeeTuneSongMenu {
         LinearLayout content = new LinearLayout(a);
         PopupWindow popup = glassPopup(a, content, 300, 28);
         TextView title = new TextView(a);
-        title.setText(R.string.meetune_slowed);
+        title.setText(R.string.streamcloud_music_slowed);
         title.setTextSize(18);
         title.setTextColor(a.getColor(R.color.mobile_color_on_surface));
-        int pad = MeeTuneAdapter.dp(a, 22);
-        title.setPadding(pad, MeeTuneAdapter.dp(a, 10), pad, MeeTuneAdapter.dp(a, 4));
+        int pad = StreamCloudMusicAdapter.dp(a, 22);
+        title.setPadding(pad, StreamCloudMusicAdapter.dp(a, 10), pad, StreamCloudMusicAdapter.dp(a, 4));
         content.addView(title);
         LinearLayout presets = new LinearLayout(a);
-        presets.setPadding(MeeTuneAdapter.dp(a, 8), 0, MeeTuneAdapter.dp(a, 8), 0);
+        presets.setPadding(StreamCloudMusicAdapter.dp(a, 8), 0, StreamCloudMusicAdapter.dp(a, 8), 0);
         content.addView(presets);
-        android.widget.SeekBar speed = slider(content, R.string.meetune_slowed_speed, 20,
+        android.widget.SeekBar speed = slider(content, R.string.streamcloud_music_slowed_speed, 20,
                 p -> String.format(java.util.Locale.getDefault(), "%.2fx", 0.5f + p * 0.05f));
-        android.widget.SeekBar reverb = slider(content, R.string.meetune_slowed_reverb, 20, p -> p * 5 + "%");
-        android.widget.SeekBar bass = slider(content, R.string.meetune_slowed_bass, 20, p -> p * 5 + "%");
-        boolean[] keep = {MeeTuneSlowed.keepPitch(a)};
+        android.widget.SeekBar reverb = slider(content, R.string.streamcloud_music_slowed_reverb, 20, p -> p * 5 + "%");
+        android.widget.SeekBar bass = slider(content, R.string.streamcloud_music_slowed_bass, 20, p -> p * 5 + "%");
+        boolean[] keep = {StreamCloudMusicSlowed.keepPitch(a)};
         TextView[] pitchRow = new TextView[1];
-        Runnable showPitch = () -> setRowText(pitchRow[0], a.getString(R.string.meetune_slowed_keep_pitch),
+        Runnable showPitch = () -> setRowText(pitchRow[0], a.getString(R.string.streamcloud_music_slowed_keep_pitch),
                 a.getString(keep[0] ? R.string.mobile_menu_on : R.string.mobile_menu_off));
         // on: what the sliders say, played now (the speed through the song's own, the pitch through the hook)
         java.util.function.Consumer<Boolean> apply = on -> {
-            MeeTune.setSpeed(a, on ? 0.5f + speed.getProgress() * 0.05f : 1f);
-            MeeTuneSlowed.set(a, on, reverb.getProgress() * 0.05f, bass.getProgress() * 0.05f, keep[0]);
+            StreamCloudMusic.setSpeed(a, on ? 0.5f + speed.getProgress() * 0.05f : 1f);
+            StreamCloudMusicSlowed.set(a, on, reverb.getProgress() * 0.05f, bass.getProgress() * 0.05f, keep[0]);
             if (a instanceof com.newtube.mobile.ui.playback.MobilePlaybackActivity) {
                 com.newtube.mobile.ui.playback.MobilePlaybackActivity p = (com.newtube.mobile.ui.playback.MobilePlaybackActivity) a;
-                p.setSpeed(MeeTune.speed(a));
+                p.setSpeed(StreamCloudMusic.speed(a));
                 p.setPitch(com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData.instance(a).getPitch());
-            } else if (MeeTuneEq.isPlaying()) { // opened from the mini player's chip: the song playing under it
+            } else if (StreamCloudMusicEq.isPlaying()) {
                 androidx.media3.exoplayer.ExoPlayer player = com.newtube.mobile.ui.playback.MiniPlayerBridge.getPlayer();
-                if (player != null) player.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(MeeTune.speed(a),
-                        MeeTuneSlowed.pitch(a, com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData.instance(a).getPitch())));
+                if (player != null) player.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(StreamCloudMusic.speed(a),
+                        StreamCloudMusicSlowed.pitch(a, com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData.instance(a).getPitch())));
             }
         };
         java.util.function.Consumer<float[]> preset = v -> {
@@ -152,9 +152,9 @@ public final class MeeTuneSongMenu {
             showPitch.run();
             apply.accept(true);
         };
-        button(presets, R.drawable.ic_meetune_rewind, R.string.meetune_slowed_preset, () -> preset.accept(MeeTuneSlowed.SLOWED));
-        button(presets, R.drawable.ic_meetune_forward, R.string.meetune_slowed_nightcore, () -> preset.accept(MeeTuneSlowed.NIGHTCORE));
-        button(presets, R.drawable.ic_meetune_broom, R.string.mobile_menu_off, () -> {
+        button(presets, R.drawable.ic_streamcloud_music_rewind, R.string.streamcloud_music_slowed_preset, () -> preset.accept(StreamCloudMusicSlowed.SLOWED));
+        button(presets, R.drawable.ic_streamcloud_music_forward, R.string.streamcloud_music_slowed_nightcore, () -> preset.accept(StreamCloudMusicSlowed.NIGHTCORE));
+        button(presets, R.drawable.ic_streamcloud_music_broom, R.string.mobile_menu_off, () -> {
             speed.setProgress(10);
             apply.accept(false);
         });
@@ -164,20 +164,20 @@ public final class MeeTuneSongMenu {
             apply.accept(true);
         });
         showPitch.run();
-        boolean on = MeeTuneSlowed.isOn(a);
-        speed.setProgress(Math.round((MeeTune.speed(a) - 0.5f) / 0.05f));
-        reverb.setProgress(Math.round((on ? MeeTuneSlowed.reverb(a) : MeeTuneSlowed.SLOWED[1]) * 20));
-        bass.setProgress(Math.round((on ? MeeTuneSlowed.bass(a) : MeeTuneSlowed.SLOWED[2]) * 20));
+        boolean on = StreamCloudMusicSlowed.isOn(a);
+        speed.setProgress(Math.round((StreamCloudMusic.speed(a) - 0.5f) / 0.05f));
+        reverb.setProgress(Math.round((on ? StreamCloudMusicSlowed.reverb(a) : StreamCloudMusicSlowed.SLOWED[1]) * 20));
+        bass.setProgress(Math.round((on ? StreamCloudMusicSlowed.bass(a) : StreamCloudMusicSlowed.SLOWED[2]) * 20));
         for (android.widget.SeekBar s : new android.widget.SeekBar[] {speed, reverb, bass}) {
             s.setTag(apply); // the slider's listener plays the change
         }
         place(a, popup, null, true);
     }
 
-    /** The Player styles' names, in MeeTune.STYLE_* order. */
-    static final int[] STYLES = {R.string.meetune_player_style_meetune, R.string.streamcloud_music_player_style_glacier,
+    /** The player styles' names, in StreamCloudMusic.STYLE_* order. */
+    static final int[] STYLES = {R.string.streamcloud_music_player_style_streamcloud, R.string.streamcloud_music_player_style_glacier,
             R.string.streamcloud_music_player_style_glastic, R.string.streamcloud_music_player_style_minimal};
-    /** The Cover styles' names, in MeeTune.ART_* order. */
+    /** The cover styles' names, in StreamCloudMusic.ART_* order. */
     static final int[] COVERS = {R.string.streamcloud_music_cover_immersive, R.string.streamcloud_music_cover_card,
             R.string.streamcloud_music_cover_vinyl, R.string.streamcloud_music_cover_vinyl_legacy};
 
@@ -209,47 +209,47 @@ public final class MeeTuneSongMenu {
         title.setTextSize(18);
         title.setContentDescription(a.getString(R.string.streamcloud_music_back_to_menu));
         content.addView(divider(a));
-        int style = MeeTune.playerStyle(a);
-        boolean minimal = style == MeeTune.STYLE_MINIMAL;
+        int style = StreamCloudMusic.playerStyle(a);
+        boolean minimal = style == StreamCloudMusic.STYLE_MINIMAL;
         valueRow(content, R.string.streamcloud_music_player_style, STYLES, style, open, show, next -> {
-            MeeTune.setPlayerStyle(a, next);
+            StreamCloudMusic.setPlayerStyle(a, next);
             changed.run();
         });
-        int cover = MeeTune.coverStyle(a);
+        int cover = StreamCloudMusic.coverStyle(a);
         valueRow(content, R.string.streamcloud_music_cover_style, COVERS, cover, open, show, next -> {
-            MeeTune.setCoverStyle(a, next);
+            StreamCloudMusic.setCoverStyle(a, next);
             changed.run();
         });
         if (minimal) {
-            option(a, content, R.string.meetune_min_theme, MeeTune.MIN_THEME, open, show, changed, R.string.meetune_min_default,
-                    R.string.meetune_min_legacy, R.string.meetune_min_simple);
-            option(a, content, R.string.meetune_min_seek, MeeTune.MIN_SEEK, open, show, changed, R.string.meetune_min_capsule, R.string.meetune_min_waveform);
+            option(a, content, R.string.streamcloud_music_min_theme, StreamCloudMusic.MIN_THEME, open, show, changed, R.string.streamcloud_music_min_default,
+                    R.string.streamcloud_music_min_legacy, R.string.streamcloud_music_min_simple);
+            option(a, content, R.string.streamcloud_music_min_seek, StreamCloudMusic.MIN_SEEK, open, show, changed, R.string.streamcloud_music_min_capsule, R.string.streamcloud_music_min_waveform);
         }
         content.addView(divider(a));
-        if (minimal && cover == MeeTune.ART_IMMERSIVE) flag(a, content, R.string.meetune_min_tall, MeeTune.MIN_TALL, changed);
-        checkRow(content, R.string.meetune_min_total, MeeTune.totalTime(a), () -> {
-            MeeTune.setTotalTime(a, !MeeTune.totalTime(a));
+        if (minimal && cover == StreamCloudMusic.ART_IMMERSIVE) flag(a, content, R.string.streamcloud_music_min_tall, StreamCloudMusic.MIN_TALL, changed);
+        checkRow(content, R.string.streamcloud_music_min_total, StreamCloudMusic.totalTime(a), () -> {
+            StreamCloudMusic.setTotalTime(a, !StreamCloudMusic.totalTime(a));
             changed.run();
         });
-        checkRow(content, R.string.meetune_min_no_volume, !MeeTune.playerVolume(a), () -> { // Customize's Volume bar, the other way round
-            MeeTune.setPlayerVolume(a, !MeeTune.playerVolume(a));
+        checkRow(content, R.string.streamcloud_music_min_no_volume, !StreamCloudMusic.playerVolume(a), () -> { // Customize's Volume bar, the other way round
+            StreamCloudMusic.setPlayerVolume(a, !StreamCloudMusic.playerVolume(a));
             changed.run();
         });
-        if (minimal) flag(a, content, R.string.meetune_min_no_handle, MeeTune.MIN_HIDE_HANDLE, changed);
+        if (minimal) flag(a, content, R.string.streamcloud_music_min_no_handle, StreamCloudMusic.MIN_HIDE_HANDLE, changed);
     }
 
     private static void option(Activity a, ViewGroup parent, int label, String option, int open,
                                java.util.function.IntConsumer show, Runnable changed, int... values) {
-        valueRow(parent, label, values, MeeTune.minimal(a, option), open, show, next -> {
-            MeeTune.setMinimal(a, option, next);
+        valueRow(parent, label, values, StreamCloudMusic.minimal(a, option), open, show, next -> {
+            StreamCloudMusic.setMinimal(a, option, next);
             changed.run();
         });
     }
 
     private static void flag(Activity a, ViewGroup parent, int label, String option, Runnable changed) {
-        boolean on = MeeTune.minimal(a, option) == 1;
+        boolean on = StreamCloudMusic.minimal(a, option) == 1;
         checkRow(parent, label, on, () -> {
-            MeeTune.setMinimal(a, option, on ? 0 : 1);
+            StreamCloudMusic.setMinimal(a, option, on ? 0 : 1);
             changed.run();
         });
     }
@@ -271,15 +271,15 @@ public final class MeeTuneSongMenu {
         arrow.setImageResource(R.drawable.ic_watch_expand);
         arrow.setImageTintList(android.content.res.ColorStateList.valueOf(c.getColor(R.color.mobile_color_on_surface_secondary)));
         arrow.setRotation(out ? 180f : 0f);
-        LinearLayout.LayoutParams arrowParams = new LinearLayout.LayoutParams(MeeTuneAdapter.dp(c, 20), MeeTuneAdapter.dp(c, 20));
-        arrowParams.setMarginStart(MeeTuneAdapter.dp(c, 6));
+        LinearLayout.LayoutParams arrowParams = new LinearLayout.LayoutParams(StreamCloudMusicAdapter.dp(c, 20), StreamCloudMusicAdapter.dp(c, 20));
+        arrowParams.setMarginStart(StreamCloudMusicAdapter.dp(c, 6));
         row.addView(arrow, arrowParams);
         for (int i = 0; out && i < values.length; i++) {
             int index = i;
             LinearLayout choice = checkRow(parent, values[i], i == now, () -> {
                 if (index != now) pick.accept(index);
             });
-            choice.setPaddingRelative(MeeTuneAdapter.dp(c, 38), 0, choice.getPaddingEnd(), 0);
+            choice.setPaddingRelative(StreamCloudMusicAdapter.dp(c, 38), 0, choice.getPaddingEnd(), 0);
         }
     }
 
@@ -291,7 +291,7 @@ public final class MeeTuneSongMenu {
         check.setImageResource(R.drawable.ic_mobile_check);
         check.setImageTintList(android.content.res.ColorStateList.valueOf(c.getColor(R.color.mobile_color_primary)));
         check.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
-        row.addView(check, new LinearLayout.LayoutParams(MeeTuneAdapter.dp(c, 22), MeeTuneAdapter.dp(c, 22)));
+        row.addView(check, new LinearLayout.LayoutParams(StreamCloudMusicAdapter.dp(c, 22), StreamCloudMusicAdapter.dp(c, 22)));
         row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override
             public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
@@ -307,8 +307,8 @@ public final class MeeTuneSongMenu {
         android.content.Context c = parent.getContext();
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(MeeTuneAdapter.dp(c, 48));
-        int h = MeeTuneAdapter.dp(c, 22), v = MeeTuneAdapter.dp(c, 8);
+        row.setMinimumHeight(StreamCloudMusicAdapter.dp(c, 48));
+        int h = StreamCloudMusicAdapter.dp(c, 22), v = StreamCloudMusicAdapter.dp(c, 8);
         row.setPadding(h, v, h, v);
         android.util.TypedValue ripple = new android.util.TypedValue();
         c.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
@@ -318,7 +318,7 @@ public final class MeeTuneSongMenu {
         name.setTextSize(16);
         name.setTextColor(c.getColor(R.color.mobile_color_on_surface));
         LinearLayout.LayoutParams wide = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        wide.setMarginEnd(MeeTuneAdapter.dp(c, 12));
+        wide.setMarginEnd(StreamCloudMusicAdapter.dp(c, 12));
         row.addView(name, wide);
         row.setOnClickListener(x -> {
             Haptics.click(x);
@@ -335,7 +335,7 @@ public final class MeeTuneSongMenu {
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         View decor = a.getWindow().getDecorView();
         android.view.WindowInsets insets = decor.getRootWindowInsets();
-        int margin = MeeTuneAdapter.dp(a, 12);
+        int margin = StreamCloudMusicAdapter.dp(a, 12);
         int top = (insets != null ? insets.getSystemWindowInsetTop() : 0) + margin;
         int bottom = decor.getHeight() - (insets != null ? insets.getSystemWindowInsetBottom() : 0) - margin;
         int height = Math.min(glass.getMeasuredHeight(), bottom - top);
@@ -348,8 +348,8 @@ public final class MeeTuneSongMenu {
                                                  java.util.function.IntFunction<String> value) {
         android.content.Context c = parent.getContext();
         LinearLayout top = new LinearLayout(c);
-        int pad = MeeTuneAdapter.dp(c, 22);
-        top.setPadding(pad, MeeTuneAdapter.dp(c, 10), pad, 0);
+        int pad = StreamCloudMusicAdapter.dp(c, 22);
+        top.setPadding(pad, StreamCloudMusicAdapter.dp(c, 10), pad, 0);
         TextView name = new TextView(c);
         name.setText(label);
         name.setTextSize(15);
@@ -365,8 +365,8 @@ public final class MeeTuneSongMenu {
         slider.setContentDescription(c.getString(label));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMarginStart(MeeTuneAdapter.dp(c, 8));
-        params.setMarginEnd(MeeTuneAdapter.dp(c, 8));
+        params.setMarginStart(StreamCloudMusicAdapter.dp(c, 8));
+        params.setMarginEnd(StreamCloudMusicAdapter.dp(c, 8));
         parent.addView(slider, params);
         slider.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -394,8 +394,8 @@ public final class MeeTuneSongMenu {
      * notification), where the page waited until MeeTune was next opened: bring MeeTune up, its
      * onResume opens it. Over MeeTune this only reorders the instance already there.
      */
-    private static void showMeeTune(Activity activity) {
-        activity.startActivity(new android.content.Intent(activity, MeeTuneActivity.class)
+    private static void showStreamCloudMusic(Activity activity) {
+        activity.startActivity(new android.content.Intent(activity, StreamCloudMusicActivity.class)
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
     }
 
@@ -411,17 +411,17 @@ public final class MeeTuneSongMenu {
         // a switch takes 58dp of the row: wider, "Pulse to the beat" still fits beside it
         PopupWindow popup = glassPopup(a, content, switches ? 280 : 264, 28);
         LinearLayout top = new LinearLayout(a);
-        top.setPadding(MeeTuneAdapter.dp(a, 8), MeeTuneAdapter.dp(a, 6), MeeTuneAdapter.dp(a, 8), MeeTuneAdapter.dp(a, 2));
+        top.setPadding(StreamCloudMusicAdapter.dp(a, 8), StreamCloudMusicAdapter.dp(a, 6), StreamCloudMusicAdapter.dp(a, 8), StreamCloudMusicAdapter.dp(a, 2));
         content.addView(top);
-        button(top, R.drawable.ic_meetune_heart, R.string.streamcloud_music_like, () -> {
+        button(top, R.drawable.ic_streamcloud_music_heart, R.string.streamcloud_music_like, () -> {
             popup.dismiss();
             rate(a, item, "like", R.string.streamcloud_music_liked_done);
         });
-        button(top, R.drawable.ic_meetune_heart_broken, R.string.streamcloud_music_dislike, () -> {
+        button(top, R.drawable.ic_streamcloud_music_heart_broken, R.string.streamcloud_music_dislike, () -> {
             popup.dismiss();
             rate(a, item, "dislike", R.string.streamcloud_music_disliked);
         });
-        button(top, R.drawable.ic_meetune_share, R.string.mobile_watch_share, () -> {
+        button(top, R.drawable.ic_streamcloud_music_share, R.string.mobile_watch_share, () -> {
             popup.dismiss();
             a.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
                     .putExtra(Intent.EXTRA_TEXT, Uri.parse(MusicApi.ORIGIN + "/watch?v=" + item.videoId).toString()), null));
@@ -435,80 +435,80 @@ public final class MeeTuneSongMenu {
                 });
             }
         }
-        row(content, R.drawable.ic_meetune_video, a.getString(R.string.streamcloud_music_convert_video), null, () -> {
+        row(content, R.drawable.ic_streamcloud_music_video, a.getString(R.string.streamcloud_music_convert_video), null, () -> {
             popup.dismiss();
-            MeeTune.watch(a, item);
+            StreamCloudMusic.watch(a, item);
         });
-        boolean videoSong = MeeTune.playingVideoSong(item.videoId);
-        row(content, R.drawable.ic_meetune_video_song, a.getString(videoSong
+        boolean videoSong = StreamCloudMusic.playingVideoSong(item.videoId);
+        row(content, R.drawable.ic_streamcloud_music_video_song, a.getString(videoSong
                 ? R.string.streamcloud_music_hide_video_song : R.string.streamcloud_music_play_video_song), null, () -> {
             popup.dismiss();
-            if (videoSong) MeeTune.hideVideoSong(a, item);
-            else MeeTune.playVideoSong(a, item);
+            if (videoSong) StreamCloudMusic.hideVideoSong(a, item);
+            else StreamCloudMusic.playVideoSong(a, item);
         });
         content.addView(divider(a));
         row(content, R.drawable.ic_player_playlist_add, a.getString(R.string.dialog_add_to_playlist), null, () -> {
             popup.dismiss();
-            MeeTuneLibrary.addSheet(a, item); // a phone playlist, no account needed; a YouTube one when signed in
+            StreamCloudMusicLibrary.addSheet(a, item);
         });
         content.addView(divider(a));
-        row(content, R.drawable.ic_meetune_radio, a.getString(R.string.streamcloud_music_start_radio), null, () -> {
+        row(content, R.drawable.ic_streamcloud_music_radio, a.getString(R.string.streamcloud_music_start_radio), null, () -> {
             popup.dismiss();
             MusicApi.Item radio = copy(item);
-            radio.playlistId = null; // MeeTune.video makes it the song's own radio (RDAMVM)
-            MeeTune.startRadio(a, radio);
+            radio.playlistId = null; // StreamCloudMusic.video makes it the song's own radio (RDAMVM)
+            StreamCloudMusic.startRadio(a, radio);
         });
-        row(content, R.drawable.ic_meetune_play_next, a.getString(R.string.meetune_play_next), null, () -> {
+        row(content, R.drawable.ic_streamcloud_music_play_next, a.getString(R.string.streamcloud_music_play_next), null, () -> {
             popup.dismiss();
-            MeeTune.queue(a, item, true);
-            MobileSnackbar.show(a, R.string.meetune_queued_next);
+            StreamCloudMusic.queue(a, item, true);
+            MobileSnackbar.show(a, R.string.streamcloud_music_queued_next);
         });
         row(content, R.drawable.ic_player_queue, a.getString(R.string.streamcloud_music_add_queue), null, () -> {
             popup.dismiss();
-            MeeTune.queue(a, item, false);
-            MobileSnackbar.show(a, R.string.meetune_queued);
+            StreamCloudMusic.queue(a, item, false);
+            MobileSnackbar.show(a, R.string.streamcloud_music_queued);
         });
-        com.newtube.mobile.downloads.DownloadItem saved = MeeTune.songDownload(a, item.videoId);
+        com.newtube.mobile.downloads.DownloadItem saved = StreamCloudMusic.songDownload(a, item.videoId);
         if (saved != null) { // already on the phone (or coming): its Delete instead of a second Download
-            row(content, R.drawable.ic_meetune_delete, a.getString(R.string.mobile_download_delete), null, () -> {
+            row(content, R.drawable.ic_streamcloud_music_delete, a.getString(R.string.mobile_download_delete), null, () -> {
                 popup.dismiss();
                 com.newtube.mobile.downloads.DownloadMenu.delete(a, saved);
-                com.newtube.mobile.ui.playback.MeeTunePlayerSkin.forgetLyrics(a, saved.videoId);
+                com.newtube.mobile.ui.playback.StreamCloudMusicPlayerSkin.forgetLyrics(a, saved.videoId);
                 MobileSnackbar.show(a, R.string.streamcloud_music_download_deleted);
-                if (a instanceof MeeTuneActivity) ((MeeTuneActivity) a).downloadsChanged();
+                if (a instanceof StreamCloudMusicActivity) ((StreamCloudMusicActivity) a).downloadsChanged();
             });
-        } else if (!MeeTuneAddons.is(item.videoId) || MeeTuneAddons.keeps(a, item.videoId)) row(content, R.drawable.ic_meetune_download, a.getString(R.string.streamcloud_music_download), null, () -> {
+        } else if (!StreamCloudMusicAddons.is(item.videoId) || StreamCloudMusicAddons.keeps(a, item.videoId)) row(content, R.drawable.ic_streamcloud_music_download, a.getString(R.string.streamcloud_music_download), null, () -> {
             popup.dismiss();
-            if (MeeTuneAddons.is(item.videoId)) {
+            if (StreamCloudMusicAddons.is(item.videoId)) {
                 downloadAddon(a, item);
                 return;
             }
-            com.newtube.mobile.downloads.DownloadPicker.show(a, MeeTune.video(item), MeeTune.downloadQuality(a));
-            if (MeeTune.downloadLyrics(a)) {
-                com.newtube.mobile.ui.playback.MeeTunePlayerSkin.keepLyrics(a, MeeTune.video(item));
+            com.newtube.mobile.downloads.DownloadPicker.show(a, StreamCloudMusic.video(item), StreamCloudMusic.downloadQuality(a));
+            if (StreamCloudMusic.downloadLyrics(a)) {
+                com.newtube.mobile.ui.playback.StreamCloudMusicPlayerSkin.keepLyrics(a, StreamCloudMusic.video(item));
             }
         });
-        row(content, R.drawable.ic_meetune_broom, a.getString(R.string.streamcloud_music_uncache), null, () -> {
+        row(content, R.drawable.ic_streamcloud_music_broom, a.getString(R.string.streamcloud_music_uncache), null, () -> {
             popup.dismiss();
             String id = item.videoId;
-            MeeTune.run(a, () -> MeeTune.uncache(a, id), (removed, error) ->
+            StreamCloudMusic.run(a, () -> StreamCloudMusic.uncache(a, id), (removed, error) ->
                     MobileSnackbar.show(a, removed != null && removed > 0
                             ? R.string.streamcloud_music_uncached : R.string.streamcloud_music_uncache_none));
         });
         content.addView(divider(a));
         if (item.albumId != null) {
-            row(content, R.drawable.ic_meetune_album, a.getString(R.string.meetune_open_album), item.album, () -> {
+            row(content, R.drawable.ic_streamcloud_music_album, a.getString(R.string.streamcloud_music_open_album), item.album, () -> {
                 popup.dismiss();
                 openBrowse.accept(item.albumId);
             });
         }
         if (item.artistId != null) {
-            row(content, R.drawable.ic_meetune_artist, a.getString(R.string.meetune_open_artist), item.artist, () -> {
+            row(content, R.drawable.ic_streamcloud_music_artist, a.getString(R.string.streamcloud_music_open_artist), item.artist, () -> {
                 popup.dismiss();
                 openBrowse.accept(item.artistId);
             });
         }
-        row(content, R.drawable.ic_meetune_info, a.getString(R.string.streamcloud_music_song_info), null, () -> {
+        row(content, R.drawable.ic_streamcloud_music_info, a.getString(R.string.streamcloud_music_song_info), null, () -> {
             popup.dismiss();
             songInfo(a, item, null);
         });
@@ -551,13 +551,13 @@ public final class MeeTuneSongMenu {
         text.setBackground(null);
         text.setMaxLines(2); // a long translation wraps rather than losing its end to the switch
         android.graphics.drawable.Drawable icon = text.getCompoundDrawablesRelative()[0];
-        int size = MeeTuneAdapter.dp(c, 24); // the other rows' icon size, whatever the drawable's own
+        int size = StreamCloudMusicAdapter.dp(c, 24); // the other rows' icon size, whatever the drawable's own
         icon.setBounds(0, 0, size, size);
         text.setCompoundDrawablesRelative(icon, null, null, null);
         text.setPaddingRelative(text.getPaddingStart(), text.getPaddingTop(), 0, text.getPaddingBottom());
         text.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         com.newtube.mobile.ui.common.GlassSwitch knob = com.newtube.mobile.ui.common.GlassSwitch.addToRow(
-                line, r.on.getAsBoolean(), MeeTuneAdapter.dp(c, 22));
+                line, r.on.getAsBoolean(), StreamCloudMusicAdapter.dp(c, 22));
         android.util.TypedValue ripple = new android.util.TypedValue();
         c.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
         line.setBackgroundResource(ripple.resourceId);
@@ -589,7 +589,7 @@ public final class MeeTuneSongMenu {
     @Nullable
     public static Row karaoke(Activity activity) {
         if (KaraokePack.abi(activity) == null) return null;
-        return new Row(R.drawable.ic_mobile_mic, R.string.meetune_karaoke_name,
+        return new Row(R.drawable.ic_mobile_mic, R.string.streamcloud_music_karaoke_name,
                 () -> karaokeDetail(activity), () -> {
                     switch (KaraokePack.state(activity)) {
                         case NOT_DOWNLOADED:
@@ -599,8 +599,8 @@ public final class MeeTuneSongMenu {
                             MobileSnackbar.show(activity, R.string.streamcloud_music_karaoke_still_downloading);
                             break;
                         case READY:
-                            if (MeeTuneKaraoke.isOn()) {
-                                MeeTuneKaraoke.setOn(false);
+                            if (StreamCloudMusicKaraoke.isOn()) {
+                                StreamCloudMusicKaraoke.setOn(false);
                                 MobileSnackbar.show(activity, R.string.streamcloud_music_karaoke_off_snack);
                             } else {
                                 enableKaraoke(activity);
@@ -617,16 +617,16 @@ public final class MeeTuneSongMenu {
                 detail = context.getString(R.string.streamcloud_music_downloading, KaraokePack.percent());
                 break;
             case READY:
-                if (MeeTuneKaraoke.isOn()) return context.getString(R.string.mobile_menu_on);
+                if (StreamCloudMusicKaraoke.isOn()) return context.getString(R.string.mobile_menu_on);
                 detail = context.getString(R.string.mobile_menu_off);
                 break;
             case NOT_DOWNLOADED:
-                detail = context.getString(R.string.meetune_karaoke_download, karaokeMb(context));
+                detail = context.getString(R.string.streamcloud_music_karaoke_download, karaokeMb(context));
                 break;
             default:
                 return "";
         }
-        return context.getString(R.string.meetune_karaoke_beta_detail, detail);
+        return context.getString(R.string.streamcloud_music_karaoke_beta_detail, detail);
     }
 
     /** The engine comes with the first download and goes with the model, so it is nearly always both. */
@@ -637,7 +637,7 @@ public final class MeeTuneSongMenu {
     /** Asks before the one-time download. From the player, karaoke turns on when it finishes. */
     static void downloadKaraoke(Activity activity, boolean enableWhenReady) {
         glassConfirm(activity, activity.getString(R.string.streamcloud_music_karaoke_beta),
-                activity.getString(R.string.meetune_karaoke_download_message, karaokeMb(activity)),
+                activity.getString(R.string.streamcloud_music_karaoke_download_message, karaokeMb(activity)),
                 android.R.string.cancel, R.string.streamcloud_music_download,
                 () -> startKaraokeDownload(activity, enableWhenReady));
     }
@@ -645,17 +645,17 @@ public final class MeeTuneSongMenu {
     private static void startKaraokeDownload(Activity activity, boolean enableWhenReady) {
         Context app = activity.getApplicationContext();
         boolean started = KaraokePack.download(app, success -> {
-            if (!success) MobileSnackbar.show(app, R.string.meetune_karaoke_download_failed);
+            if (!success) MobileSnackbar.show(app, R.string.streamcloud_music_karaoke_download_failed);
             else if (enableWhenReady) enableKaraoke(activity);
         });
-        MobileSnackbar.show(activity, started ? R.string.meetune_karaoke_downloading_snack
+        MobileSnackbar.show(activity, started ? R.string.streamcloud_music_karaoke_downloading_snack
                 : R.string.streamcloud_music_karaoke_still_downloading);
     }
 
     private static void enableKaraoke(Activity activity) {
         Context app = activity.getApplicationContext();
-        MeeTune.run(activity, () -> KaraokePack.enable(app), (loaded, error) -> MobileSnackbar.show(activity,
-                Boolean.TRUE.equals(loaded) ? R.string.meetune_karaoke_on_snack : R.string.meetune_karaoke_load_failed));
+        StreamCloudMusic.run(activity, () -> KaraokePack.enable(app), (loaded, error) -> MobileSnackbar.show(activity,
+                Boolean.TRUE.equals(loaded) ? R.string.streamcloud_music_karaoke_on_snack : R.string.streamcloud_music_karaoke_load_failed));
     }
 
     static void glassConfirm(Activity a, @Nullable String title, String message, int cancelLabel,
@@ -671,7 +671,7 @@ public final class MeeTuneSongMenu {
 
     static PopupWindow glassPrompt(Activity a, LinearLayout content, @Nullable String title,
                                    @Nullable String message, int cancelLabel) {
-        a.getLayoutInflater().inflate(R.layout.meetune_glass_prompt, content);
+        a.getLayoutInflater().inflate(R.layout.streamcloud_music_glass_prompt, content);
         PopupWindow popup = glassPopup(a, content, 320, 28);
         TextView heading = content.findViewById(android.R.id.title);
         heading.setText(title);
@@ -701,15 +701,15 @@ public final class MeeTuneSongMenu {
         value.setTextSize(17);
         value.setGravity(Gravity.CENTER);
         value.setTextColor(a.getColor(R.color.mobile_color_on_surface));
-        int pad = MeeTuneAdapter.dp(a, 14);
-        value.setPadding(pad, pad, pad, MeeTuneAdapter.dp(a, 4));
+        int pad = StreamCloudMusicAdapter.dp(a, 14);
+        value.setPadding(pad, pad, pad, StreamCloudMusicAdapter.dp(a, 4));
         Runnable show = () -> value.setText(a.getString(R.string.streamcloud_music_lyrics_offset_value,
                 (get.getAsLong() > 0 ? "+" : "") + String.format(java.util.Locale.getDefault(), "%.1f", get.getAsLong() / 1000f)));
         show.run();
         content.addView(value);
         LinearLayout buttons = new LinearLayout(a);
         content.addView(buttons);
-        button(buttons, R.drawable.ic_meetune_rewind, R.string.streamcloud_music_lyrics_later, () -> {
+        button(buttons, R.drawable.ic_streamcloud_music_rewind, R.string.streamcloud_music_lyrics_later, () -> {
             set.accept(get.getAsLong() - 500);
             show.run();
         });
@@ -717,7 +717,7 @@ public final class MeeTuneSongMenu {
             set.accept(0);
             show.run();
         });
-        button(buttons, R.drawable.ic_meetune_forward, R.string.streamcloud_music_lyrics_sooner, () -> {
+        button(buttons, R.drawable.ic_streamcloud_music_forward, R.string.streamcloud_music_lyrics_sooner, () -> {
             set.accept(get.getAsLong() + 500);
             show.run();
         });
@@ -734,25 +734,25 @@ public final class MeeTuneSongMenu {
         if (id == null) return;
         LinearLayout content = new LinearLayout(a);
         PopupWindow popup = glassPopup(a, content, 264, 28);
-        boolean off = MeeTuneCanvas.isOff(a, id);
-        row(content, R.drawable.ic_meetune_video, a.getString(off ? R.string.streamcloud_music_canvas_song_on : R.string.streamcloud_music_canvas_song_off), null, () -> {
+        boolean off = StreamCloudMusicCanvas.isOff(a, id);
+        row(content, R.drawable.ic_streamcloud_music_video, a.getString(off ? R.string.streamcloud_music_canvas_song_on : R.string.streamcloud_music_canvas_song_off), null, () -> {
             popup.dismiss();
-            MeeTuneCanvas.setOff(a, id, !off);
+            StreamCloudMusicCanvas.setOff(a, id, !off);
             reload.run();
         });
-        if (!off && MeeTuneCanvas.videoLoops(a) && MeeTuneCanvas.hasVideo(id)) {
-            boolean notVideo = MeeTuneCanvas.isNotVideo(a, id);
+        if (!off && StreamCloudMusicCanvas.videoLoops(a) && StreamCloudMusicCanvas.hasVideo(id)) {
+            boolean notVideo = StreamCloudMusicCanvas.isNotVideo(a, id);
             if (loop && !notVideo) {
-                row(content, R.drawable.ic_meetune_forward, a.getString(R.string.streamcloud_music_canvas_next_part), null, () -> {
+                row(content, R.drawable.ic_streamcloud_music_forward, a.getString(R.string.streamcloud_music_canvas_next_part), null, () -> {
                     popup.dismiss();
-                    MeeTuneCanvas.nextPart(a, id);
+                    StreamCloudMusicCanvas.nextPart(a, id);
                     reload.run();
                 });
             }
-            if (loop || notVideo) row(content, R.drawable.ic_meetune_video, a.getString(notVideo ? R.string.streamcloud_music_canvas_use_video
+            if (loop || notVideo) row(content, R.drawable.ic_streamcloud_music_video, a.getString(notVideo ? R.string.streamcloud_music_canvas_use_video
                     : R.string.streamcloud_music_canvas_not_video), null, () -> {
                 popup.dismiss();
-                MeeTuneCanvas.setNotVideo(a, id, !notVideo);
+                StreamCloudMusicCanvas.setNotVideo(a, id, !notVideo);
                 reload.run();
             });
         }
@@ -762,7 +762,7 @@ public final class MeeTuneSongMenu {
     /** A frosted popup like MeeTube's: the page copied as it opens, blurred inside its corners; scrolls when taller than the screen. */
     static PopupWindow glassPopup(Activity a, LinearLayout content, int widthDp, int cornerDp) {
         content.setOrientation(LinearLayout.VERTICAL);
-        int pad = MeeTuneAdapter.dp(a, 6);
+        int pad = StreamCloudMusicAdapter.dp(a, 6);
         content.setPadding(0, pad, 0, pad);
         android.widget.ScrollView scroll = new android.widget.ScrollView(a);
         scroll.setVerticalScrollBarEnabled(false);
@@ -773,7 +773,7 @@ public final class MeeTuneSongMenu {
         // scrolled with the items, and a tall menu showed its rounded edge cutting through them.
         android.widget.FrameLayout glass = new android.widget.FrameLayout(a);
         glass.addView(scroll);
-        float corner = MeeTuneAdapter.dp(a, cornerDp);
+        float corner = StreamCloudMusicAdapter.dp(a, cornerDp);
         glass.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override
             public void getOutline(View view, android.graphics.Outline outline) {
@@ -782,7 +782,7 @@ public final class MeeTuneSongMenu {
         });
         glass.setClipToOutline(true);
         com.newtube.mobile.ui.common.SheetGlass.frost(glass, a.getWindow(), corner);
-        PopupWindow popup = new PopupWindow(glass, MeeTuneAdapter.dp(a, widthDp), ViewGroup.LayoutParams.WRAP_CONTENT, true) {
+        PopupWindow popup = new PopupWindow(glass, StreamCloudMusicAdapter.dp(a, widthDp), ViewGroup.LayoutParams.WRAP_CONTENT, true) {
             private boolean mClosing;
 
             /** Shrinks back into where it popped from (place's pivot), then closes. */
@@ -800,7 +800,7 @@ public final class MeeTuneSongMenu {
                         .withEndAction(super::dismiss).start();
             }
         };
-        popup.setElevation(MeeTuneAdapter.dp(a, 12));
+        popup.setElevation(StreamCloudMusicAdapter.dp(a, 12));
         Haptics.watch(popup);
         return popup;
     }
@@ -819,7 +819,7 @@ public final class MeeTuneSongMenu {
         android.view.WindowInsets insets = decor.getRootWindowInsets();
         int barTop = insets != null ? insets.getSystemWindowInsetTop() : 0;
         int barBottom = insets != null ? insets.getSystemWindowInsetBottom() : 0;
-        int margin = MeeTuneAdapter.dp(a, 12);
+        int margin = StreamCloudMusicAdapter.dp(a, 12);
         int screenW = decor.getWidth();
         int screenH = decor.getHeight();
         int minY = barTop + margin;
@@ -840,7 +840,7 @@ public final class MeeTuneSongMenu {
             pivotX = at[0] + anchor.getWidth() / 2f - x;
             pivotY = at[1] + anchor.getHeight() / 2f - y;
         } else {
-            x = center ? (screenW - width) / 2 : screenW - width - MeeTuneAdapter.dp(a, 16);
+            x = center ? (screenW - width) / 2 : screenW - width - StreamCloudMusicAdapter.dp(a, 16);
             y = minY + (maxBottom - minY - height) / 2;
             pivotX = center ? width / 2f : width;
             pivotY = height / 2f;
@@ -861,17 +861,17 @@ public final class MeeTuneSongMenu {
     /** A song's thumbs up or down on YouTube Music; signed out a like goes in the phone's Liked music. */
     private static void rate(Activity a, MusicApi.Item item, String action, int done) {
         if (!MusicApi.signedIn(a) && "like".equals(action)) {
-            MeeTune.run(a, () -> {
-                CarMusic.like(a, item.videoId, item.title, item.artist != null ? item.artist : MeeTune.artist(item.subtitle), item.art, true);
+            StreamCloudMusic.run(a, () -> {
+                CarMusic.like(a, item.videoId, item.title, item.artist != null ? item.artist : StreamCloudMusic.artist(item.subtitle), item.art, true);
                 return true;
             }, (ok, error) -> MobileSnackbar.show(a, ok != null ? done : R.string.streamcloud_music_rate_failed));
             return;
         }
         if (!MusicApi.signedIn(a)) {
-            MobileSnackbar.show(a, R.string.meetune_rate_sign_in);
+            MobileSnackbar.show(a, R.string.streamcloud_music_rate_sign_in);
             return;
         }
-        MeeTune.run(a, () -> MusicApi.rate(a, item.videoId, action), (ok, error) ->
+        StreamCloudMusic.run(a, () -> MusicApi.rate(a, item.videoId, action), (ok, error) ->
                 MobileSnackbar.show(a, ok != null ? done : R.string.streamcloud_music_rate_failed));
     }
 
@@ -889,7 +889,7 @@ public final class MeeTuneSongMenu {
 
     /** MEETUBE(issue #413): a long press on the music player's cover, with what is playing ("OPUS · 147 kbps"). */
     public static void songInfoForPlayer(Activity a, Video video, @Nullable String audio) {
-        songInfo(a, MeeTune.item(video), audio);
+        songInfo(a, StreamCloudMusic.item(video), audio);
     }
 
     /** MEETUNE(add-ons): a song only an add-on has, kept in the phone's Music folder (Phone music lists it). */
@@ -900,11 +900,11 @@ public final class MeeTuneSongMenu {
             a.requestPermissions(new String[]{write}, 0); // Android 9 and older: allowed, the next tap saves it
             return;
         }
-        MeeTune.run(a, () -> {
-            MeeTuneAddons.download(a.getApplicationContext(), item);
+        StreamCloudMusic.run(a, () -> {
+            StreamCloudMusicAddons.download(a.getApplicationContext(), item);
             return true;
         }, (ok, error) -> MobileSnackbar.show(a, ok != null ? R.string.streamcloud_music_source_downloading
-                : error instanceof MeeTuneAddons.Refused ? ((MeeTuneAddons.Refused) error).message : R.string.streamcloud_music_source_unreachable));
+                : error instanceof StreamCloudMusicAddons.Refused ? ((StreamCloudMusicAddons.Refused) error).message : R.string.streamcloud_music_source_unreachable));
     }
 
     /** Song info: its title, artist, album and length (and audio, from the player) on the same frosted glass. */
@@ -912,19 +912,19 @@ public final class MeeTuneSongMenu {
         LinearLayout content = new LinearLayout(a);
         PopupWindow popup = glassPopup(a, content, 300, 28);
         infoLine(content, R.string.streamcloud_music_info_title, item.title);
-        infoLine(content, R.string.streamcloud_music_info_artist, item.artist != null ? item.artist : MeeTune.artist(item.subtitle));
+        infoLine(content, R.string.streamcloud_music_info_artist, item.artist != null ? item.artist : StreamCloudMusic.artist(item.subtitle));
         infoLine(content, R.string.streamcloud_music_info_album, item.album);
         infoLine(content, R.string.streamcloud_music_info_length, item.duration);
         infoLine(content, R.string.streamcloud_music_info_audio, audio);
         place(a, popup, null, true);
-        if (!MeeTuneAddons.hasInfo(a)) return;
-        MeeTune.run(a, () -> MeeTuneAddons.info(a, item), (more, error) -> { // what an add-on knows of it, under that
+        if (!StreamCloudMusicAddons.hasInfo(a)) return;
+        StreamCloudMusic.run(a, () -> StreamCloudMusicAddons.info(a, item), (more, error) -> {
             if (more == null || more.isEmpty() || !popup.isShowing()) return;
             for (java.util.Map.Entry<Integer, String> line : more.entrySet()) infoLine(content, line.getKey(), line.getValue());
             View glass = popup.getContentView(), decor = a.getWindow().getDecorView();
             glass.measure(View.MeasureSpec.makeMeasureSpec(popup.getWidth(), View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-            int height = Math.min(glass.getMeasuredHeight(), decor.getHeight() - MeeTuneAdapter.dp(a, 120)); // clear of the bars
+            int height = Math.min(glass.getMeasuredHeight(), decor.getHeight() - StreamCloudMusicAdapter.dp(a, 120)); // clear of the bars
             popup.update((decor.getWidth() - popup.getWidth()) / 2, (decor.getHeight() - height) / 2, popup.getWidth(), height);
         });
     }
@@ -933,8 +933,8 @@ public final class MeeTuneSongMenu {
         if (value == null || value.isEmpty()) return;
         android.content.Context c = parent.getContext();
         TextView line = new TextView(c);
-        int h = MeeTuneAdapter.dp(c, 20);
-        int v = MeeTuneAdapter.dp(c, 10);
+        int h = StreamCloudMusicAdapter.dp(c, 20);
+        int v = StreamCloudMusicAdapter.dp(c, 10);
         line.setPadding(h, v, h, v);
         android.text.SpannableStringBuilder text = new android.text.SpannableStringBuilder(c.getString(label));
         text.setSpan(new android.text.style.ForegroundColorSpan(c.getColor(R.color.mobile_color_on_surface_secondary)),
@@ -959,8 +959,8 @@ public final class MeeTuneSongMenu {
         android.graphics.drawable.Drawable drawable = c.getDrawable(icon).mutate();
         drawable.setTint(c.getColor(R.color.mobile_color_on_surface));
         button.setCompoundDrawablesRelativeWithIntrinsicBounds(null, drawable, null, null);
-        button.setCompoundDrawablePadding(MeeTuneAdapter.dp(c, 6));
-        int v = MeeTuneAdapter.dp(c, 10);
+        button.setCompoundDrawablePadding(StreamCloudMusicAdapter.dp(c, 6));
+        int v = StreamCloudMusicAdapter.dp(c, 10);
         button.setPadding(0, v, 0, v);
         android.util.TypedValue ripple = new android.util.TypedValue();
         c.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true);
@@ -984,9 +984,9 @@ public final class MeeTuneSongMenu {
         android.graphics.drawable.Drawable drawable = c.getDrawable(icon).mutate();
         drawable.setTint(c.getColor(R.color.mobile_color_on_surface));
         row.setCompoundDrawablesRelativeWithIntrinsicBounds(drawable, null, null, null);
-        row.setCompoundDrawablePadding(MeeTuneAdapter.dp(c, 20));
-        int h = MeeTuneAdapter.dp(c, 22);
-        int v = MeeTuneAdapter.dp(c, 10);
+        row.setCompoundDrawablePadding(StreamCloudMusicAdapter.dp(c, 20));
+        int h = StreamCloudMusicAdapter.dp(c, 22);
+        int v = StreamCloudMusicAdapter.dp(c, 10);
         row.setPadding(h, v, h, v);
         android.util.TypedValue ripple = new android.util.TypedValue();
         c.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
@@ -1016,9 +1016,9 @@ public final class MeeTuneSongMenu {
         View line = new View(a);
         line.setBackgroundColor(a.getColor(R.color.mobile_color_divider));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, MeeTuneAdapter.dp(a, 1) / 2));
-        params.setMargins(MeeTuneAdapter.dp(a, 20), MeeTuneAdapter.dp(a, 4), MeeTuneAdapter.dp(a, 20),
-                MeeTuneAdapter.dp(a, 4));
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, StreamCloudMusicAdapter.dp(a, 1) / 2));
+        params.setMargins(StreamCloudMusicAdapter.dp(a, 20), StreamCloudMusicAdapter.dp(a, 4), StreamCloudMusicAdapter.dp(a, 20),
+                StreamCloudMusicAdapter.dp(a, 4));
         line.setLayoutParams(params);
         return line;
     }

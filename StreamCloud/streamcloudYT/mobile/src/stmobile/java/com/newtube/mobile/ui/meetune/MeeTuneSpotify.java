@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -47,7 +47,7 @@ import okhttp3.Response;
  * unchanged with the session's cookies, and the page gets an empty answer, so it never turns into a
  * player on the account. Nothing is injected into the page; other sites it reaches get nothing.
  */
-public final class MeeTuneSpotify {
+class StreamCloudMusicSpotifyBase {
     private static final String PLAYER = "https://open.spotify.com/";
     /** Spotify's sign-in page uses optional chaining and globalThis: an older WebView shows it but never runs it. */
     private static final int MIN_WEBVIEW = 80;
@@ -75,7 +75,7 @@ public final class MeeTuneSpotify {
     /** A token that would not come is not asked for again for ten minutes. */
     private static long sNoTokenBefore;
 
-    private MeeTuneSpotify() {
+    protected StreamCloudMusicSpotifyBase() {
     }
 
     /** The web page's session cookie is there: the sign-in finished. */
@@ -111,7 +111,7 @@ public final class MeeTuneSpotify {
             @Override
             public boolean onConsoleMessage(ConsoleMessage m) {
                 if (m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) { // lands in the diagnostic log
-                    android.util.Log.w("MeeTuneSpotify", "sign-in page: " + m.message() + " (" + m.sourceId() + ":" + m.lineNumber() + ")");
+                    android.util.Log.w("StreamCloudMusicSpotify", "sign-in page: " + m.message() + " (" + m.sourceId() + ":" + m.lineNumber() + ")");
                 }
                 return false;
             }
@@ -169,7 +169,7 @@ public final class MeeTuneSpotify {
 
     /** Spotify's cookies and pages' storage go (each by name: the store has no per-site clear). */
     public static void signOut() {
-        synchronized (MeeTuneSpotify.class) {
+        synchronized (StreamCloudMusicSpotify.class) {
             sToken = null;
         }
         CookieManager cm = CookieManager.getInstance();
@@ -199,7 +199,7 @@ public final class MeeTuneSpotify {
             if (sToken == null) Thread.sleep(4_000);
             String token = token(context);
             if (token == null) {
-                android.util.Log.w("MeeTuneSpotify", "canvas: no token from the web player");
+                android.util.Log.w("StreamCloudMusicSpotify", "canvas: no token from the web player");
                 return null;
             }
             JSONObject search = query(token, "searchDesktop", code(context, "searchDesktop", SEARCH), new JSONObject()
@@ -209,23 +209,23 @@ public final class MeeTuneSpotify {
                     .put("includeLocalConcertsField", false).put("includeAuthors", false));
             String uri = pick(search, title, artist, durationMs);
             if (uri == null) {
-                android.util.Log.w("MeeTuneSpotify", "canvas: no matching track for " + title + " / " + artist);
+                android.util.Log.w("StreamCloudMusicSpotify", "canvas: no matching track for " + title + " / " + artist);
                 return null;
             }
             JSONObject canvas = query(token, "canvas", code(context, "canvas", CANVAS), new JSONObject().put("trackUri", uri));
             JSONObject c = canvas.optJSONObject("trackUnion") != null ? canvas.optJSONObject("trackUnion").optJSONObject("canvas") : null;
             if (c == null || !c.optString("type").startsWith("VIDEO")) {
-                android.util.Log.w("MeeTuneSpotify", "canvas: none for " + uri + (c != null ? " type=" + c.optString("type") : ""));
+                android.util.Log.w("StreamCloudMusicSpotify", "canvas: none for " + uri + (c != null ? " type=" + c.optString("type") : ""));
                 return null;
             }
             String url = c.optString("url");
             android.net.Uri u = android.net.Uri.parse(url);
             String host = u.getHost() != null ? u.getHost().toLowerCase(java.util.Locale.ROOT) : "";
             if ("https".equals(u.getScheme()) && (host.endsWith(".scdn.co") || host.endsWith(".spotifycdn.com"))) return url;
-            android.util.Log.w("MeeTuneSpotify", "canvas: refused host " + host);
+            android.util.Log.w("StreamCloudMusicSpotify", "canvas: refused host " + host);
             return null;
         } catch (Exception e) {
-            android.util.Log.w("MeeTuneSpotify", "canvas failed: " + e);
+            android.util.Log.w("StreamCloudMusicSpotify", "canvas failed: " + e);
             return null;
         }
     }
@@ -236,19 +236,19 @@ public final class MeeTuneSpotify {
         JSONObject v2 = search.optJSONObject("searchV2");
         JSONObject tracks = v2 != null ? v2.optJSONObject("tracksV2") : null;
         JSONArray items = tracks != null ? tracks.optJSONArray("items") : null;
-        String wantTitle = MeeTuneCanvas.normal(title), wantArtist = MeeTuneCanvas.normal(artist);
+        String wantTitle = StreamCloudMusicCanvas.normal(title), wantArtist = StreamCloudMusicCanvas.normal(artist);
         for (int i = 0; items != null && i < items.length(); i++) {
             JSONObject item = items.optJSONObject(i) != null ? items.optJSONObject(i).optJSONObject("item") : null;
             JSONObject data = item != null ? item.optJSONObject("data") : null;
             if (data == null || !data.optString("uri").startsWith("spotify:track:")) continue;
-            if (!MeeTuneCanvas.sameTitle(wantTitle, MeeTuneCanvas.normal(data.optString("name")))) continue;
+            if (!StreamCloudMusicCanvas.sameTitle(wantTitle, StreamCloudMusicCanvas.normal(data.optString("name")))) continue;
             JSONObject artists = data.optJSONObject("artists");
             JSONArray list = artists != null ? artists.optJSONArray("items") : null;
             boolean artistOk = false;
             for (int a = 0; list != null && a < list.length(); a++) {
                 JSONObject profile = list.optJSONObject(a) != null ? list.optJSONObject(a).optJSONObject("profile") : null;
-                String name = MeeTuneCanvas.normal(profile != null ? profile.optString("name") : null);
-                artistOk |= !name.isEmpty() && (MeeTuneCanvas.words(wantArtist, name) || MeeTuneCanvas.words(name, wantArtist));
+                String name = StreamCloudMusicCanvas.normal(profile != null ? profile.optString("name") : null);
+                artistOk |= !name.isEmpty() && (StreamCloudMusicCanvas.words(wantArtist, name) || StreamCloudMusicCanvas.words(name, wantArtist));
             }
             if (!artistOk) continue;
             JSONObject length = data.optJSONObject("duration") != null ? data.optJSONObject("duration") : data.optJSONObject("trackDuration");
@@ -368,7 +368,7 @@ public final class MeeTuneSpotify {
 
     /** The query's code: the one from the repo's codes.json when it gave one, else the built-in one. */
     private static String code(Context context, String operation, String builtIn) {
-        android.content.SharedPreferences prefs = MeeTune.prefs(context);
+        android.content.SharedPreferences prefs = StreamCloudMusic.prefs(context);
         long now = System.currentTimeMillis();
         long at = prefs.getLong("spotify_codes_at", 0);
         if (now - at > CODES_EVERY_MS || at > now) {
@@ -406,7 +406,7 @@ public final class MeeTuneSpotify {
                 .header("Accept", "application/json").build();
         try (Response response = CLIENT.newCall(request).execute()) {
             if (response.code() == 401) {
-                synchronized (MeeTuneSpotify.class) {
+                synchronized (StreamCloudMusicSpotify.class) {
                     sToken = null; // ran out early: the next song asks for a new one
                 }
             }

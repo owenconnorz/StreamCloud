@@ -41,8 +41,8 @@ import com.newtube.mobile.ui.common.Glass;
 import com.newtube.mobile.ui.common.GlassView;
 import com.newtube.mobile.ui.common.GlowProgressBar;
 import com.newtube.mobile.ui.common.Haptics;
-import com.newtube.mobile.ui.meetune.MeeTune;
-import com.newtube.mobile.ui.meetune.games.GamesPage;
+import com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic;
+import com.newtube.mobile.ui.streamcloudmusic.games.GamesPage;
 
 import java.util.List;
 import java.util.Locale;
@@ -52,7 +52,7 @@ import java.util.Locale;
  * (so a song gets the video path's source planning and 403 recovery); this view only covers the
  * watch page while a MeeTune song plays and drives the player through {@link Controls}.
  */
-public final class MeeTunePlayerSkin {
+class StreamCloudMusicPlayerSkinBase {
     interface Controls {
         long position();
 
@@ -108,7 +108,7 @@ public final class MeeTunePlayerSkin {
     private final View mRoot;
     private final Controls mControls;
     private final ImageView mBg;
-    private final MeeTunePulse mPulse;
+    private final StreamCloudMusicPulse mPulse;
     private final ImageView mArt;
     private final TextView mFormat;
     private final TextView mTitle;
@@ -154,7 +154,7 @@ public final class MeeTunePlayerSkin {
     private final boolean mCard;
     /** Minimal: the cover full screen wide, plain icons with no glass, its own Player appearance options. */
     private final boolean mMinimal;
-    /** The Cover style (MeeTune.ART_*), and Minimal's Player theme (MeeTune.THEME_*). */
+    /** The Cover style (StreamCloudMusic.ART_*), and Minimal's Player theme (StreamCloudMusic.THEME_*). */
     private final int mArtStyle, mTheme;
     /** Minimal's 4:3 cover art: the full-screen cover taller than wide. */
     private final boolean mTall;
@@ -162,7 +162,7 @@ public final class MeeTunePlayerSkin {
     private final boolean mTotalRest;
     /** Minimal's Legacy theme: slow blobs in the cover's colours behind the page. */
     @Nullable private Blobs mBlobs;
-    /** What the page was built from (MeeTune.playerLook). */
+    /** What the page was built from (StreamCloudMusic.playerLook). */
     private final String mLook;
     /** The card's glow in its cover's colour (Cover glow on), behind it in the glass source. */
     @Nullable private CardGlow mCardGlow;
@@ -212,70 +212,70 @@ public final class MeeTunePlayerSkin {
                 return;
             }
             update();
-            sweep(MeeTune.videoSongLoading());
+            sweep(StreamCloudMusic.videoSongLoading());
             boolean moving = mVideoSong || (mCanvasClip != null && mCanvasLevel > 0f);
             // A cover-only song: its blurred cover breathes with the bass.
             mPulse.setRunning(!moving && mCanvasClip == null && mControls.playing() && !MiniPlayerBridge.isActive()
-                    && MeeTune.ambient(mRoot.getContext()) && MeeTune.beatPulse(mRoot.getContext()));
+                    && StreamCloudMusic.ambient(mRoot.getContext()) && StreamCloudMusic.beatPulse(mRoot.getContext()));
             if (moving && !MiniPlayerBridge.isActive()) { // the ambient follows a moving picture
                 if (mVideoSong) holdVideo();
-                int speed = MeeTune.ambientSpeed(mRoot.getContext());
+                int speed = StreamCloudMusic.ambientSpeed(mRoot.getContext());
                 if (++mVideoTicks % AMBIENT_TICKS[speed] == 0) videoAmbient(AMBIENT_MELT_MS[speed]);
             }
             mRoot.postDelayed(this, TICK_MS);
         }
     };
 
-    MeeTunePlayerSkin(ViewGroup parent, Controls controls) {
+    StreamCloudMusicPlayerSkinBase(ViewGroup parent, Controls controls) {
         mControls = controls;
         Context context = parent.getContext();
-        mStyle = MeeTune.playerStyle(context);
-        mLook = MeeTune.playerLook(context);
-        mMinimal = mStyle == MeeTune.STYLE_MINIMAL;
-        mGlacier = MeeTune.glacierPlayer(context);
-        mGlastic = mStyle == MeeTune.STYLE_GLASTIC;
-        mArtStyle = MeeTune.coverStyle(context);
-        mTheme = mMinimal ? MeeTune.minimal(context, MeeTune.MIN_THEME) : MeeTune.THEME_SIMPLE;
-        mCard = mArtStyle != MeeTune.ART_IMMERSIVE;
-        mTall = mMinimal && !mCard && MeeTune.minimal(context, MeeTune.MIN_TALL) == 1;
-        mTotalRest = MeeTune.totalTime(context);
+        mStyle = StreamCloudMusic.playerStyle(context);
+        mLook = StreamCloudMusic.playerLook(context);
+        mMinimal = mStyle == StreamCloudMusic.STYLE_MINIMAL;
+        mGlacier = StreamCloudMusic.glacierPlayer(context);
+        mGlastic = mStyle == StreamCloudMusic.STYLE_GLASTIC;
+        mArtStyle = StreamCloudMusic.coverStyle(context);
+        mTheme = mMinimal ? StreamCloudMusic.minimal(context, StreamCloudMusic.MIN_THEME) : StreamCloudMusic.THEME_SIMPLE;
+        mCard = mArtStyle != StreamCloudMusic.ART_IMMERSIVE;
+        mTall = mMinimal && !mCard && StreamCloudMusic.minimal(context, StreamCloudMusic.MIN_TALL) == 1;
+        mTotalRest = StreamCloudMusic.totalTime(context);
         mTotalShown = mTotalRest;
-        mRoot = LayoutInflater.from(context).inflate(R.layout.meetune_player, parent, false);
+        mRoot = LayoutInflater.from(context).inflate(R.layout.streamcloud_music_player, parent, false);
         parent.addView(mRoot);
         mRoot.setElevation(100f); // over the watch page and its controls
-        mBg = mRoot.findViewById(R.id.meetune_player_bg);
-        mPulse = new MeeTunePulse(mBg);
-        mArt = mRoot.findViewById(R.id.meetune_player_art);
-        mFormat = mRoot.findViewById(R.id.meetune_player_format);
-        mTitle = mRoot.findViewById(R.id.meetune_player_title);
+        mBg = mRoot.findViewById(R.id.streamcloud_music_player_bg);
+        mPulse = new StreamCloudMusicPulse(mBg);
+        mArt = mRoot.findViewById(R.id.streamcloud_music_player_art);
+        mFormat = mRoot.findViewById(R.id.streamcloud_music_player_format);
+        mTitle = mRoot.findViewById(R.id.streamcloud_music_player_title);
         // Issue #488: the title's marquee redrew the whole player every frame under the menus, so their
         // scrolling stuttered: it rests while a menu or sheet has the focus, and runs on after.
         mTitle.getViewTreeObserver().addOnWindowFocusChangeListener(focus -> mTitle.setSelected(focus && !mFlying));
-        mArtist = mRoot.findViewById(R.id.meetune_player_artist);
-        mLike = mRoot.findViewById(R.id.meetune_player_like);
-        mSeek = mRoot.findViewById(R.id.meetune_player_seek);
+        mArtist = mRoot.findViewById(R.id.streamcloud_music_player_artist);
+        mLike = mRoot.findViewById(R.id.streamcloud_music_player_like);
+        mSeek = mRoot.findViewById(R.id.streamcloud_music_player_seek);
         ((GlowSeek) mSeek).setPictureThumb(true); // MeeTune's own seek bar picture, when one is picked
-        mElapsed = mRoot.findViewById(R.id.meetune_player_elapsed);
-        mRemaining = mRoot.findViewById(R.id.meetune_player_remaining);
-        mPlay = mRoot.findViewById(R.id.meetune_player_play);
-        mVolume = mRoot.findViewById(R.id.meetune_player_volume);
+        mElapsed = mRoot.findViewById(R.id.streamcloud_music_player_elapsed);
+        mRemaining = mRoot.findViewById(R.id.streamcloud_music_player_remaining);
+        mPlay = mRoot.findViewById(R.id.streamcloud_music_player_play);
+        mVolume = mRoot.findViewById(R.id.streamcloud_music_player_volume);
         mAudio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-        mPage = mRoot.findViewById(R.id.meetune_player_lyrics_page);
-        mControlsColumn = mRoot.findViewById(R.id.meetune_player_controls);
-        mTitleRow = mRoot.findViewById(R.id.meetune_player_title_row);
-        mLineRow = mRoot.findViewById(R.id.meetune_player_line_row);
+        mPage = mRoot.findViewById(R.id.streamcloud_music_player_lyrics_page);
+        mControlsColumn = mRoot.findViewById(R.id.streamcloud_music_player_controls);
+        mTitleRow = mRoot.findViewById(R.id.streamcloud_music_player_title_row);
+        mLineRow = mRoot.findViewById(R.id.streamcloud_music_player_line_row);
         mLineRipple = mLineRow.getBackground();
-        mLine = mRoot.findViewById(R.id.meetune_player_line);
-        mLyricsScroll = mRoot.findViewById(R.id.meetune_player_lyrics_scroll);
-        mLyricLines = mRoot.findViewById(R.id.meetune_player_lyrics_lines);
-        mHeadLike = mRoot.findViewById(R.id.meetune_player_head_like);
-        mHeadMore = mRoot.findViewById(R.id.meetune_player_head_more);
-        mLyricsButton = mRoot.findViewById(R.id.meetune_player_lyrics);
+        mLine = mRoot.findViewById(R.id.streamcloud_music_player_line);
+        mLyricsScroll = mRoot.findViewById(R.id.streamcloud_music_player_lyrics_scroll);
+        mLyricLines = mRoot.findViewById(R.id.streamcloud_music_player_lyrics_lines);
+        mHeadLike = mRoot.findViewById(R.id.streamcloud_music_player_head_like);
+        mHeadMore = mRoot.findViewById(R.id.streamcloud_music_player_head_more);
+        mLyricsButton = mRoot.findViewById(R.id.streamcloud_music_player_lyrics);
         mLyricsButtonBg = mLyricsButton.getBackground();
-        mQueuePage = mRoot.findViewById(R.id.meetune_player_queue_page);
-        mQueueClose = mRoot.findViewById(R.id.meetune_player_queue_close);
-        mQueueSearch = mRoot.findViewById(R.id.meetune_player_queue_search);
-        mQueueList = mRoot.findViewById(R.id.meetune_player_queue_list);
+        mQueuePage = mRoot.findViewById(R.id.streamcloud_music_player_queue_page);
+        mQueueClose = mRoot.findViewById(R.id.streamcloud_music_player_queue_close);
+        mQueueSearch = mRoot.findViewById(R.id.streamcloud_music_player_queue_search);
+        mQueueList = mRoot.findViewById(R.id.streamcloud_music_player_queue_list);
         mQueueList.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(context));
         mQueueList.setAdapter(mQueue);
         mQueueList.setItemAnimator(null); // the dragged row moves by itself; a refresh never cross-fades
@@ -300,7 +300,7 @@ public final class MeeTunePlayerSkin {
         // only when the cover comes in. In the layout, never posted: by then a fold's transition (setFocus)
         // has put the column back at its old place to animate it, and the cover stayed up there. Here it
         // glides with the fold.
-        mRoot.findViewById(R.id.meetune_player_controls).addOnLayoutChangeListener(
+        mRoot.findViewById(R.id.streamcloud_music_player_controls).addOnLayoutChangeListener(
                 (v, l, t, r, b, ol, ot, or, ob) -> fitArt());
         applyAmbient();
         mArt.setOutlineProvider(new android.view.ViewOutlineProvider() { // round as it lands on the pill
@@ -317,7 +317,7 @@ public final class MeeTunePlayerSkin {
         if (mCard) {
             ((FadeImage) mArt).setFade(0f);
             mArtRest = 20 * mRoot.getResources().getDisplayMetrics().density;
-            if (!mMinimal && MeeTune.coverGlow(context)) {
+            if (!mMinimal && StreamCloudMusic.coverGlow(context)) {
                 mCardGlow = new CardGlow(context);
                 ViewGroup source = (ViewGroup) mArt.getParent();
                 source.addView(mCardGlow, source.indexOfChild(mArt), new ViewGroup.LayoutParams(0, 0));
@@ -330,12 +330,12 @@ public final class MeeTunePlayerSkin {
         // The art at the top, full width, as tall as its own shape: a square cover square, a wide
         // video still whole (never cropped to its middle).
         mArt.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> fitArt());
-        frostButtons(mRoot.findViewById(R.id.meetune_player_controls), mRoot.findViewById(R.id.meetune_player_source));
-        frostButtons(mRoot.findViewById(R.id.meetune_player_head), mRoot.findViewById(R.id.meetune_player_source));
+        frostButtons(mRoot.findViewById(R.id.streamcloud_music_player_controls), mRoot.findViewById(R.id.streamcloud_music_player_source));
+        frostButtons(mRoot.findViewById(R.id.streamcloud_music_player_head), mRoot.findViewById(R.id.streamcloud_music_player_source));
         // The name's box clips again: unclipped, the scrolling title ran out past its left edge.
         ((ViewGroup) mTitle.getParent()).setClipChildren(true);
-        View handle = mRoot.findViewById(R.id.meetune_player_handle);
-        View controlsColumn = mRoot.findViewById(R.id.meetune_player_controls);
+        View handle = mRoot.findViewById(R.id.streamcloud_music_player_handle);
+        View controlsColumn = mRoot.findViewById(R.id.streamcloud_music_player_controls);
         int pad = controlsColumn.getPaddingBottom();
         ViewCompat.setOnApplyWindowInsetsListener(mRoot, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -357,7 +357,7 @@ public final class MeeTunePlayerSkin {
             mRoot.getLocationOnScreen(at);
             int below = Math.max(0, top - (at[1] - Math.round(mRoot.getTranslationY())));
             handle.setTranslationY(below);
-            View bestPart = mRoot.findViewById(R.id.meetune_player_best_part);
+            View bestPart = mRoot.findViewById(R.id.streamcloud_music_player_best_part);
             if (mCard && mGlacier) bestPart.setTranslationY(below); // beside it
             mQueueClose.setTranslationY(below);
             padPageTop();
@@ -366,7 +366,7 @@ public final class MeeTunePlayerSkin {
             padPage();
             fitLandColumn();
         });
-        mButtonRow = (View) mRoot.findViewById(R.id.meetune_player_queue).getParent().getParent().getParent();
+        mButtonRow = (View) mRoot.findViewById(R.id.streamcloud_music_player_queue).getParent().getParent().getParent();
         mRoot.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             applyLand();
             if (mLand) mRoot.post(this::fitArt); // the handle may have moved (status bar): the card stays under it
@@ -398,10 +398,10 @@ public final class MeeTunePlayerSkin {
                         }
                         if (!(host instanceof android.app.Activity)) return;
                         Haptics.longPress(mRoot);
-                        CharSequence sub = ((TextView) mRoot.findViewById(R.id.meetune_player_format_sub)).getText();
+                        CharSequence sub = ((TextView) mRoot.findViewById(R.id.streamcloud_music_player_format_sub)).getText();
                         String audio = android.text.TextUtils.isEmpty(mFormat.getText()) ? null
                                 : mFormat.getText() + (android.text.TextUtils.isEmpty(sub) ? "" : "  ·  " + sub);
-                        com.newtube.mobile.ui.meetune.MeeTuneSongMenu.songInfoForPlayer((android.app.Activity) host, mVideo, audio);
+                        com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicSongMenu.songInfoForPlayer((android.app.Activity) host, mVideo, audio);
                     }
                 });
         mRoot.setOnTouchListener((v, event) -> {
@@ -413,14 +413,14 @@ public final class MeeTunePlayerSkin {
             mControls.playPause();
             mPlay.postDelayed(this::update, 100);
         });
-        bounce(mRoot.findViewById(R.id.meetune_player_previous), this::playPrevious);
-        bounce(mRoot.findViewById(R.id.meetune_player_next), this::playNext);
+        bounce(mRoot.findViewById(R.id.streamcloud_music_player_previous), this::playPrevious);
+        bounce(mRoot.findViewById(R.id.streamcloud_music_player_next), this::playNext);
         glassPress(mPlay);
-        for (int id : new int[] {R.id.meetune_player_previous, R.id.meetune_player_next}) {
+        for (int id : new int[] {R.id.streamcloud_music_player_previous, R.id.streamcloud_music_player_next}) {
             mRoot.findViewById(id).setBackground(null); // no splash: their arrows' slide is the feedback
         }
         bounce(mLike, this::like);
-        bounce(mRoot.findViewById(R.id.meetune_player_more), mControls::more);
+        bounce(mRoot.findViewById(R.id.streamcloud_music_player_more), mControls::more);
         bounce(mLyricsButton, () -> setMode(mMode == NORMAL ? LYRICS : NORMAL));
         bounce(mHeadLike, this::like);
         bounce(mHeadMore, () -> {
@@ -430,8 +430,8 @@ public final class MeeTunePlayerSkin {
                 mControls.more();
             }
         });
-        mRoot.findViewById(R.id.meetune_player_plain_hint_close).setOnClickListener(v -> endPlainHint());
-        mRoot.findViewById(R.id.meetune_player_plain_hint).setOnClickListener(v -> openPlainLyrics());
+        mRoot.findViewById(R.id.streamcloud_music_player_plain_hint_close).setOnClickListener(v -> endPlainHint());
+        mRoot.findViewById(R.id.streamcloud_music_player_plain_hint).setOnClickListener(v -> openPlainLyrics());
         mLineRow.setOnClickListener(v -> {
             if (!mGamesHint) {
                 endPlainHint();
@@ -445,19 +445,19 @@ public final class MeeTunePlayerSkin {
             }
             if (host instanceof ComponentActivity) openGames((ComponentActivity) host);
         });
-        mRoot.findViewById(R.id.meetune_player_focus).setOnClickListener(v -> setFocus(!mFocus));
+        mRoot.findViewById(R.id.streamcloud_music_player_focus).setOnClickListener(v -> setFocus(!mFocus));
         mLyricLines.setOnClickListener(v -> setMode(mMode == FULL ? LYRICS : FULL)); // a tap: the whole page, and back
         mLyricsScroll.setOnTouchListener((v, event) -> {
             mTouchedAt = android.os.SystemClock.uptimeMillis(); // reading ahead: the sung line waits
             return false;
         });
-        bounce(mRoot.findViewById(R.id.meetune_player_cast), mControls::cast);
-        bounce(mRoot.findViewById(R.id.meetune_player_comments), mControls::comments);
-        bounce(mRoot.findViewById(R.id.meetune_player_queue), () -> setMode(mMode == QUEUE ? NORMAL : QUEUE));
-        android.widget.ImageView mode = mRoot.findViewById(R.id.meetune_player_mode);
-        showPlayMode(mode, com.newtube.mobile.ui.meetune.MeeTune.playMode(mRoot.getContext()));
+        bounce(mRoot.findViewById(R.id.streamcloud_music_player_cast), mControls::cast);
+        bounce(mRoot.findViewById(R.id.streamcloud_music_player_comments), mControls::comments);
+        bounce(mRoot.findViewById(R.id.streamcloud_music_player_queue), () -> setMode(mMode == QUEUE ? NORMAL : QUEUE));
+        android.widget.ImageView mode = mRoot.findViewById(R.id.streamcloud_music_player_mode);
+        showPlayMode(mode, com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.playMode(mRoot.getContext()));
         bounce(mode, () -> {
-            int next = com.newtube.mobile.ui.meetune.MeeTune.nextPlayMode(mode.getContext());
+            int next = com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.nextPlayMode(mode.getContext());
             // No message: the old icon spins away and the new one springs in, turning on the way.
             mode.animate().cancel();
             mode.animate().scaleX(0f).scaleY(0f).rotation(-120f).setDuration(140)
@@ -518,8 +518,8 @@ public final class MeeTunePlayerSkin {
         }
         initCanvas();
         showOutput();
-        mRoot.findViewById(R.id.meetune_player_info).setOnClickListener(v ->
-                showDevice(mRoot.findViewById(R.id.meetune_player_device).getVisibility() != View.VISIBLE));
+        mRoot.findViewById(R.id.streamcloud_music_player_info).setOnClickListener(v ->
+                showDevice(mRoot.findViewById(R.id.streamcloud_music_player_device).getVisibility() != View.VISIBLE));
         if (mAudio != null) { // a speaker or headset connecting or leaving renames the line at once
             android.media.AudioDeviceCallback devices = new android.media.AudioDeviceCallback() {
                 @Override
@@ -554,7 +554,7 @@ public final class MeeTunePlayerSkin {
 
     /** The cover is a record now: one of the Vinyl cover styles, unless the song's own video plays in its place. */
     private boolean disc() {
-        return !mVideoSong && (mArtStyle == MeeTune.ART_VINYL || mArtStyle == MeeTune.ART_VINYL_LEGACY);
+        return !mVideoSong && (mArtStyle == StreamCloudMusic.ART_VINYL || mArtStyle == StreamCloudMusic.ART_VINYL_LEGACY);
     }
 
     /** The showing art's height over its width: never taller than square, but for Minimal's 4:3. */
@@ -570,14 +570,14 @@ public final class MeeTunePlayerSkin {
     private androidx.media3.ui.PlayerView mCanvasVideo;
     @Nullable private androidx.media3.exoplayer.ExoPlayer mCanvasPlayer;
     /** The song's clip, kept while the player is hidden so it plays again when shown. */
-    @Nullable private com.newtube.mobile.ui.meetune.MeeTuneCanvas.Clip mCanvasClip;
+    @Nullable private com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicClip mCanvasClip;
     /** 0: hidden, 1: shown (times the still cover's own alpha, which it follows). */
     private float mCanvasLevel;
 
     private void initCanvas() {
-        mCanvas = mRoot.findViewById(R.id.meetune_player_canvas);
+        mCanvas = mRoot.findViewById(R.id.streamcloud_music_player_canvas);
         ((FadeFrame) mCanvas).plain = mCard;
-        mCanvasVideo = mRoot.findViewById(R.id.meetune_player_canvas_video);
+        mCanvasVideo = mRoot.findViewById(R.id.streamcloud_music_player_canvas_video);
         mCanvas.setOutlineProvider(mArt.getOutlineProvider());
         mCanvas.setClipToOutline(true);
         // The clip rides on the still cover: its place, size, swing and fade, every frame.
@@ -627,11 +627,11 @@ public final class MeeTunePlayerSkin {
     }
 
     /** Play {@code clip} muted and looping over the cover; it fades in with its first frame. */
-    private void startCanvas(com.newtube.mobile.ui.meetune.MeeTuneCanvas.Clip clip) {
+    private void startCanvas(com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicClip clip) {
         if (disc()) return; // a record spins its cover
         mCanvasClip = clip;
         // Battery saver, a hot phone or Reduce motion: the still cover (asked again with the next song or show).
-        if (!com.newtube.mobile.ui.meetune.MeeTuneCanvas.mayMove(mRoot.getContext())) return;
+        if (!com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicCanvas.mayMove(mRoot.getContext())) return;
         if (mCanvasPlayer == null) {
             Context context = mRoot.getContext().getApplicationContext();
             // A plain HTTP stack (not the InnerTube client), the clip kept in the media cache so a loop or replay is free;
@@ -699,14 +699,14 @@ public final class MeeTunePlayerSkin {
         player.addListener(new androidx.media3.common.Player.Listener() {
             @Override
             public void onRenderedFirstFrame() { // the picture is in: the seek bar's sweep ends
-                MeeTune.sVideoSongLoading = false;
+                StreamCloudMusic.sVideoSongLoading = false;
                 fitVideo(player);
                 player.removeListener(this);
             }
 
             @Override
             public void onPlayerError(@androidx.annotation.NonNull androidx.media3.common.PlaybackException error) {
-                MeeTune.sVideoSongLoading = false;
+                StreamCloudMusic.sVideoSongLoading = false;
                 player.removeListener(this);
             }
         });
@@ -759,7 +759,7 @@ public final class MeeTunePlayerSkin {
      * every frame (followArt): turned back upright, the name and the cover settle in later passes. Whole pixels, so it rests. */
     private void placeVideo() {
         View frame = mCanvasVideo.findViewById(androidx.media3.ui.R.id.exo_content_frame);
-        View title = mRoot.findViewById(R.id.meetune_player_title_row);
+        View title = mRoot.findViewById(R.id.streamcloud_music_player_title_row);
         if (!mVideoSong || mCard || mLand || frame == null || title == null || frame.getHeight() == 0) return;
         if (mCanvas.getTranslationY() != 0f || mCanvas.getScaleY() != 1f) return; // mid-flight: placed at rest
         int[] at = new int[2], name = new int[2];
@@ -803,7 +803,7 @@ public final class MeeTunePlayerSkin {
 
     /** The ambient follows the video: a tiny frame of it, blurred and melted in like a new cover's. */
     private void videoAmbient(int meltMs) {
-        if (!MeeTune.ambient(mRoot.getContext())) return;
+        if (!StreamCloudMusic.ambient(mRoot.getContext())) return;
         View surface = mCanvasVideo.getVideoSurfaceView();
         if (!(surface instanceof android.view.TextureView) || !((android.view.TextureView) surface).isAvailable()) return;
         android.graphics.Bitmap frame = ((android.view.TextureView) surface).getBitmap(64, 36);
@@ -887,10 +887,10 @@ public final class MeeTunePlayerSkin {
 
     /** YouTube's most replayed moment, when the video has the graph: the Best part pill seeks there. */
     private void loadBestPart(String videoId) {
-        View pill = mRoot.findViewById(R.id.meetune_player_best_part);
+        View pill = mRoot.findViewById(R.id.streamcloud_music_player_best_part);
         mBestPartReady = false;
         pill.setVisibility(pillAway());
-        if (!com.newtube.mobile.ui.meetune.MeeTune.bestPart(mRoot.getContext())) return;
+        if (!com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.bestPart(mRoot.getContext())) return;
         com.newtube.mobile.ui.playback.MostReplayed.fetch(videoId, scores -> mRoot.post(() -> {
             if (scores == null || !videoId.equals(mVideoId)) return;
             mBestPartReady = true;
@@ -902,7 +902,7 @@ public final class MeeTunePlayerSkin {
                 long length = mControls.duration();
                 if (length <= 0) return;
                 com.newtube.mobile.ui.common.Haptics.click(v);
-                mControls.seek(com.newtube.mobile.ui.meetune.MeeTuneCanvas.partStart(scores, length, 0));
+                mControls.seek(com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicCanvas.partStart(scores, length, 0));
                 if (!mControls.playing()) mControls.playPause();
                 mBestPartReady = false;
                 v.animate().alpha(0f).setDuration(200).withEndAction(() -> { // done its job: away
@@ -923,7 +923,7 @@ public final class MeeTunePlayerSkin {
      */
     private static void blurIn(View view) {
         view.animate().cancel();
-        Object old = view.getTag(R.id.meetune_player_best_part);
+        Object old = view.getTag(R.id.streamcloud_music_player_best_part);
         if (old instanceof android.animation.Animator) ((android.animation.Animator) old).cancel();
         float radius = 18 * view.getResources().getDisplayMetrics().density;
         boolean blur = android.os.Build.VERSION.SDK_INT >= 31;
@@ -948,7 +948,7 @@ public final class MeeTunePlayerSkin {
                 if (blur) view.setRenderEffect(null);
             }
         });
-        view.setTag(R.id.meetune_player_best_part, in);
+        view.setTag(R.id.streamcloud_music_player_best_part, in);
         view.setAlpha(0f);
         in.start();
     }
@@ -958,7 +958,7 @@ public final class MeeTunePlayerSkin {
 
     private int pillAway() {
         boolean pinned = mBare || mFocus && mMode == NORMAL; // Focus pins the column's height as bare does
-        return pinned && com.newtube.mobile.ui.meetune.MeeTune.bestPart(mRoot.getContext()) ? View.INVISIBLE : View.GONE;
+        return pinned && com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.bestPart(mRoot.getContext()) ? View.INVISIBLE : View.GONE;
     }
 
     /** The canvas was asked for before the song had a name (a music.youtube.com link): no lookup could match it. */
@@ -974,7 +974,7 @@ public final class MeeTunePlayerSkin {
         stopCanvas();
         mCanvasNoName = video.getTitle() == null;
         String canvasFor = video.videoId;
-        com.newtube.mobile.ui.meetune.MeeTuneCanvas.find(mRoot.getContext(), video, clip -> {
+        com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicCanvas.find(mRoot.getContext(), video, clip -> {
             // A live station is no album song: a matched album's moving cover was cropped over its own
             // wide frame and kept swapping with it, the cover looking stretched now and then.
             if (clip != null && canvasFor.equals(mVideoId) && !video.isLive && !mControls.live()) startCanvas(clip);
@@ -1032,17 +1032,17 @@ public final class MeeTunePlayerSkin {
         if (name == null || name.length() == 0) {
             name = Settings.Global.getString(context.getContentResolver(), "device_name");
         }
-        ((TextView) mRoot.findViewById(R.id.meetune_player_device)).setText(
-                name != null && name.length() > 0 ? name : context.getString(R.string.meetune_this_phone));
-        mRoot.findViewById(R.id.meetune_player_headset).setVisibility(out != null ? View.VISIBLE : View.GONE);
+        ((TextView) mRoot.findViewById(R.id.streamcloud_music_player_device)).setText(
+                name != null && name.length() > 0 ? name : context.getString(R.string.streamcloud_music_this_phone));
+        mRoot.findViewById(R.id.streamcloud_music_player_headset).setVisibility(out != null ? View.VISIBLE : View.GONE);
     }
 
     private final Runnable mShowFormat = () -> showDevice(false);
 
     /** The pill's tap: where the song plays, for 10 s; a second tap (or the 10 s) brings the format back. */
     private void showDevice(boolean device) {
-        View format = mRoot.findViewById(R.id.meetune_player_format_block);
-        View name = mRoot.findViewById(R.id.meetune_player_device);
+        View format = mRoot.findViewById(R.id.streamcloud_music_player_format_block);
+        View name = mRoot.findViewById(R.id.streamcloud_music_player_device);
         mRoot.removeCallbacks(mShowFormat);
         View in = device ? name : format, out = device ? format : name;
         out.animate().cancel();
@@ -1066,7 +1066,7 @@ public final class MeeTunePlayerSkin {
         mFormatPending = true;
         if (mFormat.length() == 0) { // the first song: a blurred stand-in (its size) until the format lands
             mFormat.setText("AUDIO");
-            ((TextView) mRoot.findViewById(R.id.meetune_player_format_sub)).setText("160 kbps  ·  48 kHz  ·  Stereo");
+            ((TextView) mRoot.findViewById(R.id.streamcloud_music_player_format_sub)).setText("160 kbps  ·  48 kHz  ·  Stereo");
             mShownFormat = null;
             blurPill(true, 0);
             return;
@@ -1081,7 +1081,7 @@ public final class MeeTunePlayerSkin {
     }
 
     private void blurPill(boolean out, long ms) {
-        View content = ((ViewGroup) mRoot.findViewById(R.id.meetune_player_info)).getChildAt(0);
+        View content = ((ViewGroup) mRoot.findViewById(R.id.streamcloud_music_player_info)).getChildAt(0);
         float dp = content.getResources().getDisplayMetrics().density;
         android.animation.ValueAnimator blur = android.animation.ValueAnimator.ofFloat(out ? 0f : 1f, out ? 1f : 0f);
         blur.setDuration(ms);
@@ -1111,7 +1111,7 @@ public final class MeeTunePlayerSkin {
 
     /** An "OPUS" badge, then "147 kbps · 48 kHz · Stereo" (and "On phone" for a downloaded song). */
     private void showFormat(@Nullable Format format) {
-        TextView sub = mRoot.findViewById(R.id.meetune_player_format_sub);
+        TextView sub = mRoot.findViewById(R.id.streamcloud_music_player_format_sub);
         if (format == null) {
             mFormat.setText(null);
             sub.setText(null);
@@ -1136,7 +1136,7 @@ public final class MeeTunePlayerSkin {
         else if (format.channelCount == 2) specs.add("Stereo");
         else if (format.channelCount > 2) specs.add(format.channelCount == 6 ? "5.1" : format.channelCount == 8 ? "7.1" : format.channelCount + " ch");
         if (mVideo != null && mVideo.localUri != null && !mVideoSong
-                && !com.newtube.mobile.ui.meetune.MeeTuneAddons.is(mVideo.localUri)) specs.add("On phone"); // a video song streams
+                && !com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicAddons.is(mVideo.localUri)) specs.add("On phone");
         sub.setText(android.text.TextUtils.join("  ·  ", specs));
     }
 
@@ -1191,7 +1191,7 @@ public final class MeeTunePlayerSkin {
 
     /** Five bars glowing in the cover's colour, moving to the song's own sound, resting low while it is paused. */
     public static final class EqBars extends View {
-        private final com.newtube.mobile.ui.meetune.MeeTuneBars mBars = new com.newtube.mobile.ui.meetune.MeeTuneBars(5);
+        private final com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicBars mBars = new com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicBars(5);
         private static final float[] REST = {0.3f, 0.55f, 0.8f, 0.55f, 0.3f};
         private final Paint mBar = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final android.graphics.RectF mRect = new android.graphics.RectF();
@@ -1447,7 +1447,7 @@ public final class MeeTunePlayerSkin {
         art.setBounds((w - dw) / 2, (h - dh) / 2, (w - dw) / 2 + dw, (h - dh) / 2 + dh);
         Canvas canvas = new Canvas(small);
         art.draw(canvas);
-        if (mTheme == MeeTune.THEME_DEFAULT && !mVideoSong && mCanvasClip == null && !mLand) carryOn(art, canvas, w, h);
+        if (mTheme == StreamCloudMusic.THEME_DEFAULT && !mVideoSong && mCanvasClip == null && !mLand) carryOn(art, canvas, w, h);
         art.setBounds(bounds);
         com.newtube.mobile.ui.common.SheetGlass.blur(small, 5);
         android.graphics.drawable.Drawable bg = new android.graphics.drawable.BitmapDrawable(mBg.getResources(), small);
@@ -1509,13 +1509,13 @@ public final class MeeTunePlayerSkin {
         int height = Math.round(width * mArtShape);
         // A wide cover (a video's 16:9 frame) no longer hugs the top under the status bar: it sits in
         // the middle of the space above the song's name. A square one still fills it from the top.
-        View controls = mRoot.findViewById(R.id.meetune_player_controls);
+        View controls = mRoot.findViewById(R.id.streamcloud_music_player_controls);
         int top = height < width && controls.getTop() > height ? (controls.getTop() - height) / 2 : 0;
         if ((height < width || mCanvasClip != null) && !mVideoSong) {
             // No gap over the pill: a moving cover gets all the room down to it (shown whole, at its foot),
             // a wide still one sits on it.
-            View pill = mRoot.findViewById(R.id.meetune_player_best_part);
-            View name = pill.getVisibility() != View.GONE ? pill : mRoot.findViewById(R.id.meetune_player_title_row);
+            View pill = mRoot.findViewById(R.id.streamcloud_music_player_best_part);
+            View name = pill.getVisibility() != View.GONE ? pill : mRoot.findViewById(R.id.streamcloud_music_player_title_row);
             int foot = controls.getTop() + name.getTop() - Math.round(6 * mRoot.getResources().getDisplayMetrics().density);
             int under = bars().top + Math.round(28 * mRoot.getResources().getDisplayMetrics().density); // clear of the bar and the handle
             if (canvasTall() && mRoot.getHeight() > 0) { // full screen
@@ -1589,12 +1589,12 @@ public final class MeeTunePlayerSkin {
         int half = width / 2;
         if (turned) {
             int gone = land ? View.GONE : View.VISIBLE;
-            ((View) mRoot.findViewById(R.id.meetune_player_mode).getParent().getParent()).setVisibility(gone);
+            ((View) mRoot.findViewById(R.id.streamcloud_music_player_mode).getParent().getParent()).setVisibility(gone);
             showExtras();
-            mRoot.findViewById(R.id.meetune_player_format_space).setVisibility(land || mMode != NORMAL ? View.GONE : View.INVISIBLE);
+            mRoot.findViewById(R.id.streamcloud_music_player_format_space).setVisibility(land || mMode != NORMAL ? View.GONE : View.INVISIBLE);
             // smaller transport, so the column fits the short side
-            sizeView(mRoot.findViewById(R.id.meetune_player_previous), Math.round((land ? 64 : 96) * dp));
-            sizeView(mRoot.findViewById(R.id.meetune_player_next), Math.round((land ? 64 : 96) * dp));
+            sizeView(mRoot.findViewById(R.id.streamcloud_music_player_previous), Math.round((land ? 64 : 96) * dp));
+            sizeView(mRoot.findViewById(R.id.streamcloud_music_player_next), Math.round((land ? 64 : 96) * dp));
             sizeView(mPlay, Math.round((land ? 84 : 124) * dp));
             for (int i = 0; i < ((ViewGroup) mButtonRow).getChildCount(); i++) { // the glass buttons a little smaller
                 sizeView(((ViewGroup) ((ViewGroup) mButtonRow).getChildAt(i)).getChildAt(0), Math.round((land ? 40 : 48) * dp));
@@ -1611,9 +1611,9 @@ public final class MeeTunePlayerSkin {
             mArtRest = land || mCard ? 20 * dp : 0f;
             mArt.invalidateOutline();
             if (!land) {
-                mRoot.findViewById(R.id.meetune_player_handle).setTranslationX(0f);
-                mRoot.findViewById(R.id.meetune_player_best_part).setTranslationX(0f);
-                if (mGlacier) ((View) mRoot.findViewById(R.id.meetune_player_more).getParent()).setTranslationX(0f);
+                mRoot.findViewById(R.id.streamcloud_music_player_handle).setTranslationX(0f);
+                mRoot.findViewById(R.id.streamcloud_music_player_best_part).setTranslationX(0f);
+                if (mGlacier) ((View) mRoot.findViewById(R.id.streamcloud_music_player_more).getParent()).setTranslationX(0f);
                 ViewGroup.MarginLayoutParams art = (ViewGroup.MarginLayoutParams) mArt.getLayoutParams();
                 art.width = ViewGroup.LayoutParams.MATCH_PARENT;
                 art.leftMargin = 0;
@@ -1677,13 +1677,13 @@ public final class MeeTunePlayerSkin {
     /** Portrait, a card or a record: the cover in the middle of the room between the top's buttons and the song's name. */
     private void fitCardArt() {
         int width = mRoot.getWidth();
-        View controls = mRoot.findViewById(R.id.meetune_player_controls);
+        View controls = mRoot.findViewById(R.id.streamcloud_music_player_controls);
         if (width == 0 || controls.getTop() == 0) return;
         float dp = mRoot.getResources().getDisplayMetrics().density;
         // Midway between the round buttons and the song's name, which stays put (the column grows up from the
         // bottom). The gap on both sides always holds the sung line or the Lyrics pill (46dp): their coming and
         // going between songs doesn't move the card.
-        View minimize = mRoot.findViewById(R.id.meetune_player_handle);
+        View minimize = mRoot.findViewById(R.id.streamcloud_music_player_handle);
         int gap = Math.round(50 * dp);
         int under = Math.round(minimize.getBottom() + minimize.getTranslationY()) + gap;
         int foot = controls.getTop() + mTitleRow.getTop() - gap;
@@ -1800,7 +1800,7 @@ public final class MeeTunePlayerSkin {
         int left = bars.left;
         int half = width / 2 - left;
         // The handle over the card, not the screen's middle (it ran into the title on the right); the card under it.
-        View handle = mRoot.findViewById(R.id.meetune_player_handle);
+        View handle = mRoot.findViewById(R.id.streamcloud_music_player_handle);
         int top = handle.getTop() + Math.round(handle.getTranslationY()) + handle.getHeight() + Math.round(14 * dp);
         int bottom = bars.bottom + Math.round(12 * dp);
         int box = Math.max(0, Math.min(height - top - bottom, half - Math.round(56 * dp)));
@@ -1809,10 +1809,10 @@ public final class MeeTunePlayerSkin {
         int y = top + Math.max(0, (height - top - bottom - artHeight) / 2);
         int x = left + (half - side) / 2, boxX = left + (half - box) / 2; // the buttons keep the square's width
         if (mGlacier) { // Minimize, Best part and More over the cover as upright: at the screen's end More met the heart
-            View more = (View) mRoot.findViewById(R.id.meetune_player_more).getParent();
+            View more = (View) mRoot.findViewById(R.id.streamcloud_music_player_more).getParent();
             handle.setTranslationX(boxX - handle.getLeft());
             more.setTranslationX(boxX + box - more.getRight());
-            if (mCard) mRoot.findViewById(R.id.meetune_player_best_part).setTranslationX(x + side / 2f - width / 2f);
+            if (mCard) mRoot.findViewById(R.id.streamcloud_music_player_best_part).setTranslationX(x + side / 2f - width / 2f);
         } else {
             handle.setTranslationX(x + side / 2f - (handle.getLeft() + handle.getWidth() / 2f));
         }
@@ -1831,7 +1831,7 @@ public final class MeeTunePlayerSkin {
      * white text stays clear, easing over from the last song's like the bars.
      */
     private void tintInfoPill(int accent) {
-        com.newtube.mobile.ui.common.GlassView pill = mRoot.findViewById(R.id.meetune_player_info);
+        com.newtube.mobile.ui.common.GlassView pill = mRoot.findViewById(R.id.streamcloud_music_player_info);
         int to = accent == 0xFFF2F2F2 ? 0x17FFFFFF : (accent & 0x00FFFFFF) | 0x26000000; // faint: the pill stays in the background
         float dp = mRoot.getResources().getDisplayMetrics().density;
         android.graphics.drawable.GradientDrawable badge = new android.graphics.drawable.GradientDrawable();
@@ -1855,10 +1855,10 @@ public final class MeeTunePlayerSkin {
 
     /** Ambient blur on or off (the menu's switch): off, the player's plain background shows. */
     public void applyAmbient() {
-        int shown = MeeTune.ambient(mRoot.getContext()) ? View.VISIBLE : View.INVISIBLE;
+        int shown = StreamCloudMusic.ambient(mRoot.getContext()) ? View.VISIBLE : View.INVISIBLE;
         mBg.setVisibility(shown);
         if (mBlobs != null) mBlobs.setVisibility(shown);
-        mRoot.findViewById(R.id.meetune_player_scrim).setVisibility(shown);
+        mRoot.findViewById(R.id.streamcloud_music_player_scrim).setVisibility(shown);
     }
 
     private void dimForCover(android.graphics.drawable.Drawable art) {
@@ -1877,7 +1877,7 @@ public final class MeeTunePlayerSkin {
         float lum = sum / 256f;
         float dim = lum > 0.6f ? Math.min(0.6f, 1f - 0.45f / lum) : 0.25f;
         mDim = Math.max(0.25f, dim);
-        mRoot.findViewById(R.id.meetune_player_scrim).animate().alpha(mDim).setDuration(700).start();
+        mRoot.findViewById(R.id.streamcloud_music_player_scrim).animate().alpha(mDim).setDuration(700).start();
     }
 
     /** The new cover is here: in from the side the songs move from, unless it is the first one. */
@@ -1893,7 +1893,7 @@ public final class MeeTunePlayerSkin {
         ambient(art);
         int accent = accent(art);
         dimForCover(art);
-        ((EqBars) mRoot.findViewById(R.id.meetune_player_eq)).setColor(accent);
+        ((EqBars) mRoot.findViewById(R.id.streamcloud_music_player_eq)).setColor(accent);
         mAccent = accent;
         if (mQueueBars != null) mQueueBars.setColor(accent);
         if (mGamesPage != null) mGamesPage.setAccent(accent);
@@ -1921,10 +1921,10 @@ public final class MeeTunePlayerSkin {
         if (video == null) return;
         mVideo = video;
         boolean switching = mVideoId != null && video.videoId != null && !video.videoId.equals(mVideoId);
-        View smoothHint = mRoot.findViewById(R.id.meetune_player_smooth_hint);
-        smoothHint.setVisibility(MeeTune.showSmoothHint(mRoot.getContext()) ? View.VISIBLE : View.GONE);
-        mRoot.findViewById(R.id.meetune_player_smooth_hint_close).setOnClickListener(v -> {
-            MeeTune.closeSmoothHint(v.getContext());
+        View smoothHint = mRoot.findViewById(R.id.streamcloud_music_player_smooth_hint);
+        smoothHint.setVisibility(StreamCloudMusic.showSmoothHint(mRoot.getContext()) ? View.VISIBLE : View.GONE);
+        mRoot.findViewById(R.id.streamcloud_music_player_smooth_hint_close).setOnClickListener(v -> {
+            StreamCloudMusic.closeSmoothHint(v.getContext());
             smoothHint.setVisibility(View.GONE);
         });
         Runnable names = () -> showNames(video);
@@ -1955,10 +1955,10 @@ public final class MeeTunePlayerSkin {
             names.run();
         }
         // MEETUNE(video song): a song that is itself a video turns into its video song, same id.
-        if (video.videoId != null && video.videoId.equals(mVideoId) && !mVideoSong && MeeTune.isVideoSong(video)) {
+        if (video.videoId != null && video.videoId.equals(mVideoId) && !mVideoSong && StreamCloudMusic.isVideoSong(video)) {
             startVideoSong();
             swapFormat(); // now streamed: the cached file's format line goes
-        } else if (video.videoId != null && video.videoId.equals(mVideoId) && mVideoSong && !MeeTune.isVideoSong(video)) {
+        } else if (video.videoId != null && video.videoId.equals(mVideoId) && mVideoSong && !StreamCloudMusic.isVideoSong(video)) {
             dropVideo(); // Hide video song on a song that is itself the video: its cover and canvas again
             reloadCanvas(video);
             swapFormat();
@@ -1970,18 +1970,18 @@ public final class MeeTunePlayerSkin {
         if (video.videoId != null && !video.videoId.equals(mVideoId)) {
             mVideoId = video.videoId;
             mNextArtFetched = false;
-            images().load(MeeTune.art(video)).into((ImageView) mRoot.findViewById(R.id.meetune_player_head_art));
+            images().load(StreamCloudMusic.art(video)).into((ImageView) mRoot.findViewById(R.id.streamcloud_music_player_head_art));
             fetchLyrics(video);
-            if (MeeTune.isVideoSong(video)) startVideoSong();
+            if (StreamCloudMusic.isVideoSong(video)) startVideoSong();
             else {
                 dropVideo();
                 reloadCanvas(video);
             }
             loadBestPart(video.videoId);
             if (mRoot.getContext() instanceof android.app.Activity) {
-                MeeTune.learn((android.app.Activity) mRoot.getContext(), video); // the menu's Open album, Open artist
-                MeeTune.checkLike((android.app.Activity) mRoot.getContext(), video.videoId, this::update); // the heart
-                MeeTune.remember(mRoot.getContext(), video); // MeeTune's own History
+                StreamCloudMusic.learn((android.app.Activity) mRoot.getContext(), video); // the menu's Open album, Open artist
+                StreamCloudMusic.checkLike((android.app.Activity) mRoot.getContext(), video.videoId, this::update);
+                StreamCloudMusic.remember(mRoot.getContext(), video);
             }
             swapFormat(); // the old song's format blurs away; the new one blurs in once it plays
             // A new load hands the old song's bitmaps back to Glide, which may recycle them while the
@@ -1989,7 +1989,7 @@ public final class MeeTunePlayerSkin {
             mArt.setImageDrawable(ownCopy(mArt));
             mBg.setImageDrawable(ownCopy(mBg));
             String art = NO_MAXRES.contains(video.videoId) // known missing: straight to the fallback
-                    ? "https://i.ytimg.com/vi/" + video.videoId + "/hqdefault.jpg" : MeeTune.art(video);
+                    ? "https://i.ytimg.com/vi/" + video.videoId + "/hqdefault.jpg" : StreamCloudMusic.art(video);
             String fallback = "https://i.ytimg.com/vi/" + video.videoId + "/hqdefault.jpg";
             com.bumptech.glide.RequestManager images = images();
             com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> cover = images.load(art)
@@ -2060,13 +2060,13 @@ public final class MeeTunePlayerSkin {
         String title = name != null ? name : "", artist = author != null ? author : "";
         Runnable usual = () -> Lyrics.fetch(id, title, artist,
                 song -> result.accept(song != null ? song.lyrics(song.shown) : null));
-        if (!com.newtube.mobile.ui.meetune.MeeTuneAddons.hasLyrics(app)) {
+        if (!com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicAddons.hasLyrics(app)) {
             usual.run();
             return;
         }
         android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
         Lyrics.POOL.execute(() -> {
-            String[] sent = com.newtube.mobile.ui.meetune.MeeTuneAddons.lyrics(app, id, title, artist);
+            String[] sent = com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicAddons.lyrics(app, id, title, artist);
             Lyrics found = null;
             if (sent != null) {
                 found = Lyrics.parseLrc(sent[0], title, artist, sent[1]);
@@ -2091,13 +2091,19 @@ public final class MeeTunePlayerSkin {
         fetchLyrics(context, videoId, title, artist, lyrics -> {
             boolean any = lyrics != null && !lyrics.lines.isEmpty();
             java.util.List<CharSequence> lines = new java.util.ArrayList<>();
-            for (int i = 0; any && i < lyrics.lines.size(); i++) lines.add(lyrics.text(i, MeeTune.romanizedLyrics(context)));
+            for (int i = 0; any && i < lyrics.lines.size(); i++) lines.add(lyrics.text(i, StreamCloudMusic.romanizedLyrics(context)));
             result.accept(any ? lines : null, any ? lyrics.times : null);
         });
     }
 
     private static java.io.File lyricsFile(Context context, String videoId) {
-        return new java.io.File(context.getFilesDir(), "meetune_lyrics/" + videoId + ".lrc");
+        return new java.io.File(context.getFilesDir(), "streamcloud_music_lyrics/" + videoId + ".lrc");
+    }
+
+    @Nullable
+    private static java.io.File legacyLyricsFile(Context context, String videoId) {
+        java.io.File legacy = new java.io.File(context.getFilesDir(), "meetune_lyrics/" + videoId + ".lrc");
+        return legacy.isFile() ? legacy : null;
     }
 
     /**
@@ -2133,12 +2139,15 @@ public final class MeeTunePlayerSkin {
     public static void forgetLyrics(Context context, String videoId) {
         //noinspection ResultOfMethodCallIgnored
         lyricsFile(context.getApplicationContext(), videoId).delete();
+        java.io.File legacy = legacyLyricsFile(context.getApplicationContext(), videoId);
+        if (legacy != null) legacy.delete();
     }
 
     @Nullable
     private static Lyrics keptLyrics(Context context, Video video) {
         java.io.File file = lyricsFile(context, video.videoId);
-        if (!file.isFile()) return null;
+        if (!file.isFile()) file = legacyLyricsFile(context, video.videoId);
+        if (file == null || !file.isFile()) return null;
         try (java.util.Scanner in = new java.util.Scanner(file, "UTF-8")) {
             String text = in.useDelimiter("\\A").hasNext() ? in.next() : "";
             int cut = text.indexOf('\n');
@@ -2161,11 +2170,11 @@ public final class MeeTunePlayerSkin {
         mLyricLines.removeAllViews();
         mSung = -2;
         mInBreak = false;
-        mWordLyrics = MeeTune.wordLyrics(context);
-        mLyricsFont = MeeTune.lyricsFont(context);
-        mLine.setTypeface(MeeTune.lyricsTypeface(context)); // the sung line over the bar too (issue #614)
-        mLyricsMotion = MeeTune.lyricsMotion(context);
-        mRomanized = MeeTune.romanizedLyrics(context);
+        mWordLyrics = StreamCloudMusic.wordLyrics(context);
+        mLyricsFont = StreamCloudMusic.lyricsFont(context);
+        mLine.setTypeface(StreamCloudMusic.lyricsTypeface(context));
+        mLyricsMotion = StreamCloudMusic.lyricsMotion(context);
+        mRomanized = StreamCloudMusic.romanizedLyrics(context);
         if (mLyrics == null || mLyrics.lines.isEmpty()) {
             mLyricLines.addView(lyricLine(context.getString(mLyricsAsked
                     ? R.string.streamcloud_music_lyrics_none : R.string.streamcloud_music_lyrics_finding), 22, 0x99FFFFFF));
@@ -2209,13 +2218,13 @@ public final class MeeTunePlayerSkin {
     /** Lyrics, but none timed: no line to sing over the bar, so its room says they are there (once a song, 5 s). */
     private void offerPlainLyrics() {
         String id = mVideoId;
-        if (mPlainHint || id == null || id.equals(mPlainHintFor) || !MeeTune.lyricsHint(mRoot.getContext())) return;
+        if (mPlainHint || id == null || id.equals(mPlainHintFor) || !StreamCloudMusic.lyricsHint(mRoot.getContext())) return;
         mPlainHintFor = id;
         mPlainHint = true;
         mLineRow.setVisibility(View.VISIBLE);
         lineHolds(true);
         ((ViewGroup) mLineRow).getChildAt(1).setVisibility(View.GONE);
-        View hint = mRoot.findViewById(R.id.meetune_player_plain_hint);
+        View hint = mRoot.findViewById(R.id.streamcloud_music_player_plain_hint);
         hint.setVisibility(View.VISIBLE);
         blurIn(hint);
         mLineRow.postDelayed(() -> { // gone after 5 s, unless it was tapped open to read
@@ -2249,10 +2258,10 @@ public final class MeeTunePlayerSkin {
     private void openPlainLyrics() {
         if (!mPlainHint || mLyrics == null || mPlainScroll != null) return;
         android.content.Context context = mRoot.getContext();
-        View hint = mRoot.findViewById(R.id.meetune_player_plain_hint);
+        View hint = mRoot.findViewById(R.id.streamcloud_music_player_plain_hint);
         hint.setVisibility(View.GONE);
         TextView words = new TextView(context);
-        words.setText(mLyrics.text(MeeTune.romanizedLyrics(context)));
+        words.setText(mLyrics.text(StreamCloudMusic.romanizedLyrics(context)));
         words.setTextColor(0xD9FFFFFF);
         words.setTypeface(mLine.getTypeface());
         words.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, mLine.getTextSize());
@@ -2286,7 +2295,7 @@ public final class MeeTunePlayerSkin {
             ((ViewGroup) mLineRow).removeView(mPlainScroll);
             mPlainScroll = null;
         }
-        mRoot.findViewById(R.id.meetune_player_plain_hint).setVisibility(View.GONE);
+        mRoot.findViewById(R.id.streamcloud_music_player_plain_hint).setVisibility(View.GONE);
         lineHolds(false);
         ((ViewGroup) mLineRow).getChildAt(1).setVisibility(View.VISIBLE);
         mLineRow.setVisibility(lineRowVisibility(mMode));
@@ -2321,7 +2330,7 @@ public final class MeeTunePlayerSkin {
     /** The sung line's row keeps its room on the normal page, lyrics or not, so the title and bar never move. */
     private int lineRowVisibility(int mode) {
         // #590: Customize took the sung line away; its room stays, as for a song without lyrics.
-        if (!mPlainHint && !mGamesHint && !MeeTune.lyricsLine(mRoot.getContext())) {
+        if (!mPlainHint && !mGamesHint && !StreamCloudMusic.lyricsLine(mRoot.getContext())) {
             return mode == NORMAL || mode == GAMES ? View.INVISIBLE : View.GONE;
         }
         // Games: its room always (two lines, fixed), so the board is one size whatever the song is.
@@ -2335,7 +2344,7 @@ public final class MeeTunePlayerSkin {
         line.setText(text);
         line.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp);
         line.setTextColor(color);
-        line.setTypeface(MeeTune.lyricsTypeface(line.getContext()));
+        line.setTypeface(StreamCloudMusic.lyricsTypeface(line.getContext()));
         LyricsLayout.matchParentWidth(line);
         return line;
     }
@@ -2349,7 +2358,7 @@ public final class MeeTunePlayerSkin {
     /** Back from Customize with another font or animation: these lyrics take them at the next line. */
     private void lyricsLook() {
         Context context = mRoot.getContext();
-        int motion = MeeTune.lyricsMotion(context);
+        int motion = StreamCloudMusic.lyricsMotion(context);
         if (motion != mLyricsMotion) {
             for (int i = 0; i < mLyricLines.getChildCount(); i++) {
                 if (i != mSung) dimLine(i);
@@ -2357,14 +2366,14 @@ public final class MeeTunePlayerSkin {
             }
             mLyricsMotion = motion;
         }
-        if (mRomanized != MeeTune.romanizedLyrics(context)) {
+        if (mRomanized != StreamCloudMusic.romanizedLyrics(context)) {
             mRomanized = !mRomanized;
             for (int i = 0; i < mLyrics.lines.size(); i++) ((TextView) mLyricLines.getChildAt(i)).setText(mLyrics.text(i, mRomanized));
         }
-        int font = MeeTune.lyricsFont(context);
+        int font = StreamCloudMusic.lyricsFont(context);
         if (font == mLyricsFont) return;
         mLyricsFont = font;
-        android.graphics.Typeface face = MeeTune.lyricsTypeface(context);
+        android.graphics.Typeface face = StreamCloudMusic.lyricsTypeface(context);
         mLine.setTypeface(face);
         int lines = mLyrics != null ? mLyrics.lines.size() : 0; // not the source line under them
         for (int i = 0; i < Math.min(lines, mLyricLines.getChildCount()); i++) ((TextView) mLyricLines.getChildAt(i)).setTypeface(face);
@@ -2374,17 +2383,17 @@ public final class MeeTunePlayerSkin {
     private void lightLine(int index, boolean color) {
         TextView line = (TextView) mLyricLines.getChildAt(index);
         float dp = mRoot.getResources().getDisplayMetrics().density;
-        if (mLyricsMotion == MeeTune.LYRICS_FADE && color) fadeLine(line, 0xFFFFFFFF);
+        if (mLyricsMotion == StreamCloudMusic.LYRICS_FADE && color) fadeLine(line, 0xFFFFFFFF);
         else if (color) line.setTextColor(0xFFFFFFFF);
-        if (mLyricsMotion == MeeTune.LYRICS_GROW) {
+        if (mLyricsMotion == StreamCloudMusic.LYRICS_GROW) {
             line.setPivotX(0f);
             line.setPivotY((line.getHeight() - line.getPaddingBottom()) / 2f);
             line.animate().scaleX(1.07f).scaleY(1.07f).setDuration(320)
                     .setInterpolator(com.newtube.mobile.ui.common.Motion.STANDARD).start();
-        } else if (mLyricsMotion == MeeTune.LYRICS_GLOW) {
+        } else if (mLyricsMotion == StreamCloudMusic.LYRICS_GLOW) {
             line.setShadowLayer(16 * dp, 0f, 0f, (mAccent & 0x00FFFFFF) | 0xE6000000);
         }
-        if (mLyricsMotion == MeeTune.LYRICS_FOCUS) {
+        if (mLyricsMotion == StreamCloudMusic.LYRICS_FOCUS) {
             int lines = mLyrics != null ? Math.min(mLyrics.lines.size(), mLyricLines.getChildCount()) : 0;
             for (int i = 0; i < lines; i++) {
                 float alpha = Math.max(0.25f, 1f - 0.3f * Math.abs(i - index));
@@ -2470,7 +2479,7 @@ public final class MeeTunePlayerSkin {
     private void dimLine(int index) {
         if (index < 0 || index >= mLyricLines.getChildCount()) return;
         TextView line = (TextView) mLyricLines.getChildAt(index);
-        if (mLyricsMotion == MeeTune.LYRICS_FADE) {
+        if (mLyricsMotion == StreamCloudMusic.LYRICS_FADE) {
             fadeLine(line, 0x59FFFFFF);
         } else {
             if (line.getTag() instanceof android.animation.ValueAnimator) ((android.animation.ValueAnimator) line.getTag()).cancel();
@@ -2570,7 +2579,7 @@ public final class MeeTunePlayerSkin {
     void openGames(ComponentActivity activity) {
         if (!isShown()) return;
         if (mGamesPage == null) {
-            android.view.ViewStub stub = mRoot.findViewById(R.id.meetune_player_games_stub);
+            android.view.ViewStub stub = mRoot.findViewById(R.id.streamcloud_music_player_games_stub);
             mGamesPage = (GamesPage) stub.inflate();
             mGamesPage.setAccent(mAccent);
             mGamesPage.setOnSelectionChanged(this::updateCloseLabel);
@@ -2591,8 +2600,8 @@ public final class MeeTunePlayerSkin {
     }
 
     private void updateCloseLabel() {
-        int label = mMode != GAMES ? R.string.meetune_queue_close : mGamesPage.hasGame()
-                ? R.string.streamcloud_music_games_return_picker : R.string.meetune_games_return_song;
+        int label = mMode != GAMES ? R.string.streamcloud_music_queue_close : mGamesPage.hasGame()
+                ? R.string.streamcloud_music_games_return_picker : R.string.streamcloud_music_games_return_song;
         mQueueClose.setContentDescription(mRoot.getResources().getString(label));
     }
 
@@ -2618,10 +2627,10 @@ public final class MeeTunePlayerSkin {
             setFocus(false); // each page's focus lays out differently: undo it in the old one
         }
         mMode = mode;
-        if (mode != NORMAL && mRomanized != MeeTune.romanizedLyrics(mRoot.getContext())) showLyrics(); // switched since
+        if (mode != NORMAL && mRomanized != StreamCloudMusic.romanizedLyrics(mRoot.getContext())) showLyrics();
         setBare(false); // Focus's layout is the player page's alone
         if (mode == NORMAL) mControlsColumn.post(this::showExtras); // back there: bare again if both are off
-        View bestPart = mRoot.findViewById(R.id.meetune_player_best_part); // the player page's alone too
+        View bestPart = mRoot.findViewById(R.id.streamcloud_music_player_best_part); // the player page's alone too
         if (mode == NORMAL && mBestPartReady) {
             if (bestPart.getVisibility() != View.VISIBLE) {
                 bestPart.setVisibility(View.VISIBLE);
@@ -2637,18 +2646,18 @@ public final class MeeTunePlayerSkin {
             fade(mArt, !lyrics);
             fade(mPage, lyrics);
             mTitleRow.setVisibility(lyrics ? View.GONE : View.VISIBLE);
-            mRoot.findViewById(R.id.meetune_player_format_space).setVisibility(lyrics || mLand ? View.GONE : View.INVISIBLE); // the title row's spacer
+            mRoot.findViewById(R.id.streamcloud_music_player_format_space).setVisibility(lyrics || mLand ? View.GONE : View.INVISIBLE); // the title row's spacer
         }
         int pad = mLyricsButton.getPaddingLeft(); // setBackground swaps in the drawable's padding: keep the icon's 12dp
         mLyricsButton.setBackground(lyrics && !subpage
-                ? mLyricsOn != null ? mLyricsOn : androidx.core.content.ContextCompat.getDrawable(mRoot.getContext(), R.drawable.meetune_lyrics_on)
+                ? mLyricsOn != null ? mLyricsOn : androidx.core.content.ContextCompat.getDrawable(mRoot.getContext(), R.drawable.streamcloud_music_lyrics_on)
                 : mLyricsButtonBg);
         mLyricsButton.setPadding(pad, pad, pad, pad);
         if (subpage || wasSubpage || from == NORMAL) {
             mLyricsScroll.setVisibility(subpage ? View.GONE : View.VISIBLE);
             mQueuePage.setVisibility(queue ? View.VISIBLE : View.GONE);
             if (mGamesPage != null) mGamesPage.setVisibility(games ? View.VISIBLE : View.GONE);
-            mRoot.findViewById(R.id.meetune_player_handle).setVisibility(subpage ? View.GONE : View.VISIBLE);
+            mRoot.findViewById(R.id.streamcloud_music_player_handle).setVisibility(subpage ? View.GONE : View.VISIBLE);
             mQueueClose.setVisibility(subpage ? View.VISIBLE : View.GONE);
             updateCloseLabel();
             // Games keep the whole controls, volume and pill, and no toggle: the board is one size
@@ -2670,8 +2679,8 @@ public final class MeeTunePlayerSkin {
         }
         mLineRow.setVisibility(lineRowVisibility(mode));
         boolean full = mode == FULL;
-        mHeadMore.setImageResource(full ? R.drawable.ic_watch_share : R.drawable.ic_meetune_more);
-        mHeadMore.setContentDescription(mRoot.getContext().getString(full ? R.string.meetune_share : R.string.meetune_more));
+        mHeadMore.setImageResource(full ? R.drawable.ic_watch_share : R.drawable.ic_streamcloud_music_more);
+        mHeadMore.setContentDescription(mRoot.getContext().getString(full ? R.string.streamcloud_music_share : R.string.streamcloud_music_more));
         mControlsColumn.animate().cancel();
         mControlsColumn.setClickable(lyrics); // the lines run under it now: a tap between buttons is not a tap on them
         if (full) {
@@ -2738,10 +2747,10 @@ public final class MeeTunePlayerSkin {
             }
         }
         if (!queued.isEmpty()) {
-            rows.add(new QueueRow(ROW_LABEL, null, R.string.meetune_queue_playing_next));
+            rows.add(new QueueRow(ROW_LABEL, null, R.string.streamcloud_music_queue_playing_next));
             rows.addAll(queued);
         }
-        List<Video> next = MeeTune.upNext(mVideo);
+        List<Video> next = StreamCloudMusic.upNext(mVideo);
         int kind = ROW_RADIO;
         if (next.isEmpty()) {
             next = mControls.related();
@@ -2783,7 +2792,7 @@ public final class MeeTunePlayerSkin {
         if (row.kind == ROW_QUEUED) {
             com.liskovsoft.smartyoutubetv2.common.app.models.data.Playlist.instance().remove(row.video);
         } else if (row.kind == ROW_RADIO) {
-            MeeTune.dropUpNext(row.video.videoId);
+            StreamCloudMusic.dropUpNext(row.video.videoId);
         }
         refreshQueue();
     }
@@ -2799,7 +2808,7 @@ public final class MeeTunePlayerSkin {
         } else if (kind == ROW_RADIO) {
             List<String> ids = new java.util.ArrayList<>();
             for (Video video : order) ids.add(video.videoId);
-            MeeTune.reorderUpNext(ids);
+            StreamCloudMusic.reorderUpNext(ids);
         }
         mQueueKey = null;
         refreshQueue();
@@ -2897,18 +2906,18 @@ public final class MeeTunePlayerSkin {
                         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
                         header.setPadding(Math.round(22 * density), Math.round(18 * density), Math.round(22 * density), Math.round(8 * density));
                         ImageView icon = new ImageView(context);
-                        icon.setImageResource(R.drawable.ic_meetune_autoplay);
+                        icon.setImageResource(R.drawable.ic_streamcloud_music_autoplay);
                         header.addView(icon, new LinearLayout.LayoutParams(Math.round(26 * density), Math.round(26 * density)));
                         LinearLayout names = new LinearLayout(context);
                         names.setOrientation(LinearLayout.VERTICAL);
                         names.setPaddingRelative(Math.round(14 * density), 0, 0, 0);
                         TextView title = new TextView(context);
-                        title.setText(R.string.meetune_queue_autoplay);
+                        title.setText(R.string.streamcloud_music_queue_autoplay);
                         title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18);
                         title.setTextColor(Color.WHITE);
                         title.setTypeface(com.newtube.mobile.ui.common.AppFont.bold(context));
                         TextView summary = new TextView(context);
-                        summary.setText(R.string.meetune_queue_autoplay_summary);
+                        summary.setText(R.string.streamcloud_music_queue_autoplay_summary);
                         summary.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
                         summary.setTextColor(0xB3FFFFFF);
                         names.addView(title);
@@ -2916,7 +2925,7 @@ public final class MeeTunePlayerSkin {
                         header.addView(names);
                         view = header;
                     } else {
-                        view = LayoutInflater.from(context).inflate(R.layout.meetune_queue_row, parent, false);
+                        view = LayoutInflater.from(context).inflate(R.layout.streamcloud_music_queue_row, parent, false);
                     }
                     if (view.getLayoutParams() == null) {
                         view.setLayoutParams(new androidx.recyclerview.widget.RecyclerView.LayoutParams(
@@ -2925,7 +2934,7 @@ public final class MeeTunePlayerSkin {
                     androidx.recyclerview.widget.RecyclerView.ViewHolder holder =
                             new androidx.recyclerview.widget.RecyclerView.ViewHolder(view) { };
                     if (type == ROW_NOW) {
-                        view.findViewById(R.id.meetune_queue_grip).setOnTouchListener((v, event) -> {
+                        view.findViewById(R.id.streamcloud_music_queue_grip).setOnTouchListener((v, event) -> {
                             if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) mQueueDrag.startDrag(holder);
                             return false;
                         });
@@ -2944,13 +2953,13 @@ public final class MeeTunePlayerSkin {
                     }
                     if (row.video == null) return; // AutoPlay's header: nothing of its own
                     boolean now = row.kind == ROW_NOW;
-                    ((TextView) view.findViewById(R.id.meetune_queue_title)).setText(row.video.getTitle());
-                    ((TextView) view.findViewById(R.id.meetune_queue_artist)).setText(row.video.getAuthor());
-                    images().load(MeeTune.art(row.video)).into((ImageView) view.findViewById(R.id.meetune_queue_art));
-                    view.findViewById(R.id.meetune_queue_grip).setVisibility(editable(row.kind) ? View.VISIBLE : now ? View.GONE : View.INVISIBLE);
-                    view.findViewById(R.id.meetune_queue_remove).setVisibility(now || editable(row.kind) ? View.VISIBLE : View.GONE);
-                    view.findViewById(R.id.meetune_queue_remove).setOnClickListener(v -> removeFromQueue(row));
-                    EqBars bars = view.findViewById(R.id.meetune_queue_bars);
+                    ((TextView) view.findViewById(R.id.streamcloud_music_queue_title)).setText(row.video.getTitle());
+                    ((TextView) view.findViewById(R.id.streamcloud_music_queue_artist)).setText(row.video.getAuthor());
+                    images().load(StreamCloudMusic.art(row.video)).into((ImageView) view.findViewById(R.id.streamcloud_music_queue_art));
+                    view.findViewById(R.id.streamcloud_music_queue_grip).setVisibility(editable(row.kind) ? View.VISIBLE : now ? View.GONE : View.INVISIBLE);
+                    view.findViewById(R.id.streamcloud_music_queue_remove).setVisibility(now || editable(row.kind) ? View.VISIBLE : View.GONE);
+                    view.findViewById(R.id.streamcloud_music_queue_remove).setOnClickListener(v -> removeFromQueue(row));
+                    EqBars bars = view.findViewById(R.id.streamcloud_music_queue_bars);
                     bars.setVisibility(now ? View.VISIBLE : View.GONE);
                     if (now) {
                         mQueueBars = bars;
@@ -2972,21 +2981,21 @@ public final class MeeTunePlayerSkin {
      */
     private void showExtras() {
         android.content.Context context = mRoot.getContext();
-        boolean volume = com.newtube.mobile.ui.meetune.MeeTune.playerVolume(context);
-        boolean format = com.newtube.mobile.ui.meetune.MeeTune.playerFormat(context);
+        boolean volume = com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.playerVolume(context);
+        boolean format = com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.playerFormat(context);
         if (mFocus && !volume && !format) {
             setFocus(false); // it comes back here
             return;
         }
-        mRoot.findViewById(R.id.meetune_player_volume_row).setVisibility(mFocus || !volume ? View.GONE : View.VISIBLE);
-        mRoot.findViewById(R.id.meetune_player_info).setVisibility(mFocus || mLand || !format ? View.GONE : View.VISIBLE);
-        mRoot.findViewById(R.id.meetune_player_focus).setVisibility(mLand || !(volume || format) ? View.GONE : View.VISIBLE);
+        mRoot.findViewById(R.id.streamcloud_music_player_volume_row).setVisibility(mFocus || !volume ? View.GONE : View.VISIBLE);
+        mRoot.findViewById(R.id.streamcloud_music_player_info).setVisibility(mFocus || mLand || !format ? View.GONE : View.VISIBLE);
+        mRoot.findViewById(R.id.streamcloud_music_player_focus).setVisibility(mLand || !(volume || format) ? View.GONE : View.VISIBLE);
         setBare(!volume && !format && !mLand && mMode == NORMAL);
         commentsChanged();
     }
 
-    private static final int[] BUTTONS = {R.id.meetune_player_mode, R.id.meetune_player_lyrics, R.id.meetune_player_cast,
-            R.id.meetune_player_queue, R.id.meetune_player_comments};
+    private static final int[] BUTTONS = {R.id.streamcloud_music_player_mode, R.id.streamcloud_music_player_lyrics, R.id.streamcloud_music_player_cast,
+        R.id.streamcloud_music_player_queue, R.id.streamcloud_music_player_comments};
 
     /**
      * The bottom row as Customize has it. Comments keeps its place for a song without them (or not known
@@ -2995,11 +3004,11 @@ public final class MeeTunePlayerSkin {
     void commentsChanged() {
         android.content.Context context = mRoot.getContext();
         for (int i = 0; i < BUTTONS.length; i++) {
-            boolean on = com.newtube.mobile.ui.meetune.MeeTune.playerButton(context,
-                    com.newtube.mobile.ui.meetune.MeeTune.PLAYER_BUTTONS[i]);
+            boolean on = com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.playerButton(context,
+                    com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.PLAYER_BUTTONS[i]);
             ((View) mRoot.findViewById(BUTTONS[i]).getParent().getParent()).setVisibility(on ? View.VISIBLE : View.GONE);
         }
-        View comments = mRoot.findViewById(R.id.meetune_player_comments);
+        View comments = mRoot.findViewById(R.id.streamcloud_music_player_comments);
         boolean has = mControls.hasComments();
         comments.setEnabled(has);
         ((View) comments.getParent()).animate().alpha(has ? 1f : 0.4f).setDuration(200).start();
@@ -3015,13 +3024,13 @@ public final class MeeTunePlayerSkin {
             return;
         }
         mBare = on;
-        View pill = mRoot.findViewById(R.id.meetune_player_best_part);
+        View pill = mRoot.findViewById(R.id.streamcloud_music_player_best_part);
         if (pill.getVisibility() != View.VISIBLE) pill.setVisibility(pillAway());
         int height = ViewGroup.LayoutParams.WRAP_CONTENT;
         if (on) { // the column's height with the volume and the pill in it, so nothing above it moves
-            View volume = mRoot.findViewById(R.id.meetune_player_volume_row);
-            View info = mRoot.findViewById(R.id.meetune_player_info);
-            View arrow = mRoot.findViewById(R.id.meetune_player_focus); // gone too, but there in the full page
+            View volume = mRoot.findViewById(R.id.streamcloud_music_player_volume_row);
+            View info = mRoot.findViewById(R.id.streamcloud_music_player_info);
+            View arrow = mRoot.findViewById(R.id.streamcloud_music_player_focus); // gone too, but there in the full page
             volume.setVisibility(View.VISIBLE);
             info.setVisibility(View.VISIBLE);
             arrow.setVisibility(View.VISIBLE);
@@ -3046,11 +3055,11 @@ public final class MeeTunePlayerSkin {
                 new android.transition.AutoTransition().setOrdering(android.transition.TransitionSet.ORDERING_TOGETHER)
                         .setDuration(360).setInterpolator(com.newtube.mobile.ui.common.Motion.STANDARD));
         showExtras();
-        mRoot.findViewById(R.id.meetune_player_focus).animate().rotation(on ? 180f : 0f).setDuration(360)
+        mRoot.findViewById(R.id.streamcloud_music_player_focus).animate().rotation(on ? 180f : 0f).setDuration(360)
                 .setInterpolator(com.newtube.mobile.ui.common.Motion.STANDARD).start();
         // On the lyrics page that is all: the column shrinks and the lines take its room (padPage).
         if (mMode != NORMAL) return;
-        View bestPart = mRoot.findViewById(R.id.meetune_player_best_part);
+        View bestPart = mRoot.findViewById(R.id.streamcloud_music_player_best_part);
         if (bestPart.getVisibility() != View.VISIBLE) bestPart.setVisibility(pillAway()); // its room kept while pinned
         float from = mLine.getTextSize();
         if (on || !mBare) {
@@ -3225,14 +3234,14 @@ public final class MeeTunePlayerSkin {
 
     /** MEETUNE(play mode): the button's icon for {@code mode}; stopping after the song dims Autoplay's. */
     private static void showPlayMode(android.widget.ImageView button, int mode) {
-        int icon = R.drawable.ic_meetune_autoplay;
-        int label = R.string.meetune_mode_autoplay;
+        int icon = R.drawable.ic_streamcloud_music_autoplay;
+        int label = R.string.streamcloud_music_mode_autoplay;
         if (mode == com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants.PLAYBACK_MODE_SHUFFLE) {
-            icon = R.drawable.ic_meetune_shuffle;
-            label = R.string.meetune_mode_shuffle;
+            icon = R.drawable.ic_streamcloud_music_shuffle;
+            label = R.string.streamcloud_music_mode_shuffle;
         } else if (mode == com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants.PLAYBACK_MODE_ONE) {
-            icon = R.drawable.ic_meetune_repeat_one;
-            label = R.string.meetune_mode_repeat_one;
+            icon = R.drawable.ic_streamcloud_music_repeat_one;
+            label = R.string.streamcloud_music_mode_repeat_one;
         } else if (mode == com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants.PLAYBACK_MODE_PAUSE) {
             label = R.string.streamcloud_music_mode_off;
         }
@@ -3259,10 +3268,10 @@ public final class MeeTunePlayerSkin {
         return mGlacier;
     }
 
-    /** The Player style it was built in (MeeTune.STYLE_*): the activity rebuilds when Customize's differs. */
+    /** The player style it was built in (StreamCloudMusic.STYLE_*): rebuilt when Customize's differs. */
     /** Customize changed the player's style or its card since this page was built: build it again. */
     boolean stale(Context context) {
-        return !mLook.equals(MeeTune.playerLook(context));
+        return !mLook.equals(StreamCloudMusic.playerLook(context));
     }
 
     /** Off the screen for good (the style changed): the video song's picture back, the clip let go. */
@@ -3283,27 +3292,27 @@ public final class MeeTunePlayerSkin {
         mTitle.setTypeface(mTitle.getTypeface(), android.graphics.Typeface.BOLD);
         mArtist.setTextSize(17);
         plainGlass(mControlsColumn);
-        plainGlass(mRoot.findViewById(R.id.meetune_player_head));
-        for (int id : new int[] {R.id.meetune_player_best_part, R.id.meetune_player_plain_hint}) { // words need an edge to tap
+        plainGlass(mRoot.findViewById(R.id.streamcloud_music_player_head));
+        for (int id : new int[] {R.id.streamcloud_music_player_best_part, R.id.streamcloud_music_player_plain_hint}) { // words need an edge to tap
             mRoot.findViewById(id).setBackground(rounded(0x26FFFFFF, 999 * dp));
         }
         // Like and More: bigger without their circles, the end one level with the bar's end.
-        for (View button : new View[] {mLike, mRoot.findViewById(R.id.meetune_player_more)}) {
+        for (View button : new View[] {mLike, mRoot.findViewById(R.id.streamcloud_music_player_more)}) {
             View cell = (View) button.getParent();
             sizeView(cell, Math.round(42 * dp));
             ((ViewGroup.MarginLayoutParams) cell.getLayoutParams()).setMarginStart(Math.round(4 * dp));
         }
         ((ViewGroup.MarginLayoutParams) mTitleRow.getLayoutParams()).setMarginEnd(-Math.round(9 * dp));
-        for (int id : new int[] {R.id.meetune_player_previous, R.id.meetune_player_next, R.id.meetune_player_play}) {
+        for (int id : new int[] {R.id.streamcloud_music_player_previous, R.id.streamcloud_music_player_next, R.id.streamcloud_music_player_play}) {
             ((GlowIcon) mRoot.findViewById(id)).setPlain(true);
         }
-        ((GlowSeek) mSeek).setBar(MeeTune.minimal(context, MeeTune.MIN_SEEK) == MeeTune.SEEK_WAVEFORM
+        ((GlowSeek) mSeek).setBar(StreamCloudMusic.minimal(context, StreamCloudMusic.MIN_SEEK) == StreamCloudMusic.SEEK_WAVEFORM
                 ? GlowSeek.WAVEFORM : GlowSeek.CAPSULE);
         mLyricsOn = rounded(0x33FFFFFF, 999 * dp);
-        if (MeeTune.minimal(context, MeeTune.MIN_HIDE_HANDLE) == 1) {
-            mRoot.findViewById(R.id.meetune_player_handle).setBackground(null); // swipe down and Back still minimize
+        if (StreamCloudMusic.minimal(context, StreamCloudMusic.MIN_HIDE_HANDLE) == 1) {
+            mRoot.findViewById(R.id.streamcloud_music_player_handle).setBackground(null); // swipe down and Back still minimize
         }
-        if (mTheme == MeeTune.THEME_LEGACY) {
+        if (mTheme == StreamCloudMusic.THEME_LEGACY) {
             mBlobs = new Blobs(context);
             ViewGroup source = (ViewGroup) mBg.getParent();
             source.addView(mBlobs, source.indexOfChild(mBg) + 1, new ViewGroup.LayoutParams(
@@ -3412,7 +3421,7 @@ public final class MeeTunePlayerSkin {
         Context context = mRoot.getContext();
         float dp = context.getResources().getDisplayMetrics().density;
         // Minimize: the handle itself, round (its click, its place under the status bar, its fade).
-        View handle = mRoot.findViewById(R.id.meetune_player_handle);
+        View handle = mRoot.findViewById(R.id.streamcloud_music_player_handle);
         android.widget.FrameLayout.LayoutParams hp = (android.widget.FrameLayout.LayoutParams) handle.getLayoutParams();
         hp.width = Math.round(44 * dp);
         hp.height = hp.width;
@@ -3423,7 +3432,7 @@ public final class MeeTunePlayerSkin {
         android.graphics.drawable.Drawable chevron = context.getDrawable(R.drawable.ic_chips_expand);
         handle.setBackground(ripple(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {
                 fill(0x33FFFFFF, 0x2EFFFFFF, 22 * dp, dp), new android.graphics.drawable.InsetDrawable(chevron, Math.round(10 * dp))})));
-        handle.setContentDescription(context.getString(R.string.meetune_minimize));
+        handle.setContentDescription(context.getString(R.string.streamcloud_music_minimize));
         // The sung line over the name, centred.
         ViewGroup column = (ViewGroup) mControlsColumn;
         column.removeView(mLineRow);
@@ -3451,7 +3460,7 @@ public final class MeeTunePlayerSkin {
         mLike.setImageTintList(android.content.res.ColorStateList.valueOf(0xFFE8336B));
         // More: top right, Minimize's mirror (its size, its circle, its margins). It follows the
         // handle's lift under the status bar, its fade; the other pages have their own, by the song's name.
-        ImageView more = mRoot.findViewById(R.id.meetune_player_more);
+        ImageView more = mRoot.findViewById(R.id.streamcloud_music_player_more);
         GlassView moreGlass = (GlassView) more.getParent();
         moreGlass.setGlassShown(false);
         ((ViewGroup) moreGlass.getParent()).removeView(moreGlass);
@@ -3471,7 +3480,7 @@ public final class MeeTunePlayerSkin {
             return true;
         });
         // Best part: a pill like the other buttons here.
-        GlassView bestPart = mRoot.findViewById(R.id.meetune_player_best_part);
+        GlassView bestPart = mRoot.findViewById(R.id.streamcloud_music_player_best_part);
         bestPart.setGlassShown(false);
         bestPart.getChildAt(0).setBackground(ripple(fill(0x33FFFFFF, 0x2EFFFFFF, 999 * dp, dp)));
         if (mCard) { // between the two round buttons: over the name it lay on the centred cover's foot
@@ -3484,7 +3493,7 @@ public final class MeeTunePlayerSkin {
         }
         // The lyrics hint and the song's pill (format, device) look the same. Their glass's own
         // background, not their content's: the song's pill blurs its content when it changes.
-        for (int id : new int[] {R.id.meetune_player_plain_hint, R.id.meetune_player_info}) {
+        for (int id : new int[] {R.id.streamcloud_music_player_plain_hint, R.id.streamcloud_music_player_info}) {
             GlassView pill = mRoot.findViewById(id);
             pill.setGlassShown(false);
             pill.setBackground(fill(0x33FFFFFF, 0x2EFFFFFF, 999 * dp, dp));
@@ -3495,7 +3504,7 @@ public final class MeeTunePlayerSkin {
         ((GlowSeek) mSeek).setWavy(true);
         // Back and next round, play a wide pill in the cover's colour (plain drawables:
         // bounce leaves back and next to their arrows' slide and play to its press).
-        for (int id : new int[] {R.id.meetune_player_previous, R.id.meetune_player_next}) {
+        for (int id : new int[] {R.id.streamcloud_music_player_previous, R.id.streamcloud_music_player_next}) {
             GlowIcon side = mRoot.findViewById(id);
             side.setPlain(true);
             side.setBackground(fill(0x33FFFFFF, 0x2EFFFFFF, 999 * dp, dp));
@@ -3508,7 +3517,7 @@ public final class MeeTunePlayerSkin {
         int pad = Math.round(22 * dp);
         mPlay.setPadding(pad, pad, pad, pad);
         // The focus arrow a little lower, clear of the pill.
-        ((ViewGroup.MarginLayoutParams) mRoot.findViewById(R.id.meetune_player_focus).getLayoutParams()).topMargin =
+        ((ViewGroup.MarginLayoutParams) mRoot.findViewById(R.id.streamcloud_music_player_focus).getLayoutParams()).topMargin =
                 Math.round(14 * dp);
         // The bottom buttons: one dark bar of rounded segments (Glastic: one glass bar, its buttons bare
         // on it), Lyrics lit in the cover's colour while open.
@@ -3532,8 +3541,8 @@ public final class MeeTunePlayerSkin {
     private void sizeGlacier(boolean land) {
         float dp = mRoot.getResources().getDisplayMetrics().density;
         int side = Math.round((land ? 52 : 64) * dp);
-        sizeView(mRoot.findViewById(R.id.meetune_player_previous), side);
-        sizeView(mRoot.findViewById(R.id.meetune_player_next), side);
+        sizeView(mRoot.findViewById(R.id.streamcloud_music_player_previous), side);
+        sizeView(mRoot.findViewById(R.id.streamcloud_music_player_next), side);
         ViewGroup.LayoutParams play = mPlay.getLayoutParams();
         play.width = Math.round((land ? 100 : 128) * dp);
         play.height = Math.round((land ? 60 : 80) * dp);
@@ -3563,7 +3572,7 @@ public final class MeeTunePlayerSkin {
         refill(mPlay.getBackground(), mGlastic ? (soft & 0x00FFFFFF) | 0x73000000 : soft);
         mPlay.setImageTintList(android.content.res.ColorStateList.valueOf(mGlastic ? 0xFFFFFFFF : deep));
         ((GlowSeek) mSeek).setWaveColor(soft);
-        for (int id : new int[] {R.id.meetune_player_previous, R.id.meetune_player_next}) {
+        for (int id : new int[] {R.id.streamcloud_music_player_previous, R.id.streamcloud_music_player_next}) {
             refill(mRoot.findViewById(id).getBackground(), (soft & 0x00FFFFFF) | 0x33000000);
         }
         if (mLyricsOn != null) mLyricsOn.setColor((soft & 0x00FFFFFF) | 0x66000000);
@@ -3637,9 +3646,9 @@ public final class MeeTunePlayerSkin {
      */
     void follow(float f) {
         if (f <= 0f) mFrom = null; // opened: the next minimize goes to the pill again
-        android.graphics.Rect to = mFrom != null ? mFrom : MeeTune.pillArt();
+        android.graphics.Rect to = mFrom != null ? mFrom : StreamCloudMusic.pillArt();
         boolean fly = f > 0f && mMode == NORMAL && to != null && mArt.getWidth() != 0;
-        MeeTune.flyToPill(f, mVideo, mControls.playing(), fly && mFrom == null);
+        StreamCloudMusic.flyToPill(f, mVideo, mControls.playing(), fly && mFrom == null);
         if (!fly) {
             land();
             slide(f);
@@ -3678,11 +3687,11 @@ public final class MeeTunePlayerSkin {
             fadeAllBut(f, density);
             return;
         }
-        float handoff = MeeTune.handoff(clamped); // the pill's own take over at the end
+        float handoff = StreamCloudMusic.handoff(clamped);
         mArt.setAlpha(1f - handoff);
         text.setAlpha(1f - handoff);
         // the name beside it, at the pill's text size
-        android.graphics.Rect box = MeeTune.pillText();
+        android.graphics.Rect box = StreamCloudMusic.pillText();
         float small = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 14,
                 mRoot.getResources().getDisplayMetrics()) / mTitle.getTextSize(); // the pill's 14sp, whatever the style's title
         float textScale = 1f + (small - 1f) * f;
@@ -3717,8 +3726,8 @@ public final class MeeTunePlayerSkin {
             child.setAlpha(gone); // like and the menu slide off to the right as they fade
             child.setTranslationX(72 * density * (1f - gone));
         }
-        mRoot.findViewById(R.id.meetune_player_handle).setAlpha(gone);
-        View bestPart = mRoot.findViewById(R.id.meetune_player_best_part);
+        mRoot.findViewById(R.id.streamcloud_music_player_handle).setAlpha(gone);
+        View bestPart = mRoot.findViewById(R.id.streamcloud_music_player_best_part);
         if (mCard && mGlacier) bestPart.setAlpha(gone);
         ground(Math.max(0f, 1f - 1.5f * f));
     }
@@ -3726,7 +3735,7 @@ public final class MeeTunePlayerSkin {
     /** The page's backdrop (its colour and the blurred cover) at {@code ground}, 1 resting. */
     private void ground(float ground) {
         mRoot.getBackground().mutate().setAlpha(Math.round(255 * ground));
-        ViewGroup source = mRoot.findViewById(R.id.meetune_player_source);
+        ViewGroup source = mRoot.findViewById(R.id.streamcloud_music_player_source);
         for (int i = 0; i < source.getChildCount(); i++) {
             View child = source.getChildAt(i);
             if (child != mArt && child != mCanvas) child.setAlpha(base(child) * ground); // the canvas follows the art (followArt)
@@ -3735,7 +3744,7 @@ public final class MeeTunePlayerSkin {
 
     /** A view's resting alpha (the blurred art is fainter where Android can't blur it). */
     private float base(View view) {
-        if (view.getId() == R.id.meetune_player_scrim) return mDim;
+        if (view.getId() == R.id.streamcloud_music_player_scrim) return mDim;
         return 1f;
     }
 
@@ -3792,14 +3801,14 @@ public final class MeeTunePlayerSkin {
     };
 
     private void playPrevious() {
-        ((GlowIcon) mRoot.findViewById(R.id.meetune_player_previous)).dash(-1);
+        ((GlowIcon) mRoot.findViewById(R.id.streamcloud_music_player_previous)).dash(-1);
         mDir = -1; // the songs move back (Previous only restarting the song: forward again soon)
         mRoot.postDelayed(() -> mDir = 1, 3000);
         mControls.previous();
     }
 
     private void playNext() {
-        ((GlowIcon) mRoot.findViewById(R.id.meetune_player_next)).dash(1);
+        ((GlowIcon) mRoot.findViewById(R.id.streamcloud_music_player_next)).dash(1);
         mControls.next();
     }
 
@@ -4011,8 +4020,8 @@ public final class MeeTunePlayerSkin {
         mTitle.setText(video.getTitle());
         mTitle.setSelected(true); // marquee
         mArtist.setText(video.getAuthor());
-        ((TextView) mRoot.findViewById(R.id.meetune_player_head_title)).setText(video.getTitle());
-        ((TextView) mRoot.findViewById(R.id.meetune_player_head_artist)).setText(video.getAuthor());
+        ((TextView) mRoot.findViewById(R.id.streamcloud_music_player_head_title)).setText(video.getTitle());
+        ((TextView) mRoot.findViewById(R.id.streamcloud_music_player_head_artist)).setText(video.getAuthor());
     }
 
     @Nullable private android.graphics.Rect mFrom;
@@ -4035,7 +4044,7 @@ public final class MeeTunePlayerSkin {
         sweep(false); // unseen: no animation; the tick starts it again when shown
         // Unseen: the clip lets its video decoder go (phones have few; MeeTube's player may need one).
         if (!mVideoSong && mCanvasPlayer != null && mCanvas.getVisibility() == View.VISIBLE) {
-            com.newtube.mobile.ui.meetune.MeeTuneCanvas.Clip clip = mCanvasClip;
+            com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicClip clip = mCanvasClip;
             stopCanvas();
             mCanvasClip = clip; // back on screen: it plays again
         }
@@ -4100,12 +4109,12 @@ public final class MeeTunePlayerSkin {
     /** The heart is YouTube Music's like (MeeTube's video like never takes for a song). */
     private void like() {
         if (mVideo != null && mRoot.getContext() instanceof android.app.Activity) {
-            com.newtube.mobile.ui.meetune.MeeTune.toggleLike((android.app.Activity) mRoot.getContext(), mVideo, this::update);
+            com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.toggleLike((android.app.Activity) mRoot.getContext(), mVideo, this::update);
         }
     }
 
     private boolean liked() {
-        return mVideo != null && com.newtube.mobile.ui.meetune.MeeTune.liked(mVideo.videoId);
+        return mVideo != null && com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.liked(mVideo.videoId);
     }
 
     private void update() {
@@ -4122,7 +4131,7 @@ public final class MeeTunePlayerSkin {
             showTimes(position, duration);
         }
         boolean playing = mControls.playing();
-        mPlay.setImageResource(playing ? R.drawable.ic_meetune_pause : R.drawable.ic_meetune_play);
+        mPlay.setImageResource(playing ? R.drawable.ic_streamcloud_music_pause : R.drawable.ic_streamcloud_music_play);
         if (mGlacier) ((GlowSeek) mSeek).setMoving(playing);
         ((GlowSeek) mSeek).setPicturePlaying(playing);
         ((FadeImage) mArt).setSpinning(playing && disc());
@@ -4132,7 +4141,7 @@ public final class MeeTunePlayerSkin {
         if (mCanvasPlayer != null && mCanvasPlayer.getPlayWhenReady() != playing) {
             mCanvasPlayer.setPlayWhenReady(playing); // the moving cover rests while the song does
         }
-        int star = liked() ? R.drawable.ic_meetune_heart_filled : R.drawable.ic_meetune_heart;
+        int star = liked() ? R.drawable.ic_streamcloud_music_heart_filled : R.drawable.ic_streamcloud_music_heart;
         mLike.setImageResource(star);
         mHeadLike.setImageResource(star);
         followLyrics(position);
@@ -4148,7 +4157,7 @@ public final class MeeTunePlayerSkin {
                 blurPill(false); // from blurred (pending) or empty: either way it blurs in
             }
         }
-        ((EqBars) mRoot.findViewById(R.id.meetune_player_eq)).setPlaying(playing);
+        ((EqBars) mRoot.findViewById(R.id.streamcloud_music_player_eq)).setPlaying(playing);
         if (mMode == QUEUE) {
             if (!mQueueDragging) refreshQueue(); // the radio came in, a song moved on: the list follows
             if (mQueueBars != null) mQueueBars.setPlaying(playing);
@@ -4159,7 +4168,7 @@ public final class MeeTunePlayerSkin {
         }
         if (position > 3000 && mControls.playing() && mVideo != null && mVideo.localUri == null) {
             androidx.media3.common.Format heard = mControls.audioFormat(); // Library's Cached songs lists it once whole
-            com.newtube.mobile.ui.meetune.MeeTuneSongCache.remember(mRoot.getContext(), mVideoId, heard != null ? heard.id : null);
+            com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicSongCache.remember(mRoot.getContext(), mVideoId, heard != null ? heard.id : null);
         }
         if (position > 8000 && mControls.playing()) { // the next song, whole, into the disk cache (once per song)
             com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.SuggestionsController suggestions =
@@ -4168,7 +4177,7 @@ public final class MeeTunePlayerSkin {
             Video next = suggestions != null ? suggestions.getNext() : null;
             androidx.media3.common.Format format = mControls.audioFormat();
             if (next != null && next.videoId != null && !next.videoId.equals(mVideoId)) {
-                com.newtube.mobile.ui.meetune.MeeTuneSongCache.fetch(mRoot.getContext(), next.videoId, format != null ? format.id : null);
+                com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicSongCache.fetch(mRoot.getContext(), next.videoId, format != null ? format.id : null);
             }
         }
     }
@@ -4184,7 +4193,7 @@ public final class MeeTunePlayerSkin {
                         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.SuggestionsController.class);
         Video next = suggestions != null ? suggestions.getNext() : null;
         if (next == null || next.videoId == null) return;
-        String art = MeeTune.art(next);
+        String art = StreamCloudMusic.art(next);
         String id = next.videoId;
         int w = mArt.getWidth(), h = mArt.getHeight();
         if (w <= 0 || h <= 0) return;
@@ -4416,7 +4425,7 @@ public final class MeeTunePlayerSkin {
 
         /** A turn of the record, in ms: slow enough to look at the cover. */
         private static final float TURN_MS = 20_000f;
-        private int mDisc; // MeeTune.ART_VINYL, ART_VINYL_LEGACY, or 0: no record
+        private int mDisc; // StreamCloudMusic.ART_VINYL, ART_VINYL_LEGACY, or 0: no record
         private boolean mSpinning;
         private float mAngle;
         private float mStraight; // 1: upright, whatever the angle
@@ -4471,7 +4480,7 @@ public final class MeeTunePlayerSkin {
             if (getImageAlpha() == 0) return;
             int shown = Math.round(255 * Math.max(0f, 1f - 2f * mStraight)); // the record's own parts go as it lands
             float dp = getResources().getDisplayMetrics().density;
-            if (mDisc == MeeTune.ART_VINYL) {
+            if (mDisc == StreamCloudMusic.ART_VINYL) {
                 ring(canvas, cx, cy, r - 0.75f * dp, 1.5f * dp, 0x29FFFFFF, shown);
                 ring(canvas, cx, cy, r * 0.065f / 2f, r * 0.065f, 0xE60A0A0D, shown);
                 return;
@@ -4854,8 +4863,8 @@ public final class MeeTunePlayerSkin {
                 float t = Math.max(0f, Math.min(1f, (mDash - (leading ? 0f : STAGGER)) / (1f - STAGGER)));
                 boolean right = leading == next; // Next leads with the right arrow, Previous with the left
                 android.graphics.drawable.Drawable arrow = getContext().getDrawable(next
-                        ? (right ? R.drawable.ic_meetune_forward_b : R.drawable.ic_meetune_forward_a)
-                        : (right ? R.drawable.ic_meetune_rewind_b : R.drawable.ic_meetune_rewind_a));
+                        ? (right ? R.drawable.ic_streamcloud_music_forward_b : R.drawable.ic_streamcloud_music_forward_a)
+                        : (right ? R.drawable.ic_streamcloud_music_rewind_b : R.drawable.ic_streamcloud_music_rewind_a));
                 drawAt(canvas, arrow, mDashDir * shift * (float) Math.sin(Math.PI * t), 1f);
             }
         }

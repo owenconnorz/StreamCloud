@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -14,7 +14,7 @@ import java.nio.ByteBuffer;
 /**
  * MEETUNE(issue #262): Spatial sound for MeeTune songs on headphones, in software so it works on any
  * phone. All on stereo: the stereo image is widened above ~200 Hz (the bass stays in the middle), a
- * head model (MIT KEMAR, {@link MeeTuneHrtf}) plays it as two speakers in front of you rather than
+ * head model (MIT KEMAR, {@link StreamCloudMusicHrtf}) plays it as two speakers in front of you rather than
  * inside your head, and a few early reflections that differ per ear give it a room. Cinema adds a
  * deeper bass. Loudness is kept level with the dry sound and peaks are softly held, and changes glide
  * in over ~50 ms so switching never clicks. Off: an untouched copy. MeeTube videos get the same
@@ -27,7 +27,7 @@ import java.nio.ByteBuffer;
  * song, the song is handed over as 5.1 (the room in the back channels) and Android renders it for the
  * ears and follows the head, so the head model is skipped. Decided when a song's audio starts.
  */
-public final class MeeTuneSpatial {
+class StreamCloudMusicSpatialBase {
     public static final int OFF = 0;
     public static final int LIGHT = 1;
     public static final int STRONG = 2;
@@ -47,7 +47,7 @@ public final class MeeTuneSpatial {
     private static volatile boolean sVideoWide;
     private static Context sContext;
 
-    private MeeTuneSpatial() {
+    protected StreamCloudMusicSpatialBase() {
     }
 
     public static AudioProcessor processor(Context context) {
@@ -64,7 +64,7 @@ public final class MeeTuneSpatial {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences("meetune", Context.MODE_PRIVATE);
+        return StreamCloudMusic.prefs(context);
     }
 
     static int level(Context context) {
@@ -169,8 +169,8 @@ public final class MeeTuneSpatial {
         private float mBassLow;
         private float mRoomLow;
         /** The head model, and its mid and side inputs, each written twice so a window never wraps. */
-        private float[] mMidTaps = MeeTuneHrtf.MID_48000;
-        private float[] mSideTaps = MeeTuneHrtf.SIDE_48000;
+        private float[] mMidTaps = StreamCloudMusicHrtf.MID_48000;
+        private float[] mSideTaps = StreamCloudMusicHrtf.SIDE_48000;
         private float[] mMidRing = new float[2];
         private float[] mSideRing = new float[2];
         private int mRingPos;
@@ -187,7 +187,7 @@ public final class MeeTuneSpatial {
                 return AudioFormat.NOT_SET; // inactive: passes through untouched
             }
             // ponytail: decided per song; turning head tracking or earbuds on mid-song applies from the next one.
-            mPendingSurround = sHeadTracking && MeeTuneEq.isPlaying()
+            mPendingSurround = sHeadTracking && StreamCloudMusicEq.isPlaying()
                     && systemSpatializes(sContext, format.sampleRate);
             mConfigured = true;
             return mPendingSurround ? new AudioFormat(format.sampleRate, 6, format.encoding) : format;
@@ -206,8 +206,8 @@ public final class MeeTuneSpatial {
             mBassCoef = onePole(rate, 200);
             mLowCoef = onePole(rate, 110);
             mRoomCoef = onePole(rate, 4000);
-            mMidTaps = rate == 44100 ? MeeTuneHrtf.MID_44100 : MeeTuneHrtf.MID_48000;
-            mSideTaps = rate == 44100 ? MeeTuneHrtf.SIDE_44100 : MeeTuneHrtf.SIDE_48000;
+            mMidTaps = rate == 44100 ? StreamCloudMusicHrtf.MID_44100 : StreamCloudMusicHrtf.MID_48000;
+            mSideTaps = rate == 44100 ? StreamCloudMusicHrtf.SIDE_44100 : StreamCloudMusicHrtf.SIDE_48000;
             mMidRing = new float[2 * mMidTaps.length];
             mSideRing = new float[2 * mSideTaps.length];
             mRingPos = 0;
@@ -254,7 +254,7 @@ public final class MeeTuneSpatial {
             }
             int frameBytes = mFloat ? 8 : 4;
             ByteBuffer output = replaceOutputBuffer(mSurround ? size / frameBytes * frameBytes * 3 : size);
-            boolean music = MeeTuneEq.isPlaying();
+            boolean music = StreamCloudMusicEq.isPlaying();
             float goal = Math.max(0f, music ? sAmount : sVideoAmount);
             float bassGoal = music ? sBass : sVideoBass;
             float wideGoal = (music ? sWide : sVideoWide) ? 1f : 0f;

@@ -19,10 +19,10 @@
         android:paddingEnd="12dp">
 
         <ImageView
-            android:id="@+id/meetune_art"
+                android:id="@+id/streamcloud_music_art"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="@drawable/meetune_shortcut_chip"
+            android:background="@drawable/streamcloud_music_shortcut_chip"
             android:contentDescription="@null"
             android:padding="9dp"
             android:tint="@color/mobile_color_on_surface" />
@@ -35,7 +35,7 @@
             android:orientation="vertical">
 
             <TextView
-                android:id="@+id/meetune_title"
+                android:id="@+id/streamcloud_music_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
@@ -45,7 +45,7 @@
                 android:textSize="14sp" />
 
             <TextView
-                android:id="@+id/meetune_subtitle"
+                android:id="@+id/streamcloud_music_subtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"

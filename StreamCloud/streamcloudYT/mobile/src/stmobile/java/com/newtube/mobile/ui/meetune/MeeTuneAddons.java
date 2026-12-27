@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.app.DownloadManager;
 import android.content.Context;
@@ -66,11 +66,11 @@ import okhttp3.Response;
  * gives its sound; it may also have {@code /lyrics}, {@code /metadata}, {@code /album} and {@code /artist}. Plain JSON over HTTP, nothing of an add-on ever runs on the phone. A song played in
  * MeeTune is looked up in the add-ons that are on; one none of them has plays from YouTube Music as ever.
  * A song only an add-on has gets the id {@code addon:<add-on>:<track>} and goes about as a song on the
- * phone does (MeeTuneLocal). MeeTune brings no add-on of its own, and copy protected sound is refused.
+ * phone does (StreamCloudMusicLocal). The app brings no add-on of its own, and copy protected sound is refused.
  */
 @UnstableApi
-public final class MeeTuneAddons {
-    private static final String TAG = "MeeTuneAddons";
+class StreamCloudMusicAddonsBase {
+    private static final String TAG = "StreamCloudMusicAddons";
     private static final String PREFIX = "addon:";
     private static final String LIST = "addon_sources";
     /** A song starts from YouTube Music when no add-on has answered by then. */
@@ -135,7 +135,7 @@ public final class MeeTuneAddons {
         }
     }
 
-    private MeeTuneAddons() {
+    protected StreamCloudMusicAddonsBase() {
     }
 
     // ------------------------------------------------------------------------------ the list
@@ -153,7 +153,7 @@ public final class MeeTuneAddons {
         }
         list = new ArrayList<>();
         try {
-            JSONArray saved = new JSONArray(MeeTune.prefs(context).getString(LIST, "[]"));
+            JSONArray saved = new JSONArray(StreamCloudMusic.prefs(context).getString(LIST, "[]"));
             for (int i = 0; i < saved.length(); i++) {
                 JSONObject o = saved.getJSONObject(i);
                 Addon a = new Addon();
@@ -186,7 +186,7 @@ public final class MeeTuneAddons {
         } catch (JSONException e) {
             return;
         }
-        MeeTune.prefs(context).edit().putString(LIST, saved.toString()).apply();
+        StreamCloudMusic.prefs(context).edit().putString(LIST, saved.toString()).apply();
         sList = new ArrayList<>(list);
         forget();
     }
@@ -330,7 +330,7 @@ public final class MeeTuneAddons {
         // A website's own manifest.json (its home screen icon) may have an id too, but says where it starts.
         if (manifest == null || !manifest.has("resources") && (!manifest.has("id") || manifest.has("start_url"))) {
             if (manifest != null && manifest.toString().startsWith("{\"category:")) { // BitChord's old script modules
-                throw new Refused(R.string.meetune_source_scripts);
+                throw new Refused(R.string.streamcloud_music_source_scripts);
             }
             Map<String, String> probe = new LinkedHashMap<>();
             probe.put("q", "music");
@@ -373,7 +373,7 @@ public final class MeeTuneAddons {
         for (int tries = 0; ; tries++) {
             long wait;
             try (Response response = CLIENT.newCall(new Request.Builder().url(url).header("Accept", "application/json")
-                    .header("User-Agent", "MeeTune").build()).execute()) {
+                    .header("User-Agent", "StreamCloudMusic").build()).execute()) {
                 if (response.code() == 429 && tries < 2) {
                     String after = response.header("Retry-After");
                     wait = Math.min(3_000, after != null && after.matches("\\d{1,4}") ? Long.parseLong(after) * 1000 : 500L << tries);
@@ -428,10 +428,10 @@ public final class MeeTuneAddons {
 
     /** High: the listener's pick or the add-on's first; Normal and Low (Streaming quality): its option that says so. */
     private static String quality(List<String> options, @Nullable String picked, int streamQuality) {
-        if (streamQuality == MeeTune.STREAM_HIGH) {
+        if (streamQuality == StreamCloudMusic.STREAM_HIGH) {
             return options.contains(picked) ? picked : options.isEmpty() ? "LOSSLESS" : options.get(0);
         }
-        boolean low = streamQuality == MeeTune.STREAM_LOW;
+        boolean low = streamQuality == StreamCloudMusic.STREAM_LOW;
         for (String option : options) {
             if (option.toLowerCase(Locale.ROOT).matches(low ? ".*(low|96|128|min).*" : ".*(high|320|normal|standard).*")) return option;
         }
@@ -505,7 +505,7 @@ public final class MeeTuneAddons {
     static boolean same(String title, String artist, int seconds, JSONObject track) {
         String got = track.optString("title"), by = track.optString("artist");
         if (!version(title).equals(version(got))) return false;
-        String want = MeeTuneCanvas.normal(name(title, artist)), has = MeeTuneCanvas.normal(name(got, by));
+        String want = StreamCloudMusicCanvas.normal(name(title, artist)), has = StreamCloudMusicCanvas.normal(name(got, by));
         if (want.isEmpty()) return false;
         if (!want.equals(has)) {
             String edition = "\\b((19|20)\\d\\d|remaster(ed)?|version|original|mix|single|album|audio)\\b|\\s+";
@@ -513,15 +513,15 @@ public final class MeeTuneAddons {
             if (want.isEmpty() || !want.equals(has.replaceAll(edition, ""))) return false;
         }
         boolean artistOk = false;
-        String all = MeeTuneCanvas.normal(artist);
+        String all = StreamCloudMusicCanvas.normal(artist);
         for (String one : by.split("(?i),|&|;|/| x | and | feat\\.? | ft\\.? ")) {
-            String each = MeeTuneCanvas.normal(one);
-            artistOk |= !each.isEmpty() && !all.isEmpty() && (MeeTuneCanvas.words(all, each) || MeeTuneCanvas.words(each, all));
+            String each = StreamCloudMusicCanvas.normal(one);
+            artistOk |= !each.isEmpty() && !all.isEmpty() && (StreamCloudMusicCanvas.words(all, each) || StreamCloudMusicCanvas.words(each, all));
         }
         if (!artistOk) return false;
         double length = length(track);
         if (seconds > 0 && length > 0) return Math.abs(length - seconds) <= SAME_LENGTH_S;
-        return MeeTuneCanvas.normal(title).equals(MeeTuneCanvas.normal(got)); // a length unknown: only the very same name
+        return StreamCloudMusicCanvas.normal(title).equals(StreamCloudMusicCanvas.normal(got));
     }
 
     /** In seconds; some send milliseconds. */
@@ -534,9 +534,9 @@ public final class MeeTuneAddons {
     private static String name(String title, String artist) {
         int dash = title.indexOf(" - ");
         if (dash <= 0) return title;
-        String before = MeeTuneCanvas.normal(title.substring(0, dash)), by = MeeTuneCanvas.normal(artist);
+        String before = StreamCloudMusicCanvas.normal(title.substring(0, dash)), by = StreamCloudMusicCanvas.normal(artist);
         boolean artistFirst = !before.isEmpty() && !by.isEmpty()
-                && (MeeTuneCanvas.words(by, before) || MeeTuneCanvas.words(before, by));
+                && (StreamCloudMusicCanvas.words(by, before) || StreamCloudMusicCanvas.words(before, by));
         return artistFirst ? title.substring(dash + 3) : title.substring(0, dash);
     }
 
@@ -588,9 +588,9 @@ public final class MeeTuneAddons {
         Found known = FOUND.get(videoId);
         if (known != null) return known;
         String title = item.title != null ? item.title : "";
-        String by = item.artist != null ? item.artist : MeeTune.artist(item.subtitle);
+        String by = item.artist != null ? item.artist : StreamCloudMusic.artist(item.subtitle);
         String artist = by != null ? by : "";
-        int quality = MeeTune.streamQuality(context);
+        int quality = StreamCloudMusic.streamQuality(context);
         List<Future<Stream>> answers = new ArrayList<>();
         for (Addon a : list(context)) {
             if (a.on && a.plays() && !title.isEmpty() && !artist.isEmpty()) {
@@ -625,17 +625,17 @@ public final class MeeTuneAddons {
     }
 
     private static int seconds(MusicApi.Item item) {
-        return (int) (MeeTuneCanvas.durationMs(item.duration != null ? item.duration : MusicApi.lastTime(item.subtitle)) / 1000);
+        return (int) (StreamCloudMusicCanvas.durationMs(item.duration != null ? item.duration : MusicApi.lastTime(item.subtitle)) / 1000);
     }
 
     /** The lookup starts with the tap, beside YouTube's own answer. */
     static void warm(Context context, MusicApi.Item item) {
-        if (on(context) && !MeeTuneLocal.is(item.videoId) && seconds(item) > 0) ask(context, item.videoId, item, seconds(item));
+        if (on(context) && !StreamCloudMusicLocal.is(item.videoId) && seconds(item) > 0) ask(context, item.videoId, item, seconds(item));
     }
 
     /** True when an add-on has the song (asked now if it wasn't): then YouTube's needn't be fetched ahead. Blocking. */
     static boolean has(Context context, String videoId) {
-        MusicApi.Item item = MeeTune.known(videoId);
+        MusicApi.Item item = StreamCloudMusic.known(videoId);
         if (item == null || !on(context) || seconds(item) == 0) return false;
         return ask(context, videoId, item, seconds(item)).get() != null;
     }
@@ -644,9 +644,9 @@ public final class MeeTuneAddons {
 
     /** {@code video}'s add-on sound if an add-on has it, else {@code youtube}. Anything but a MeeTune song is {@code youtube} itself. */
     public static MediaSource over(Context context, @Nullable Video video, MediaSource youtube) {
-        if (video == null || video.videoId == null || video.isLive || video.isLocal() || !MeeTune.isMusic(video)
-                || MeeTune.isVideoSong(video) || !on(context)) return youtube;
-        MusicApi.Item item = MeeTune.item(video);
+        if (video == null || video.videoId == null || video.isLive || video.isLocal() || !StreamCloudMusic.isMusic(video)
+                || StreamCloudMusic.isVideoSong(video) || !on(context)) return youtube;
+        MusicApi.Item item = StreamCloudMusic.item(video);
         int seconds = seconds(item);
         ask(context, video.videoId, item, seconds > 0 ? seconds : (int) (Math.max(0, video.getDurationMs()) / 1000));
         return same(context, video.videoId, youtube);
@@ -690,7 +690,7 @@ public final class MeeTuneAddons {
         String[] parts = id.split(":", 3);
         for (Addon a : list(context)) {
             if (parts.length == 3 && a.key.equals(parts[1])) {
-                return stream(a, URLDecoder.decode(parts[2], "UTF-8"), ROWS.get(id), MeeTune.streamQuality(context));
+                return stream(a, URLDecoder.decode(parts[2], "UTF-8"), ROWS.get(id), StreamCloudMusic.streamQuality(context));
             }
         }
         return null; // the add-on was removed
@@ -731,7 +731,7 @@ public final class MeeTuneAddons {
                     Stream stream = mFind.call();
                     if (stream != null) {
                         source = new DefaultMediaSourceFactory(new DefaultDataSource.Factory(mContext,
-                                new OkHttpDataSource.Factory(MEDIA).setUserAgent("MeeTune")))
+                                new OkHttpDataSource.Factory(MEDIA).setUserAgent("StreamCloudMusic")))
                                 .createMediaSource(new MediaItem.Builder().setUri(stream.url).setMimeType(stream.mime).build());
                     }
                 } catch (Exception e) {
@@ -789,7 +789,7 @@ public final class MeeTuneAddons {
         Map<Addon, Future<JSONObject>> asked = new LinkedHashMap<>();
         for (Addon a : list(context)) {
             if (!a.on || !a.plays()) continue;
-            Map<String, String> params = params(a, MeeTune.streamQuality(context));
+            Map<String, String> params = params(a, StreamCloudMusic.streamQuality(context));
             params.put("q", query);
             asked.put(a, POOL.submit(() -> get(endpoint(a, params, "search"))));
         }
@@ -840,7 +840,7 @@ public final class MeeTuneAddons {
 
     // ------------------------------------------------------------------------------ album and artist pages
 
-    private static final String PAGE = "meetune:addon:";
+    private static final String PAGE = "streamcloud:addon:";
 
     /** The page id of an album or artist of the add-on's, for Open album and Open artist; null when it has no such pages. */
     @Nullable
@@ -858,7 +858,7 @@ public final class MeeTuneAddons {
         String[] parts = browseId.split(":", 5);
         for (Addon a : list(context)) {
             if (parts.length < 5 || !a.key.equals(parts[2])) continue;
-            MusicApi.Shelf shelf = page(a, parts[3], URLDecoder.decode(parts[4], "UTF-8"), MeeTune.streamQuality(context));
+            MusicApi.Shelf shelf = page(a, parts[3], URLDecoder.decode(parts[4], "UTF-8"), StreamCloudMusic.streamQuality(context));
             return new ArrayList<>(Collections.singletonList(shelf));
         }
         throw new FileNotFoundException("the add-on was removed");
@@ -891,7 +891,7 @@ public final class MeeTuneAddons {
     @Nullable
     public static String[] lyrics(Context context, String videoId, String title, String artist) {
         MusicApi.Item item = known(videoId, title, artist);
-        int quality = MeeTune.streamQuality(context);
+        int quality = StreamCloudMusic.streamQuality(context);
         List<Future<String[]>> answers = new ArrayList<>();
         for (Addon a : list(context)) {
             if (a.on && a.has("lyrics")) answers.add(POOL.submit(() -> {
@@ -921,7 +921,7 @@ public final class MeeTuneAddons {
 
     /** What the add-ons know of the song: a label's string id, its text. Empty: nothing. Blocking. */
     static Map<Integer, String> info(Context context, MusicApi.Item song) {
-        int quality = MeeTune.streamQuality(context);
+        int quality = StreamCloudMusic.streamQuality(context);
         List<Future<Map<Integer, String>>> answers = new ArrayList<>();
         for (Addon a : list(context)) {
             if (a.on && a.has("metadata")) answers.add(POOL.submit(() -> info(a, song, quality)));
@@ -969,7 +969,7 @@ public final class MeeTuneAddons {
     }
 
     private static MusicApi.Item known(String videoId, String title, String artist) {
-        MusicApi.Item item = MeeTune.known(videoId);
+        MusicApi.Item item = StreamCloudMusic.known(videoId);
         if (item != null && item.title != null) return item;
         item = new MusicApi.Item();
         item.videoId = videoId;
@@ -981,7 +981,7 @@ public final class MeeTuneAddons {
     /** Which song a question is about. */
     private static Map<String, String> about(Addon a, MusicApi.Item song, int streamQuality) {
         Map<String, String> params = params(a, streamQuality);
-        String by = song.artist != null ? song.artist : MeeTune.artist(song.subtitle);
+        String by = song.artist != null ? song.artist : StreamCloudMusic.artist(song.subtitle);
         String artist = by != null ? by.replaceFirst(" - Topic$", "") : "";
         params.put("title", plain(song.title != null ? song.title : "", artist));
         params.put("artist", artist);
@@ -1013,7 +1013,7 @@ public final class MeeTuneAddons {
         if (type == null) type = extension(stream.says);
         if (type == null) { // neither its link nor its answer says what it is: the file does
             try (Response response = MEDIA.newCall(new Request.Builder().url(stream.url).header("Range", "bytes=0-0")
-                    .header("User-Agent", "MeeTune").build()).execute()) {
+                    .header("User-Agent", "StreamCloudMusic").build()).execute()) {
                 type = extension(response.header("Content-Type", ""));
             }
         }
@@ -1024,9 +1024,9 @@ public final class MeeTuneAddons {
         DownloadManager.Request request = new DownloadManager.Request(Uri.parse(stream.url))
                 .setTitle(song.title)
                 .setMimeType("m4a".equals(type) ? "audio/mp4" : "mp3".equals(type) ? "audio/mpeg" : "audio/" + type)
-                .addRequestHeader("User-Agent", "MeeTune")
+                .addRequestHeader("User-Agent", "StreamCloudMusic")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_MUSIC, "MeeTune/" + name + '.' + type);
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_MUSIC, "StreamCloud Music/" + name + '.' + type);
         request.allowScanningByMediaScanner(); // Android 9 and older; newer ones list it by themselves
         ((DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(request);
     }

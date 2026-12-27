@@ -13,7 +13,7 @@
     <!-- MEETUBE(glass): a frosted sheet resting on the page's bottom edge (SheetGlass.frostDocked). -->
     <item name="mobile_sheet_docked" type="id" />
     <!-- MEETUNE: set on a screen's content while it blurs away for MeeTube <-> MeeTune. -->
-    <item name="meetune_switching" type="id" />
+    <item name="streamcloud_music_switching" type="id" />
     <!-- MEETUBE(edge haptics): when a list ticks as it is pulled past its start or end (BounceOverscroll). -->
     <item name="bounce_edge_haptics" type="id" />
 </resources>

@@ -14,8 +14,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
-import com.newtube.mobile.ui.meetune.MeeTune;
-import com.newtube.mobile.ui.meetune.MeeTuneActivity;
+import com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity;
+import com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic;
 import com.newtube.mobile.ui.playback.MobilePlaybackActivity;
 
 import java.text.SimpleDateFormat;
@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * MEETUBE(stats): daily on-screen time, playback time and opens for MeeTube and MeeTune.
+ * MEETUBE(stats): daily on-screen time, playback time and opens for MeeTube and StreamCloud Music.
  * Kept on this phone only (prefs "meetube_usage", the last 60 days); each greeting shows its side.
  */
 public final class UsageStats {
@@ -108,15 +108,15 @@ public final class UsageStats {
         });
     }
 
-    /** MEETUNE(stats): the same player activity can switch sides without a lifecycle callback. */
+    /** StreamCloud Music stats: one player activity can switch sides without a lifecycle callback. */
     public static void updateScreen() {
         if (sStarted.isEmpty()) {
             sScreen.setKind(null);
             return;
         }
         Activity activity = sStarted.get(sStarted.size() - 1);
-        boolean music = activity instanceof MeeTuneActivity || (activity instanceof MobilePlaybackActivity
-                && MeeTune.isMusic(((MobilePlaybackActivity) activity).getVideo()));
+        boolean music = activity instanceof StreamCloudMusicActivity || (activity instanceof MobilePlaybackActivity
+                && StreamCloudMusic.isMusic(((MobilePlaybackActivity) activity).getVideo()));
         sScreen.setKind(music ? MEETUNE : APP);
     }
 
@@ -126,7 +126,7 @@ public final class UsageStats {
     }
 
     public static void videoOpened(boolean song) {
-        updateScreen(); // The player may have learned this is a MeeTune song since setVideo.
+        updateScreen(); // The player may have learned this is a StreamCloud Music song since setVideo.
         checkpoint();
         // A source change can leave isPlaying true. The checkpoint booked the previous item.
         if (sPlayback.kind != null) sPlayback.kind = song ? LISTEN : WATCH;
@@ -176,7 +176,7 @@ public final class UsageStats {
         return sScreen.ms(APP, daysAgo);
     }
 
-    public static long meeTuneMs(int daysAgo) {
+    public static long streamCloudMusicMs(int daysAgo) {
         return sScreen.ms(MEETUNE, daysAgo);
     }
 

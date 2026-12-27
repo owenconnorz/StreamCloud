@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 import android.os.Handler;
@@ -23,7 +23,7 @@ import java.util.function.Consumer;
  * YkAI Model processes its first chunk. The song then plays with vocals removed while
  * the worker stays ahead of playback. If the phone falls behind, that part plays with vocals.
  */
-public final class MeeTuneKaraoke {
+class StreamCloudMusicKaraokeBase {
     private static volatile boolean sOn;
     private static volatile int sEnableGeneration;
     private static int sPreparingProcessors;
@@ -31,7 +31,7 @@ public final class MeeTuneKaraoke {
     private static LoadedModel sLoaded;
     private static final CopyOnWriteArrayList<Runnable> sStateListeners = new CopyOnWriteArrayList<>();
 
-    private MeeTuneKaraoke() {
+    protected StreamCloudMusicKaraokeBase() {
     }
 
     public static boolean isOn() {
@@ -80,7 +80,7 @@ public final class MeeTuneKaraoke {
 
     @Nullable
     private static synchronized LoadedModel bind(Processor processor, @Nullable LoadedModel reusable) {
-        if (!sOn || !MeeTuneEq.isPlaying() || sLoaded == null) return null;
+        if (!sOn || !StreamCloudMusicEq.isPlaying() || sLoaded == null) return null;
         if (sLoaded != reusable) sLoaded.workers++;
         processor.mEnableGeneration = sEnableGeneration;
         return sLoaded;
@@ -191,7 +191,7 @@ public final class MeeTuneKaraoke {
             if (mPreparing == preparing) return;
             mPreparing = preparing;
             if (preparing) mPrepareStartNs = System.nanoTime();
-            synchronized (MeeTuneKaraoke.class) {
+            synchronized (StreamCloudMusicKaraoke.class) {
                 boolean wasPreparing = isPreparing();
                 sPreparingProcessors += preparing ? 1 : -1;
                 if (wasPreparing != isPreparing()) postStateChange();
@@ -212,7 +212,7 @@ public final class MeeTuneKaraoke {
         }
 
         private void updateMode(boolean hasInput) {
-            if (sOn && MeeTuneEq.isPlaying()) {
+            if (sOn && StreamCloudMusicEq.isPlaying()) {
                 if (mSeparating && mEnableGeneration == sEnableGeneration) return;
                 if ((hasInput || mEngine != null) && startEngine(false)) return;
             }
@@ -243,7 +243,7 @@ public final class MeeTuneKaraoke {
                 KaraokeEngine replacement;
                 try {
                     replacement = mEngineFactory.create(next.model, rate, 0,
-                            error -> Log.e("MeeTuneKaraoke", "Vocal removal failed", error));
+                            error -> Log.e("StreamCloudMusicKaraoke", "Vocal removal failed", error));
                 } catch (RuntimeException | Error e) {
                     workerStopped(next);
                     throw e;
@@ -277,7 +277,7 @@ public final class MeeTuneKaraoke {
                 // The first input since the flush: the buffer the sink just took starts here in the song.
                 mNextFrame = (mBufferStartUs * inputAudioFormat.sampleRate + 500_000) / 1_000_000;
                 if (mEngine != null) mEngine.startAt(mNextFrame, mCache);
-                Log.d("MeeTuneKaraoke", "input at song frame " + mNextFrame + (mEngine != null ? ", separating" : ""));
+                Log.d("StreamCloudMusicKaraoke", "input at song frame " + mNextFrame + (mEngine != null ? ", separating" : ""));
             }
             updateMode(true);
             if (!mSeparating && mEngine != null) return; // Drain accepted frames before passthrough.
@@ -334,7 +334,7 @@ public final class MeeTuneKaraoke {
                 if ((!inputReady || mEngine.readyFrames() < Math.min(target, buffered)) && !mEngine.hasFailed()) {
                     return EMPTY_BUFFER;
                 }
-                System.out.println("MeeTuneKaraoke ready in " + (System.nanoTime() - mPrepareStartNs) / 1_000_000 + " ms"
+                System.out.println("StreamCloudMusicKaraoke ready in " + (System.nanoTime() - mPrepareStartNs) / 1_000_000 + " ms"
                         + (mEngine.playsFromCache() ? " from the cache" : ""));
                 setPreparing(false);
                 produceOutput(BLOCK);

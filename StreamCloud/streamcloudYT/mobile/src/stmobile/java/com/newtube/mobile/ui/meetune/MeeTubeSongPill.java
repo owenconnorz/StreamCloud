@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.app.Activity;
 import android.graphics.Canvas;
@@ -59,8 +59,8 @@ public final class MeeTubeSongPill {
         ExoPlayer player = MiniPlayerBridge.getPlayer();
         Video video = MiniPlayerBridge.getVideo();
         Object host = MiniPlayerBridge.getMiniHost();
-        if (player == null || video == null || !MeeTune.isMusic(video) || !(host instanceof Activity)
-                || host instanceof MeeTuneActivity || !(sOn || player.getPlayWhenReady())) {
+        if (player == null || video == null || !StreamCloudMusic.isMusic(video) || !(host instanceof Activity)
+                || host instanceof StreamCloudMusicActivity || !(sOn || player.getPlayWhenReady())) {
             hide();
             return false;
         }
@@ -86,7 +86,7 @@ public final class MeeTubeSongPill {
     public static void quiet() {
         Video video = MiniPlayerBridge.getVideo();
         ExoPlayer player = MiniPlayerBridge.getPlayer();
-        if (sOn && player != null && video != null && MeeTune.isMusic(video) && player.getPlayWhenReady()) {
+        if (sOn && player != null && video != null && StreamCloudMusic.isMusic(video) && player.getPlayWhenReady()) {
             player.pause();
         }
     }
@@ -99,7 +99,7 @@ public final class MeeTubeSongPill {
         private final Pill mPill;
         private final ImageView mPlay;
         private final ImageView mArt;
-        private final MeeTuneMiniPill.ProgressRing mRing;
+        private final StreamCloudMusicMiniPill.ProgressRing mRing;
         private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         @Nullable
         private String mArtUrl;
@@ -149,10 +149,10 @@ public final class MeeTubeSongPill {
             mPill.setClickable(true);
             mPill.setOnClickListener(v -> { // back to MeeTune, where the song plays on
                 Haptics.click(v);
-                MeeTune.open(mActivity);
+                StreamCloudMusic.open(mActivity);
             });
 
-            mRing = new MeeTuneMiniPill.ProgressRing((int) mDp, GlassDrawable.pageInk(activity));
+            mRing = new StreamCloudMusicMiniPill.ProgressRing((int) mDp, GlassDrawable.pageInk(activity));
             mPlay = new ImageView(activity);
             mPlay.setBackground(mRing);
             mPlay.setPadding(dp(13), dp(13), dp(13), dp(13));
@@ -201,17 +201,17 @@ public final class MeeTubeSongPill {
 
         void refresh() {
             Video video = MiniPlayerBridge.getVideo();
-            if (video == null || !MeeTune.isMusic(video)) { // a MeeTube video took the player
+            if (video == null || !StreamCloudMusic.isMusic(video)) {
                 if (sOverlay == this) hide();
                 return;
             }
             boolean playing = mPlayer.getPlayWhenReady();
             if (mShownPlaying == null || mShownPlaying != playing) {
-                mPlay.setImageResource(playing ? R.drawable.ic_meetune_pause : R.drawable.ic_meetune_play);
+                mPlay.setImageResource(playing ? R.drawable.ic_streamcloud_music_pause : R.drawable.ic_streamcloud_music_play);
                 mShownPlaying = playing;
             }
             mPill.setContentDescription(video.title);
-            String url = MeeTune.art(video);
+            String url = StreamCloudMusic.art(video);
             if (!Objects.equals(url, mArtUrl)) {
                 mArtUrl = url;
                 Glide.with(mArt).load(url).into(mArt);
@@ -219,7 +219,7 @@ public final class MeeTubeSongPill {
             android.graphics.drawable.Drawable cover = mArt.getDrawable();
             if (cover != null && cover != mRingArt && cover.getIntrinsicWidth() > 0) { // the ring glows in the cover's colour
                 mRingArt = cover;
-                int accent = com.newtube.mobile.ui.playback.MeeTunePlayerSkin.accent(cover);
+                int accent = com.newtube.mobile.ui.playback.StreamCloudMusicPlayerSkin.accent(cover);
                 mRing.setColor(accent == 0xFFF2F2F2 ? 0 : accent);
             }
         }

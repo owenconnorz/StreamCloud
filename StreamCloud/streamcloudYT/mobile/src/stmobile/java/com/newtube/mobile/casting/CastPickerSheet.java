@@ -41,7 +41,7 @@ import com.newtube.mobile.car.CarMediaService;
 import com.newtube.mobile.casting.SonosBridgeProtocol;
 import com.newtube.mobile.casting.SonosPlaybackSource;
 import com.newtube.mobile.ui.common.Haptics;
-import com.newtube.mobile.ui.meetune.MeeTune;
+import com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic;
 import com.newtube.mobile.ui.playback.MiniPlayerBridge;
 import com.newtube.mobile.ui.playback.MobilePlaybackActivity;
 import com.newtube.mobile.casting.castv2.CastV2Discovery;
@@ -83,7 +83,7 @@ public class CastPickerSheet {
     private boolean mDiscoveryReady;
     private boolean mClosed;
     private boolean mSonosBinding;
-    private boolean mMeeTuneMusic;
+    private boolean mStreamCloudMusic;
     private String mSonosStatus = "idle";
     private String mSonosName = "";
     private String mSonosWarning;
@@ -115,7 +115,7 @@ public class CastPickerSheet {
                 return;
             }
             sendSonos(SonosBridgeProtocol.MSG_REGISTER, null);
-            if (mMeeTuneMusic) sendSonos(SonosBridgeProtocol.MSG_DISCOVER, null);
+            if (mStreamCloudMusic) sendSonos(SonosBridgeProtocol.MSG_DISCOVER, null);
             renderDevices();
         }
 
@@ -136,7 +136,7 @@ public class CastPickerSheet {
 
     public void show(SheetPresenter presenter) {
         SonosPlaybackSource.capture(mActivity);
-        mMeeTuneMusic = SonosPlaybackSource.isMeeTuneMusic();
+        mStreamCloudMusic = SonosPlaybackSource.isStreamCloudMusic();
         mDialog = Haptics.watch(new BottomSheetDialog(mActivity));
         View content = LayoutInflater.from(mActivity).inflate(R.layout.sheet_mobile_cast, null);
         mDialog.setContentView(content);
@@ -272,7 +272,7 @@ public class CastPickerSheet {
             return true;
         }
 
-        if (!mMeeTuneMusic) return false;
+        if (!mStreamCloudMusic) return false;
         if ("discovering".equals(mSonosStatus)) {
             View row = inflateRow(
                     mTargetsContainer,
@@ -310,7 +310,7 @@ public class CastPickerSheet {
 
     private void connectSonos(Bundle target) {
         SonosPlaybackSource.capture(mActivity);
-        if (!SonosPlaybackSource.isMeeTuneMusic()) {
+        if (!SonosPlaybackSource.isStreamCloudMusic()) {
             MessageHelpers.showMessage(mActivity, R.string.mobile_cast_sonos_music_only);
             return;
         }
@@ -445,7 +445,7 @@ public class CastPickerSheet {
 
     /**
      * MEETUBE(issue #253): a connected car (Android Auto, or the car's own screen) is offered for a
-     * MeeTune song, and only a tap sends it there: the song from where it is, then its Up next.
+     * StreamCloud Music song, and only a tap sends it there: the song from where it is, then its Up next.
      */
     private boolean addCarRow() {
         Video video;
@@ -457,7 +457,7 @@ public class CastPickerSheet {
             video = MiniPlayerBridge.getVideo();
             player = MiniPlayerBridge.getPlayer();
         }
-        if (!CarMediaService.carConnected() || player == null || !MeeTune.isMusic(video)) {
+        if (!CarMediaService.carConnected() || player == null || !StreamCloudMusic.isMusic(video)) {
             return false;
         }
         View row = inflateRow(mTargetsContainer, mActivity.getString(R.string.mobile_cast_car),

@@ -622,7 +622,7 @@
     <string name="mobile_cast_sonos_pause">Pause</string>
     <string name="mobile_cast_sonos_resume">Resume</string>
     <string name="mobile_cast_sonos_disconnect">Disconnect</string>
-    <string name="mobile_cast_sonos_music_only">Sonos is available for MeeTune songs.</string>
+    <string name="mobile_cast_sonos_music_only">Sonos is available for StreamCloud Music songs.</string>
     <string name="mobile_cast_unknown_title">Saved TV app</string>
     <string name="mobile_cast_unknown_subtitle">TV app not identified · choose ⋮ to set it</string>
     <string name="mobile_cast_identify_app">Which TV app is this code from?</string>

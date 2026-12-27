@@ -113,7 +113,7 @@ final class SettingsSearch {
             {R.string.mobile_settings_shorts_background, R.string.mobile_settings_search_kw_background},
             {R.string.mobile_settings_loudness, R.string.mobile_settings_search_kw_loudness},
             {R.string.mobile_settings_stable_volume, R.string.mobile_settings_search_kw_stable_volume},
-            {R.string.meetune_spatial, R.string.mobile_settings_search_kw_spatial},
+            {R.string.streamcloud_music_spatial_sound, R.string.mobile_settings_search_kw_spatial},
             {R.string.mobile_settings_equalizer, R.string.mobile_settings_search_kw_equalizer},
             {R.string.mobile_settings_captions, R.string.mobile_settings_search_kw_captions},
             {R.string.content_block_provider, R.string.mobile_settings_search_kw_sponsorblock},

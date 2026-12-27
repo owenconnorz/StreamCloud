@@ -217,15 +217,15 @@ public final class SettingsPages {
         for (SettingsRow row : rows) { // the top list stays minimal: names only, what is inside shows on the page
             row.summary = null;
         }
-        if (!com.newtube.mobile.ui.meetune.MeeTune.off(context)) rows.add(SettingsRow.custom(context.getString(R.string.meetune_link_meetune), (parent, page) -> {
+        if (!com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.off(context)) rows.add(SettingsRow.custom(context.getString(R.string.streamcloud_music_link), (parent, page) -> {
             Context c = parent.getContext();
             while (!(c instanceof android.app.Activity) && c instanceof android.content.ContextWrapper) {
                 c = ((android.content.ContextWrapper) c).getBaseContext();
             }
             android.app.Activity activity = (android.app.Activity) c;
-            return com.newtube.mobile.ui.meetune.MeeTune.switchLink(activity,
-                    activity.getString(R.string.meetune_link_meetune),
-                    v -> com.newtube.mobile.ui.meetune.MeeTune.open(activity));
+            return com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.switchLink(activity,
+                    activity.getString(R.string.streamcloud_music_link),
+                    v -> com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.open(activity));
         }));
 
         return new Page(context.getString(R.string.header_settings), rows);

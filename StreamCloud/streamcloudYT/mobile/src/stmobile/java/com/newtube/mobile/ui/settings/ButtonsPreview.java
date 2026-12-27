@@ -517,9 +517,9 @@ final class ButtonsPreview extends View {
                 "mobile_player_subtitles");
         button(canvas, speedIcon(R.drawable.ic_mobile_cast, "mobile_player_cast"), right - 2 * step, y, 24, 20,
                 "mobile_player_cast", speedLabel(R.string.mobile_cast_button, "mobile_player_cast"), "mobile_player_cast");
-        if (!com.newtube.mobile.ui.meetune.MeeTune.off(getContext())) { // MeeTune off: no button to set
-            button(canvas, R.drawable.ic_meetune_mark, right - 3 * step, y, 24, 20, "mobile_player_meetune",
-                    R.string.mobile_player_open_meetune, "mobile_player_meetune"); // songs only (#417)
+        if (!com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.off(getContext())) { // Music off: no button to set
+            button(canvas, R.drawable.ic_streamcloud_music_mark, right - 3 * step, y, 24, 20, "mobile_player_streamcloud_music",
+                    R.string.mobile_player_open_streamcloud_music, "mobile_player_streamcloud_music"); // songs only (#417)
         }
     }
 
@@ -636,8 +636,8 @@ final class ButtonsPreview extends View {
 
     private static int shortsIcon(String key) {
         switch (key) {
-            case "mobile_shorts_like": return R.drawable.ic_meetune_heart;
-            case "mobile_shorts_dislike": return R.drawable.ic_meetune_heart_broken;
+            case "mobile_shorts_like": return R.drawable.ic_streamcloud_music_heart;
+            case "mobile_shorts_dislike": return R.drawable.ic_streamcloud_music_heart_broken;
             case "mobile_shorts_comments": return R.drawable.ic_shorts_comment;
             case "mobile_shorts_share": return R.drawable.ic_watch_share;
             case "mobile_shorts_save": return R.drawable.ic_shorts_save;

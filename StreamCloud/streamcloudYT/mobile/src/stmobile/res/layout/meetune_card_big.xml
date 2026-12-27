@@ -13,18 +13,18 @@
     app:strokeWidth="1dp">
 
     <ImageView
-        android:id="@+id/meetune_art"
+        android:id="@+id/streamcloud_music_art"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:contentDescription="@null"
         android:scaleType="centerCrop" />
 
     <View
-        android:id="@+id/meetune_scrim"
+        android:id="@+id/streamcloud_music_scrim"
         android:layout_width="match_parent"
         android:layout_height="170dp"
         android:layout_gravity="bottom"
-        android:background="@drawable/meetune_card_scrim" />
+        android:background="@drawable/streamcloud_music_card_scrim" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -34,7 +34,7 @@
         android:padding="16dp">
 
         <TextView
-            android:id="@+id/meetune_title"
+            android:id="@+id/streamcloud_music_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:ellipsize="end"
@@ -44,7 +44,7 @@
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/meetune_subtitle"
+            android:id="@+id/streamcloud_music_subtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"

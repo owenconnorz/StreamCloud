@@ -172,7 +172,7 @@
         android:layout_gravity="center"
         android:alpha="0"
         android:importantForAccessibility="no"
-        android:src="@drawable/ic_meetune_heart_filled"
+        android:src="@drawable/ic_streamcloud_music_heart_filled"
         android:tint="@android:color/white" />
 
     <LinearLayout
@@ -274,7 +274,7 @@
             android:id="@+id/mobile_shorts_like"
             style="@style/MeeTubeShortsAction"
             android:contentDescription="@string/mobile_watch_like"
-            android:src="@drawable/ic_meetune_heart" />
+            android:src="@drawable/ic_streamcloud_music_heart" />
 
         <TextView
             android:id="@+id/mobile_shorts_like_count"
@@ -285,7 +285,7 @@
             android:id="@+id/mobile_shorts_dislike"
             style="@style/MeeTubeShortsAction"
             android:contentDescription="@string/mobile_watch_dislike"
-            android:src="@drawable/ic_meetune_heart_broken" />
+            android:src="@drawable/ic_streamcloud_music_heart_broken" />
 
         <TextView
             style="@style/MeeTubeShortsActionLabel"

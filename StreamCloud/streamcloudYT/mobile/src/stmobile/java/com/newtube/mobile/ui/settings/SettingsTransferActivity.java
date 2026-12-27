@@ -65,8 +65,12 @@ public final class SettingsTransferActivity extends LocalizedPickerActivity {
             "meetube_shorts", "mini_pip", "newtube_theme", "newtube_playback_sources"};
     /** general_data's settings password and master password (GeneralData.restoreData). */
     private static final int[] PASSWORDS = {33, 41};
-    /** MeeTune's settings and phone playlists (its "local_library" key). */
-    private static final String MEETUNE = "meetune";
+    /** Music's settings and phone playlists (its "local_library" key). */
+    private static final String STREAMCLOUD_MUSIC = "streamcloud_music";
+    private static final String LEGACY_STREAMCLOUD_MUSIC = "meetune";
+    /** Previous preference file, retained as a read-only backup source. */
+    private static final String LEGACY_MUSIC_PREFS = "meetune";
+    private static final String MUSIC_PREFS = "streamcloud_music";
     private static final String MEETUNE_LIBRARY = "local_library";
     /** MeeTune keys that are this phone's or personal, not settings: they never travel. */
     private static final String[] MEETUNE_KEEP = {"history", "skips", "resume", "local_hidden_folders"};
@@ -167,7 +171,7 @@ public final class SettingsTransferActivity extends LocalizedPickerActivity {
     }
 
     private static String fileName(int scope) {
-        String what = scope == SCOPE_MEETUNE ? "MeeTune" : scope == SCOPE_BOTH ? "MeeTube_MeeTune" : "MeeTube";
+        String what = scope == SCOPE_MEETUNE ? "StreamCloud_Music" : "StreamCloud";
         return what + "_settings_" + new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()) + ".json";
     }
 
@@ -183,13 +187,16 @@ public final class SettingsTransferActivity extends LocalizedPickerActivity {
         try (OutputStream o = out) {
             JSONObject root = new JSONObject().put("format", FORMAT).put("version", 1);
             if (scope != SCOPE_MEETUBE) {
-                JSONObject meetune = new JSONObject();
-                for (Map.Entry<String, ?> entry : context.getSharedPreferences(MEETUNE, Context.MODE_PRIVATE).getAll().entrySet()) {
+                JSONObject musicPrefs = new JSONObject();
+                Map<String, Object> musicValues = new java.util.LinkedHashMap<>();
+                musicValues.putAll(context.getSharedPreferences(LEGACY_MUSIC_PREFS, Context.MODE_PRIVATE).getAll());
+                musicValues.putAll(context.getSharedPreferences(MUSIC_PREFS, Context.MODE_PRIVATE).getAll());
+                for (Map.Entry<String, ?> entry : musicValues.entrySet()) {
                     if (travels(entry.getKey())) {
-                        putTyped(meetune, entry.getKey(), entry.getValue());
+                        putTyped(musicPrefs, entry.getKey(), entry.getValue());
                     }
                 }
-                root.put(MEETUNE, meetune);
+                root.put(STREAMCLOUD_MUSIC, musicPrefs);
             }
             if (scope == SCOPE_MEETUNE) {
                 o.write(root.toString(2).getBytes(StandardCharsets.UTF_8));
@@ -242,31 +249,31 @@ public final class SettingsTransferActivity extends LocalizedPickerActivity {
         }
     }
 
-    /** A MeeTune key that is a setting (or the playlists), not this phone's history or files. */
+    /** A Music preference or playlist, not this phone's history or files. */
     private static boolean travels(String key) {
         return !key.startsWith("local:") && !java.util.Arrays.asList(MEETUNE_KEEP).contains(key);
     }
 
     /**
-     * MeeTune's part of a file: its settings replace these, its playlists join the ones here. The
+     * Music preferences in a file: settings replace these, playlists join the ones here. The
      * history and anything tied to this phone's files stay.
      */
-    private static void applyMeeTune(Context context, JSONObject meetune) throws JSONException {
-        String library = meetune.has(MEETUNE_LIBRARY) ? meetune.getJSONObject(MEETUNE_LIBRARY).optString("v", null) : null;
+    private static void applyStreamCloudMusic(Context context, JSONObject musicPrefs) throws JSONException {
+        String library = musicPrefs.has(MEETUNE_LIBRARY) ? musicPrefs.getJSONObject(MEETUNE_LIBRARY).optString("v", null) : null;
         if (library != null) {
-            com.newtube.mobile.ui.meetune.MeeTuneLibrary.merge(context, new JSONObject(library));
+            com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicLibrary.merge(context, new JSONObject(library));
         }
-        SharedPreferences prefs = context.getSharedPreferences(MEETUNE, Context.MODE_PRIVATE);
+        SharedPreferences prefs = context.getSharedPreferences(MUSIC_PREFS, Context.MODE_PRIVATE);
         SharedPreferences.Editor editor = prefs.edit();
         for (String key : prefs.getAll().keySet()) {
             if (travels(key) && !MEETUNE_LIBRARY.equals(key)) {
                 editor.remove(key);
             }
         }
-        for (Iterator<String> keys = meetune.keys(); keys.hasNext(); ) {
+        for (Iterator<String> keys = musicPrefs.keys(); keys.hasNext(); ) {
             String key = keys.next();
             if (travels(key) && !MEETUNE_LIBRARY.equals(key)) {
-                getTyped(editor, key, meetune.getJSONObject(key));
+                getTyped(editor, key, musicPrefs.getJSONObject(key));
             }
         }
         editor.commit(); // on disk before the restart, the merged playlists with it
@@ -275,11 +282,12 @@ public final class SettingsTransferActivity extends LocalizedPickerActivity {
     /** Writes an imported file's settings; anything not on the allowlists is ignored. */
     private static void apply(Activity activity, JSONObject root) throws JSONException {
         if (!FORMAT.equals(root.optString("format"))) {
-            throw new JSONException("not a MeeTube settings file");
+            throw new JSONException("not a StreamCloud settings file");
         }
-        JSONObject meetune = root.optJSONObject(MEETUNE);
-        if (meetune != null) {
-            applyMeeTune(activity, meetune);
+        JSONObject musicPrefs = root.optJSONObject(STREAMCLOUD_MUSIC);
+        if (musicPrefs == null) musicPrefs = root.optJSONObject(LEGACY_STREAMCLOUD_MUSIC);
+        if (musicPrefs != null) {
+            applyStreamCloudMusic(activity, musicPrefs);
         }
         JSONObject data = root.optJSONObject("data");
         if (data != null) {

@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.content.Context;
 import android.os.Handler;
@@ -17,10 +17,10 @@ import java.util.concurrent.Executors;
  * song played through and a skip teach Home differently. Only for songs History sync already sent
  * ({@link MusicApi#addToHistory}: signed in, History saved), with that play's tracking link and cpn.
  */
-public final class MeeTuneWatchtime {
+class StreamCloudMusicWatchtimeBase {
     /** What the player is playing now. */
     public interface Source {
-        /** The MeeTune song playing, or null (a MeeTube video, nothing). */
+        /** The StreamCloud Music song playing, or null (a video, nothing). */
         @Nullable
         String songId();
 
@@ -57,7 +57,7 @@ public final class MeeTuneWatchtime {
     private int mPlayingTicks;
     private boolean mWasPlaying;
 
-    public MeeTuneWatchtime(Source source) {
+    protected StreamCloudMusicWatchtimeBase(Source source) {
         mSource = source;
     }
 
@@ -119,7 +119,7 @@ public final class MeeTuneWatchtime {
             try {
                 MusicApi.ping(mApp, url);
             } catch (Exception e) {
-                android.util.Log.w("MeeTune", "Watchtime ping failed: " + e.getMessage());
+                android.util.Log.w("StreamCloudMusic", "Watchtime ping failed: " + e.getMessage());
             }
         });
     }

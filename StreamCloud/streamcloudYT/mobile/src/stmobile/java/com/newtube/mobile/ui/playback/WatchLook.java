@@ -45,7 +45,15 @@ public final class WatchLook {
     /** {@code button} is the layout id's name ("mobile_player_cast"). */
     public static boolean isShown(Context context, String button) {
         // the Yandex voice button starts hidden: the viewer turns it on in Player buttons
-        return !prefs(context).getBoolean(KEY_HIDDEN + button, "mobile_player_voice_pill".equals(button));
+        SharedPreferences prefs = prefs(context);
+        String key = KEY_HIDDEN + button;
+        if ("mobile_player_streamcloud_music".equals(button) && !prefs.contains(key)) {
+            String legacy = KEY_HIDDEN + "mobile_player_meetune";
+            if (prefs.contains(legacy)) {
+                prefs.edit().putBoolean(key, prefs.getBoolean(legacy, false)).apply();
+            }
+        }
+        return !prefs.getBoolean(key, "mobile_player_voice_pill".equals(button));
     }
 
     public static void setShown(Context context, String button, boolean shown) {

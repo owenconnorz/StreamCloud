@@ -1562,7 +1562,7 @@ public final class AppPages {
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_transfer)));
         rows.add(SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_transfer_include))
                 .option(context.getString(R.string.mobile_settings_transfer_meetube), SettingsTransferActivity.SCOPE_MEETUBE)
-                .option(context.getString(R.string.mobile_settings_transfer_meetune), SettingsTransferActivity.SCOPE_MEETUNE)
+                .option(context.getString(R.string.mobile_settings_transfer_streamcloud_music), SettingsTransferActivity.SCOPE_MEETUNE)
                 .option(context.getString(R.string.mobile_settings_transfer_both), SettingsTransferActivity.SCOPE_BOTH)
                 .bind(() -> SettingsTransferActivity.scope(context), scope -> SettingsTransferActivity.setScope(context, scope)));
         rows.add(SettingsRow.action(context.getString(R.string.mobile_settings_transfer_export),

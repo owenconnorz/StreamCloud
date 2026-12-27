@@ -28,7 +28,7 @@ import com.liskovsoft.smartyoutubetv2.common.misc.NetPath;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.newtube.mobile.ui.common.UsageStats;
 import com.newtube.mobile.discord.DiscordPresence;
-import com.newtube.mobile.ui.meetune.MeeTune;
+import com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic;
 
 import android.os.Handler;
 import android.os.Looper;
@@ -592,9 +592,9 @@ public class Media3PlayerController implements Player.Listener {
             openMediaSource(com.newtube.mobile.downloads.PartialPlay.source(mContext, urlList.get(0)), "progressive");
             return;
         }
-        if (urlList != null && urlList.size() == 1 && com.newtube.mobile.ui.meetune.MeeTuneAddons.is(urlList.get(0))) {
+        if (urlList != null && urlList.size() == 1 && com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicAddons.is(urlList.get(0))) {
             // MEETUNE(add-ons): a song only an add-on has
-            openMediaSource(com.newtube.mobile.ui.meetune.MeeTuneAddons.source(mContext, urlList.get(0)), "progressive");
+            openMediaSource(com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicAddons.source(mContext, urlList.get(0)), "progressive");
             return;
         }
         // MEETUBE(subtitles): a downloaded video's saved track rides along, shown from the start.
@@ -683,19 +683,19 @@ public class Media3PlayerController implements Player.Listener {
 
     /** MEETUNE: where the song openMediaSource starts begins, else 0. Cleared by the resume it replaces. */
     private long mSongStartMs;
-    /** MEETUNE(add-ons): YouTube Music's sound of the song that is open through MeeTuneAddons, else null. */
+    /** YouTube Music's sound of the song that is open through StreamCloud Music sources, else null. */
     @Nullable private MediaSource mSongSource;
     /** MEETUNE: the saved position VideoStateController's resume will seek the song to (0: none). */
     private long mSongSavedMs;
 
     /**
-     * MEETUNE: where a MeeTune song opens, else 0: its saved position, past a skipped SponsorBlock
+     * StreamCloud Music resumes a song at its saved position, past skipped SponsorBlock segments.
      * segment it would open in (a music video's non-music intro).
      */
     private long songStartMs() {
         mSongSavedMs = 0;
         Video video = getVideo();
-        if (video == null || video.isLive || video.pendingPosMs > 0 || !MeeTune.isMusic(video)) return 0;
+        if (video == null || video.isLive || video.pendingPosMs > 0 || !StreamCloudMusic.isMusic(video)) return 0;
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State state =
                 com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService
                         .instance(mContext).getByVideoId(video.videoId);
@@ -755,8 +755,8 @@ public class Media3PlayerController implements Player.Listener {
         // MEETUNE: a song opens at its saved spot. The resume seek waits for the tracks to reach the
         // main thread, by then the song had played its first second from 0:00, so it started, cut and jumped.
         mSongStartMs = songStartMs();
-        // MEETUNE(add-ons): a MeeTune song plays from the listener's add-on when one has it; anything else is mediaSource itself.
-        MediaSource playing = com.newtube.mobile.ui.meetune.MeeTuneAddons.over(mContext, getVideo(), mediaSource);
+        // StreamCloud Music plays from the listener's add-on when available; otherwise keep mediaSource.
+        MediaSource playing = com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicAddons.over(mContext, getVideo(), mediaSource);
         mSongSource = playing != mediaSource ? mediaSource : null;
         if (mSongStartMs > 0) mPlayer.setMediaSource(playing, mSongStartMs);
         else mPlayer.setMediaSource(playing);
@@ -1120,7 +1120,7 @@ public class Media3PlayerController implements Player.Listener {
         }
         if (!play) mPauseBy = pauseCaller();
         // MEETUNE(smooth switch): with smooth song changes on, a pause eases out and a play eases in.
-        boolean smooth = !mExternalFade && !mFadingOut && MeeTune.isMusic(getVideo()) && MeeTune.smoothSwitch(mContext);
+        boolean smooth = !mExternalFade && !mFadingOut && StreamCloudMusic.isMusic(getVideo()) && StreamCloudMusic.smoothSwitch(mContext);
         if (play && mFadingPause) {
             mFadingPause = false; // changed its mind mid-fade: rise again from where it is
             ramp(true, PLAY_IN_MS, null);
@@ -1194,7 +1194,7 @@ public class Media3PlayerController implements Player.Listener {
         disarmRepoint();
         mPendingOpen = null;
 
-        boolean smooth = !mExternalFade && MeeTune.isMusic(getVideo()) && MeeTune.smoothSwitch(mContext);
+        boolean smooth = !mExternalFade && StreamCloudMusic.isMusic(getVideo()) && StreamCloudMusic.smoothSwitch(mContext);
         if (mFadingOut) {
             return; // already easing out; it stops the player when done
         }
@@ -1224,7 +1224,7 @@ public class Media3PlayerController implements Player.Listener {
                 mPlayer.clearMediaItems();
             }
             armFadeIn(SWITCH_IN_MS);
-            MeeTune.smoothSwitchHint(mContext);
+            StreamCloudMusic.smoothSwitchHint(mContext);
             Runnable open = mPendingOpen;
             mPendingOpen = null;
             if (open != null) open.run();
@@ -1353,7 +1353,7 @@ public class Media3PlayerController implements Player.Listener {
         mPendingOpen = null;
         if (mPlayer != null) {
             if (mPlayer.isPlaying()) {
-                UsageStats.playing(false, MeeTune.isMusic(getVideo())); // MEETUBE(stats): listener is removed before stop
+                UsageStats.playing(false, StreamCloudMusic.isMusic(getVideo())); // MEETUBE(stats): listener is removed before stop
             }
             mPlayer.removeListener(this);
             mPlayer.removeAnalyticsListener(mOpenPhaseLog);
@@ -1518,7 +1518,7 @@ public class Media3PlayerController implements Player.Listener {
      * playback (see {@link Media3TrackAdapter#setVideoTrackDisabled}). Routed through the adapter
      * so the track selector has a single owner for its parameters.
      */
-    /** MEETUNE: MeeTune's Streaming quality on a song; a MeeTube video plays with no cap. */
+    /** StreamCloud Music streaming quality caps songs; YouTube videos play without a cap. */
     public void setMaxAudioBitrate(int bitsPerSecond) {
         if (mTrackAdapter != null) {
             mTrackAdapter.setMaxAudioBitrate(bitsPerSecond);
@@ -1692,7 +1692,7 @@ public class Media3PlayerController implements Player.Listener {
 
     /**
      * {@code remember} false: no speed-changed event, so the speed memory (global, per channel, per
-     * video) keeps the video speed while a MeeTune song plays at its own (issue #265).
+     * video) keeps the video speed while a StreamCloud Music song uses its own speed.
      */
     public void setSpeed(float speed, boolean remember) {
         if (mPlayer != null && speed > 0) {
@@ -1843,7 +1843,7 @@ public class Media3PlayerController implements Player.Listener {
         Float db = null;
         float gain = 1f;
         if (loudness != null && PlayerTweaksData.instance(mContext).isPlayerAutoVolumeEnabled()
-                && (!MeeTune.isMusic(video) || MeeTune.loudness(mContext))) {
+                && (!StreamCloudMusic.isMusic(video) || StreamCloudMusic.loudness(mContext))) {
             db = audio != null ? loudness.dbFor(audio.id, audio.label, audio.language) : loudness.getTrackDb();
             gain = AudioLoudness.gain(db);
         }
@@ -1877,7 +1877,7 @@ public class Media3PlayerController implements Player.Listener {
             mOnSourceChanged = false;
 
             mEventListener.onVideoLoaded(getVideo());
-            UsageStats.videoOpened(MeeTune.isMusic(getVideo())); // MEETUBE(stats)
+            UsageStats.videoOpened(StreamCloudMusic.isMusic(getVideo())); // MEETUBE(stats)
             DiscordPresence.update(mContext, this); // MEETUBE(discord): next song or video
 
             if (mOnVideoLoaded != null) {
@@ -1916,7 +1916,7 @@ public class Media3PlayerController implements Player.Listener {
             mFadeInArmed = false;
             ramp(true, mFadeInMs, null);
         }
-        UsageStats.playing(isPlaying, MeeTune.isMusic(getVideo())); // MEETUBE(stats): watch or listen time
+        UsageStats.playing(isPlaying, StreamCloudMusic.isMusic(getVideo())); // MEETUBE(stats): watch or listen time
         DiscordPresence.update(mContext, this); // MEETUBE(discord): play shows the card, pause takes it down
     }
 
@@ -1956,7 +1956,7 @@ public class Media3PlayerController implements Player.Listener {
         // note); a song plays on once that app goes quiet, like other music apps.
         mMainHandler.removeCallbacks(mQuietCheck);
         if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS
-                && MeeTune.isMusic(getVideo())) {
+                && StreamCloudMusic.isMusic(getVideo())) {
             mInterruptedAt = System.currentTimeMillis();
             mQuietChecks = 0;
             mMainHandler.postDelayed(mQuietCheck, 1_000);
@@ -1973,7 +1973,7 @@ public class Media3PlayerController implements Player.Listener {
     private final Runnable mQuietCheck = new Runnable() {
         @Override
         public void run() {
-            if (mPlayer == null || mPlayer.getPlayWhenReady() || !MeeTune.isMusic(getVideo())
+            if (mPlayer == null || mPlayer.getPlayWhenReady() || !StreamCloudMusic.isMusic(getVideo())
                     || System.currentTimeMillis() - mInterruptedAt > 30 * 60_000) {
                 return;
             }
@@ -2105,7 +2105,7 @@ public class Media3PlayerController implements Player.Listener {
             return;
         }
         // MEETUNE(add-ons): the add-on's sound broke off: YouTube Music's goes on from the same spot.
-        if (mSongSource != null && mPlayer != null && com.newtube.mobile.ui.meetune.MeeTuneAddons.failed(getVideoId())) {
+        if (mSongSource != null && mPlayer != null && com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicAddons.failed(getVideoId())) {
             mPlayer.setMediaSource(mSongSource, mPlayer.getCurrentPosition());
             mSongSource = null;
             mPlayer.prepare();

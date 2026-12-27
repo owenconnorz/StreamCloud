@@ -71,10 +71,10 @@ public final class BrandLabel {
         if (view.getTag(R.id.mobile_title_bar) == null) {
             view.setTag(R.id.mobile_title_bar, view.getTypeface() != null ? view.getTypeface() : android.graphics.Typeface.DEFAULT);
         }
-        if (view.getTag(R.id.meetune_brand_name) == null) {
-            view.setTag(R.id.meetune_brand_name, view.getTextColors());
+        if (view.getTag(R.id.streamcloud_music_brand_name) == null) {
+            view.setTag(R.id.streamcloud_music_brand_name, view.getTextColors());
         }
-        android.content.res.ColorStateList ink = (android.content.res.ColorStateList) view.getTag(R.id.meetune_brand_name);
+        android.content.res.ColorStateList ink = (android.content.res.ColorStateList) view.getTag(R.id.streamcloud_music_brand_name);
         int opacity = app != null ? OPACITY[opacity(view.getContext(), app)] : 100;
         view.setTextColor(opacity == 100 ? ink : ink.withAlpha(Math.round(255 * opacity / 100f)));
         int font = app != null ? font(view.getContext(), app) : 0;
@@ -102,8 +102,19 @@ public final class BrandLabel {
     }
 
     public static int font(Context context, String app) {
-        int font = prefs(context).getInt("brand_font_" + app, 0);
+        android.content.SharedPreferences prefs = prefs(context);
+        migrateMusicStyle(prefs, "brand_font_", app);
+        int font = prefs.getInt("brand_font_" + app, 0);
         return font >= 0 && font < FAMILIES.length ? font : 0;
+    }
+
+    private static void migrateMusicStyle(android.content.SharedPreferences prefs, String keyPrefix, String app) {
+        if (!"streamcloud_music".equals(app)) return;
+        String current = keyPrefix + app;
+        String legacy = keyPrefix + "meetune";
+        if (!prefs.contains(current) && prefs.contains(legacy)) {
+            prefs.edit().putInt(current, prefs.getInt(legacy, 0)).apply();
+        }
     }
 
     /** The picked style's name, for the row's summary. */
@@ -143,7 +154,9 @@ public final class BrandLabel {
     private static final int[] OPACITY = {100, 85, 70, 55, 40};
 
     public static int opacity(Context context, String app) {
-        int at = prefs(context).getInt("brand_opacity_" + app, 0);
+        android.content.SharedPreferences prefs = prefs(context);
+        migrateMusicStyle(prefs, "brand_opacity_", app);
+        int at = prefs.getInt("brand_opacity_" + app, 0);
         return at >= 0 && at < OPACITY.length ? at : 0;
     }
 

@@ -36,7 +36,7 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.downloads.DownloadItem;
 import com.newtube.mobile.downloads.DownloadRegistry;
 import com.newtube.mobile.player.CarMediaSource;
-import com.newtube.mobile.ui.meetune.CarMusic;
+import com.newtube.mobile.ui.streamcloudmusic.CarMusic;
 import com.newtube.mobile.ui.playback.CarLyrics;
 
 import java.util.ArrayList;
@@ -88,7 +88,7 @@ public class CarMediaService extends MediaLibraryService {
     private static final String CLOSE = "meetune.car.CLOSE";
     /** Words a spoken request wraps around what to play ("play my liked songs on MeeTune"). */
     private static final Set<String> FILLER = new HashSet<>(Arrays.asList(
-            "play", "shuffle", "my", "some", "the", "on", "in", "from", "meetune", "mee", "tune", "please",
+            "play", "shuffle", "my", "some", "the", "on", "in", "from", "streamcloud", "meetune", "mee", "tune", "please",
             "songs", "song", "music", "tracks", "playlist"));
 
     private final ListeningExecutorService mWork = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor());
@@ -309,7 +309,7 @@ public class CarMediaService extends MediaLibraryService {
             style.putBoolean("android.media.browse.CONTENT_STYLE_SUPPORTED", true);
             style.putInt("android.media.browse.CONTENT_STYLE_BROWSABLE_HINT", 2); // grid
             style.putInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", 1); // list
-            return Futures.immediateFuture(LibraryResult.ofItem(folder(ROOT, "MeeTune"),
+            return Futures.immediateFuture(LibraryResult.ofItem(folder(ROOT, "StreamCloud Music"),
                     new LibraryParams.Builder().setExtras(style).build()));
         }
 
@@ -471,7 +471,8 @@ public class CarMediaService extends MediaLibraryService {
         } else {
             List<String> query = new ArrayList<>();
             for (String word : words) {
-                if (!word.isEmpty() && !word.equals("shuffle") && !word.equals("play") && !word.equals("meetune")) {
+                if (!word.isEmpty() && !word.equals("shuffle") && !word.equals("play")
+                        && !word.equals("meetune") && !word.equals("streamcloud")) {
                     query.add(word);
                 }
             }
@@ -520,18 +521,18 @@ public class CarMediaService extends MediaLibraryService {
         List<MediaItem> rows = new ArrayList<>();
         if (ROOT.equals(parentId)) { // the car's tabs (it shows four at most)
             rows.add(folder(page(CarMusic.HOME, null), getString(R.string.streamcloud_music_home), null, icon("ic_nav_home_fill"), null));
-            rows.add(folder(MIXES, getString(R.string.meetune_car_made_for_you), null, icon("ic_meetune_star_filled"), null));
-            rows.add(folder(RECENTS, getString(R.string.meetune_car_recents), null, icon("ic_meetune_history"), null));
-            rows.add(folder(LIBRARY, getString(R.string.meetune_library), null, icon("ic_meetune_library"), null));
+            rows.add(folder(MIXES, getString(R.string.streamcloud_music_car_made_for_you), null, icon("ic_streamcloud_music_star_filled"), null));
+            rows.add(folder(RECENTS, getString(R.string.streamcloud_music_car_recents), null, icon("ic_streamcloud_music_history"), null));
+            rows.add(folder(LIBRARY, getString(R.string.streamcloud_music_library_label), null, icon("ic_streamcloud_music_library"), null));
         } else if (LIBRARY.equals(parentId)) {
             boolean account = CarMusic.signedIn(this);
             String likedPage = CarMusic.likedPage(this); // signed out, the phone playlist the heart fills
             if (likedPage != null) {
                 rows.add(folder(page(likedPage, null), getString(R.string.streamcloud_music_liked), null,
-                        CarArtProvider.tile(this, "ic_meetune_heart_filled", 0xFFFF2D55, 0xFF9E0F35), null));
+                        CarArtProvider.tile(this, "ic_streamcloud_music_heart_filled", 0xFFFF2D55, 0xFF9E0F35), null));
             }
             rows.add(folder(DOWNLOADS, getString(R.string.streamcloud_music_downloads), null,
-                    CarArtProvider.tile(this, "ic_meetune_download", 0xFF2D9CFF, 0xFF1446A8), null));
+                    CarArtProvider.tile(this, "ic_streamcloud_music_download", 0xFF2D9CFF, 0xFF1446A8), null));
             rows.add(folder(page(CarMusic.CACHED, null), getString(R.string.streamcloud_music_cached),
                     getString(R.string.streamcloud_music_cached_summary),
                     CarArtProvider.tile(this, "ic_settings_storage", 0xFF1FC98E, 0xFF0B6E5A), null));
@@ -542,7 +543,7 @@ public class CarMediaService extends MediaLibraryService {
             }
             if (account) {
                 rows.add(folder(page(CarMusic.HISTORY, null), getString(R.string.streamcloud_music_history), null,
-                        CarArtProvider.tile(this, "ic_meetune_history", 0xFF9B5CFF, 0xFF4316A0), null));
+                        CarArtProvider.tile(this, "ic_streamcloud_music_history", 0xFF9B5CFF, 0xFF4316A0), null));
             }
             // The library on this phone (no account needed), then the account's.
             for (CarMusic.Row row : CarMusic.phoneLibrary(this)) {
@@ -570,7 +571,7 @@ public class CarMediaService extends MediaLibraryService {
             }
             // A mix per artist played lately (nothing played yet: per artist on Home), each a song's radio.
             List<CarMusic.Row> seeds = CarMusic.recents(this);
-            String group = getString(R.string.meetune_car_your_mixes);
+            String group = getString(R.string.streamcloud_music_car_your_mixes);
             if (seeds.isEmpty()) {
                 seeds = CarMusic.page(this, CarMusic.HOME, null);
                 group = null;
@@ -583,8 +584,8 @@ public class CarMediaService extends MediaLibraryService {
                     continue;
                 }
                 mSeeds.put(row.videoId, row);
-                MediaItem mix = folder(RADIO + row.videoId, getString(R.string.meetune_car_artist_mix, artist),
-                        getString(R.string.meetune_car_mix_based, row.title), art(row.art), group);
+                MediaItem mix = folder(RADIO + row.videoId, getString(R.string.streamcloud_music_car_artist_mix, artist),
+                        getString(R.string.streamcloud_music_car_mix_based, row.title), art(row.art), group);
                 rows.add(mix);
                 mixes.add(mix);
                 if (mixes.size() >= MIXES_MAX) {
@@ -628,9 +629,9 @@ public class CarMediaService extends MediaLibraryService {
             MediaItem shuffle = new MediaItem.Builder()
                     .setMediaId(parentId + SHUFFLE)
                     .setMediaMetadata(new MediaMetadata.Builder()
-                            .setTitle(getString(R.string.meetune_car_shuffle_play))
+                            .setTitle(getString(R.string.streamcloud_music_car_shuffle_play))
                             .setSubtitle(getString(R.string.streamcloud_music_car_songs, songs.size()))
-                            .setArtworkUri(icon("ic_meetune_shuffle"))
+                            .setArtworkUri(icon("ic_streamcloud_music_shuffle"))
                             .setIsBrowsable(false)
                             .setIsPlayable(true)
                             .build())
@@ -861,22 +862,22 @@ public class CarMediaService extends MediaLibraryService {
         // is new, so a heart that kept its action stayed empty after a like until Now Playing reopened.
         boolean liked = Boolean.TRUE.equals(mLiked); // always there, signed in or not (an empty heart until known)
         list.add(button(liked ? CommandButton.ICON_HEART_FILLED : CommandButton.ICON_HEART_UNFILLED,
-                liked ? R.string.meetune_car_unlike : R.string.streamcloud_music_like, liked ? LIKE + "/1" : LIKE));
+                liked ? R.string.streamcloud_music_car_unlike : R.string.streamcloud_music_like, liked ? LIKE + "/1" : LIKE));
         boolean shuffled = player.getShuffleModeEnabled();
         list.add(button(shuffled ? CommandButton.ICON_SHUFFLE_ON : CommandButton.ICON_SHUFFLE_OFF,
-                shuffled ? R.string.meetune_car_shuffle_off : R.string.meetune_shuffle,
+                shuffled ? R.string.streamcloud_music_car_shuffle_off : R.string.streamcloud_music_shuffle,
                 shuffled ? SHUFFLE_MODE + "/1" : SHUFFLE_MODE));
         int repeat = player.getRepeatMode();
         list.add(button(repeat == Player.REPEAT_MODE_ALL ? CommandButton.ICON_REPEAT_ALL
                         : repeat == Player.REPEAT_MODE_ONE ? CommandButton.ICON_REPEAT_ONE : CommandButton.ICON_REPEAT_OFF,
-                repeat == Player.REPEAT_MODE_ONE ? R.string.meetune_car_repeat_off : R.string.meetune_car_repeat,
+                repeat == Player.REPEAT_MODE_ONE ? R.string.streamcloud_music_car_repeat_off : R.string.streamcloud_music_car_repeat,
                 repeat == Player.REPEAT_MODE_OFF ? REPEAT : REPEAT + "/" + repeat));
         boolean lyrics = lyricsOn();
         list.add(button(lyrics ? CommandButton.ICON_SUBTITLES : CommandButton.ICON_SUBTITLES_OFF,
-                lyrics ? R.string.meetune_car_lyrics_hide : R.string.meetune_car_lyrics_show, lyrics ? LYRICS + "/1" : LYRICS));
+                lyrics ? R.string.streamcloud_music_car_lyrics_hide : R.string.streamcloud_music_car_lyrics_show, lyrics ? LYRICS + "/1" : LYRICS));
 
         list.add(button(CommandButton.ICON_RADIO, R.string.streamcloud_music_start_radio, START_RADIO));
-        list.add(button(CommandButton.ICON_STOP, R.string.meetune_car_close, CLOSE));
+        list.add(button(CommandButton.ICON_STOP, R.string.streamcloud_music_car_close, CLOSE));
         return list;
     }
 
@@ -932,7 +933,7 @@ public class CarMediaService extends MediaLibraryService {
     /** A folder's cover, or (a playlist with no songs yet) a tile. */
     private Uri artOrTile(@Nullable String url) {
         Uri art = art(url);
-        return art != null ? art : CarArtProvider.tile(this, "ic_meetune_library", 0xFF5A5F6E, 0xFF23262F);
+        return art != null ? art : CarArtProvider.tile(this, "ic_streamcloud_music_library", 0xFF5A5F6E, 0xFF23262F);
     }
 
     /** One of this app's white icons, by name: a car host reads android.resource://<package>/<type>/<name>. */

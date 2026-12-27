@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.app.Activity;
 import android.content.Context;
@@ -27,7 +27,7 @@ import java.util.List;
  * MEETUNE: one page as rows - shelf titles, sideways shelves (big cards, tiles, moods, or songs
  * four to a column as Home's Recents), a page head, plain song rows, and Settings' switches.
  */
-final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+class StreamCloudMusicAdapterBase extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     interface Host {
         void open(MusicApi.Item item, List<MusicApi.Item> siblings);
 
@@ -125,7 +125,7 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                     int at = parent.getChildAdapterPosition(child);
                     if (at == RecyclerView.NO_POSITION || at + 1 >= mRows.size()
                             || mRows.get(at).type != SONG || mRows.get(at + 1).type != SONG) continue;
-                    View text = (View) child.findViewById(R.id.meetune_subtitle).getParent();
+                    View text = (View) child.findViewById(R.id.streamcloud_music_subtitle).getParent();
                     float y = child.getBottom() + child.getTranslationY();
                     canvas.drawLine(child.getLeft() + text.getLeft(), y, child.getRight() - end, y, paint);
                 }
@@ -133,7 +133,7 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
         };
     }
 
-    MeeTuneAdapter(Host host) {
+    protected StreamCloudMusicAdapterBase(Host host) {
         mHost = host;
     }
 
@@ -293,23 +293,23 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
         View view;
         switch (type) {
             case TITLE:
-                view = inflater.inflate(R.layout.meetune_shelf_title, parent, false);
-                TextView title = view.findViewById(R.id.meetune_shelf_title);
-                ((TextView) view.findViewById(R.id.meetune_shelf_more)).setTextColor(title.getCurrentTextColor()); // white too
+                view = inflater.inflate(R.layout.streamcloud_music_shelf_title, parent, false);
+                TextView title = view.findViewById(R.id.streamcloud_music_shelf_title);
+                ((TextView) view.findViewById(R.id.streamcloud_music_shelf_more)).setTextColor(title.getCurrentTextColor()); // white too
                 glow(title, 10);
-                glow(view.findViewById(R.id.meetune_shelf_more), 8);
+                glow(view.findViewById(R.id.streamcloud_music_shelf_more), 8);
                 break;
             case SONG:
-                view = inflater.inflate(R.layout.meetune_song_row, parent, false);
+                view = inflater.inflate(R.layout.streamcloud_music_song_row, parent, false);
                 break;
             case TOP:
-                view = inflater.inflate(R.layout.meetune_top_result, parent, false);
+                view = inflater.inflate(R.layout.streamcloud_music_top_result, parent, false);
                 break;
             case HEADER:
-                view = inflater.inflate(R.layout.meetune_page_header, parent, false);
-                fitHero(view.findViewById(R.id.meetune_hero), parent);
+                view = inflater.inflate(R.layout.streamcloud_music_page_header, parent, false);
+                fitHero(view.findViewById(R.id.streamcloud_music_hero), parent);
                 view.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-                    if (r - l != or - ol) v.post(() -> fitHero(v.findViewById(R.id.meetune_hero), parent)); // turned
+                    if (r - l != or - ol) v.post(() -> fitHero(v.findViewById(R.id.streamcloud_music_hero), parent)); // turned
                 });
                 break;
             case VIEW:
@@ -357,7 +357,7 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
         if (payloads.contains(PROGRESS)) { // MeeTune's Downloads ticking: no cover reload, no flicker
             Row row = mRows.get(position);
             if (row.type == SONG && row.item != null) {
-                TextView subtitle = holder.itemView.findViewById(R.id.meetune_subtitle);
+                TextView subtitle = holder.itemView.findViewById(R.id.streamcloud_music_subtitle);
                 if (subtitle != null) subtitle.setText(row.item.subtitle);
                 bindDownload(holder.itemView, row.item);
             }
@@ -372,50 +372,50 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
         View view = holder.itemView;
         switch (row.type) {
             case TITLE:
-                ((TextView) view.findViewById(R.id.meetune_shelf_title)).setText(row.shelf.title);
-                TextView strapline = view.findViewById(R.id.meetune_shelf_strapline);
+                ((TextView) view.findViewById(R.id.streamcloud_music_shelf_title)).setText(row.shelf.title);
+                TextView strapline = view.findViewById(R.id.streamcloud_music_shelf_strapline);
                 strapline.setText(row.shelf.strapline);
                 strapline.setVisibility(row.shelf.strapline != null ? View.VISIBLE : View.GONE);
-                TextView more = view.findViewById(R.id.meetune_shelf_more);
+                TextView more = view.findViewById(R.id.streamcloud_music_shelf_more);
                 // A songs shelf with nothing more to show (Quick picks): Play all, then its radio plays on (#329).
                 boolean playAll = row.shelf.moreBrowseId == null && row.shelf.items.size() > 1 && row.shelf.allSongs();
                 more.setVisibility(row.shelf.moreBrowseId != null || playAll ? View.VISIBLE : View.GONE);
-                more.setText(playAll ? R.string.mobile_playlist_play_all : R.string.meetune_show_all);
+                more.setText(playAll ? R.string.mobile_playlist_play_all : R.string.streamcloud_music_show_all);
                 more.setOnClickListener(v -> {
                     if (playAll) mHost.playAll(row.shelf.items); else mHost.showAll(row.shelf);
                 });
                 break;
             case SONG:
                 bindItem(view, row.item);
-                TextView number = view.findViewById(R.id.meetune_number);
+                TextView number = view.findViewById(R.id.streamcloud_music_number);
                 number.setText(String.valueOf(row.item.number));
                 number.setVisibility(row.item.number > 0 ? View.VISIBLE : View.GONE);
-                view.findViewById(R.id.meetune_art_card).setVisibility(row.item.number > 0 ? View.GONE : View.VISIBLE);
-                TextView length = view.findViewById(R.id.meetune_duration);
+                view.findViewById(R.id.streamcloud_music_art_card).setVisibility(row.item.number > 0 ? View.GONE : View.VISIBLE);
+                TextView length = view.findViewById(R.id.streamcloud_music_duration);
                 length.setText(row.item.duration);
                 length.setVisibility(row.item.duration != null && !row.item.duration.isEmpty() ? View.VISIBLE : View.GONE);
                 view.setOnClickListener(v -> {
                     Motion.nudge(v);
                     mHost.open(row.item, row.siblings);
                 });
-                View songMore = view.findViewById(R.id.meetune_row_more);
+                View songMore = view.findViewById(R.id.streamcloud_music_row_more);
                 songMore.setVisibility(row.item.playable() ? View.VISIBLE : View.INVISIBLE);
                 songMore.setOnClickListener(v -> mHost.songMenu(v, row.item));
                 break;
             case TOP:
                 bindItem(view, row.item);
-                view.findViewById(R.id.meetune_top_head).setOnClickListener(v -> {
+                view.findViewById(R.id.streamcloud_music_top_head).setOnClickListener(v -> {
                     Motion.nudge(v);
                     mHost.open(row.item, row.siblings);
                 });
-                View topMore = view.findViewById(R.id.meetune_row_more);
+                View topMore = view.findViewById(R.id.streamcloud_music_row_more);
                 topMore.setVisibility(row.item.playable() ? View.VISIBLE : View.GONE);
                 topMore.setOnClickListener(v -> mHost.songMenu(v, row.item));
-                view.findViewById(R.id.meetune_top_play).setOnClickListener(v -> {
+                view.findViewById(R.id.streamcloud_music_top_play).setOnClickListener(v -> {
                     Motion.pop(v);
                     mHost.open(row.item, row.siblings);
                 });
-                View playlist = view.findViewById(R.id.meetune_top_playlist);
+                View playlist = view.findViewById(R.id.streamcloud_music_top_playlist);
                 playlist.setVisibility(row.item.playable() ? View.VISIBLE : View.GONE);
                 playlist.setOnClickListener(v -> {
                     Motion.pop(v);
@@ -446,7 +446,7 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                 // a grid cell's 5dp margins make it 20; a column's songs bring 10dp of their own (room for the press pill)
                 int side = dp(view.getContext(), grid ? 15 : row.style == COLUMNS ? 10 : 20);
                 list.setPadding(side, 0, side, 0);
-                boolean dial = row.shelf.dial && MeeTune.speedDial(view.getContext());
+                boolean dial = row.shelf.dial && StreamCloudMusic.speedDial(view.getContext());
                 CoverGlow.attach(list);
                 list.swapAdapter(new Carousel(row, dial), true); // its cards go back to the pool, not away
                 list.setOnFlingListener(null);
@@ -469,7 +469,7 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
         ViewGroup.LayoutParams params = hero.getLayoutParams();
         int w = wide ? Math.round(cap / 0.9f) : ViewGroup.LayoutParams.MATCH_PARENT;
         int h = wide ? cap : Math.round(width * 0.9f);
-        ((com.newtube.mobile.ui.playback.MeeTunePlayerSkin.FadeImage) hero).setFeather(wide);
+        ((com.newtube.mobile.ui.playback.StreamCloudMusicPlayerSkin.FadeImage) hero).setFeather(wide);
         if (params.width == w && params.height == h) return;
         params.width = w;
         params.height = h;
@@ -478,33 +478,33 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 
     private void bindHead(View view, Row row) {
         MusicApi.Item head = row.item;
-        ImageView hero = view.findViewById(R.id.meetune_hero);
-        Glide.with(hero).load(head.art).placeholder(new MeeTuneCover(head.title)).into(hero);
+        ImageView hero = view.findViewById(R.id.streamcloud_music_hero);
+        Glide.with(hero).load(head.art).placeholder(new StreamCloudMusicCover(head.title)).into(hero);
         RecyclerView.LayoutParams lp = (RecyclerView.LayoutParams) view.getLayoutParams();
         lp.topMargin = mList != null ? -mList.getPaddingTop() : 0;
-        ((TextView) view.findViewById(R.id.meetune_title)).setText(head.title);
-        line(view.findViewById(R.id.meetune_artist), head.artist);
-        line(view.findViewById(R.id.meetune_meta), head.meta != null ? head.meta.toUpperCase(java.util.Locale.getDefault()) : null);
-        view.findViewById(R.id.meetune_header_actions).setVisibility(row.siblings.isEmpty() ? View.GONE : View.VISIBLE);
+        ((TextView) view.findViewById(R.id.streamcloud_music_title)).setText(head.title);
+        line(view.findViewById(R.id.streamcloud_music_artist), head.artist);
+        line(view.findViewById(R.id.streamcloud_music_meta), head.meta != null ? head.meta.toUpperCase(java.util.Locale.getDefault()) : null);
+        view.findViewById(R.id.streamcloud_music_header_actions).setVisibility(row.siblings.isEmpty() ? View.GONE : View.VISIBLE);
         // Liquid glass over the blurred cover behind the head (the list can't be its own source).
-        View cover = ((android.app.Activity) view.getContext()).findViewById(R.id.meetune_cover_source);
-        for (int id : new int[] {R.id.meetune_add, R.id.meetune_shuffle, R.id.meetune_find, R.id.meetune_page_more,
-                R.id.meetune_find_glass}) {
+        View cover = ((android.app.Activity) view.getContext()).findViewById(R.id.streamcloud_music_cover_source);
+        for (int id : new int[] {R.id.streamcloud_music_add, R.id.streamcloud_music_shuffle, R.id.streamcloud_music_find, R.id.streamcloud_music_page_more,
+                R.id.streamcloud_music_find_glass}) {
             com.newtube.mobile.ui.common.Glass.blur(view.findViewById(id), cover);
         }
-        View add = view.findViewById(R.id.meetune_add);
-        ImageView addIcon = view.findViewById(R.id.meetune_add_icon);
+        View add = view.findViewById(R.id.streamcloud_music_add);
+        ImageView addIcon = view.findViewById(R.id.streamcloud_music_add_icon);
         add.setVisibility(head.saveId != null || head.phoneSave ? View.VISIBLE : View.GONE);
         addIcon.setImageResource(head.saved ? R.drawable.ic_mobile_check : R.drawable.ic_mobile_add);
         add.setOnClickListener(v -> {
             Motion.pop(v);
             mHost.save(head, addIcon);
         });
-        view.findViewById(R.id.meetune_play).setOnClickListener(v -> {
+        view.findViewById(R.id.streamcloud_music_play).setOnClickListener(v -> {
             Motion.pop(v);
             if (!row.siblings.isEmpty()) mHost.open(row.siblings.get(0), row.siblings);
         });
-        view.findViewById(R.id.meetune_shuffle).setOnClickListener(v -> {
+        view.findViewById(R.id.streamcloud_music_shuffle).setOnClickListener(v -> {
             Motion.pop(v);
             // The whole list in a new order (issue #468): a random first song alone played on in the page's
             // order, and one near the end left a song or two before the radio took over.
@@ -517,12 +517,12 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                 }
             }
         });
-        view.findViewById(R.id.meetune_page_more).setOnClickListener(v -> {
+        view.findViewById(R.id.streamcloud_music_page_more).setOnClickListener(v -> {
             Motion.pop(v);
             mHost.pageMenu(v, head, row.siblings);
         });
-        View findGlass = view.findViewById(R.id.meetune_find_glass);
-        android.widget.EditText field = view.findViewById(R.id.meetune_find_field);
+        View findGlass = view.findViewById(R.id.streamcloud_music_find_glass);
+        android.widget.EditText field = view.findViewById(R.id.streamcloud_music_find_field);
         if (field.getTag() == null) {
             field.setTag(Boolean.TRUE);
             field.addTextChangedListener(new android.text.TextWatcher() {
@@ -540,7 +540,7 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                 }
             });
         }
-        view.findViewById(R.id.meetune_find).setOnClickListener(v -> {
+        view.findViewById(R.id.streamcloud_music_find).setOnClickListener(v -> {
             Motion.pop(v);
             android.view.inputmethod.InputMethodManager input = (android.view.inputmethod.InputMethodManager)
                     v.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -586,24 +586,24 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     }
 
     static void bindItem(View view, MusicApi.Item item) {
-        TextView title = view.findViewById(R.id.meetune_title);
-        TextView subtitle = view.findViewById(R.id.meetune_subtitle);
-        ImageView art = view.findViewById(R.id.meetune_art);
+        TextView title = view.findViewById(R.id.streamcloud_music_title);
+        TextView subtitle = view.findViewById(R.id.streamcloud_music_subtitle);
+        ImageView art = view.findViewById(R.id.streamcloud_music_art);
         if (title != null) title.setText(item.title);
         if (subtitle != null) {
             subtitle.setText(item.subtitle);
             subtitle.setVisibility(item.subtitle == null || item.subtitle.isEmpty() ? View.GONE : View.VISIBLE);
         }
-        View scrim = view.findViewById(R.id.meetune_scrim);
+        View scrim = view.findViewById(R.id.streamcloud_music_scrim);
         if (scrim != null && title != null && subtitle != null) { // issue #411: an icon card is pale glass, its name in the theme's ink
             boolean plain = item.icon != 0 && item.art == null;
             scrim.setVisibility(plain ? View.GONE : View.VISIBLE);
             title.setTextColor(plain ? view.getContext().getColor(R.color.mobile_color_on_surface) : 0xFFFFFFFF);
             subtitle.setTextColor(plain ? view.getContext().getColor(R.color.mobile_color_on_surface_secondary) : 0xD9FFFFFF);
         }
-        View badge = view.findViewById(R.id.meetune_explicit);
+        View badge = view.findViewById(R.id.streamcloud_music_explicit);
         if (badge != null) badge.setVisibility(item.explicit ? View.VISIBLE : View.GONE);
-        View card = view.findViewById(R.id.meetune_art_card);
+        View card = view.findViewById(R.id.streamcloud_music_art_card);
         if (card instanceof MaterialCardView) { // an artist round, the rest as the layout has them (rows are reused)
             MaterialCardView cover = (MaterialCardView) card;
             if (cover.getTag() == null) cover.setTag(cover.getRadius());
@@ -612,8 +612,8 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
             cover.setRadius(item.round ? Math.max(lp.width, lp.height) / 2f : (Float) cover.getTag());
         }
         if (art != null) {
-            android.graphics.drawable.Drawable cover = new MeeTuneCover(item.title);
-            if (item.icon != 0) cover = new MeeTuneGlyphCard(art.getContext(), item.icon); // issue #411: its line icon on glass
+            android.graphics.drawable.Drawable cover = new StreamCloudMusicCover(item.title);
+            if (item.icon != 0) cover = new StreamCloudMusicGlyphCard(art.getContext(), item.icon); // issue #411: its line icon on glass
             // Art comes at 544px for the big cards and the player; a song row's 48dp cover asked at its
             // own size is a tenth of the bytes, so lists and Quick picks fill in far sooner.
             int side = card != null ? card.getLayoutParams().width : 0;
@@ -647,7 +647,7 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                         }
                     })
                     .into(art);
-            art.setForeground(MeeTunePlaying.on(art.getContext(), item.videoId)); // bars while it plays
+            art.setForeground(StreamCloudMusicPlaying.on(art.getContext(), item.videoId)); // bars while it plays
         }
         bindDownload(view, item);
     }
@@ -678,9 +678,9 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     }
 
     private static void bindDownload(View view, MusicApi.Item item) {
-        TextView progress = view.findViewById(R.id.meetune_art_progress);
-        View bar = view.findViewById(R.id.meetune_art_bar);
-        ImageView art = view.findViewById(R.id.meetune_art);
+        TextView progress = view.findViewById(R.id.streamcloud_music_art_progress);
+        View bar = view.findViewById(R.id.streamcloud_music_art_bar);
+        ImageView art = view.findViewById(R.id.streamcloud_music_art);
         if (progress == null || bar == null || art == null) return;
         boolean on = item.downloadPercent >= 0;
         progress.setVisibility(on ? View.VISIBLE : View.GONE);
@@ -748,13 +748,13 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                 LinearLayout line = new LinearLayout(context);
                 for (int c = 0; c < 3; c++) {
                     MaterialCardView card = new MaterialCardView(context);
-                    card.setId(R.id.meetune_art_card);
+                    card.setId(R.id.streamcloud_music_art_card);
                     card.setRadius(dp(context, 12));
                     card.setCardElevation(0);
                     card.setStrokeWidth(0);
                     card.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(context, R.color.mobile_color_card));
                     ImageView art = new ImageView(context);
-                    art.setId(R.id.meetune_art);
+                    art.setId(R.id.streamcloud_music_art);
                     art.setScaleType(ImageView.ScaleType.CENTER_CROP);
                     card.addView(art, new android.widget.FrameLayout.LayoutParams(-1, -1));
                     View scrim = new View(context); // the name stays clear on any cover
@@ -763,7 +763,7 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                             new int[] {0xB3000000, 0x00000000}));
                     card.addView(scrim, new android.widget.FrameLayout.LayoutParams(-1, size / 2, android.view.Gravity.BOTTOM));
                     TextView title = new TextView(context);
-                    title.setId(R.id.meetune_title);
+                    title.setId(R.id.streamcloud_music_title);
                     title.setTextColor(0xFFFFFFFF);
                     title.setTextSize(12);
                     title.setTypeface(com.newtube.mobile.ui.common.AppFont.medium(title.getContext()));
@@ -797,21 +797,21 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                 int width = parent.getResources().getDisplayMetrics().widthPixels - dp(parent.getContext(), 46);
                 column.setLayoutParams(new RecyclerView.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
                 for (int i = 0; i < 4; i++) {
-                    View song = inflater.inflate(R.layout.meetune_song_row, column, false);
+                    View song = inflater.inflate(R.layout.streamcloud_music_song_row, column, false);
                     song.setPadding(dp(parent.getContext(), 10), 0, 0, 0); // the pill (6dp in) wraps the cover
                     column.addView(song);
                 }
                 view = column;
             } else if (mRow.style == SHORTCUTS) {
-                view = inflater.inflate(R.layout.meetune_shortcut, parent, false);
+                view = inflater.inflate(R.layout.streamcloud_music_shortcut, parent, false);
                 int gap = dp(parent.getContext(), 5);
                 RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT);
                 lp.setMargins(gap, 0, gap, dp(parent.getContext(), 10));
                 view.setLayoutParams(lp);
             } else {
-                int layout = mRow.style == BIG || mRow.style == WIDE ? R.layout.meetune_card_big
-                        : mRow.style == MOODS ? R.layout.meetune_mood : R.layout.meetune_tile;
+                int layout = mRow.style == BIG || mRow.style == WIDE ? R.layout.streamcloud_music_card_big
+                        : mRow.style == MOODS ? R.layout.streamcloud_music_mood : R.layout.streamcloud_music_tile;
                 view = inflater.inflate(layout, parent, false);
                 if (mRow.style == WIDE) { // the row's width at 16:9, the shape these cards come in
                     int width = parent.getResources().getDisplayMetrics().widthPixels - dp(parent.getContext(), 40);
@@ -825,11 +825,11 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                             ViewGroup.LayoutParams.WRAP_CONTENT);
                     lp.setMargins(gap, 0, gap, dp(parent.getContext(), 14));
                     view.setLayoutParams(lp);
-                    View card = view.findViewById(R.id.meetune_art_card);
+                    View card = view.findViewById(R.id.streamcloud_music_art_card);
                     card.getLayoutParams().width = ViewGroup.LayoutParams.MATCH_PARENT;
                     card.getLayoutParams().height = size;
-                    ((TextView) view.findViewById(R.id.meetune_title)).setTextSize(13);
-                    TextView subtitle = view.findViewById(R.id.meetune_subtitle);
+                    ((TextView) view.findViewById(R.id.streamcloud_music_title)).setTextSize(13);
+                    TextView subtitle = view.findViewById(R.id.streamcloud_music_subtitle);
                     subtitle.setTextSize(12);
                     subtitle.setMaxLines(2); // "A playlist, not your likes • 0 tracks" whole, not cut at a third of the row
                 }
@@ -876,20 +876,20 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                         Motion.nudge(v);
                         mHost.open(item, mItems);
                     });
-                    song.findViewById(R.id.meetune_row_more).setOnClickListener(v -> mHost.songMenu(v, item));
+                    song.findViewById(R.id.streamcloud_music_row_more).setOnClickListener(v -> mHost.songMenu(v, item));
                 }
                 return;
             }
             MusicApi.Item item = mItems.get(position);
             if (mRow.style == MOODS) {
-                ((TextView) view.findViewById(R.id.meetune_title)).setText(item.title);
+                ((TextView) view.findViewById(R.id.streamcloud_music_title)).setText(item.title);
                 bindStack(view, item, moodColor(item, position));
             } else if (mRow.style == SHORTCUTS) {
-                ((TextView) view.findViewById(R.id.meetune_title)).setText(item.title);
-                TextView subtitle = view.findViewById(R.id.meetune_subtitle);
+                ((TextView) view.findViewById(R.id.streamcloud_music_title)).setText(item.title);
+                TextView subtitle = view.findViewById(R.id.streamcloud_music_subtitle);
                 subtitle.setText(item.subtitle);
                 subtitle.setVisibility(item.subtitle == null ? View.GONE : View.VISIBLE);
-                ((ImageView) view.findViewById(R.id.meetune_art)).setImageResource(item.icon);
+                ((ImageView) view.findViewById(R.id.streamcloud_music_art)).setImageResource(item.icon);
             } else {
                 bindItem(view, item);
             }
@@ -907,8 +907,8 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                     mHost.songMenu(v, item);
                     return true;
                 });
-            } else if (MeeTuneLibrary.isPlaylist(item.browseId) || MeeTuneLocal.PAGE.equals(item.browseId)
-                    || MeeTuneLibrary.isSaved(view.getContext(), item.browseId)
+            } else if (StreamCloudMusicLibrary.isPlaylist(item.browseId) || StreamCloudMusicLocal.isPage(item.browseId)
+                    || StreamCloudMusicLibrary.isSaved(view.getContext(), item.browseId)
                     || (item.browseId != null && item.browseId.startsWith("VLPL") && MusicApi.signedIn(view.getContext()))) {
                 view.setOnLongClickListener(v -> { // an account playlist: the host opens it in the Library only
                     mHost.cardMenu(v, item);
@@ -920,18 +920,18 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
         }
         /** An Explore card's front cover and the two behind it: its first three songs' covers. */
         private void bindStack(View view, MusicApi.Item item, int color) {
-            int[] cards = {R.id.meetune_mood_card, R.id.meetune_mood_back1, R.id.meetune_mood_back2};
-            int[] arts = {R.id.meetune_mood_art, R.id.meetune_mood_art_back1, R.id.meetune_mood_art_back2};
+            int[] cards = {R.id.streamcloud_music_mood_card, R.id.streamcloud_music_mood_back1, R.id.streamcloud_music_mood_back2};
+            int[] arts = {R.id.streamcloud_music_mood_art, R.id.streamcloud_music_mood_art_back1, R.id.streamcloud_music_mood_art_back2};
             String key = item.browseId + "|" + item.params;
             List<String> covers = STACK_COVERS.get(key);
             for (int i = 0; i < 3; i++) {
                 ((MaterialCardView) view.findViewById(cards[i])).setCardBackgroundColor(color);
                 ImageView art = view.findViewById(arts[i]);
                 String cover = covers == null || covers.isEmpty() ? null : covers.get(Math.min(i, covers.size() - 1));
-                Glide.with(art).load(cover).placeholder(new MeeTuneCover(item.title + i, color)).into(art);
+                Glide.with(art).load(cover).placeholder(new StreamCloudMusicCover(item.title + i, color)).into(art);
             }
             if (covers != null || item.browseId == null || !STACK_LOADING.add(key)) return;
-            MeeTune.run((Activity) mHost, () -> {
+            StreamCloudMusic.run((Activity) mHost, () -> {
                 List<String> found = new ArrayList<>(); // ponytail: one browse per card, cached for the process
                 for (MusicApi.Shelf shelf : MusicApi.browse(view.getContext(), item.browseId, item.params)) {
                     if (shelf.header) continue;

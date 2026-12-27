@@ -35,7 +35,7 @@ final class BrowseTopBar {
             if (mBack.getVisibility() == View.VISIBLE) {
                 onBack.run();
             } else {
-                com.newtube.mobile.ui.meetune.MeeTune.open(activity);
+                com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.open(activity);
             }
         });
         // MEETUBE(greeting): held, on a tab or a sub-screen, it greets with three shortcuts.

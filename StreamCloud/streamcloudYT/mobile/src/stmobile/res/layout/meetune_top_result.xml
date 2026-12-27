@@ -8,7 +8,7 @@
     android:paddingBottom="8dp">
 
     <LinearLayout
-        android:id="@+id/meetune_top_head"
+        android:id="@+id/streamcloud_music_top_head"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?attr/selectableItemBackground"
@@ -19,7 +19,7 @@
         android:paddingEnd="6dp">
 
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/meetune_art_card"
+            android:id="@+id/streamcloud_music_art_card"
             android:layout_width="96dp"
             android:layout_height="96dp"
             app:cardBackgroundColor="@color/mobile_color_card"
@@ -27,7 +27,7 @@
             app:cardElevation="0dp">
 
             <ImageView
-                android:id="@+id/meetune_art"
+                android:id="@+id/streamcloud_music_art"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:contentDescription="@null"
@@ -48,10 +48,10 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <include layout="@layout/meetune_explicit" />
+                <include layout="@layout/streamcloud_music_explicit" />
 
                 <TextView
-                    android:id="@+id/meetune_title"
+                    android:id="@+id/streamcloud_music_title"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -64,7 +64,7 @@
             </LinearLayout>
 
             <TextView
-                android:id="@+id/meetune_subtitle"
+                    android:id="@+id/streamcloud_music_subtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
@@ -76,11 +76,11 @@
         </LinearLayout>
 
         <ImageView
-            android:id="@+id/meetune_row_more"
+            android:id="@+id/streamcloud_music_row_more"
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/meetune_more"
+            android:contentDescription="@string/streamcloud_music_more"
             android:padding="11dp"
             android:src="@drawable/ic_mobile_more_vert"
             android:tint="@color/mobile_color_on_surface" />
@@ -95,28 +95,28 @@
         android:paddingHorizontal="20dp">
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/meetune_top_play"
+            android:id="@+id/streamcloud_music_top_play"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="wrap_content"
             android:layout_height="52dp"
             android:minWidth="120dp"
-            android:text="@string/meetune_play"
+            android:text="@string/streamcloud_music_play"
             android:textAllCaps="false"
             android:textColor="@color/mobile_color_on_surface"
             android:textSize="16sp"
             app:cornerRadius="26dp"
-            app:icon="@drawable/ic_meetune_play"
+            app:icon="@drawable/ic_streamcloud_music_play"
             app:iconTint="@color/mobile_color_on_surface"
             app:strokeColor="@color/mobile_color_on_surface_secondary" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/meetune_top_playlist"
+            android:id="@+id/streamcloud_music_top_playlist"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="wrap_content"
             android:layout_height="52dp"
             android:layout_marginStart="12dp"
             android:minWidth="120dp"
-            android:text="@string/meetune_playlist"
+            android:text="@string/streamcloud_music_playlist"
             android:textAllCaps="false"
             android:textColor="@color/mobile_color_on_surface"
             android:textSize="16sp"

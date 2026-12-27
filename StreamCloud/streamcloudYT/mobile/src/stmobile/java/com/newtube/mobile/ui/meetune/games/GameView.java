@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune.games;
+package com.newtube.mobile.ui.streamcloudmusic.games;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -41,7 +41,7 @@ abstract class GameView extends View implements Choreographer.FrameCallback {
         boardHeight = height;
         surface = MaterialColors.getColor(this, R.attr.colorSurface);
         ink = MaterialColors.getColor(this, R.attr.colorOnSurface);
-        records = context.getSharedPreferences("meetune", Context.MODE_PRIVATE);
+        records = com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.prefs(context);
         recordKey = "game_best_" + key;
         record = records.getInt(recordKey, 0);
     }

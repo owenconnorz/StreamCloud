@@ -1,4 +1,4 @@
-package com.newtube.mobile.ui.meetune;
+package com.newtube.mobile.ui.streamcloudmusic;
 
 /** One worker inference: the complex vocal spectrum of one chunk. */
 @FunctionalInterface
