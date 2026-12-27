@@ -157,7 +157,7 @@ public final class MeeTubeSongPill {
             mPlay.setBackground(mRing);
             mPlay.setPadding(dp(13), dp(13), dp(13), dp(13));
             mPlay.setColorFilter(GlassDrawable.pageInk(activity));
-            mPlay.setContentDescription(activity.getString(R.string.meetune_play_pause));
+            mPlay.setContentDescription(activity.getString(R.string.streamcloud_music_play_pause));
             mPlay.setOnClickListener(v -> {
                 Haptics.click(v);
                 mRing.pulse(!mPlayer.getPlayWhenReady());

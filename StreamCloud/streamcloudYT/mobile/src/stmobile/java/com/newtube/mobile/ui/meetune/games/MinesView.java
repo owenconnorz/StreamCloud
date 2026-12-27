@@ -56,7 +56,7 @@ final class MinesView extends GameView {
     }
 
     private void updateFlagLabel() {
-        flagLabel = getResources().getString(R.string.meetune_games_flags, flagCount, mineCount);
+        flagLabel = getResources().getString(R.string.streamcloud_music_games_flags, flagCount, mineCount);
     }
 
     private static boolean adjacent(int a, int b) {

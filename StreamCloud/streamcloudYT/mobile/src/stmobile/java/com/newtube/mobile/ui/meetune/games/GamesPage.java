@@ -57,21 +57,21 @@ public final class GamesPage extends LinearLayout {
         resume.setOnClickListener(v -> game.resumeRound());
         restart.setOnClickListener(v -> game.restart());
         Context c = getContext();
-        addTile(R.string.meetune_game_2048, R.string.meetune_2048_sub, R.string.meetune_2048_hint,
+        addTile(R.string.streamcloud_music_game_2048, R.string.streamcloud_music_2048_sub, R.string.streamcloud_music_2048_hint,
                 R.drawable.ic_game_merge, () -> new MergeView(c));
-        addTile(R.string.meetune_game_flappy, R.string.meetune_flappy_sub, R.string.meetune_flappy_hint,
+        addTile(R.string.streamcloud_music_game_flappy, R.string.streamcloud_music_flappy_sub, R.string.streamcloud_music_flappy_hint,
                 R.drawable.ic_game_flappy, () -> new FlappyView(c));
-        addTile(R.string.meetune_game_snake, R.string.meetune_snake_sub, R.string.meetune_snake_hint,
+        addTile(R.string.streamcloud_music_game_snake, R.string.streamcloud_music_snake_sub, R.string.streamcloud_music_snake_hint,
                 R.drawable.ic_game_snake, () -> new SnakeView(c));
-        addTile(R.string.meetune_game_runner, R.string.meetune_runner_sub, R.string.meetune_runner_hint,
+        addTile(R.string.streamcloud_music_game_runner, R.string.streamcloud_music_runner_sub, R.string.streamcloud_music_runner_hint,
                 R.drawable.ic_game_runner, () -> new RunnerView(c));
-        addTile(R.string.meetune_game_blocks, R.string.meetune_blocks_sub, R.string.meetune_blocks_hint,
+        addTile(R.string.streamcloud_music_game_blocks, R.string.streamcloud_music_blocks_sub, R.string.streamcloud_music_blocks_hint,
                 R.drawable.ic_game_blocks, () -> new BlocksView(c));
-        addTile(R.string.meetune_game_bricks, R.string.meetune_bricks_sub, R.string.meetune_bricks_hint,
+        addTile(R.string.streamcloud_music_game_bricks, R.string.streamcloud_music_bricks_sub, R.string.streamcloud_music_bricks_hint,
                 R.drawable.ic_game_bricks, () -> new BricksView(c));
-        addTile(R.string.meetune_game_mines, R.string.meetune_mines_sub, R.string.meetune_mines_hint,
+        addTile(R.string.streamcloud_music_game_mines, R.string.streamcloud_music_mines_sub, R.string.streamcloud_music_mines_hint,
                 R.drawable.ic_game_mines, () -> new MinesView(c));
-        addTile(R.string.meetune_game_pairs, R.string.meetune_pairs_sub, R.string.meetune_pairs_hint,
+        addTile(R.string.streamcloud_music_game_pairs, R.string.streamcloud_music_pairs_sub, R.string.streamcloud_music_pairs_hint,
                 R.drawable.ic_game_pairs, () -> new PairsView(c));
     }
 
@@ -107,7 +107,7 @@ public final class GamesPage extends LinearLayout {
     public void setOnSelectionChanged(Runnable listener) {
         onSelectionChanged = () -> {
             findViewById(R.id.game_back).setContentDescription(getResources().getString(
-                    game != null ? R.string.meetune_games_return_picker : R.string.meetune_games_return_song));
+                    game != null ? R.string.streamcloud_music_games_return_picker : R.string.meetune_games_return_song));
             listener.run();
         };
     }
@@ -145,16 +145,16 @@ public final class GamesPage extends LinearLayout {
     }
 
     private void updateRound() {
-        stat((TextView) findViewById(R.id.game_score), R.string.meetune_games_score, game.score);
-        stat((TextView) findViewById(R.id.game_best), R.string.meetune_games_best, game.best());
+        stat((TextView) findViewById(R.id.game_score), R.string.streamcloud_music_games_score, game.score);
+        stat((TextView) findViewById(R.id.game_best), R.string.streamcloud_music_games_best, game.best());
         boolean ended = game.paused || game.over;
         pause.setVisibility(ended ? INVISIBLE : VISIBLE);
         overlay.setVisibility(ended ? VISIBLE : GONE);
         if (ended) {
-            result.setText(game.paused ? R.string.meetune_games_paused
-                    : game.won ? R.string.meetune_games_won : R.string.meetune_games_over);
-            resultScore.setText(getResources().getString(R.string.meetune_games_score) + " " + game.score
-                    + "  ·  " + getResources().getString(R.string.meetune_games_best) + " " + game.best());
+            result.setText(game.paused ? R.string.streamcloud_music_games_paused
+                    : game.won ? R.string.streamcloud_music_games_won : R.string.streamcloud_music_games_over);
+            resultScore.setText(getResources().getString(R.string.streamcloud_music_games_score) + " " + game.score
+                    + "  ·  " + getResources().getString(R.string.streamcloud_music_games_best) + " " + game.best());
             resume.setVisibility(game.paused ? VISIBLE : GONE);
             paintCard();
         }
@@ -216,7 +216,7 @@ public final class GamesPage extends LinearLayout {
         hint.setVisibility(GONE);
         scores.setVisibility(GONE);
         pause.setVisibility(GONE);
-        title.setText(R.string.meetune_games);
+        title.setText(R.string.streamcloud_music_games);
         picker.setVisibility(VISIBLE);
         onSelectionChanged.run();
     }

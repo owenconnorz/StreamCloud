@@ -726,14 +726,14 @@ public final class PlayerPages {
         rows.add(SettingsRow.<Integer>choice(context.getString(R.string.meetune_spatial))
                 .option(context.getString(R.string.mobile_menu_off),
                         context.getString(R.string.mobile_settings_spatial_off_desc), com.newtube.mobile.ui.meetune.MeeTuneSpatial.OFF)
-                .option(context.getString(R.string.meetune_spatial_light),
-                        context.getString(R.string.meetune_spatial_light_summary), com.newtube.mobile.ui.meetune.MeeTuneSpatial.LIGHT)
-                .option(context.getString(R.string.meetune_spatial_strong),
-                        context.getString(R.string.meetune_spatial_strong_summary), com.newtube.mobile.ui.meetune.MeeTuneSpatial.STRONG)
-                .option(context.getString(R.string.meetune_spatial_cinema),
-                        context.getString(R.string.meetune_spatial_cinema_summary), com.newtube.mobile.ui.meetune.MeeTuneSpatial.CINEMA)
-                .option(context.getString(R.string.meetune_spatial_wide),
-                        context.getString(R.string.meetune_spatial_wide_summary), com.newtube.mobile.ui.meetune.MeeTuneSpatial.WIDE)
+                .option(context.getString(R.string.streamcloud_music_spatial_light),
+                        context.getString(R.string.streamcloud_music_spatial_light_summary), com.newtube.mobile.ui.meetune.MeeTuneSpatial.LIGHT)
+                .option(context.getString(R.string.streamcloud_music_spatial_strong),
+                        context.getString(R.string.streamcloud_music_spatial_strong_summary), com.newtube.mobile.ui.meetune.MeeTuneSpatial.STRONG)
+                .option(context.getString(R.string.streamcloud_music_spatial_cinema),
+                        context.getString(R.string.streamcloud_music_spatial_cinema_summary), com.newtube.mobile.ui.meetune.MeeTuneSpatial.CINEMA)
+                .option(context.getString(R.string.streamcloud_music_spatial_wide),
+                        context.getString(R.string.streamcloud_music_spatial_wide_summary), com.newtube.mobile.ui.meetune.MeeTuneSpatial.WIDE)
                 .bind(() -> AudioPreferences.getSpatialLevel(context),
                         level -> AudioPreferences.setSpatialLevel(context, level)));
         // MEETUBE(issue #256): which track a dubbed video starts on; a pick in the player still wins.
@@ -1304,7 +1304,7 @@ public final class PlayerPages {
                 PlayerPages::editGeminiKey));
         // MEETUBE(parts off): MeeTune and Shorts can each go away entirely.
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_parts)));
-        rows.add(SettingsRow.toggle(context.getString(R.string.meetune_name),
+        rows.add(SettingsRow.toggle(context.getString(R.string.streamcloud_music_name),
                 context.getString(R.string.mobile_settings_meetune_on_summary),
                 () -> !com.newtube.mobile.ui.meetune.MeeTune.off(context),
                 on -> com.newtube.mobile.ui.meetune.MeeTune.setOff(context, !on)));

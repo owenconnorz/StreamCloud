@@ -155,7 +155,7 @@ public class MeeTuneWidget extends AppWidgetProvider {
         boolean any = state.length > 1;
         boolean live = any && (Boolean) state[4];
         boolean playing = any && (Boolean) state[3];
-        views.setTextViewText(R.id.mt_widget_title, any ? (String) state[0] : context.getString(R.string.meetune_name));
+        views.setTextViewText(R.id.mt_widget_title, any ? (String) state[0] : context.getString(R.string.streamcloud_music_name));
         views.setTextViewText(R.id.mt_widget_artist, any ? Objects.toString(state[1], "")
                 : context.getString(R.string.widget_nothing_playing));
         Bitmap art = any ? (Bitmap) state[2] : null;

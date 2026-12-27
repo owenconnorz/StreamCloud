@@ -215,10 +215,10 @@ public final class MeeTuneLibrary {
     /** The Library's "On this phone" row: New playlist, then pinned cards, then the rest (newest first). */
     static MusicApi.Shelf shelf(Context c) {
         MusicApi.Shelf shelf = new MusicApi.Shelf();
-        shelf.title = c.getString(R.string.meetune_on_phone);
+        shelf.title = c.getString(R.string.streamcloud_music_on_phone);
         MusicApi.Item make = new MusicApi.Item();
         make.kind = MusicApi.CARD;
-        make.title = c.getString(R.string.meetune_new_playlist);
+        make.title = c.getString(R.string.streamcloud_music_new_playlist);
         make.browseId = NEW;
         make.icon = R.drawable.ic_meetune_card_add;
         shelf.items.add(make);
@@ -338,12 +338,12 @@ public final class MeeTuneLibrary {
         PopupWindow popup = MeeTuneSongMenu.glassPopup(a, content, 264, 28);
         List<MusicApi.Item> one = new ArrayList<>();
         one.add(song);
-        MeeTuneSongMenu.row(content, R.drawable.ic_mobile_add, a.getString(R.string.meetune_new_playlist), null, () -> {
+        MeeTuneSongMenu.row(content, R.drawable.ic_mobile_add, a.getString(R.string.streamcloud_music_new_playlist), null, () -> {
             popup.dismiss();
             askName(a, null, name -> {
                 String id = create(a, name);
                 add(a, id, one);
-                MobileSnackbar.show(a, a.getString(R.string.meetune_added_to, name));
+                MobileSnackbar.show(a, a.getString(R.string.streamcloud_music_added_to, name));
             });
         });
         for (MusicApi.Item card : shelf(a).items) {
@@ -351,7 +351,7 @@ public final class MeeTuneLibrary {
             MeeTuneSongMenu.row(content, R.drawable.ic_player_queue, card.title, card.subtitle, () -> {
                 popup.dismiss();
                 MobileSnackbar.show(a, a.getString(add(a, card.browseId, one) > 0
-                        ? R.string.meetune_added_to : R.string.meetune_already_in, card.title));
+                        ? R.string.streamcloud_music_added_to : R.string.streamcloud_music_already_in, card.title));
             });
         }
         MeeTuneSongMenu.place(a, popup, null, true);
@@ -364,18 +364,18 @@ public final class MeeTuneLibrary {
         LinearLayout content = new LinearLayout(a);
         PopupWindow popup = MeeTuneSongMenu.glassPopup(a, content, 250, 28);
         boolean pinned = isPinned(a, id);
-        MeeTuneSongMenu.row(content, R.drawable.ic_menu_pin, a.getString(pinned ? R.string.meetune_unpin : R.string.meetune_pin), null, () -> {
+        MeeTuneSongMenu.row(content, R.drawable.ic_menu_pin, a.getString(pinned ? R.string.streamcloud_music_unpin : R.string.streamcloud_music_pin), null, () -> {
             popup.dismiss();
             setPinned(a, id, !pinned);
         });
         if (isPlaylist(id)) {
-            MeeTuneSongMenu.row(content, R.drawable.ic_menu_edit, a.getString(R.string.meetune_rename), null, () -> {
+            MeeTuneSongMenu.row(content, R.drawable.ic_menu_edit, a.getString(R.string.streamcloud_music_rename), null, () -> {
                 popup.dismiss();
                 askName(a, card.title, name -> rename(a, id, name));
             });
         }
         MeeTuneSongMenu.row(content, R.drawable.ic_meetune_delete, a.getString(isPlaylist(id)
-                ? R.string.meetune_delete_playlist : R.string.meetune_unsave_phone), null, () -> {
+                ? R.string.streamcloud_music_delete_playlist : R.string.meetune_unsave_phone), null, () -> {
             popup.dismiss();
             delete(a, id);
         });
@@ -384,8 +384,8 @@ public final class MeeTuneLibrary {
 
     /** The playlist name box: {@code done} with a name that is not blank. */
     static void askName(Activity a, @Nullable String current, Consumer<String> done) {
-        askText(a, a.getString(current == null ? R.string.meetune_new_playlist : R.string.meetune_rename), a.getString(R.string.meetune_playlist_name),
-                current, current == null ? R.string.meetune_create : R.string.meetune_rename, done);
+        askText(a, a.getString(current == null ? R.string.streamcloud_music_new_playlist : R.string.streamcloud_music_rename), a.getString(R.string.streamcloud_music_playlist_name),
+                current, current == null ? R.string.streamcloud_music_create : R.string.streamcloud_music_rename, done);
     }
 
     /** A box for one line of text: {@code done} with it when it is not blank. */
@@ -427,10 +427,10 @@ public final class MeeTuneLibrary {
             });
             return;
         }
-        Toast.makeText(a, R.string.meetune_spotify_loading, Toast.LENGTH_SHORT).show();
+        Toast.makeText(a, R.string.streamcloud_music_spotify_loading, Toast.LENGTH_SHORT).show();
         MeeTune.run(a, () -> MeeTuneSpotify.playlists(a), (lists, error) -> {
             if (lists == null || lists.isEmpty()) {
-                Toast.makeText(a, lists == null ? R.string.meetune_spotify_import_failed : R.string.meetune_spotify_none,
+                Toast.makeText(a, lists == null ? R.string.streamcloud_music_spotify_import_failed : R.string.streamcloud_music_spotify_none,
                         Toast.LENGTH_LONG).show();
                 return;
             }
@@ -441,9 +441,9 @@ public final class MeeTuneLibrary {
                 names[i] = p.name + " (" + a.getResources().getQuantityString(R.plurals.meetune_playlist_count, p.count, p.count) + ")";
             }
             new MaterialAlertDialogBuilder(a, R.style.MobileAlertDialog_GlassCheck)
-                    .setTitle(R.string.meetune_spotify_import)
+                    .setTitle(R.string.streamcloud_music_spotify_import)
                     .setMultiChoiceItems(names, picked, (d, which, on) -> picked[which] = on)
-                    .setPositiveButton(R.string.meetune_import_action, (d, w) -> {
+                    .setPositiveButton(R.string.streamcloud_music_import_action, (d, w) -> {
                         List<MeeTuneSpotify.Playlist> chosen = new ArrayList<>();
                         for (int i = 0; i < picked.length; i++) if (picked[i]) chosen.add(lists.get(i));
                         if (chosen.isEmpty()) return;
@@ -475,9 +475,9 @@ public final class MeeTuneLibrary {
             }
             String browseId = spotifyPlaylist(app, from);
             add(app, browseId, found);
-            message = app.getString(R.string.meetune_spotify_imported, from.name, found.size(), tracks.size());
+            message = app.getString(R.string.streamcloud_music_spotify_imported, from.name, found.size(), tracks.size());
         } catch (Exception e) {
-            message = app.getString(R.string.meetune_spotify_import_failed);
+            message = app.getString(R.string.streamcloud_music_spotify_import_failed);
         }
         String text = message;
         MAIN.post(() -> Toast.makeText(app, text, Toast.LENGTH_LONG).show());

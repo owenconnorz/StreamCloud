@@ -29,7 +29,7 @@ final class BricksView extends GameView {
 
     BricksView(Context context) {
         super(context, "bricks", SIZE, SIZE);
-        launchLabel = context.getString(R.string.meetune_games_tap_launch);
+        launchLabel = context.getString(R.string.streamcloud_music_games_tap_launch);
     }
 
     @Override

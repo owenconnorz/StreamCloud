@@ -153,9 +153,9 @@ public final class MeeTuneSpotify {
         }
         String store = pkg;
         new MaterialAlertDialogBuilder(activity, R.style.MobileAlertDialog)
-                .setTitle(R.string.meetune_spotify)
-                .setMessage(activity.getString(R.string.meetune_spotify_old_webview, version))
-                .setPositiveButton(R.string.meetune_spotify_update_webview, (d, w) -> {
+                .setTitle(R.string.streamcloud_music_spotify)
+                .setMessage(activity.getString(R.string.streamcloud_music_spotify_old_webview, version))
+                .setPositiveButton(R.string.streamcloud_music_spotify_update_webview, (d, w) -> {
                     try {
                         activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + store)));
                     } catch (RuntimeException e) { // no store app

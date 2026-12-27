@@ -72,7 +72,7 @@ public final class KaraokeChip extends LinearLayout {
                     a.getString(R.string.meetune_karaoke_off_message), android.R.string.cancel,
                     R.string.meetune_karaoke_off_action, () -> {
                         MeeTuneKaraoke.setOn(false);
-                        MobileSnackbar.show(a, R.string.meetune_karaoke_off_snack);
+                        MobileSnackbar.show(a, R.string.streamcloud_music_karaoke_off_snack);
                     });
         });
         boolean preparing = MeeTuneKaraoke.isPreparing();

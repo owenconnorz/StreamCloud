@@ -144,7 +144,7 @@ final class MergeView extends GameView {
         if (reachedTarget) {
             paint.setColor(ink);
             paint.setTextSize(15);
-            canvas.drawText(getResources().getString(R.string.meetune_games_2048_win), 180, 379, paint);
+            canvas.drawText(getResources().getString(R.string.streamcloud_music_games_2048_win), 180, 379, paint);
         }
     }
 }

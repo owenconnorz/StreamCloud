@@ -141,7 +141,7 @@ final class MeeTuneLocal {
                 shown[i] = !hidden.contains(folders[i]);
             }
             new com.google.android.material.dialog.MaterialAlertDialogBuilder(activity, R.style.MobileAlertDialog_GlassCheck)
-                    .setTitle(R.string.meetune_local_folders)
+                    .setTitle(R.string.streamcloud_music_local_folders)
                     .setMultiChoiceItems(labels, shown, (d, which, on) -> shown[which] = on)
                     .setPositiveButton(android.R.string.ok, (d, w) -> {
                         Set<String> now = new HashSet<>(hidden); // keeps folders that are empty or gone for now

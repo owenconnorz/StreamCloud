@@ -383,7 +383,7 @@ public final class NavStyle {
     public static final class Preview extends View {
         private static final int[] ICONS = {R.drawable.ic_nav_home, R.drawable.ic_nav_shorts,
                 R.drawable.ic_nav_subscriptions, R.drawable.ic_nav_you};
-        private static final int[] LABELS = {R.string.meetune_home, R.string.mobile_settings_buttons_tab_shorts,
+        private static final int[] LABELS = {R.string.streamcloud_music_home, R.string.mobile_settings_buttons_tab_shorts,
                 R.string.mobile_settings_video_layout_subscriptions, R.string.mobile_nav_you};
         private final float mDp;
         private final boolean mLight;

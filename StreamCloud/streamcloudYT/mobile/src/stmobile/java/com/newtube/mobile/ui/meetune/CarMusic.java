@@ -190,7 +190,7 @@ public final class CarMusic {
         if (!make) {
             return null;
         }
-        id = MeeTuneLibrary.create(context, context.getString(R.string.meetune_liked));
+        id = MeeTuneLibrary.create(context, context.getString(R.string.streamcloud_music_liked));
         MeeTune.prefs(context).edit().putString("car_liked", id).apply();
         return id;
     }

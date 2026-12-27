@@ -375,7 +375,7 @@ public final class DownloadPicker {
                               long bytes, boolean song) {
         if (song) { // MEETUNE: a song only says where it will be; MeeTune's Library has its Downloads
             if (alreadyHere) {
-                MobileSnackbar.show(context, R.string.meetune_download_already_here);
+                MobileSnackbar.show(context, R.string.streamcloud_music_download_already_here);
                 return;
             }
             DownloadItem item = DownloadItem.create(video.videoId, title != null ? title : video.videoId,
@@ -384,7 +384,7 @@ public final class DownloadPicker {
             MobileDownloadService.enqueue(context, item);
             DownloadDescription.save(context, video.videoId, sDescription);
             MobileSnackbar.show(context, AutoDownload.mustWait(context)
-                    ? R.string.mobile_download_wifi_wait : R.string.meetune_download_started);
+                    ? R.string.mobile_download_wifi_wait : R.string.streamcloud_music_download_started);
             return;
         }
         if (alreadyHere) {

@@ -124,7 +124,7 @@
 
                 <TextView
                     style="@style/WidgetTileLabel"
-                    android:text="@string/meetune_name" />
+                    android:text="@string/streamcloud_music_name" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

@@ -262,7 +262,7 @@ public final class NavFold implements NavHider.Morph {
                 home.setState(new int[] {android.R.attr.state_checked});
                 icon.setImageDrawable(home.getCurrent());
             }
-            mTabFab.setContentDescription(mBar.getContext().getString(R.string.meetune_home));
+            mTabFab.setContentDescription(mBar.getContext().getString(R.string.streamcloud_music_home));
         }
     }
 

@@ -195,7 +195,7 @@ public final class MeeTune {
     static void pinShortcut(Activity activity) {
         if (!com.newtube.mobile.ui.common.AppShortcuts.pinMeeTune(activity)) {
             // a launcher that can't pin one: the icon's own menu still has it
-            com.newtube.mobile.ui.common.MobileSnackbar.show(activity, R.string.meetune_home_shortcut_summary);
+            com.newtube.mobile.ui.common.MobileSnackbar.show(activity, R.string.streamcloud_music_home_shortcut_summary);
         }
     }
 
@@ -513,7 +513,7 @@ public final class MeeTune {
             if (!artists.add(seed.artist != null ? seed.artist.toLowerCase(java.util.Locale.ROOT) : seed.videoId)) continue;
             rows.add(HOME_EXTRAS.submit(() -> {
                 MusicApi.Shelf shelf = new MusicApi.Shelf();
-                shelf.strapline = context.getString(R.string.meetune_because_played);
+                shelf.strapline = context.getString(R.string.streamcloud_music_because_played);
                 shelf.title = songName(seed.title);
                 for (MusicApi.Item item : MusicApi.radio(context, seed.videoId, "RDAMVM" + seed.videoId)) {
                     if (!heard.contains(item.videoId) && shelf.items.size() < 12) shelf.items.add(item);
@@ -727,7 +727,7 @@ public final class MeeTune {
         }, (id, error) -> {
             if (id == null) {
                 sVideoSongLoading = false;
-                com.newtube.mobile.ui.common.MobileSnackbar.show(activity, R.string.meetune_video_song_none);
+                com.newtube.mobile.ui.common.MobileSnackbar.show(activity, R.string.streamcloud_music_video_song_none);
                 return;
             }
             MusicApi.Item song = new MusicApi.Item();
@@ -1129,8 +1129,8 @@ public final class MeeTune {
         int percent = Math.max(0, download.progressPercent());
         boolean moving = download.state == com.newtube.mobile.downloads.DownloadItem.STATE_DOWNLOADING
                 && download.bytesPerSec >= 1f;
-        String state = download.isFailed() ? context.getString(R.string.meetune_download_failed)
-                : !coming ? null : context.getString(R.string.meetune_downloading, percent);
+        String state = download.isFailed() ? context.getString(R.string.streamcloud_music_download_failed)
+                : !coming ? null : context.getString(R.string.streamcloud_music_downloading, percent);
         long left = moving ? download.secondsLeft() : -1;
         if (left >= 0) {
             state += " • " + context.getString(R.string.mobile_download_time_left,
@@ -1196,8 +1196,8 @@ public final class MeeTune {
             MusicApi.Shelf head = new MusicApi.Shelf();
             head.header = true;
             MusicApi.Item top = new MusicApi.Item();
-            top.title = context.getString(R.string.meetune_downloads);
-            top.meta = context.getString(R.string.meetune_car_songs, shelf.items.size());
+            top.title = context.getString(R.string.streamcloud_music_downloads);
+            top.meta = context.getString(R.string.streamcloud_music_car_songs, shelf.items.size());
             head.items.add(top);
             shelves.add(head);
             shelves.add(shelf);
@@ -1331,8 +1331,8 @@ public final class MeeTune {
                 if (like) LIKED.remove(videoId); else LIKED.add(videoId);
                 changed.run();
             }
-            com.newtube.mobile.ui.common.MobileSnackbar.show(a, ok == null ? R.string.meetune_rate_failed
-                    : like ? R.string.meetune_liked_done : R.string.meetune_unliked);
+            com.newtube.mobile.ui.common.MobileSnackbar.show(a, ok == null ? R.string.streamcloud_music_rate_failed
+                    : like ? R.string.streamcloud_music_liked_done : R.string.streamcloud_music_unliked);
         });
     }
 
@@ -1631,7 +1631,7 @@ public final class MeeTune {
     /** The name beside the heart, up to 10 characters (Customization); unset, "MeeTune". */
     static String brandLabel(Context context) {
         return com.newtube.mobile.ui.common.BrandLabel.or(prefs(context).getString("brand_label", null),
-                context.getString(R.string.meetune_name));
+                context.getString(R.string.streamcloud_music_name));
     }
 
     static void setBrandLabel(Context context, String label) {

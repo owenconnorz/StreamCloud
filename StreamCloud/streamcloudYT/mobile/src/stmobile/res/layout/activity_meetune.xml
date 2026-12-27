@@ -251,7 +251,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="?attr/appFontMedium"
                     android:maxLines="1"
-                    android:text="@string/meetune_name"
+                    android:text="@string/streamcloud_music_name"
                     android:textColor="@color/mobile_color_on_surface"
                     android:textSize="15sp" />
 
@@ -510,7 +510,7 @@
         android:layout_height="56dp"
         android:layout_gravity="bottom|start"
         android:alpha="0"
-        android:contentDescription="@string/meetune_home"
+        android:contentDescription="@string/streamcloud_music_home"
         android:elevation="6dp"
         android:visibility="gone"
         app:glassCornerRadius="?attr/meetubeNavCorner"
@@ -625,7 +625,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/meetune_play_pause"
+                android:contentDescription="@string/streamcloud_music_play_pause"
                 android:padding="10dp"
                 android:src="@drawable/ic_meetune_pause"
                 android:tint="@color/mobile_color_on_surface" />
@@ -635,7 +635,7 @@
                 android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/meetune_like"
+                android:contentDescription="@string/streamcloud_music_like"
                 android:padding="11dp"
                 android:src="@drawable/ic_meetune_heart"
                 android:tint="@color/mobile_color_on_surface" />

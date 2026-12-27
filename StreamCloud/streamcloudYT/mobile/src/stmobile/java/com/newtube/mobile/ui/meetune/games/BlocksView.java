@@ -37,7 +37,7 @@ final class BlocksView extends GameView {
 
     BlocksView(Context context) {
         super(context, "blocks", COLS * CELL, HEADER + ROWS * CELL);
-        startLabel = context.getString(R.string.meetune_games_tap_start);
+        startLabel = context.getString(R.string.streamcloud_music_games_tap_start);
     }
 
     @Override
@@ -55,7 +55,7 @@ final class BlocksView extends GameView {
     }
 
     private void updateStats() {
-        stats = getContext().getString(R.string.meetune_games_blocks_stats, level(), lines);
+        stats = getContext().getString(R.string.streamcloud_music_games_blocks_stats, level(), lines);
     }
 
     private void spawn() {

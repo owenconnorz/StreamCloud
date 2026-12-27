@@ -172,7 +172,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/meetune_like"
+                    android:contentDescription="@string/streamcloud_music_like"
                     android:padding="9dp"
                     android:src="@drawable/ic_meetune_heart" />
 
@@ -434,7 +434,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/meetune_like"
+                    android:contentDescription="@string/streamcloud_music_like"
                     android:padding="9dp"
                     android:src="@drawable/ic_meetune_heart" />
 

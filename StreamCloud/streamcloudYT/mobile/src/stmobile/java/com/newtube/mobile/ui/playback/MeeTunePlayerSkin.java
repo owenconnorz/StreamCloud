@@ -2168,7 +2168,7 @@ public final class MeeTunePlayerSkin {
         mRomanized = MeeTune.romanizedLyrics(context);
         if (mLyrics == null || mLyrics.lines.isEmpty()) {
             mLyricLines.addView(lyricLine(context.getString(mLyricsAsked
-                    ? R.string.meetune_lyrics_none : R.string.meetune_lyrics_finding), 22, 0x99FFFFFF));
+                    ? R.string.streamcloud_music_lyrics_none : R.string.streamcloud_music_lyrics_finding), 22, 0x99FFFFFF));
         } else if (mLyrics.times == null) {
             TextView text = lyricLine(mLyrics.text(mRomanized), 22, 0xE6FFFFFF);
             text.setLineSpacing(0, 1.25f);
@@ -2195,7 +2195,7 @@ public final class MeeTunePlayerSkin {
         }
         mLineRow.setVisibility(lineRowVisibility(mMode));
         // While they load, the line over the bar says so; then the sung line takes over (or it goes).
-        if (lyricsLoading()) showLine(context.getString(R.string.meetune_lyrics_coming));
+        if (lyricsLoading()) showLine(context.getString(R.string.streamcloud_music_lyrics_coming));
         else showLine(""); // the sung line (if timed) comes in on the next follow
         followLyrics(mControls.position());
         if (mLyricsAsked && (mLyrics == null || mLyrics.lines.isEmpty()) && mMode == NORMAL) offerGames();
@@ -2302,7 +2302,7 @@ public final class MeeTunePlayerSkin {
         mGamesHintFor = id;
         mGamesHint = true;
         mLineRow.setVisibility(View.VISIBLE);
-        showLine(mRoot.getContext().getString(R.string.meetune_games_offer));
+        showLine(mRoot.getContext().getString(R.string.streamcloud_music_games_offer));
         mLineRow.postDelayed(() -> {
             if (mGamesHint && id.equals(mVideoId)) endGamesHint();
         }, 6000);
@@ -2592,7 +2592,7 @@ public final class MeeTunePlayerSkin {
 
     private void updateCloseLabel() {
         int label = mMode != GAMES ? R.string.meetune_queue_close : mGamesPage.hasGame()
-                ? R.string.meetune_games_return_picker : R.string.meetune_games_return_song;
+                ? R.string.streamcloud_music_games_return_picker : R.string.meetune_games_return_song;
         mQueueClose.setContentDescription(mRoot.getResources().getString(label));
     }
 
@@ -3234,10 +3234,10 @@ public final class MeeTunePlayerSkin {
             icon = R.drawable.ic_meetune_repeat_one;
             label = R.string.meetune_mode_repeat_one;
         } else if (mode == com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants.PLAYBACK_MODE_PAUSE) {
-            label = R.string.meetune_mode_off;
+            label = R.string.streamcloud_music_mode_off;
         }
         button.setImageResource(icon);
-        button.setImageAlpha(label == R.string.meetune_mode_off ? 0x66 : 0xFF);
+        button.setImageAlpha(label == R.string.streamcloud_music_mode_off ? 0x66 : 0xFF);
         button.setContentDescription(button.getContext().getString(label));
     }
 

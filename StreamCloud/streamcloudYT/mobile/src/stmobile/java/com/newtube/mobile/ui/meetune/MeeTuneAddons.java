@@ -316,14 +316,14 @@ public final class MeeTuneAddons {
     static Addon identify(String pasted) throws IOException {
         Addon a = new Addon();
         a.url = address(pasted);
-        if (a.url == null) throw new Refused(R.string.meetune_source_bad_link);
+        if (a.url == null) throw new Refused(R.string.streamcloud_music_source_bad_link);
         a.key = key(a.url);
         a.name = a.host();
         JSONObject manifest = null;
         try {
             manifest = get(endpoint(a, new LinkedHashMap<>(), "manifest.json"));
         } catch (Refused e) {
-            if (e.message == R.string.meetune_source_locked) throw e;
+            if (e.message == R.string.streamcloud_music_source_locked) throw e;
         } catch (IOException ignored) {
             // it may have no manifest: its search says the rest
         }
@@ -335,17 +335,17 @@ public final class MeeTuneAddons {
             Map<String, String> probe = new LinkedHashMap<>();
             probe.put("q", "music");
             if (get(endpoint(a, probe, "search")).optJSONArray("tracks") == null) {
-                throw new Refused(R.string.meetune_source_not_addon);
+                throw new Refused(R.string.streamcloud_music_source_not_addon);
             }
             return a;
         }
-        if (flag(manifest, "bitchordAuth")) throw new Refused(R.string.meetune_source_locked);
+        if (flag(manifest, "bitchordAuth")) throw new Refused(R.string.streamcloud_music_source_locked);
         JSONArray resources = manifest.optJSONArray("resources");
         for (int i = 0; resources != null && i < resources.length(); i++) {
             JSONObject named = resources.optJSONObject(i); // some write {"name":"search"}
             a.resources.put((named != null ? named.optString("name") : resources.optString(i)).toLowerCase(Locale.ROOT));
         }
-        if (!a.plays() && !a.has("lyrics") && !a.has("metadata")) throw new Refused(R.string.meetune_source_not_addon);
+        if (!a.plays() && !a.has("lyrics") && !a.has("metadata")) throw new Refused(R.string.streamcloud_music_source_not_addon);
         a.downloads = manifest.isNull("allowDownloads") || flag(manifest, "allowDownloads");
         if (!manifest.optString("name").trim().isEmpty()) a.name = manifest.optString("name").trim();
         if (manifest.optJSONArray("settings") != null) a.settings = manifest.optJSONArray("settings");
@@ -361,7 +361,7 @@ public final class MeeTuneAddons {
 
     private static HttpUrl endpoint(Addon a, Map<String, String> params, String... path) throws IOException {
         HttpUrl base = HttpUrl.parse(a.url);
-        if (base == null) throw new Refused(R.string.meetune_source_bad_link);
+        if (base == null) throw new Refused(R.string.streamcloud_music_source_bad_link);
         HttpUrl.Builder url = base.newBuilder();
         for (String part : path) url.addPathSegment(part); // one segment each: a track id may hold a "/"
         for (Map.Entry<String, String> param : params.entrySet()) url.setQueryParameter(param.getKey(), param.getValue());
@@ -379,7 +379,7 @@ public final class MeeTuneAddons {
                     wait = Math.min(3_000, after != null && after.matches("\\d{1,4}") ? Long.parseLong(after) * 1000 : 500L << tries);
                 } else {
                     String asks = response.code() == 401 ? response.header("WWW-Authenticate", "") : "";
-                    if (asks.trim().regionMatches(true, 0, "BitChord", 0, 8)) throw new Refused(R.string.meetune_source_locked);
+                    if (asks.trim().regionMatches(true, 0, "BitChord", 0, 8)) throw new Refused(R.string.streamcloud_music_source_locked);
                     if (response.code() == 404) throw new FileNotFoundException("HTTP 404");
                     if (!response.isSuccessful()) throw new IOException("HTTP " + response.code());
                     return response.peekBody(MAX_BODY).string();
@@ -391,7 +391,7 @@ public final class MeeTuneAddons {
 
     private static JSONObject get(HttpUrl url) throws IOException {
         JSONObject json = json(body(url));
-        if (json == null) throw new Refused(R.string.meetune_source_not_addon);
+        if (json == null) throw new Refused(R.string.streamcloud_music_source_not_addon);
         return json;
     }
 
@@ -939,13 +939,13 @@ public final class MeeTuneAddons {
             return null;
         }
         Map<Integer, String> out = new LinkedHashMap<>();
-        if (song.album == null || song.album.isEmpty()) line(out, R.string.meetune_info_album, answer, "album");
-        line(out, R.string.meetune_info_released, answer, "releaseDate", "released", "year");
-        line(out, R.string.meetune_info_genre, answer, "genres", "genre");
-        line(out, R.string.meetune_info_writers, answer, "writers");
-        line(out, R.string.meetune_info_producers, answer, "producers");
-        line(out, R.string.meetune_info_label, answer, "label");
-        line(out, R.string.meetune_info_about, answer, "about", "description");
+        if (song.album == null || song.album.isEmpty()) line(out, R.string.streamcloud_music_info_album, answer, "album");
+        line(out, R.string.streamcloud_music_info_released, answer, "releaseDate", "released", "year");
+        line(out, R.string.streamcloud_music_info_genre, answer, "genres", "genre");
+        line(out, R.string.streamcloud_music_info_writers, answer, "writers");
+        line(out, R.string.streamcloud_music_info_producers, answer, "producers");
+        line(out, R.string.streamcloud_music_info_label, answer, "label");
+        line(out, R.string.streamcloud_music_info_about, answer, "about", "description");
         return out.isEmpty() ? null : out;
     }
 
@@ -1007,7 +1007,7 @@ public final class MeeTuneAddons {
      */
     static void download(Context context, MusicApi.Item song) throws IOException {
         Stream stream = keeps(context, song.videoId) ? open(context, song.videoId) : null;
-        if (stream == null || stream.mime != null) throw new Refused(R.string.meetune_source_no_download);
+        if (stream == null || stream.mime != null) throw new Refused(R.string.streamcloud_music_source_no_download);
         Matcher file = Pattern.compile("\\.([A-Za-z0-9]{2,4})$").matcher(stream.url.replaceFirst("[?#].*$", ""));
         String type = file.find() ? extension(file.group(1)) : null;
         if (type == null) type = extension(stream.says);
@@ -1017,7 +1017,7 @@ public final class MeeTuneAddons {
                 type = extension(response.header("Content-Type", ""));
             }
         }
-        if (type == null) throw new Refused(R.string.meetune_source_no_download);
+        if (type == null) throw new Refused(R.string.streamcloud_music_source_no_download);
         String name = (song.artist != null && !song.artist.isEmpty() ? song.artist + " - " : "") + song.title;
         name = name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
         if (name.length() > 100) name = name.substring(0, 100).trim();

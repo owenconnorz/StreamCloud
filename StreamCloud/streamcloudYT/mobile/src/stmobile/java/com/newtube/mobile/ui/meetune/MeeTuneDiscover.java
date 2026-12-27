@@ -73,8 +73,8 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
     static MusicApi.Shelf card(Context context) {
         MusicApi.Item card = new MusicApi.Item();
         card.kind = MusicApi.CARD;
-        card.title = context.getString(R.string.meetune_discover);
-        card.subtitle = context.getString(R.string.meetune_discover_summary);
+        card.title = context.getString(R.string.streamcloud_music_discover);
+        card.subtitle = context.getString(R.string.streamcloud_music_discover_summary);
         card.browseId = PAGE;
         List<MusicApi.Shelf> played = MeeTune.history(context);
         card.art = played.isEmpty() ? null : played.get(0).items.get(0).art;
@@ -187,7 +187,7 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
         root.addView(mLoading, new FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER));
         mEmpty = text(15, 0xB3FFFFFF, false);
         mEmpty.setGravity(Gravity.CENTER);
-        mEmpty.setText(R.string.meetune_discover_empty);
+        mEmpty.setText(R.string.streamcloud_music_discover_empty);
         mEmpty.setVisibility(View.GONE);
         FrameLayout.LayoutParams emptyLp = new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER);
         emptyLp.setMargins(dp(32), 0, dp(32), 0);
@@ -216,7 +216,7 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
         close.setOnClickListener(v -> finish());
         bar.addView(close, new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.START | Gravity.CENTER_VERTICAL));
         TextView title = text(17, 0xFFFFFFFF, true);
-        title.setText(R.string.meetune_discover);
+        title.setText(R.string.streamcloud_music_discover);
         bar.addView(title, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         // Lyrics: the close's mirror; flips the cover over to the song's words (a sideways swipe on it too).
         ImageView lyrics = button(R.drawable.ic_meetune_lyrics, 44, 24);
@@ -271,14 +271,14 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
 
         // Play alone, a bare icon over the bar's glow: songs change by swiping, as a feed does.
         mPlay = glowIcon(R.drawable.ic_meetune_pause, 20);
-        mPlay.setContentDescription(getString(R.string.meetune_play_pause));
+        mPlay.setContentDescription(getString(R.string.streamcloud_music_play_pause));
         mPlay.setOnClickListener(v -> togglePlay());
         box.addView(wrap(mPlay, dp(112)), new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         mLike = button(R.drawable.ic_meetune_heart, 48, 24);
-        mLike.setContentDescription(getString(R.string.meetune_like));
+        mLike.setContentDescription(getString(R.string.streamcloud_music_like));
         mLike.setOnClickListener(v -> {
             MusicApi.Item song = current();
             if (song != null) MeeTune.toggleLike(this, song, this::bindControls);
@@ -290,7 +290,7 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
             if (song != null) MeeTuneLibrary.addSheet(this, song);
         });
         ImageView full = button(R.drawable.ic_meetune_mark, 48, 24); // MeeTune's mark, white like the rest: its player
-        full.setContentDescription(getString(R.string.meetune_discover_open));
+        full.setContentDescription(getString(R.string.streamcloud_music_discover_open));
         full.setOnClickListener(v -> openInPlayer());
         for (View b : new View[] {mLike, add, full}) {
             row.addView(wrap(b, dp(48)), new LinearLayout.LayoutParams(0, dp(48), 1f));
@@ -414,7 +414,7 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
         up.setRotation(-90);
         pill.addView(up, new LinearLayout.LayoutParams(dp(18), dp(18)));
         TextView words = text(14, 0xFFFFFFFF, true);
-        words.setText(R.string.meetune_discover_swipe_hint);
+        words.setText(R.string.streamcloud_music_discover_swipe_hint);
         LinearLayout.LayoutParams wordsLp = new LinearLayout.LayoutParams(-2, -2);
         wordsLp.setMarginStart(dp(8));
         pill.addView(words, wordsLp);
@@ -766,7 +766,7 @@ public final class MeeTuneDiscover extends MobileActivity implements HomePreview
         mLyricLit = -1;
         List<CharSequence> lines = mLyricLines;
         if (lines == null) {
-            TextView note = lyricLine(getString(mLyricsAsked ? R.string.meetune_lyrics_none : R.string.meetune_lyrics_finding));
+            TextView note = lyricLine(getString(mLyricsAsked ? R.string.streamcloud_music_lyrics_none : R.string.streamcloud_music_lyrics_finding));
             note.setTextColor(0xB3FFFFFF);
             card.lines.addView(note);
             card.scroll.setTag(null);

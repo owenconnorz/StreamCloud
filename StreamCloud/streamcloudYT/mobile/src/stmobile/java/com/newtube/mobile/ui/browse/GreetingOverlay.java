@@ -72,7 +72,7 @@ public final class GreetingOverlay {
         mContent.addView(mStats);
         frost(mStats);
         ((TextView) mStats.findViewById(R.id.stats_hero_label)).setText(
-                meeTune ? R.string.meetune_stats_hero_label : R.string.mobile_stats_hero_label);
+                meeTune ? R.string.streamcloud_music_stats_hero_label : R.string.mobile_stats_hero_label);
         mTimer = LayoutInflater.from(activity).inflate(R.layout.item_mobile_greet_focus, mContent, false);
         mContent.addView(mTimer);
         frost(mTimer);
@@ -261,7 +261,7 @@ public final class GreetingOverlay {
         TextView label = mTimer.findViewById(R.id.focus_label);
         android.widget.ImageButton toggle = mTimer.findViewById(R.id.focus_toggle);
         if (running) {
-            String remaining = endOfSong ? mActivity.getString(R.string.meetune_sleep_end_of_song)
+            String remaining = endOfSong ? mActivity.getString(R.string.streamcloud_music_sleep_end_of_song)
                     : String.format(java.util.Locale.getDefault(), "%d:%02d", left / 60_000, left / 1000 % 60);
             label.setText(mActivity.getString(
                     mMeeTune ? R.string.meetune_sleep_running : R.string.mobile_focus_running, remaining));
@@ -306,9 +306,9 @@ public final class GreetingOverlay {
         ViewGroup numbers = mStats.findViewById(R.id.stats_numbers);
         numbers.removeAllViews();
         number(numbers, UsageStats.duration(playbackMs(0)),
-                mMeeTune ? R.string.meetune_stats_listened : R.string.mobile_stats_watched);
+                mMeeTune ? R.string.streamcloud_music_stats_listened : R.string.mobile_stats_watched);
         number(numbers, String.valueOf(itemCount(0)),
-                mMeeTune ? R.string.meetune_filter_songs : R.string.mobile_stats_videos);
+                mMeeTune ? R.string.streamcloud_music_filter_songs : R.string.mobile_stats_videos);
         number(numbers, UsageStats.duration(week / 7), R.string.mobile_stats_avg);
         ((TextView) mStats.findViewById(R.id.stats_week_title)).setText(
                 context.getString(R.string.mobile_stats_week_title, UsageStats.duration(week)));
@@ -371,7 +371,7 @@ public final class GreetingOverlay {
         day.add(java.util.Calendar.DAY_OF_YEAR, -daysAgo);
         String name = daysAgo == 0 ? context.getString(R.string.mobile_stats_today)
                 : new java.text.SimpleDateFormat("EEE d MMM", java.util.Locale.getDefault()).format(day.getTime());
-        footer.setText(context.getString(mMeeTune ? R.string.meetune_stats_day : R.string.mobile_stats_day, name,
+        footer.setText(context.getString(mMeeTune ? R.string.streamcloud_music_stats_day : R.string.mobile_stats_day, name,
                 UsageStats.duration(screenMs(daysAgo)), UsageStats.duration(playbackMs(daysAgo)),
                 String.valueOf(itemCount(daysAgo))));
     }
