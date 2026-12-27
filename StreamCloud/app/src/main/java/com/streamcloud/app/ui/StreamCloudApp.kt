@@ -4090,19 +4090,20 @@ private fun selectStreamCloudNavTab(
     isTv: Boolean,
 ) {
     if (route == Tab.Music.route) {
-        val musicActivity = if (isTv) {
-            "com.nuvio.tv.MainActivity"
-        } else {
-            "com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity"
-        }
-        try {
-            context.startActivity(
-                android.content.Intent().setClassName(
-                    context.packageName,
-                    musicActivity,
-                ),
-            )
-        } catch (failure: android.content.ActivityNotFoundException) {
+          try {
+              val intent = if (isTv) {
+                  android.content.Intent().setClassName(
+                      context.packageName,
+                      "com.nuvio.tv.MainActivity",
+                  )
+              } else {
+                  android.content.Intent(
+                      context,
+                      com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity::class.java,
+                  )
+              }
+              context.startActivity(intent)
+            } catch (failure: android.content.ActivityNotFoundException) {
             android.util.Log.e("StreamCloud", "StreamCloud Music is not available in this app build.", failure)
             android.widget.Toast.makeText(
                 context,

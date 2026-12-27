@@ -34,7 +34,26 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback"
             android:process=":youtube" />
-        <activity
+        <!-- Keep Music entry points in the phone app manifest so installed phone builds register them. -->
+          <activity
+              android:name="com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity"
+              android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode"
+              android:enableOnBackInvokedCallback="true"
+              android:exported="false"
+              android:launchMode="singleTop"
+              android:process=":youtube"
+              android:screenOrientation="unspecified"
+              android:theme="@style/Theme.NewTube" />
+          <activity
+              android:name="com.newtube.mobile.ui.meetune.MeeTuneActivity"
+              android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode"
+              android:enableOnBackInvokedCallback="true"
+              android:exported="false"
+              android:launchMode="singleTop"
+              android:process=":youtube"
+              android:screenOrientation="unspecified"
+              android:theme="@style/Theme.NewTube" />
+            <activity
             android:name="com.liskovsoft.smartyoutubetv2.common.misc.BackupReceiverActivity"
             android:process=":youtube" />
         <activity
