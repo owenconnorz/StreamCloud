@@ -3016,6 +3016,7 @@ public class MobilePlaybackActivity extends MobileActivity
         PlayerTransitionBridge.trace("resume launch=" + (launch != null));
 
         mIsResumed = true;
+        updateMusicDragStartRegion();
         applyAmbientSetting(); // MEETUBE(ambient): the Settings switch, read on every resume
         if (isShortsMode()) { // MEETUBE(issue #672): back from Settings with edge to edge switched
             ViewCompat.requestApplyInsets(findViewById(R.id.mobile_shorts_overlay));
@@ -3110,6 +3111,7 @@ public class MobilePlaybackActivity extends MobileActivity
             reattachVideoTexture();
         }
         MiniPlayerBridge.deactivate();
+        updateMusicDragStartRegion();
         updateHdrOutput(); // back from the card (#35)
         if (launch == null && mStreamCloudMusic != null
                 && mStreamCloudMusic.stale(this)) {
@@ -3210,6 +3212,7 @@ public class MobilePlaybackActivity extends MobileActivity
         // MEETUBE(link-while-playing): auto-enter armed, so the system is pinning us now
         mLeavingToAutoPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && shouldAutoEnterPip();
         mIsResumed = false;
+        updateMusicDragStartRegion();
         if (mAmbient != null) {
             mAmbient.stop();
         }
@@ -4971,6 +4974,7 @@ public class MobilePlaybackActivity extends MobileActivity
     private void updateMusicDragStartRegion() {
         if (mContainer == null || mVideoArea == null) return;
         boolean musicSwipeAnywhere = mStreamCloudMusic != null && mStreamCloudMusic.isShown()
+                && mIsResumed && !mIsInPip && !MiniPlayerBridge.isActive() && !isFinishing()
                 && com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.swipeDownAnywhereToMinimize(this);
         mContainer.setDragStartBoundView(musicSwipeAnywhere ? null : mVideoArea);
     }
@@ -5318,6 +5322,7 @@ public class MobilePlaybackActivity extends MobileActivity
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
 
         mIsInPip = isInPictureInPictureMode;
+        updateMusicDragStartRegion();
         // MEETUBE(shorts-pip): drop the nav band and top pin, or the short sat in the window's top part over its blur.
         ViewCompat.requestApplyInsets(findViewById(R.id.mobile_shorts_overlay));
         if (isInPictureInPictureMode && mMoreVideos != null) {
@@ -11019,6 +11024,7 @@ public class MobilePlaybackActivity extends MobileActivity
                     "mini handoff detach t=" + android.os.SystemClock.uptimeMillis());
         }
         MiniPlayerBridge.activate(this);
+        updateMusicDragStartRegion();
         // MEETUBE(issue #233): Shorts entry points replace Playlist before setVideo reaches us.
         mMiniQueue = new ArrayList<>(Playlist.instance().getAll());
         mMiniQueueShuffled = QueuePlaybackMode.coversQueueOf(getVideo());

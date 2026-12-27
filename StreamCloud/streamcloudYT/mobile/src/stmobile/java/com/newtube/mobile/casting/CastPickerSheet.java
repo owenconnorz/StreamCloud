@@ -121,6 +121,10 @@ public class CastPickerSheet {
 
         @Override public void onServiceDisconnected(ComponentName name) {
             mSonosService = null;
+            mSonosBinding = false;
+            if (!mClosed && mStreamCloudMusic) {
+                setSonosServiceError();
+            }
             renderDevices();
         }
     };
@@ -242,7 +246,21 @@ public class CastPickerSheet {
     private void bindSonosBridge() {
         if (mSonosBinding) return;
         Intent service = new Intent().setClassName(mActivity, SonosBridgeProtocol.SERVICE_CLASS);
-        mSonosBinding = mActivity.bindService(service, mSonosConnection, Context.BIND_AUTO_CREATE);
+        try {
+            mSonosBinding = mActivity.bindService(service, mSonosConnection, Context.BIND_AUTO_CREATE);
+        } catch (RuntimeException failure) {
+            Log.e("CastPickerSheet", "Could not bind the Sonos discovery service", failure);
+            mSonosBinding = false;
+        }
+        if (!mSonosBinding && mStreamCloudMusic) {
+            setSonosServiceError();
+        }
+    }
+
+    private void setSonosServiceError() {
+        mSonosStatus = "error";
+        mSonosTargets = Collections.emptyList();
+        mSonosError = mActivity.getString(R.string.mobile_cast_sonos_service_unavailable);
     }
 
     private boolean addSonosRows() {
@@ -291,7 +309,7 @@ public class CastPickerSheet {
                     R.string.mobile_cast_sonos_retry);
             row.findViewById(R.id.cast_target_progress).setVisibility(View.GONE);
             row.findViewById(R.id.cast_target_more).setVisibility(View.GONE);
-            row.setOnClickListener(v -> sendSonos(SonosBridgeProtocol.MSG_DISCOVER, null));
+            row.setOnClickListener(v -> retrySonosDiscovery());
             return true;
         }
 
@@ -306,6 +324,16 @@ public class CastPickerSheet {
             added = true;
         }
         return added;
+    }
+
+    private void retrySonosDiscovery() {
+        mSonosStatus = "discovering";
+        mSonosError = null;
+        renderDevices();
+        if (!mSonosBinding && mSonosService == null) {
+            bindSonosBridge();
+        }
+        sendSonos(SonosBridgeProtocol.MSG_DISCOVER, null);
     }
 
     private void connectSonos(Bundle target) {
