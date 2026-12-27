@@ -30,8 +30,8 @@ import java.util.Objects;
 /**
  * MeeTune's mini player: a song minimized from the music player docks as a glass pill (cover,
  * title, artist, play/pause) instead of MeeTube's video card. It floats above the bar; scrolling
- * down folds the bar into the open tab's circle and Search's with the pill between them, and
- * scrolling up (or tapping the tab's circle) unfolds it. OG Mode's docked bar never folds.
+ * down folds the bar into the open tab's circle beside the separate Search button, with the pill
+ * between. Scrolling up (or tapping the tab's circle) unfolds it. OG Mode's docked bar never folds.
  */
 class StreamCloudMusicMiniPillBase {
     private final Activity mActivity;
@@ -104,7 +104,7 @@ class StreamCloudMusicMiniPillBase {
         mList = list;
         mPill = activity.findViewById(R.id.streamcloud_music_mini);
         mTab = activity.findViewById(R.id.streamcloud_music_mini_tab);
-        mSearch = activity.findViewById(R.id.streamcloud_music_mini_search);
+        mSearch = activity.findViewById(R.id.streamcloud_music_search_dock);
         mArt = activity.findViewById(R.id.streamcloud_music_mini_art);
         mTitle = activity.findViewById(R.id.streamcloud_music_mini_title);
         mArtist = activity.findViewById(R.id.streamcloud_music_mini_artist);
@@ -112,7 +112,7 @@ class StreamCloudMusicMiniPillBase {
         mPlay = activity.findViewById(R.id.streamcloud_music_mini_play);
         mNext = activity.findViewById(R.id.streamcloud_music_mini_next);
         mTabIcon = activity.findViewById(R.id.streamcloud_music_mini_tab_icon);
-        mSearchIcon = activity.findViewById(R.id.streamcloud_music_mini_search_icon);
+        mSearchIcon = activity.findViewById(R.id.streamcloud_music_search_dock_icon);
         // The heart: likes the song on YouTube Music, as the player's own (mNext's place, once Next).
         mNext.setOnClickListener(v -> {
             Haptics.click(v);
@@ -652,7 +652,8 @@ class StreamCloudMusicMiniPillBase {
         // The folded pill sits between two 56dp circles with 8dp gaps. Its cover,
         // margins and play control use another 108dp; the artist can yield its space.
         int circles = StreamCloudMusic.foldCircles(mActivity) == StreamCloudMusic.FOLD_BOTH ? 2 : 1;
-        int available = mNavGlass.getWidth() - circles * 64 * mDp - StreamCloudMusicAdapter.dp(mActivity, 108);
+        int available = mNavGlass.getWidth() + 64 * mDp - circles * 64 * mDp
+                - StreamCloudMusicAdapter.dp(mActivity, 108);
         return mKaraoke.contentWidth() + StreamCloudMusicAdapter.dp(mActivity, 4) <= available;
     }
 
@@ -664,7 +665,7 @@ class StreamCloudMusicMiniPillBase {
         int size = 56 * mDp;
         int gap = 8 * mDp;
         int left = mNavGlass.getLeft();
-        int right = parent.getWidth() - mNavGlass.getRight();
+        int right = parent.getWidth() - mSearch.getRight();
         int navBottom = parent.getHeight() - mNavGlass.getBottom();
         int rowBottom = navBottom + (mNavGlass.getHeight() - size) / 2;
         int openBottom = navBottom + mNavGlass.getHeight() + gap;
@@ -686,28 +687,25 @@ class StreamCloudMusicMiniPillBase {
                 new android.graphics.Rect(pillLeft + 8 * mDp, pillTop + 8 * mDp, pillLeft + 48 * mDp, pillTop + 48 * mDp),
                 new android.graphics.Rect(pillLeft + 58 * mDp, pillTop, Math.max(pillLeft + 58 * mDp, textRight), pillTop + size));
 
-        // The bar splits into its two ends: each half shrinks, still glass, into a circle at its side
-        // (the open tab's and Search's), the labels fading off as the icons come in.
+        // The open tab end shrinks into its circle; Search stays as its separate button.
         int navWidth = mNavGlass.getWidth();
         int navHeight = mNavGlass.getHeight();
         float open = 1f - f;
-        int circleWidth = Math.round(size + (navWidth / (tab && search ? 2f : 1f) - size) * open);
+        int circleWidth = Math.round(size + (navWidth - size) * open);
         int circleHeight = Math.round(size + (navHeight - size) * open);
         int circleBottom = navBottom + (navHeight - circleHeight) / 2;
         size(mTab, circleWidth, circleHeight);
-        size(mSearch, circleWidth, circleHeight);
         margins(mTab, left, 0, circleBottom);
-        margins(mSearch, 0, right, circleBottom);
         float swap = Math.min(1f, f / 0.2f); // the bar hands over to its halves at once
         mNavGlass.setAlpha(1f - swap);
         mNavGlass.setVisibility(swap >= 1f ? View.INVISIBLE : View.VISIBLE);
         float icon = Math.max(0f, Math.min(1f, (f - 0.35f) / 0.5f));
-        for (View dot : new View[] {mTab, mSearch}) {
-            dot.setAlpha(swap);
-            dot.setVisibility(f > 0f && (dot == mTab ? tab : search) ? View.VISIBLE : View.GONE);
-        }
+        mTab.setAlpha(swap);
+        mTab.setVisibility(f > 0f && tab ? View.VISIBLE : View.GONE);
+        mSearch.setAlpha(1f);
+        mSearch.setVisibility(f < 1f || search ? View.VISIBLE : View.GONE);
         mTabIcon.setAlpha(icon);
-        mSearchIcon.setAlpha(icon);
+        mSearchIcon.setAlpha(1f);
         // Next only on the open bar's wide pill; folded between the circles it's pause alone. It blurs
         // and fades out in the fold's first half while giving up its room, so pause glides to the end.
         float gone = Math.min(1f, f / 0.55f);

@@ -502,8 +502,34 @@
 
     </com.newtube.mobile.ui.common.GlassView>
 
+    <com.newtube.mobile.ui.common.GlassView
+        android:id="@+id/streamcloud_music_search_dock"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="?attr/meetubeNavSideMargin"
+        android:layout_marginBottom="?attr/meetubeNavBottomMargin"
+        android:clickable="true"
+        android:contentDescription="@string/streamcloud_music_search_label"
+        android:elevation="6dp"
+        android:focusable="true"
+        app:glassCornerRadius="999dp"
+        app:glassLiquid="?attr/meetubeNavLiquid"
+        app:glassTint="?attr/meetubeNavTint">
+
+        <ImageView
+            android:id="@+id/streamcloud_music_search_dock_icon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_mobile_search"
+            android:tint="@color/mobile_color_on_surface" />
+
+    </com.newtube.mobile.ui.common.GlassView>
+
     <!-- A song playing: MeeTune's mini player, a glass pill above the bar. Scrolling down folds the
-         bar into the open tab's circle and Search's, the pill between them (StreamCloudMusicMiniPill). -->
+         bar into the open tab's circle beside the separate Search button, with the pill between. -->
     <com.newtube.mobile.ui.common.GlassView
         android:id="@+id/streamcloud_music_mini_tab"
         android:layout_width="56dp"
@@ -523,30 +549,6 @@
             android:layout_gravity="center"
             android:alpha="0"
             android:contentDescription="@null"
-            android:tint="@color/mobile_color_on_surface" />
-
-    </com.newtube.mobile.ui.common.GlassView>
-
-    <com.newtube.mobile.ui.common.GlassView
-        android:id="@+id/streamcloud_music_mini_search"
-        android:layout_width="56dp"
-        android:layout_height="56dp"
-        android:layout_gravity="bottom|end"
-        android:alpha="0"
-        android:contentDescription="@string/streamcloud_music_search_label"
-        android:elevation="6dp"
-        android:visibility="gone"
-        app:glassCornerRadius="?attr/meetubeNavCorner"
-        app:glassTint="?attr/meetubeNavTint">
-
-        <ImageView
-            android:id="@+id/streamcloud_music_mini_search_icon"
-            android:alpha="0"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_gravity="center"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_mobile_search"
             android:tint="@color/mobile_color_on_surface" />
 
     </com.newtube.mobile.ui.common.GlassView>

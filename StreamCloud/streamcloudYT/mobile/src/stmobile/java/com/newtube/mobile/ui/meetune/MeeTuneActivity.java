@@ -152,7 +152,8 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         if (mYouTubeBar) setUpYouTubeTopBar(); // before the glass gets its source
         // The top pills sit on the top frost (glassOnGlass, as Search's): each live blur re-renders the page
         // every scroll frame, and five more of them made the music screen scroll with ~4x Home's janky frames.
-        for (int id : new int[] {R.id.streamcloud_music_nav_glass, R.id.streamcloud_music_mini, R.id.streamcloud_music_mini_tab, R.id.streamcloud_music_mini_search}) {
+        for (int id : new int[] {R.id.streamcloud_music_nav_glass, R.id.streamcloud_music_search_dock,
+                R.id.streamcloud_music_mini, R.id.streamcloud_music_mini_tab}) {
             Glass.blur(findViewById(id), source);
         }
         com.newtube.mobile.ui.common.GlassView topFrost = mTopFrost;
@@ -433,10 +434,27 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     private void setupStreamCloudNavigation() {
         mStreamCloudNavScroll = findViewById(R.id.streamcloud_music_nav_scroll);
         mStreamCloudNavTabs = findViewById(R.id.streamcloud_music_nav_tabs);
+        View navGlass = findViewById(R.id.streamcloud_music_nav_glass);
+        android.content.res.TypedArray navAttrs = obtainStyledAttributes(
+                new int[] {R.attr.meetubeNavSideMargin});
+        int sideMargin = navAttrs.getDimensionPixelSize(0, StreamCloudMusicAdapter.dp(this, 16));
+        navAttrs.recycle();
+        ViewGroup.MarginLayoutParams navParams =
+                (ViewGroup.MarginLayoutParams) navGlass.getLayoutParams();
+        navParams.setMarginEnd(sideMargin + StreamCloudMusicAdapter.dp(this, 64));
+        navGlass.setLayoutParams(navParams);
+
+        com.newtube.mobile.ui.common.GlassView searchDock =
+                findViewById(R.id.streamcloud_music_search_dock);
+        if (mYouTubeBar) {
+            com.newtube.mobile.ui.common.YouTubeMode.dockBar(searchDock, null);
+        } else {
+            com.newtube.mobile.ui.common.NavStyle.applyBubble(searchDock);
+        }
+
         addStreamCloudNavTab(HOME, getString(R.string.streamcloud_music_nav_music), R.drawable.ic_nav_home);
         addStreamCloudNavTab(EXPLORE, getString(R.string.streamcloud_music_explore_label), R.drawable.ic_streamcloud_music_explore);
         addStreamCloudNavTab(LIBRARY, getString(R.string.streamcloud_music_library_label), R.drawable.ic_streamcloud_music_library);
-        addStreamCloudNavTab(SEARCH, getString(R.string.streamcloud_music_search_label), R.drawable.ic_mobile_search);
         addStreamCloudNavTab(STREAMCLOUD_MOVIES, getString(R.string.streamcloud_music_nav_movies), R.drawable.ic_streamcloud_movies);
         addStreamCloudNavTab(STREAMCLOUD_YOUTUBE, getString(R.string.streamcloud_music_nav_youtube), R.drawable.ic_streamcloud_youtube);
         syncStreamCloudNavigation();
@@ -1734,8 +1752,8 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
                         return pageSongIds();
                     }
                 });
-        pick.hiding(findViewById(R.id.streamcloud_music_nav_glass), findViewById(R.id.streamcloud_music_mini),
-                findViewById(R.id.streamcloud_music_mini_tab), findViewById(R.id.streamcloud_music_mini_search));
+        pick.hiding(findViewById(R.id.streamcloud_music_nav_glass), findViewById(R.id.streamcloud_music_search_dock),
+                findViewById(R.id.streamcloud_music_mini), findViewById(R.id.streamcloud_music_mini_tab));
         if (downloads) {
             pick.action(R.string.mobile_download_action_pause, 0, false, this::pauseDownloads)
                     .action(R.string.mobile_update_cancel, 0, true, this::cancelDownloads);
@@ -2358,6 +2376,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
             return;
         }
         liftBottom(findViewById(R.id.streamcloud_music_nav_glass), px, true);
+        liftBottom(findViewById(R.id.streamcloud_music_search_dock), px, true);
         liftBottom(mList, px, false);
         liftBottom(findViewById(R.id.streamcloud_music_suggestions), px, false);
     }
@@ -2377,7 +2396,8 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         syncHomeEffect(mStack.isEmpty(), mStack.isEmpty() && mTab == HOME); // a new pick in Settings lands here
         ((com.newtube.mobile.ui.common.HomeEffect) findViewById(R.id.streamcloud_music_home_effect)).setPaused(false);
         // MEETUBE(nav style): the mini player and the circles the bar folds into wear the bar's style.
-        for (int id : new int[] {R.id.streamcloud_music_mini, R.id.streamcloud_music_mini_tab, R.id.streamcloud_music_mini_search}) {
+        for (int id : new int[] {R.id.streamcloud_music_mini, R.id.streamcloud_music_mini_tab,
+                R.id.streamcloud_music_search_dock}) {
             com.newtube.mobile.ui.common.NavStyle.applyGlass(findViewById(id));
         }
         showAvatar(); // signed in or switched on MeeTube's You page meanwhile

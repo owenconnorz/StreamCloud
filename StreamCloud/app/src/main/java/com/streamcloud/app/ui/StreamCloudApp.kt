@@ -4093,7 +4093,7 @@ private fun selectStreamCloudNavTab(
         val musicActivity = if (isTv) {
             "com.nuvio.tv.MainActivity"
         } else {
-            "com.newtube.mobile.ui.meetune.MeeTuneActivity"
+            "com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity"
         }
         try {
             context.startActivity(
