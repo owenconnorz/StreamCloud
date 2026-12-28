@@ -44,9 +44,7 @@
         android:contentDescription="@null"
         android:scaleType="centerCrop" />
 
-    <!-- The song's moving cover (MeeTuneCanvas), muted and looping over the still one; the skin
-         keeps it on the cover's place, size and motion every frame. Inside the source, so the glass
-         buttons frost the moving cover, not the dark backdrop under it. -->
+    <!-- The song's moving cover (MeeTuneCanvas), muted and looping full-screen behind the controls. -->
     <view
         class="com.newtube.mobile.ui.playback.StreamCloudMusicPlayerSkinBase$FadeFrame"
         android:id="@+id/streamcloud_music_player_canvas"
@@ -65,6 +63,14 @@
             app:use_controller="false" />
 
     </view>
+
+    <!-- Keep white controls legible over bright or busy canvas frames. -->
+    <View
+        android:id="@+id/streamcloud_music_player_canvas_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#44000000"
+        android:visibility="gone" />
 
     </com.newtube.mobile.ui.common.GlassSource>
 

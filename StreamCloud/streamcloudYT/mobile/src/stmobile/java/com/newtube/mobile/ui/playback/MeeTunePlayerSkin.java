@@ -586,6 +586,7 @@ class StreamCloudMusicPlayerSkinBase {
     // ----------------------------------------------------------------------------- moving cover
 
     private View mCanvas;
+    private View mCanvasScrim;
     private androidx.media3.ui.PlayerView mCanvasVideo;
     @Nullable private androidx.media3.exoplayer.ExoPlayer mCanvasPlayer;
     /** The song's clip, kept while the player is hidden so it plays again when shown. */
@@ -595,6 +596,7 @@ class StreamCloudMusicPlayerSkinBase {
 
     private void initCanvas() {
         mCanvas = mRoot.findViewById(R.id.streamcloud_music_player_canvas);
+        mCanvasScrim = mRoot.findViewById(R.id.streamcloud_music_player_canvas_scrim);
         ((FadeFrame) mCanvas).plain = mCard;
         mCanvasVideo = mRoot.findViewById(R.id.streamcloud_music_player_canvas_video);
         mCanvas.setOutlineProvider(mArt.getOutlineProvider());
@@ -622,6 +624,30 @@ class StreamCloudMusicPlayerSkinBase {
 
     private void followArt() {
         if (mCanvas.getVisibility() != View.VISIBLE) return;
+        if (!mVideoSong && mCanvasClip != null) {
+            ((FadeFrame) mCanvas).plain = true;
+            ViewGroup.LayoutParams params = mCanvas.getLayoutParams();
+            if (params.width != ViewGroup.LayoutParams.MATCH_PARENT
+                    || params.height != ViewGroup.LayoutParams.MATCH_PARENT) {
+                params.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                params.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                mCanvas.setLayoutParams(params);
+            }
+            mCanvas.setTranslationX(0f);
+            mCanvas.setTranslationY(0f);
+            mCanvas.setPivotX(mCanvas.getWidth() / 2f);
+            mCanvas.setPivotY(mCanvas.getHeight() / 2f);
+            mCanvas.setScaleX(1f);
+            mCanvas.setScaleY(1f);
+            mCanvas.setRotation(0f);
+            mCanvas.setRotationY(0f);
+            mCanvas.setClipToOutline(false);
+            mCanvas.setAlpha(mCanvasLevel);
+            mCanvasScrim.setAlpha(mCanvasLevel);
+            mArt.setImageAlpha(Math.round(255 * (1f - mCanvasLevel)));
+            return;
+        }
+        ((FadeFrame) mCanvas).plain = mCard;
         ViewGroup.LayoutParams params = mCanvas.getLayoutParams();
         if (params.width != mArt.getWidth() || params.height != mArt.getHeight()) {
             params.width = mArt.getWidth();
@@ -696,6 +722,7 @@ class StreamCloudMusicPlayerSkinBase {
         mCanvasPlayer.setPlayWhenReady(mControls.playing());
         canvasShape();
         mCanvas.setVisibility(View.VISIBLE);
+        mCanvasScrim.setVisibility(View.VISIBLE);
         fitArt();
         followArt();
     }
@@ -1000,20 +1027,17 @@ class StreamCloudMusicPlayerSkinBase {
         });
     }
 
-    /** A tall (9:16) canvas: the whole player, behind the same controls. */
+    /** Canvas artwork fills the whole player, behind the overlaid controls. */
     private boolean canvasTall() {
         if (mCanvasClip == null || mCanvasPlayer == null) return false;
         androidx.media3.common.VideoSize size = mCanvasPlayer.getVideoSize();
         return size.height > size.width;
     }
 
-    /** A tall canvas fills the player; a wide one is a card shown whole, on the pill. */
+    /** Crop any canvas shape to fill the screen instead of leaving it inside the album-art card. */
     private void canvasShape() {
-        boolean tall = canvasTall();
-        // a card fills its own shape, whatever the clip's
-        mCanvasVideo.setResizeMode(tall || mCard ? androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                : androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
-        videoAtFoot(!tall && !mCard);
+        mCanvasVideo.setResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM);
+        videoAtFoot(false);
         mArtGlide = true;
         fitArt();
     }
@@ -1025,6 +1049,8 @@ class StreamCloudMusicPlayerSkinBase {
         mCanvasLevel = 0f;
         mCanvas.setAlpha(0f);
         mCanvas.setVisibility(View.GONE);
+        mCanvasScrim.setAlpha(0f);
+        mCanvasScrim.setVisibility(View.GONE);
         if (!mVideoSong) {
             mCanvasVideo.setResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM);
             videoAtFoot(false);
