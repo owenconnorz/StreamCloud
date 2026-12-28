@@ -4097,9 +4097,9 @@ private fun selectStreamCloudNavTab(
                       "com.nuvio.tv.MainActivity",
                   )
               } else {
-                  android.content.Intent(
+                  android.content.Intent().setClassName(
                       context,
-                      com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity::class.java,
+                      "com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity",
                   )
               }
               context.startActivity(intent)

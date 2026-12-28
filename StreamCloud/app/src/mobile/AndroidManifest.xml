@@ -43,7 +43,7 @@
               android:launchMode="singleTop"
               android:process=":youtube"
               android:screenOrientation="unspecified"
-              android:theme="@style/Theme.NewTube" />
+              android:theme="@style/Theme.NewTube" tools:ignore="Instantiatable" />
           <activity
               android:name="com.newtube.mobile.ui.meetune.MeeTuneActivity"
               android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode"
