@@ -1146,6 +1146,12 @@ final class StreamCloudMusicSettings {
         pictured(Tiles.MT_SPEED_DIAL, row(card, 0, getString(R.string.streamcloud_music_speed_dial), getString(R.string.streamcloud_music_speed_dial_summary),
                 StreamCloudMusic.speedDial(mActivity), false, v -> StreamCloudMusic.setSpeedDial(mActivity, !StreamCloudMusic.speedDial(mActivity))),
                 () -> StreamCloudMusic.speedDial(mActivity));
+        row(card, R.drawable.ic_streamcloud_music_history,
+                getString(R.string.streamcloud_music_forgotten_favourites),
+                getString(R.string.streamcloud_music_forgotten_favourites_summary),
+                StreamCloudMusic.forgottenFavourites(mActivity), false,
+                v -> StreamCloudMusic.setForgottenFavourites(mActivity,
+                        !StreamCloudMusic.forgottenFavourites(mActivity)));
         pictured(Tiles.MT_MINI_LIKE, row(card, 0, getString(R.string.streamcloud_music_mini_like), getString(R.string.streamcloud_music_mini_like_summary),
                 StreamCloudMusic.miniLike(mActivity), false, v -> StreamCloudMusic.setMiniLike(mActivity, !StreamCloudMusic.miniLike(mActivity))),
                 () -> StreamCloudMusic.miniLike(mActivity));

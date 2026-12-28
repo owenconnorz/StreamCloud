@@ -321,6 +321,8 @@
     <string name="streamcloud_music_set_group_music">Music</string>
     <string name="streamcloud_music_set_sound_playback">Sound and playback</string>
     <string name="streamcloud_music_speed_dial">Speed dial</string>
+    <string name="streamcloud_music_forgotten_favourites">Forgotten favourites</string>
+    <string name="streamcloud_music_forgotten_favourites_summary">Show or hide songs you have not played for a while on Home</string>
     <string name="streamcloud_music_cover_glow">Cover glow</string>
     <string name="streamcloud_music_cover_glow_summary">A soft glow behind each cover. Turn it off for smoother scrolling</string>
     <string name="streamcloud_music_lyrics_font">Lyrics font</string>

@@ -823,7 +823,7 @@ final class MusicApi {
             if (header != null) {
                 shelf.title = text(header.opt("title"));
                 shelf.dial = header.has("strapline") && header.has("thumbnail")
-                        || "listen again".equalsIgnoreCase(shelf.title) || "speed dial".equalsIgnoreCase(shelf.title);
+                        || isSpeedDialShelfTitle(shelf.title);
                 JSONObject more = obj(header, "moreContentButton", "buttonRenderer", "navigationEndpoint", "browseEndpoint");
                 if (more != null) {
                     shelf.moreBrowseId = more.optString("browseId", null);
@@ -896,7 +896,21 @@ final class MusicApi {
     }
 
     private static void add(List<Shelf> out, Shelf shelf) {
+        // YouTube has also returned "Listen again" as a musicShelfRenderer. Classify by title here
+        // as well as in the carousel branch so Speed dial works across both response shapes.
+        if (!shelf.dial && isSpeedDialShelfTitle(shelf.title)) shelf.dial = true;
         if (!shelf.items.isEmpty()) out.add(shelf);
+    }
+
+    private static boolean isSpeedDialShelfTitle(@Nullable String title) {
+        if (title == null) return false;
+        String normalized = title.trim().toLowerCase(java.util.Locale.ROOT);
+        return normalized.contains("listen again") || normalized.contains("speed dial")
+                || normalized.equals("слушать снова")
+                || normalized.equals("tekrar dinle")
+                || normalized.equals("nghe lại")
+                || normalized.equals("posłuchaj ponownie")
+                || normalized.equals("再听一遍");
     }
 
     private static void items(@Nullable JSONArray contents, Shelf shelf) {

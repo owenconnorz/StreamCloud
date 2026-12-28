@@ -1475,6 +1475,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
      */
     private List<StreamCloudMusicAdapter.Row> display(Page page) {
         List<StreamCloudMusicAdapter.Row> rows = shown(page);
+        if (page.tab == HOME && page.browseId == null) rows = StreamCloudMusic.homeRows(this, rows);
         if (StreamCloudMusic.DOWNLOADS.equals(page.browseId) && page.groups != null) {
             return downloadsShown(page, rows);
         }

@@ -414,7 +414,7 @@ class StreamCloudMusicCore {
                 MAIN.post(() -> {
                     if (sHome != home || rows.isEmpty()) return;
                     home.addAll(rows);
-                    if (sHomeMore != null) sHomeMore.accept(rows);
+                    if (sHomeMore != null) sHomeMore.accept(homeRows(app, rows));
                 });
             }
         });
@@ -1988,6 +1988,31 @@ class StreamCloudMusicCore {
 
     static void setSpeedDial(Context context, boolean on) {
         prefs(context).edit().putBoolean("speed_dial", on).apply();
+    }
+
+    static boolean forgottenFavourites(Context context) {
+        return prefs(context).getBoolean("forgotten_favourites", true);
+    }
+
+    static void setForgottenFavourites(Context context, boolean on) {
+        prefs(context).edit().putBoolean("forgotten_favourites", on).apply();
+    }
+
+    static boolean isForgottenFavouritesShelf(@Nullable String title) {
+        if (title == null) return false;
+        String normalized = title.toLowerCase(java.util.Locale.ROOT);
+        return normalized.contains("forgotten")
+                && (normalized.contains("favourit") || normalized.contains("favorit"));
+    }
+
+    /** Hide the Home-only personalized shelf without mutating the cached Home rows. */
+    static List<StreamCloudMusicAdapter.Row> homeRows(Context context, List<StreamCloudMusicAdapter.Row> rows) {
+        if (forgottenFavourites(context)) return rows;
+        List<StreamCloudMusicAdapter.Row> visible = new ArrayList<>(rows.size());
+        for (StreamCloudMusicAdapter.Row row : rows) {
+            if (row.shelf == null || !isForgottenFavouritesShelf(row.shelf.title)) visible.add(row);
+        }
+        return visible;
     }
 
     /** Streaming quality on mobile data; until picked, the same as on Wi-Fi (what one setting did). */
