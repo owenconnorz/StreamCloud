@@ -756,7 +756,9 @@ class StreamCloudMusicMiniPillBase {
         private float mDownX;
         private float mDownY;
         private boolean mDragging;
-        /** This drag went down, not sideways: it closes the pill. */
+        /** This drag is vertical, either upward to expand or downward to dismiss. */
+        private boolean mVertical;
+        /** This vertical drag points down and can dismiss the pill. */
         private boolean mDown;
         @Nullable
         private android.view.VelocityTracker mVelocity;
@@ -820,23 +822,26 @@ class StreamCloudMusicMiniPillBase {
                     float dy = event.getRawY() - mDownY;
                     if (!mDragging) {
                         int slop = android.view.ViewConfiguration.get(mActivity).getScaledTouchSlop();
-                        if (mIncoming != 0 || (Math.abs(dx) < slop && dy < slop)) {
+                        if (mIncoming != 0 || (Math.abs(dx) < slop && Math.abs(dy) < slop)) {
                             return false;
                         }
                         mDragging = true;
-                        mDown = dy > Math.abs(dx);
+                        mVertical = Math.abs(dy) > Math.abs(dx);
+                        mDown = dy > 0f;
                         mSpring.cancel();
-                        layer(!mDown);
+                        layer(!mVertical);
                         mPill.getParent().requestDisallowInterceptTouchEvent(true);
                         android.view.MotionEvent cancel = android.view.MotionEvent.obtain(event);
                         cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);
                         v.onTouchEvent(cancel); // no click when the finger lets go
                         cancel.recycle();
                     }
-                    if (mDown) {
-                        float y = Math.max(0f, dy);
+                    if (mVertical) {
+                        float y = mDown ? Math.max(0f, dy) : Math.min(0f, dy);
                         mPill.setTranslationY(y);
-                        mPill.setAlpha(Math.max(0f, 1f - y / (2f * Math.max(1, mPill.getHeight()))));
+                        mPill.setAlpha(mDown
+                                ? Math.max(0f, 1f - y / (2f * Math.max(1, mPill.getHeight())))
+                                : 1f);
                         return true;
                     }
                     float x = rubber(dx, mPill.getWidth());
@@ -859,7 +864,7 @@ class StreamCloudMusicMiniPillBase {
                         mVelocity.recycle();
                         mVelocity = null;
                     }
-                    if (mDown) { // past half its height, or flung: away it goes
+                    if (mVertical && mDown) { // past half its height, or flung: away it goes
                         float dy = event.getRawY() - mDownY;
                         if (event.getActionMasked() == android.view.MotionEvent.ACTION_UP
                                 && (dy > mPill.getHeight() / 2f || (dy > 0 && downSpeed > 800 * mDp))) {
@@ -869,6 +874,24 @@ class StreamCloudMusicMiniPillBase {
                                     .withEndAction(StreamCloudMusicMiniPillBase.this::dismiss).start();
                         } else {
                             mPill.animate().translationY(0f).alpha(1f).setDuration(Motion.EXIT_MS).start();
+                        }
+                        return true;
+                    }
+                    if (mVertical) { // swipe up to reopen the player (or resume a saved song)
+                        float dy = event.getRawY() - mDownY;
+                        boolean expand = event.getActionMasked() == android.view.MotionEvent.ACTION_UP
+                                && (dy < -mPill.getHeight() / 2f
+                                || (dy < 0f && downSpeed < -800 * mDp));
+                        mPill.animate().translationY(0f).alpha(1f).setDuration(Motion.EXIT_MS).start();
+                        if (expand) {
+                            Haptics.click(mPill);
+                            if (mResuming) {
+                                com.newtube.mobile.ui.playback.PlayerTransitionBridge.prepare(mArt);
+                                StreamCloudMusic.resume(mActivity);
+                            } else if (MiniPlayerBridge.isActive()) {
+                                MiniPlayerBridge.setMiniBounds(null);
+                                MiniPlayerBridge.expand(mActivity);
+                            }
                         }
                         return true;
                     }
