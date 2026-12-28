@@ -124,7 +124,8 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         setContentView(R.layout.activity_streamcloud_music);
         com.newtube.mobile.ui.common.Motion.frostIn(findViewById(android.R.id.content)); // comes in out of MeeTube's blur
         // The mini card reorders its last host through ViewManager; Back from here is MeeTube.
-        ViewManager.instance(this).register(StreamCloudMusicActivityBase.class, StreamCloudMusicActivityBase.class,
+        ViewManager.instance(this).register(StreamCloudMusicActivityBase.class,
+                StreamCloudMusicActivity.class,
                 com.newtube.mobile.ui.browse.MobileBrowseActivity.class);
         registerBackHandler(mBackPeek);
 
