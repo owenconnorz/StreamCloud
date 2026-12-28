@@ -176,7 +176,8 @@ class StreamCloudMusicSongMenuBase {
 
     /** The player styles' names, in StreamCloudMusic.STYLE_* order. */
     static final int[] STYLES = {R.string.streamcloud_music_player_style_streamcloud, R.string.streamcloud_music_player_style_glacier,
-            R.string.streamcloud_music_player_style_glastic, R.string.streamcloud_music_player_style_minimal};
+            R.string.streamcloud_music_player_style_glastic, R.string.streamcloud_music_player_style_minimal,
+            R.string.streamcloud_music_player_style_classic};
     /** The cover styles' names, in StreamCloudMusic.ART_* order. */
     static final int[] COVERS = {R.string.streamcloud_music_cover_immersive, R.string.streamcloud_music_cover_card,
             R.string.streamcloud_music_cover_vinyl, R.string.streamcloud_music_cover_vinyl_legacy};

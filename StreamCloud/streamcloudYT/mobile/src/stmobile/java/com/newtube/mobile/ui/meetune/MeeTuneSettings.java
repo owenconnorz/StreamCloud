@@ -2327,6 +2327,7 @@ final class StreamCloudMusicSettings {
         /** Glastic Glacier: the same picture, its buttons see-through glass with a light rim. */
         private final boolean mGlastic;
         private final boolean mMinimal;
+        private final boolean mClassic;
         private final float mDp;
         private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF mRect = new RectF();
@@ -2336,6 +2337,7 @@ final class StreamCloudMusicSettings {
             mGlacier = style == StreamCloudMusic.STYLE_GLACIER || style == StreamCloudMusic.STYLE_GLASTIC;
             mMinimal = style == StreamCloudMusic.STYLE_MINIMAL;
             mGlastic = style == StreamCloudMusic.STYLE_GLASTIC;
+            mClassic = style == StreamCloudMusic.STYLE_CLASSIC;
             mDp = context.getResources().getDisplayMetrics().density;
         }
 
@@ -2371,6 +2373,11 @@ final class StreamCloudMusicSettings {
                     android.graphics.Shader.TileMode.CLAMP));
             canvas.drawRoundRect(mRect, 14 * u, 14 * u, mPaint);
             mPaint.setShader(null);
+            if (mClassic) {
+                drawClassic(canvas, w, h, u);
+                canvas.restore();
+                return;
+            }
             if (mMinimal) {
                 drawMinimal(canvas, w, h, u);
                 canvas.restore();
@@ -2500,6 +2507,64 @@ final class StreamCloudMusicSettings {
                 for (int i = 0; i < 5; i++) canvas.drawCircle(18 * u + i * 16 * u, y, 5.5f * u, mPaint);
             }
             canvas.restore();
+        }
+
+        /** Classic: the former Now Playing screen's centered square cover and compact control stack. */
+        private void drawClassic(Canvas canvas, float w, float h, float u) {
+            float y = 7 * u;
+            fill(0x33FFFFFF);
+            canvas.drawCircle(13 * u, y + 5 * u, 6 * u, mPaint);
+            chevron(canvas, 13 * u, y + 5 * u, 2.4f * u);
+            fill(0xFFFFFFFF);
+            bar(canvas, 37 * u, y + 2 * u, 63 * u, y + 4 * u);
+            fill(0x99FFFFFF);
+            bar(canvas, 31 * u, y + 7 * u, 69 * u, y + 9 * u);
+
+            float cover = 80 * u;
+            y = 20 * u;
+            mRect.set((w - cover) / 2f, y, (w + cover) / 2f, y + cover);
+            mPaint.setShader(new android.graphics.LinearGradient(mRect.left, mRect.top, mRect.right, mRect.bottom,
+                    0xFFFF8A65, 0xFFB03A8C, android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(mRect, 7 * u, 7 * u, mPaint);
+            mPaint.setShader(null);
+
+            y += cover + 10 * u;
+            fill(0xFFFFFFFF);
+            bar(canvas, 10 * u, y, 66 * u, y + 6 * u);
+            fill(0x99FFFFFF);
+            bar(canvas, 10 * u, y + 9 * u, 48 * u, y + 13 * u);
+            fill(0x33FFFFFF);
+            canvas.drawCircle(81 * u, y + 5 * u, 5 * u, mPaint);
+            canvas.drawCircle(92 * u, y + 5 * u, 5 * u, mPaint);
+            y += 25 * u;
+
+            fill(0x40FFFFFF);
+            bar(canvas, 10 * u, y, 90 * u, y + 2 * u);
+            fill(0xFFFFFFFF);
+            bar(canvas, 10 * u, y, 52 * u, y + 2 * u);
+            canvas.drawCircle(52 * u, y + u, 2.5f * u, mPaint);
+            y += 6 * u;
+            fill(0x80FFFFFF);
+            bar(canvas, 10 * u, y, 24 * u, y + 2 * u);
+            bar(canvas, 76 * u, y, 90 * u, y + 2 * u);
+            y += 15 * u;
+
+            fill(0x33FFFFFF);
+            canvas.drawCircle(22 * u, y, 8 * u, mPaint);
+            canvas.drawCircle(78 * u, y, 8 * u, mPaint);
+            fill(0xFFFFD2E5);
+            canvas.drawCircle(50 * u, y, 11 * u, mPaint);
+            fill(0xFF321528);
+            play(canvas, 50 * u, y, 4.5f * u);
+            skip(canvas, 22 * u, y, 2.5f * u, -1);
+            skip(canvas, 78 * u, y, 2.5f * u, 1);
+
+            y = h - 16 * u;
+            fill(0x40FFFFFF);
+            mRect.set(8 * u, y - 8 * u, 92 * u, y + 8 * u);
+            canvas.drawRoundRect(mRect, 8 * u, 8 * u, mPaint);
+            fill(0xFFFFFFFF);
+            for (int i = 0; i < 5; i++) canvas.drawCircle(18 * u + i * 16 * u, y, 1.7f * u, mPaint);
         }
 
         /** Minimal: the cover from edge to edge melting into the page, a bold name, a capsule bar, bare icons. */

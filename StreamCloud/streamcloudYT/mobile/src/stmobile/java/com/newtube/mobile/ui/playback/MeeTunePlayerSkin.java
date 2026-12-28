@@ -150,6 +150,8 @@ class StreamCloudMusicPlayerSkinBase {
     private final boolean mGlacier;
     /** Glastic Glacier: Glacier's layout with see-through glass in place of its solid fills. */
     private final boolean mGlastic;
+    /** Classic: the former Now Playing composition, rendered with MeeTune's current playback controls. */
+    private final boolean mClassic;
     /** The cover a rounded card (Customize's Cover as a card, or Minimal's Plain) or a record, not edge to edge. */
     private final boolean mCard;
     /** Minimal: the cover full screen wide, plain icons with no glass, its own Player appearance options. */
@@ -170,6 +172,8 @@ class StreamCloudMusicPlayerSkinBase {
     @Nullable private android.graphics.drawable.GradientDrawable mLyricsOn;
     @Nullable
     private Lyrics mLyrics;
+    @Nullable private LinearLayout mClassicHeader;
+    @Nullable private TextView mClassicTrackTitle;
     /** The menu's Lyrics offset, this song's: a positive one lights each line sooner. */
     private long mLyricsOffset;
     private boolean mLyricsAsked;
@@ -232,6 +236,7 @@ class StreamCloudMusicPlayerSkinBase {
         mStyle = StreamCloudMusic.playerStyle(context);
         mLook = StreamCloudMusic.playerLook(context);
         mMinimal = mStyle == StreamCloudMusic.STYLE_MINIMAL;
+        mClassic = mStyle == StreamCloudMusic.STYLE_CLASSIC;
         mGlacier = StreamCloudMusic.glacierPlayer(context);
         mGlastic = mStyle == StreamCloudMusic.STYLE_GLASTIC;
         mArtStyle = StreamCloudMusic.coverStyle(context);
@@ -357,6 +362,7 @@ class StreamCloudMusicPlayerSkinBase {
             mRoot.getLocationOnScreen(at);
             int below = Math.max(0, top - (at[1] - Math.round(mRoot.getTranslationY())));
             handle.setTranslationY(below);
+            if (mClassicHeader != null) mClassicHeader.setTranslationY(below);
             View bestPart = mRoot.findViewById(R.id.streamcloud_music_player_best_part);
             if (mCard && mGlacier) bestPart.setTranslationY(below); // beside it
             mQueueClose.setTranslationY(below);
@@ -550,6 +556,7 @@ class StreamCloudMusicPlayerSkinBase {
         }
         if (mGlacier) applyGlacier();
         if (mMinimal) applyMinimal();
+        if (mClassic) applyClassic();
     }
 
     /** The cover is a record now: one of the Vinyl cover styles, unless the song's own video plays in its place. */
@@ -2627,6 +2634,7 @@ class StreamCloudMusicPlayerSkinBase {
             setFocus(false); // each page's focus lays out differently: undo it in the old one
         }
         mMode = mode;
+        if (mClassicHeader != null) mClassicHeader.setVisibility(mode == NORMAL ? View.VISIBLE : View.GONE);
         if (mode != NORMAL && mRomanized != StreamCloudMusic.romanizedLyrics(mRoot.getContext())) showLyrics();
         setBare(false); // Focus's layout is the player page's alone
         if (mode == NORMAL) mControlsColumn.post(this::showExtras); // back there: bare again if both are off
@@ -3319,6 +3327,63 @@ class StreamCloudMusicPlayerSkinBase {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             applyAmbient();
         }
+    }
+
+    /** Classic: the former Music screen's square-cover composition, using MeeTune's current controls. */
+    private void applyClassic() {
+        Context context = mRoot.getContext();
+        float density = context.getResources().getDisplayMetrics().density;
+        View handle = mRoot.findViewById(R.id.streamcloud_music_player_handle);
+        android.widget.FrameLayout.LayoutParams handleParams =
+                (android.widget.FrameLayout.LayoutParams) handle.getLayoutParams();
+        handleParams.width = Math.round(46 * density);
+        handleParams.height = handleParams.width;
+        handleParams.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
+        handleParams.setMarginStart(Math.round(16 * density));
+        handleParams.topMargin = Math.round(6 * density);
+        handle.setLayoutParams(handleParams);
+        android.graphics.drawable.Drawable chevron = context.getDrawable(R.drawable.ic_chips_expand);
+        handle.setBackground(ripple(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {
+                fill(0x33FFFFFF, 0x2EFFFFFF, 23 * density, density),
+                new android.graphics.drawable.InsetDrawable(chevron, Math.round(11 * density))})));
+        handle.setContentDescription(context.getString(R.string.streamcloud_music_minimize));
+
+        LinearLayout header = new LinearLayout(context);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setGravity(android.view.Gravity.CENTER);
+        header.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        TextView label = new TextView(context);
+        label.setText(R.string.mobile_watch_queue_now_playing);
+        label.setTextColor(0xFFFFFFFF);
+        label.setTextSize(17);
+        label.setTypeface(label.getTypeface(), android.graphics.Typeface.BOLD);
+        label.setGravity(android.view.Gravity.CENTER);
+        TextView track = new TextView(context);
+        track.setTextColor(0xBFFFFFFF);
+        track.setTextSize(13);
+        track.setSingleLine(true);
+        track.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        track.setGravity(android.view.Gravity.CENTER);
+        header.addView(label, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        header.addView(track, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        android.widget.FrameLayout.LayoutParams headerParams = new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL);
+        int sideInset = Math.round(78 * density);
+        headerParams.setMargins(sideInset, Math.round(7 * density), sideInset, 0);
+        ((ViewGroup) mRoot).addView(header, headerParams);
+        header.setTranslationY(handle.getTranslationY());
+        mClassicHeader = header;
+        mClassicTrackTitle = track;
+
+        mTitle.setTextSize(24);
+        mTitle.setTypeface(mTitle.getTypeface(), android.graphics.Typeface.BOLD);
+        mTitle.setFadingEdgeLength(Math.round(30 * density));
+        mArtist.setTextSize(17);
+        mArtist.setTextColor(0xBFFFFFFF);
+        mArt.setElevation(12 * density);
     }
 
     /** Every glass under {@code view} without its glass: the icon or words alone. */
@@ -4022,6 +4087,7 @@ class StreamCloudMusicPlayerSkinBase {
         mArtist.setText(video.getAuthor());
         ((TextView) mRoot.findViewById(R.id.streamcloud_music_player_head_title)).setText(video.getTitle());
         ((TextView) mRoot.findViewById(R.id.streamcloud_music_player_head_artist)).setText(video.getAuthor());
+        if (mClassicTrackTitle != null) mClassicTrackTitle.setText(video.getTitle());
     }
 
     @Nullable private android.graphics.Rect mFrom;
