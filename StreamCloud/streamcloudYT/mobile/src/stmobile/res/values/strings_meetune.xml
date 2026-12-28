@@ -224,6 +224,7 @@
     <string name="streamcloud_music_player_style_glacier">Glacier Style</string>
     <string name="streamcloud_music_player_style_glastic">Glastic Glacier Style</string>
     <string name="streamcloud_music_player_style_classic">Classic Style</string>
+    <string name="streamcloud_music_player_style_metro">Metro Style</string>
     <string name="streamcloud_music_cust_player">Player</string>
     <string name="streamcloud_music_cust_player_summary">Player style, what the player shows, its buttons</string>
     <string name="streamcloud_music_cust_player_shows">What it shows</string>

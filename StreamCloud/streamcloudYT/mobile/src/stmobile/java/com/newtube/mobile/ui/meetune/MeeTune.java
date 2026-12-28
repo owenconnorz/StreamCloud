@@ -1876,8 +1876,9 @@ class StreamCloudMusicCore {
         prefs(context).edit().putBoolean("player_format", on).apply();
     }
 
-    /** Player styles: StreamCloud Music glass (the default), Glacier, Glastic Glacier, Minimal, or Classic. */
-    public static final int STYLE_STREAMCLOUD = 0, STYLE_GLACIER = 1, STYLE_GLASTIC = 2, STYLE_MINIMAL = 3, STYLE_CLASSIC = 4;
+    /** Player styles: StreamCloud, Glacier, Glastic Glacier, Minimal, Classic, or Metro. */
+    public static final int STYLE_STREAMCLOUD = 0, STYLE_GLACIER = 1, STYLE_GLASTIC = 2,
+            STYLE_MINIMAL = 3, STYLE_CLASSIC = 4, STYLE_METRO = 5;
     /** Saved player settings from older installs still use this constant's numeric value. */
     @Deprecated public static final int STYLE_MEETUNE = STYLE_STREAMCLOUD;
     /** Minimal's options (the player menu's Player appearance), each 0 until picked. */
@@ -1957,11 +1958,11 @@ class StreamCloudMusicCore {
         return prefs(context).getBoolean("cover_glow", true);
     }
 
-    /** The cover's ART_*, each player style its own: Glacier and Classic start as cards. */
+    /** The cover's ART_*, each player style its own: Glacier, Classic, and Metro start as cards. */
     public static int coverStyle(Context context) {
         SharedPreferences prefs = prefs(context);
         boolean card = (glacierPlayer(context) && prefs.getBoolean("glacier_card", true))
-                || playerStyle(context) == STYLE_CLASSIC;
+                || playerStyle(context) == STYLE_CLASSIC || playerStyle(context) == STYLE_METRO;
         return prefs.getInt("cover_style_" + playerStyle(context), card ? ART_CARD : ART_IMMERSIVE);
     }
 

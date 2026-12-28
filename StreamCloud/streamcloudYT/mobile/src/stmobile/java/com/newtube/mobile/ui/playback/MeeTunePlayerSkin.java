@@ -17,6 +17,7 @@ import android.util.AttributeSet;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -152,6 +153,8 @@ class StreamCloudMusicPlayerSkinBase {
     private final boolean mGlastic;
     /** Classic: the former Now Playing composition, rendered with MeeTune's current playback controls. */
     private final boolean mClassic;
+    /** Metro: a square cover and the warm, album-colour player shown in the supplied reference. */
+    private final boolean mMetro;
     /** The cover a rounded card (Customize's Cover as a card, or Minimal's Plain) or a record, not edge to edge. */
     private final boolean mCard;
     /** Minimal: the cover full screen wide, plain icons with no glass, its own Player appearance options. */
@@ -174,6 +177,11 @@ class StreamCloudMusicPlayerSkinBase {
     private Lyrics mLyrics;
     @Nullable private LinearLayout mClassicHeader;
     @Nullable private TextView mClassicTrackTitle;
+    @Nullable private View mMetroBackdrop;
+    @Nullable private android.graphics.drawable.GradientDrawable mMetroGradient;
+    @Nullable private android.graphics.drawable.GradientDrawable mMetroPlayFill;
+    @Nullable private View mMetroTopCenter;
+    @Nullable private View mMetroCast;
     /** The menu's Lyrics offset, this song's: a positive one lights each line sooner. */
     private long mLyricsOffset;
     private boolean mLyricsAsked;
@@ -237,6 +245,7 @@ class StreamCloudMusicPlayerSkinBase {
         mLook = StreamCloudMusic.playerLook(context);
         mMinimal = mStyle == StreamCloudMusic.STYLE_MINIMAL;
         mClassic = mStyle == StreamCloudMusic.STYLE_CLASSIC;
+        mMetro = mStyle == StreamCloudMusic.STYLE_METRO;
         mGlacier = StreamCloudMusic.glacierPlayer(context);
         mGlastic = mStyle == StreamCloudMusic.STYLE_GLASTIC;
         mArtStyle = StreamCloudMusic.coverStyle(context);
@@ -363,6 +372,8 @@ class StreamCloudMusicPlayerSkinBase {
             int below = Math.max(0, top - (at[1] - Math.round(mRoot.getTranslationY())));
             handle.setTranslationY(below);
             if (mClassicHeader != null) mClassicHeader.setTranslationY(below);
+            if (mMetroTopCenter != null) mMetroTopCenter.setTranslationY(below);
+            if (mMetroCast != null) mMetroCast.setTranslationY(below);
             View bestPart = mRoot.findViewById(R.id.streamcloud_music_player_best_part);
             if (mCard && mGlacier) bestPart.setTranslationY(below); // beside it
             mQueueClose.setTranslationY(below);
@@ -557,6 +568,7 @@ class StreamCloudMusicPlayerSkinBase {
         if (mGlacier) applyGlacier();
         if (mMinimal) applyMinimal();
         if (mClassic) applyClassic();
+        if (mMetro) applyMetro();
     }
 
     /** The cover is a record now: one of the Vinyl cover styles, unless the song's own video plays in its place. */
@@ -635,7 +647,7 @@ class StreamCloudMusicPlayerSkinBase {
 
     /** Play {@code clip} muted and looping over the cover; it fades in with its first frame. */
     private void startCanvas(com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicClip clip) {
-        if (disc()) return; // a record spins its cover
+        if (disc() && !mMetro) return; // other styles keep a vinyl record still; Metro can layer Canvas on it
         mCanvasClip = clip;
         // Battery saver, a hot phone or Reduce motion: the still cover (asked again with the next song or show).
         if (!com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicCanvas.mayMove(mRoot.getContext())) return;
@@ -1865,6 +1877,7 @@ class StreamCloudMusicPlayerSkinBase {
         int shown = StreamCloudMusic.ambient(mRoot.getContext()) ? View.VISIBLE : View.INVISIBLE;
         mBg.setVisibility(shown);
         if (mBlobs != null) mBlobs.setVisibility(shown);
+        if (mMetroBackdrop != null) mMetroBackdrop.setVisibility(shown);
         mRoot.findViewById(R.id.streamcloud_music_player_scrim).setVisibility(shown);
     }
 
@@ -1906,6 +1919,7 @@ class StreamCloudMusicPlayerSkinBase {
         if (mGamesPage != null) mGamesPage.setAccent(accent);
         tintInfoPill(accent);
         if (mGlacier) tintGlacier(accent);
+        if (mMetro) tintMetro(accent);
         if (mBlobs != null) mBlobs.setCover(art, accent);
         if (mCardGlow != null) mCardGlow.setColor(accent);
         Float at = SWUNG.get(mArt);
@@ -2613,7 +2627,7 @@ class StreamCloudMusicPlayerSkinBase {
     }
 
     private void padPageTop() {
-        int height = mMode == QUEUE || mMode == GAMES ? 46 : mGlacier ? 60 : 36; // Glacier: under its round Minimize
+        int height = mMode == QUEUE || mMode == GAMES ? 46 : mGlacier || mMetro ? 60 : 36; // round top controls
         int top = Math.round(mQueueClose.getTranslationY() + height * mRoot.getResources().getDisplayMetrics().density);
         if (mPage.getPaddingTop() != top) mPage.setPadding(0, top, 0, mPage.getPaddingBottom());
     }
@@ -2635,6 +2649,8 @@ class StreamCloudMusicPlayerSkinBase {
         }
         mMode = mode;
         if (mClassicHeader != null) mClassicHeader.setVisibility(mode == NORMAL ? View.VISIBLE : View.GONE);
+        if (mMetroTopCenter != null) mMetroTopCenter.setVisibility(mode == NORMAL ? View.VISIBLE : View.GONE);
+        if (mMetroCast != null) mMetroCast.setVisibility(mode == NORMAL ? View.VISIBLE : View.GONE);
         if (mode != NORMAL && mRomanized != StreamCloudMusic.romanizedLyrics(mRoot.getContext())) showLyrics();
         setBare(false); // Focus's layout is the player page's alone
         if (mode == NORMAL) mControlsColumn.post(this::showExtras); // back there: bare again if both are off
@@ -3384,6 +3400,206 @@ class StreamCloudMusicPlayerSkinBase {
         mArtist.setTextSize(17);
         mArtist.setTextColor(0xBFFFFFFF);
         mArt.setElevation(12 * density);
+    }
+
+    /**
+     * Metro: square cover over a warm album-colour gradient, with output/focus and Cast above it,
+     * a compact title row, a wide play pill and the existing player actions below. Canvas remains
+     * the independent video layer which follows {@code mArt}; the wash is behind both still and video.
+     */
+    private void applyMetro() {
+        Context context = mRoot.getContext();
+        float dp = context.getResources().getDisplayMetrics().density;
+
+        ViewGroup source = (ViewGroup) mBg.getParent();
+        mMetroBackdrop = new View(context);
+        mMetroBackdrop.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        mMetroGradient = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] {0xFFB79B69, 0xFF4B3D25, 0xFF100D08});
+        mMetroBackdrop.setBackground(mMetroGradient);
+        mMetroBackdrop.setAlpha(0.84f);
+        source.addView(mMetroBackdrop, source.indexOfChild(mBg) + 1,
+                new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        mMetroBackdrop.setVisibility(StreamCloudMusic.ambient(context) ? View.VISIBLE : View.INVISIBLE);
+
+        View handle = mRoot.findViewById(R.id.streamcloud_music_player_handle);
+        android.widget.FrameLayout.LayoutParams handleParams =
+                (android.widget.FrameLayout.LayoutParams) handle.getLayoutParams();
+        handleParams.width = Math.round(44 * dp);
+        handleParams.height = handleParams.width;
+        handleParams.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
+        handleParams.setMarginStart(Math.round(16 * dp));
+        handleParams.topMargin = Math.round(6 * dp);
+        handle.setLayoutParams(handleParams);
+        android.graphics.drawable.Drawable chevron = context.getDrawable(R.drawable.ic_chips_expand);
+        handle.setBackground(ripple(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {
+                rounded(0x2EFFFFFF, 999 * dp),
+                new android.graphics.drawable.InsetDrawable(chevron, Math.round(10 * dp))})));
+        handle.setContentDescription(context.getString(R.string.streamcloud_music_minimize));
+
+        // Put the existing output and focus actions in the centered top control group.
+        LinearLayout topCenter = new LinearLayout(context);
+        topCenter.setOrientation(LinearLayout.HORIZONTAL);
+        topCenter.setGravity(android.view.Gravity.CENTER);
+        topCenter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        android.widget.FrameLayout.LayoutParams centerParams = new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(44 * dp),
+                android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL);
+        centerParams.topMargin = Math.round(7 * dp);
+        ((ViewGroup) mRoot).addView(topCenter, centerParams);
+        mMetroTopCenter = topCenter;
+
+        GlassView output = mRoot.findViewById(R.id.streamcloud_music_player_info);
+        ((ViewGroup) output.getParent()).removeView(output);
+        output.setGlassShown(false);
+        output.setBackground(rounded(0x2EFFFFFF, 999 * dp));
+        topCenter.addView(output, new LinearLayout.LayoutParams(Math.round(52 * dp), Math.round(40 * dp)));
+
+        ImageView focus = mRoot.findViewById(R.id.streamcloud_music_player_focus);
+        ((ViewGroup) focus.getParent()).removeView(focus);
+        focus.setBackground(ripple(rounded(0x2EFFFFFF, 999 * dp)));
+        focus.setImageTintList(android.content.res.ColorStateList.valueOf(0xFFF6E6C8));
+        LinearLayout.LayoutParams focusParams = new LinearLayout.LayoutParams(Math.round(42 * dp), Math.round(40 * dp));
+        focusParams.setMarginStart(Math.round(4 * dp));
+        topCenter.addView(focus, focusParams);
+
+        // Cast is in the same top row as the reference and keeps its normal Cast action.
+        ImageView cast = mRoot.findViewById(R.id.streamcloud_music_player_cast);
+        GlassView castGlass = (GlassView) cast.getParent();
+        ViewGroup castCell = (ViewGroup) castGlass.getParent();
+        ViewGroup castRow = (ViewGroup) castCell.getParent();
+        castRow.removeView(castCell);
+        castCell.removeView(castGlass);
+        castGlass.setGlassShown(false);
+        castGlass.setBackground(ripple(rounded(0x2EFFFFFF, 999 * dp)));
+        sizeView(castGlass, Math.round(44 * dp));
+        android.widget.FrameLayout.LayoutParams castParams = new android.widget.FrameLayout.LayoutParams(
+                Math.round(44 * dp), Math.round(44 * dp), android.view.Gravity.TOP | android.view.Gravity.END);
+        castParams.setMarginEnd(Math.round(16 * dp));
+        castParams.topMargin = Math.round(7 * dp);
+        FrameLayout castSlot = new FrameLayout(context);
+        castSlot.addView(castGlass, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        ((ViewGroup) mRoot).addView(castSlot, castParams);
+        mMetroCast = castSlot;
+
+        // Share and Like sit beside the song title; More remains available as a bottom action.
+        ImageView more = mRoot.findViewById(R.id.streamcloud_music_player_more);
+        GlassView moreGlass = (GlassView) more.getParent();
+        ((ViewGroup) moreGlass.getParent()).removeView(moreGlass);
+        LinearLayout buttons = (LinearLayout) mButtonRow;
+        FrameLayout moreCell = new FrameLayout(context);
+        buttons.addView(moreCell, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        moreGlass.setGlassShown(false);
+        moreGlass.setBackground(rounded(0x24FFFFFF, 12 * dp));
+        sizeView(moreGlass, Math.round(44 * dp));
+        more.setPadding(Math.round(12 * dp), Math.round(12 * dp), Math.round(12 * dp), Math.round(12 * dp));
+        moreCell.addView(moreGlass, new FrameLayout.LayoutParams(Math.round(44 * dp), Math.round(44 * dp),
+                android.view.Gravity.CENTER));
+
+        GlassView shareGlass = new GlassView(context);
+        shareGlass.setGlassShown(false);
+        shareGlass.setBackground(ripple(rounded(0x2EFFFFFF, 999 * dp)));
+        ImageView share = new ImageView(context);
+        share.setImageResource(R.drawable.ic_meetune_share);
+        share.setImageTintList(android.content.res.ColorStateList.valueOf(0xFFF6E6C8));
+        share.setContentDescription(context.getString(R.string.streamcloud_music_share));
+        int sharePad = Math.round(13 * dp);
+        share.setPadding(sharePad, sharePad, sharePad, sharePad);
+        shareGlass.addView(share, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        LinearLayout.LayoutParams shareParams = new LinearLayout.LayoutParams(Math.round(44 * dp), Math.round(44 * dp));
+        shareParams.setMarginStart(Math.round(5 * dp));
+        ((LinearLayout) mTitleRow).addView(shareGlass, 1, shareParams);
+        bounce(share, this::share);
+
+        GlassView likeGlass = (GlassView) mLike.getParent();
+        likeGlass.setGlassShown(false);
+        likeGlass.setBackground(ripple(rounded(0x2EFFFFFF, 999 * dp)));
+        sizeView(likeGlass, Math.round(44 * dp));
+        int likePad = Math.round(12 * dp);
+        mLike.setPadding(likePad, likePad, likePad, likePad);
+        mLike.setImageTintList(android.content.res.ColorStateList.valueOf(0xFFF6E6C8));
+        ((ViewGroup.MarginLayoutParams) likeGlass.getLayoutParams()).setMarginStart(Math.round(5 * dp));
+
+        // Keep every configured bottom action, including comments when a song has them.
+        for (int i = 0; i < buttons.getChildCount(); i++) {
+            View cell = buttons.getChildAt(i);
+            if (!(cell instanceof ViewGroup) || ((ViewGroup) cell).getChildCount() == 0) continue;
+            View inner = ((ViewGroup) cell).getChildAt(0);
+            if (!(inner instanceof GlassView)) continue;
+            GlassView glass = (GlassView) inner;
+            glass.setGlassShown(false);
+            glass.setBackground(ripple(rounded(0x1FFFFFFF, 12 * dp)));
+            sizeView(glass, Math.round(42 * dp));
+            View icon = glass.getChildAt(0);
+            if (icon instanceof ImageView) ((ImageView) icon).setImageTintList(
+                    android.content.res.ColorStateList.valueOf(0xFFF6E6C8));
+        }
+
+        mArtRest = 12 * dp;
+        mArt.invalidateOutline();
+        mTitle.setTextSize(25);
+        mTitle.setTypeface(mTitle.getTypeface(), android.graphics.Typeface.BOLD);
+        mTitle.setFadingEdgeLength(Math.round(30 * dp));
+        mArtist.setTextSize(17);
+        mArtist.setTextColor(0xD9F6E6C8);
+        ((ViewGroup.MarginLayoutParams) mSeek.getLayoutParams()).topMargin = Math.round(16 * dp);
+        ((GlowSeek) mSeek).setBar(GlowSeek.CAPSULE);
+        ((GlowSeek) mSeek).setWavy(false);
+        int thumb = Math.round(GlowSeek.THUMB_DP * dp);
+        mSeek.setPadding(thumb, 0, thumb, 0);
+
+        GlowIcon previous = mRoot.findViewById(R.id.streamcloud_music_player_previous);
+        GlowIcon next = mRoot.findViewById(R.id.streamcloud_music_player_next);
+        previous.setPlain(true);
+        next.setPlain(true);
+        previous.setImageTintList(android.content.res.ColorStateList.valueOf(0xFFF6E6C8));
+        next.setImageTintList(android.content.res.ColorStateList.valueOf(0xFFF6E6C8));
+        previous.setBackground(ripple(rounded(0x30000000, 999 * dp)));
+        next.setBackground(ripple(rounded(0x30000000, 999 * dp)));
+        sizeView(previous, Math.round(68 * dp));
+        sizeView(next, Math.round(68 * dp));
+
+        ((GlowIcon) mPlay).setPlain(true);
+        mMetroPlayFill = rounded(0xFFFFD08A, 999 * dp);
+        mPlay.setBackground(ripple(mMetroPlayFill));
+        mPlay.setImageTintList(android.content.res.ColorStateList.valueOf(0xFF493319));
+        View playCell = (View) mPlay.getParent();
+        View previousCell = (View) previous.getParent();
+        View nextCell = (View) next.getParent();
+        ((LinearLayout.LayoutParams) previousCell.getLayoutParams()).weight = 0.9f;
+        ((LinearLayout.LayoutParams) playCell.getLayoutParams()).weight = 2.2f;
+        ((LinearLayout.LayoutParams) nextCell.getLayoutParams()).weight = 0.9f;
+        android.widget.FrameLayout.LayoutParams playParams = new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.round(70 * dp), android.view.Gravity.CENTER);
+        playParams.setMargins(Math.round(4 * dp), 0, Math.round(4 * dp), 0);
+        mPlay.setLayoutParams(playParams);
+        mPlay.setPadding(Math.round(24 * dp), Math.round(18 * dp), Math.round(24 * dp), Math.round(18 * dp));
+        tintMetro(mAccent);
+    }
+
+    /** Keep Metro's album-colour backdrop and play pill synchronized with the current cover. */
+    private void tintMetro(int accent) {
+        float[] hsv = new float[3];
+        Color.colorToHSV(accent, hsv);
+        if (hsv[1] < 0.08f) Color.colorToHSV(0xFFC8AC78, hsv);
+        hsv[1] = Math.max(0.2f, Math.min(0.68f, hsv[1] * 0.78f));
+        hsv[2] = Math.max(0.38f, Math.min(0.82f, hsv[2] * 0.92f));
+        int top = Color.HSVToColor(hsv);
+        int mid = Color.rgb(Math.round(Color.red(top) * 0.38f),
+                Math.round(Color.green(top) * 0.38f), Math.round(Color.blue(top) * 0.38f));
+        if (mMetroGradient != null) mMetroGradient.setColors(new int[] {top, mid, 0xFF100D08});
+
+        hsv[1] *= 0.46f;
+        hsv[2] = Math.max(hsv[2], 0.86f);
+        int soft = Color.HSVToColor(hsv);
+        hsv[2] = 0.24f;
+        int deep = Color.HSVToColor(hsv);
+        if (mMetroPlayFill != null) mMetroPlayFill.setColor(soft);
+        mPlay.setImageTintList(android.content.res.ColorStateList.valueOf(deep));
+        ((GlowSeek) mSeek).setWaveColor(soft);
     }
 
     /** Every glass under {@code view} without its glass: the icon or words alone. */
