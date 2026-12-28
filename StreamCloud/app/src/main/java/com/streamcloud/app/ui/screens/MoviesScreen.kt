@@ -571,8 +571,8 @@ fun MoviesScreen(
                 (tvIdleRecommendationIndex + 1) % tvIdleRecommendations.size
         }
     }
-    LaunchedEffect(lifecycleOwner, nuvioUserId, isTv, searchExpanded) {
-        if (isTv || nuvioUserId.isBlank() || searchExpanded) return@LaunchedEffect
+    LaunchedEffect(lifecycleOwner, nuvioUserId, searchExpanded) {
+        if (nuvioUserId.isBlank() || searchExpanded) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 kotlinx.coroutines.delay(120_000L)

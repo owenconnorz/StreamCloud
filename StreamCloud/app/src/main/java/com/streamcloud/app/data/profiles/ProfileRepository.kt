@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -18,15 +19,23 @@ class ProfileRepository(context: Context) {
     val profiles: Flow<List<UserProfile>> = _profiles.asStateFlow()
 
     private val _activeId = MutableStateFlow(prefs.getString(KEY_ACTIVE, null))
-    val activeProfileId: Flow<String?> = _activeId.asStateFlow()
+    val activeProfileId: Flow<String?> = combine(_profiles, _activeId) { list, id ->
+        resolvedActiveProfileId(list, id)
+    }.distinctUntilChanged()
 
     val activeProfile: Flow<UserProfile?> = combine(_profiles, _activeId) { list, id ->
-        list.find { it.id == id } ?: list.firstOrNull()
+        list.firstOrNull { it.id == resolvedActiveProfileId(list, id) }
     }
 
     fun currentProfiles(): List<UserProfile> = _profiles.value
 
-    fun currentActiveId(): String? = _activeId.value
+    fun currentActiveId(): String? = resolvedActiveProfileId(_profiles.value, _activeId.value)
+
+    private fun resolvedActiveProfileId(
+        profiles: List<UserProfile>,
+        selectedId: String?,
+    ): String? = profiles.firstOrNull { it.id == selectedId }?.id
+        ?: profiles.firstOrNull()?.id
 
     fun shouldShowFirstRunSetup(): Boolean {
         val hasProfiles = _profiles.value.isNotEmpty()
