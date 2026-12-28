@@ -233,9 +233,9 @@
     <string name="mobile_settings_liquid_glass">Liquid glass</string>
     <string name="mobile_settings_liquid_glass_summary">Lens, light and grain on the glass bars. Off: a plain frosted blur that is easier on the battery</string>
     <string name="mobile_settings_youtube_glass">YouTube glass surfaces</string>
-    <string name="mobile_settings_youtube_glass_summary">Show or hide YouTube's frosted glass. Music has its own switch</string>
+    <string name="mobile_settings_youtube_glass_summary">Show or hide YouTube\'s frosted glass. Music has its own switch</string>
     <string name="mobile_settings_music_glass">Music glass surfaces</string>
-    <string name="mobile_settings_music_glass_summary">Show or hide Music's frosted glass. YouTube has its own switch</string>
+    <string name="mobile_settings_music_glass_summary">Show or hide Music\'s frosted glass. YouTube has its own switch</string>
     <string name="mobile_settings_indian_counts">Lakh and crore counts</string>
     <string name="mobile_settings_indian_counts_summary">Views and likes as 2.5 lakh and 1.2 crore instead of 250K and 12M</string>
 
