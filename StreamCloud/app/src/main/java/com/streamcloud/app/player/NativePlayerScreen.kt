@@ -657,7 +657,10 @@ fun NativePlayerScreen(
     }
     val progressSnapshotMutex = remember(progressKey) { Mutex() }
 
-    suspend fun persistWatchProgressSnapshot(currentPlayer: Player?) {
+    suspend fun persistWatchProgressSnapshot(
+        currentPlayer: Player?,
+        flushSync: Boolean = false,
+    ) {
         val key = progressKey ?: return
         val player = currentPlayer ?: return
         progressSnapshotMutex.withLock {
@@ -696,7 +699,11 @@ fun NativePlayerScreen(
                     episodeNumber = key.episodeNumber ?: 0,
                 ),
             )
-            com.streamcloud.app.data.nuvio.NuvioAutoSync.requestProgress(playerAppContext)
+            if (flushSync) {
+                  com.streamcloud.app.data.nuvio.NuvioAutoSync.requestProgressFlush(playerAppContext)
+              } else {
+                  com.streamcloud.app.data.nuvio.NuvioAutoSync.requestProgress(playerAppContext)
+              }
         }
     }
     val completionTarget = remember(progressKey, seasonNumber, episodeNumber) {
@@ -880,7 +887,7 @@ fun NativePlayerScreen(
                 if (!p && progressKey != null) {
                     scope.launch(Dispatchers.IO) {
                         try {
-                            persistWatchProgressSnapshot(ex)
+                            persistWatchProgressSnapshot(ex, flushSync = true)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (error: Throwable) {
@@ -897,7 +904,7 @@ fun NativePlayerScreen(
                 if (reason == Player.DISCONTINUITY_REASON_SEEK && progressKey != null) {
                     scope.launch(Dispatchers.IO) {
                         try {
-                            persistWatchProgressSnapshot(ex)
+                            persistWatchProgressSnapshot(ex, flushSync = true)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (error: Throwable) {
@@ -1097,7 +1104,7 @@ fun NativePlayerScreen(
                     Thread {
                         runCatching {
                             kotlinx.coroutines.runBlocking {
-                                persistWatchProgressSnapshot(cur)
+                                persistWatchProgressSnapshot(cur, flushSync = true)
                             }
                         }.onFailure { error ->
                             Log.w("NativePlayerScreen", "Could not save final watch progress", error)

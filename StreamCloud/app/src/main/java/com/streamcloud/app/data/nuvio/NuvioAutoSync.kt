@@ -84,7 +84,16 @@ object NuvioAutoSync {
         enqueue(context)
     }
 
-    private fun enqueue(context: Context) {
+    /**
+       * Queue a playback snapshot that was saved on pause, seek, or player exit.
+       * Unlike routine progress ticks, a final snapshot must not be dropped by
+       * the one-minute throttle; APPEND_OR_REPLACE keeps it behind an active sync.
+       */
+      fun requestProgressFlush(context: Context) {
+          enqueue(context)
+      }
+
+        private fun enqueue(context: Context) {
         val request = OneTimeWorkRequestBuilder<NuvioAutoSyncWorker>()
             .setConstraints(networkConstraints())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
