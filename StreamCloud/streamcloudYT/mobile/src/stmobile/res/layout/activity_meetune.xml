@@ -399,7 +399,7 @@
     <!-- "Tap the icon to switch to MeeTube" under Home's brand pill, MeeTube Home's twin
          (mobile_streamcloud_music_hint); placed by StreamCloudMusic.showSwitchHint. -->
     <com.newtube.mobile.ui.common.GlassView
-        android:id="@+id/streamcloud_music_meetube_hint"
+        android:id="@+id/streamcloud_music_streamcloud_hint"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:clickable="true"
@@ -422,19 +422,19 @@
                 android:layout_width="22dp"
                 android:layout_height="22dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_meetube_mark_default" />
+                android:src="@drawable/ic_streamcloud_mark_default" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
                 android:maxLines="1"
-                android:text="@string/streamcloud_music_meetube_hint"
+                android:text="@string/streamcloud_music_streamcloud_hint"
                 android:textColor="@color/mobile_color_on_surface"
                 android:textSize="15sp" />
 
             <ImageView
-                android:id="@+id/streamcloud_music_meetube_hint_close"
+                android:id="@+id/streamcloud_music_streamcloud_hint_close"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:layout_marginStart="4dp"

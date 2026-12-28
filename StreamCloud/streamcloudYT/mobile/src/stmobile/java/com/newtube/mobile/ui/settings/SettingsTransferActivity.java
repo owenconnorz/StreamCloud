@@ -38,7 +38,7 @@ import java.util.Map;
  * MEETUBE(settings-transfer): the app's settings as one JSON file - saved for later, shared with a
  * friend, or imported back - and the invisible host for the system file pickers it needs.
  *
- * <p>What goes in is picked on the Backup page ({@link #SCOPE_MEETUBE}, {@link #SCOPE_MEETUNE} or
+     * <p>What goes in is picked on the Backup page ({@link #SCOPE_STREAMCLOUD}, {@link #SCOPE_MUSIC} or
  * {@link #SCOPE_BOTH}); an import applies whatever the file holds. MeeTune's part is its own prefs
  * file, with its phone playlists, which an import adds to the ones here instead of replacing them.
  *
@@ -74,14 +74,14 @@ public final class SettingsTransferActivity extends LocalizedPickerActivity {
     private static final String MEETUNE_LIBRARY = "local_library";
     /** MeeTune keys that are this phone's or personal, not settings: they never travel. */
     private static final String[] MEETUNE_KEEP = {"history", "skips", "resume", "local_hidden_folders"};
-    static final int SCOPE_MEETUBE = 0;
-    static final int SCOPE_MEETUNE = 1;
+    static final int SCOPE_STREAMCLOUD = 0;
+    static final int SCOPE_MUSIC = 1;
     static final int SCOPE_BOTH = 2;
     private static final String SCOPE_KEY = "settings_transfer_scope";
 
     /** What Save and Share put in the file; kept in prefs that never travel themselves. */
     static int scope(Context context) {
-        return ownPrefs(context).getInt(SCOPE_KEY, SCOPE_MEETUBE);
+        return ownPrefs(context).getInt(SCOPE_KEY, SCOPE_STREAMCLOUD);
     }
 
     static void setScope(Context context, int scope) {
@@ -171,7 +171,7 @@ public final class SettingsTransferActivity extends LocalizedPickerActivity {
     }
 
     private static String fileName(int scope) {
-        String what = scope == SCOPE_MEETUNE ? "StreamCloud_Music" : "StreamCloud";
+        String what = scope == SCOPE_MUSIC ? "StreamCloud_Music" : "StreamCloud";
         return what + "_settings_" + new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()) + ".json";
     }
 
@@ -186,7 +186,7 @@ public final class SettingsTransferActivity extends LocalizedPickerActivity {
         // Own the stream from here: JSON building throwing must not leak it.
         try (OutputStream o = out) {
             JSONObject root = new JSONObject().put("format", FORMAT).put("version", 1);
-            if (scope != SCOPE_MEETUBE) {
+            if (scope != SCOPE_STREAMCLOUD) {
                 JSONObject musicPrefs = new JSONObject();
                 Map<String, Object> musicValues = new java.util.LinkedHashMap<>();
                 musicValues.putAll(context.getSharedPreferences(LEGACY_MUSIC_PREFS, Context.MODE_PRIVATE).getAll());
@@ -198,7 +198,7 @@ public final class SettingsTransferActivity extends LocalizedPickerActivity {
                 }
                 root.put(STREAMCLOUD_MUSIC, musicPrefs);
             }
-            if (scope == SCOPE_MEETUNE) {
+            if (scope == SCOPE_MUSIC) {
                 o.write(root.toString(2).getBytes(StandardCharsets.UTF_8));
                 return;
             }

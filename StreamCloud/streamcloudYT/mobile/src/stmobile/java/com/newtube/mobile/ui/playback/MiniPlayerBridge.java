@@ -465,14 +465,14 @@ public final class MiniPlayerBridge {
 
     public static boolean claim(boolean music) {
         if (!isActive()) {
-            com.newtube.mobile.ui.streamcloudmusic.MeeTubeSongPill.hide();
+            com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicSongPill.hide();
             return false;
         }
         MobilePlaybackActivity activity = sActivity.get();
         // MEETUNE(song pill): a song playing when MeeTube comes to the front plays on there in its own pill
         if (music) {
-            com.newtube.mobile.ui.streamcloudmusic.MeeTubeSongPill.hide(); // back in StreamCloud Music: its own pill has the song
-        } else if (com.newtube.mobile.ui.streamcloudmusic.MeeTubeSongPill.show()) {
+            com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicSongPill.hide(); // back in StreamCloud Music: its own pill has the song
+        } else if (com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicSongPill.show()) {
             return false;
         }
         if (com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.isMusic(activity.getVideo()) == music) {

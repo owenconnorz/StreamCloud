@@ -29,14 +29,14 @@ object StreamCloudMusicPreferences {
     /** Writes to the new store and mirrors the same setting for downgrade compatibility. */
     fun edit(
         context: Context,
+        legacyAction: (SharedPreferences.Editor.() -> Unit)? = null,
         action: SharedPreferences.Editor.() -> Unit,
-        legacyAction: SharedPreferences.Editor.() -> Unit = action,
     ) {
         val app = context.applicationContext
         get(app).edit().apply(action).apply()
         app.getSharedPreferences(LEGACY_NAME, Context.MODE_PRIVATE)
             .edit()
-            .apply(legacyAction)
+            .apply(legacyAction ?: action)
             .apply()
     }
 

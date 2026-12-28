@@ -5074,6 +5074,11 @@ public class MobilePlaybackActivity extends MobileActivity
         return com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.isMusic(getVideo());
     }
 
+    /** The Music cast picker can use the visible player skin when a restored track lost its tag. */
+    public boolean isStreamCloudMusicPlayerVisible() {
+        return mStreamCloudMusic != null && mStreamCloudMusic.isShown();
+    }
+
     private void showStreamCloudMusicMenu() {
         Video video = getVideo();
         if (video == null || isFinishing()) {
