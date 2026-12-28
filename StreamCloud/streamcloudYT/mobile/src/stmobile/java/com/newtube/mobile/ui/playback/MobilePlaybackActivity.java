@@ -3111,6 +3111,10 @@ public class MobilePlaybackActivity extends MobileActivity
             reattachVideoTexture();
         }
         MiniPlayerBridge.deactivate();
+        if (fromMini && com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.isMusic(getVideo())) {
+            // Restore the custom player only after the mini handoff is over.
+            updateStreamCloudMusic(getVideo());
+        }
         updateMusicDragStartRegion();
         updateHdrOutput(); // back from the card (#35)
         if (launch == null && mStreamCloudMusic != null
@@ -3300,6 +3304,10 @@ public class MobilePlaybackActivity extends MobileActivity
         // window still shows behind the task switch would flash the fullscreen player back).
         // The expand path immediately re-applies the morph in onResume, so this never fights it.
         if (mContainer != null && mMorphFraction != 0f) {
+            if (MiniPlayerBridge.isActive() && mStreamCloudMusic != null && mStreamCloudMusic.isShown()) {
+                // Keep the translucent player's lyrics layer hidden while its mini host is on top.
+                mStreamCloudMusic.hide();
+            }
             resetMorph();
             // Minimized with comments open: they went with the watch page, and the player comes
             // back without them (kept, so reopening is instant and in place).
@@ -9590,7 +9598,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     public int onSwipeStart(int direction, float downRawX, float downRawY, float dx, float dy) {
-        if (mClosing || mIsInPip || mPipEnterPending || mScrubbing || mBackPreview
+        if (MiniPlayerBridge.isActive() || mClosing || mIsInPip || mPipEnterPending || mScrubbing || mBackPreview
                 || mFullscreenSwipe != 0 || mVideoArea == null
                 || (mExoPlayerController != null && mExoPlayerController.isHoldSpeedOn())) {
             return PlayerContainerLayout.SWIPE_NONE;

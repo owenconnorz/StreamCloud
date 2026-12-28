@@ -4042,6 +4042,17 @@ class StreamCloudMusicPlayerSkinBase {
         mRoot.removeCallbacks(mTick);
         mPulse.setRunning(false);
         sweep(false); // unseen: no animation; the tick starts it again when shown
+        // Reset the hidden player's transforms so its lyrics layer cannot leak through a mini host.
+        land();
+        slide(0f);
+        mRoot.animate().cancel();
+        mRoot.setAlpha(1f);
+        mRoot.setScaleX(1f);
+        mRoot.setScaleY(1f);
+        mRoot.setTranslationY(0f);
+        mRoot.setClipToOutline(false);
+        mRoot.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+        ground(1f);
         // Unseen: the clip lets its video decoder go (phones have few; MeeTube's player may need one).
         if (!mVideoSong && mCanvasPlayer != null && mCanvas.getVisibility() == View.VISIBLE) {
             com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicClip clip = mCanvasClip;
