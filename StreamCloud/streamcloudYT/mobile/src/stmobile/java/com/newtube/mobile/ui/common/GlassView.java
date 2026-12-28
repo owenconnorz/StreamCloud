@@ -172,6 +172,8 @@ public class GlassView extends FrameLayout {
     private boolean mRimOn = true;
     /** MEETUBE(search fab): false draws no glass and casts no shadow; the children still draw. */
     private boolean mGlassShown = true;
+    private boolean mAppGlassEnabled = true;
+    private boolean mMusicGlassScope;
     private final float mDensity;
     private final Paint mTintPaint = new Paint();
     private final Paint mNoisePaint = new Paint();
@@ -248,7 +250,7 @@ public class GlassView extends FrameLayout {
             @Override
             public void getOutline(View view, Outline outline) {
                 outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius(view.getWidth(), view.getHeight()));
-                outline.setAlpha(mGlassShown ? 1f : 0f); // no shadow without the glass
+                outline.setAlpha(isGlassVisible() ? 1f : 0f); // no shadow without the glass
             }
         });
         setClipToOutline(true);
@@ -378,6 +380,18 @@ public class GlassView extends FrameLayout {
         }
     }
 
+    public void setAppGlassEnabled(boolean enabled) {
+        if (mAppGlassEnabled != enabled) {
+            mAppGlassEnabled = enabled;
+            invalidateOutline();
+            invalidate();
+        }
+    }
+
+    private boolean isGlassVisible() {
+        return mGlassShown && mAppGlassEnabled;
+    }
+
     public void setPlain() {
         mTint = 0;
         mLiquid = false;
@@ -475,6 +489,8 @@ public class GlassView extends FrameLayout {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        mMusicGlassScope = Glass.isMusicSurface(this);
+        setAppGlassEnabled(Glass.isAppGlassEnabled(getContext(), mMusicGlassScope));
         getViewTreeObserver().addOnPreDrawListener(mTrackPosition);
         getViewTreeObserver().addOnScrollChangedListener(mTrackScroll);
     }
@@ -510,7 +526,8 @@ public class GlassView extends FrameLayout {
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
-        if (!mGlassShown || frostAlpha == 0) {
+        setAppGlassEnabled(Glass.isAppGlassEnabled(getContext(), mMusicGlassScope));
+        if (!isGlassVisible() || frostAlpha == 0) {
             super.onDraw(canvas);
             return;
         }
@@ -636,7 +653,7 @@ public class GlassView extends FrameLayout {
      */
     @RequiresApi(api = Build.VERSION_CODES.Q)
     boolean drawPage(Canvas canvas) {
-        if (mSource == null || mSource.node == null || mRecordedX == Integer.MIN_VALUE) {
+        if (!isGlassVisible() || mSource == null || mSource.node == null || mRecordedX == Integer.MIN_VALUE) {
             return false;
         }
         canvas.save();
@@ -665,7 +682,7 @@ public class GlassView extends FrameLayout {
 
     /** What onDraw needs for the live frost, short of the canvas: a tint alone needs no redraw on a move. */
     private boolean canBeLive() {
-        return mGlassShown && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && mNode != null
+        return isGlassVisible() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && mNode != null
                 && mSource != null && mSource.node != null && !BatterySaver.lite() && !mTintOnly;
     }
 

@@ -232,6 +232,10 @@
     <string name="mobile_settings_24_hour_summary">For the start times of premieres and live streams</string>
     <string name="mobile_settings_liquid_glass">Liquid glass</string>
     <string name="mobile_settings_liquid_glass_summary">Lens, light and grain on the glass bars. Off: a plain frosted blur that is easier on the battery</string>
+    <string name="mobile_settings_youtube_glass">YouTube glass surfaces</string>
+    <string name="mobile_settings_youtube_glass_summary">Show or hide YouTube's frosted glass. Music has its own switch</string>
+    <string name="mobile_settings_music_glass">Music glass surfaces</string>
+    <string name="mobile_settings_music_glass_summary">Show or hide Music's frosted glass. YouTube has its own switch</string>
     <string name="mobile_settings_indian_counts">Lakh and crore counts</string>
     <string name="mobile_settings_indian_counts_summary">Views and likes as 2.5 lakh and 1.2 crore instead of 250K and 12M</string>
 
@@ -607,6 +611,8 @@
     <string name="mobile_settings_home_effect_glow_rest">Resting while a background effect is on, to keep scrolling smooth</string>
     <string name="mobile_settings_home_effect_home_only">Only on Home</string>
     <string name="mobile_settings_home_effect_home_only_summary">Show it on StreamCloud\'s and Music\'s Home only, not on other pages</string>
+    <string name="mobile_settings_music_dynamic_theme">Dynamic theme</string>
+    <string name="mobile_settings_music_dynamic_theme_summary">Use colours from the current album art across Music Home, Search and other Music screens</string>
     <string name="mobile_effects_hint">Try background effects</string>
     <string name="mobile_settings_shorts_sharp_ends">Sharp top and bottom on Shorts</string>
     <string name="mobile_settings_shorts_sharp_ends_summary">The top and bottom of a short get sharp rounded edges like its sides, instead of fading into the glow</string>

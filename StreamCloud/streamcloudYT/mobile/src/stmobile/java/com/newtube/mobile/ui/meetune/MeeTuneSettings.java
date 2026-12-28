@@ -1167,6 +1167,23 @@ final class StreamCloudMusicSettings {
                 getString(R.string.streamcloud_music_home_shortcut_summary), null, true, v -> StreamCloudMusic.pinShortcut(mActivity));
         // STREAMCLOUD MUSIC(issue #471): the Music Home effect, also available in Customization.
         card.addView(Tiles.homeEffectPicker(card));
+        row(card, R.drawable.ic_settings_customize,
+                getString(R.string.mobile_settings_music_glass),
+                getString(R.string.mobile_settings_music_glass_summary),
+                com.newtube.mobile.ui.common.Glass.isAppGlassEnabled(mActivity, true), false, v -> {
+                    com.newtube.mobile.ui.common.Glass.setAppGlassEnabled(mActivity, true,
+                            !com.newtube.mobile.ui.common.Glass.isAppGlassEnabled(mActivity, true));
+                    com.newtube.mobile.ui.common.Glass.refreshAppViews(mActivity.getWindow().getDecorView());
+                });
+        row(card, R.drawable.ic_settings_customize,
+                getString(R.string.mobile_settings_music_dynamic_theme),
+                getString(R.string.mobile_settings_music_dynamic_theme_summary),
+                MusicDynamicTheme.enabled(mActivity), false, v -> {
+                    MusicDynamicTheme.setEnabled(mActivity, !MusicDynamicTheme.enabled(mActivity));
+                    if (mActivity instanceof StreamCloudMusicActivityBase) {
+                        ((StreamCloudMusicActivityBase) mActivity).refreshDynamicTheme();
+                    }
+                });
         row(card, 0, getString(R.string.mobile_settings_home_effect_home_only),
                 getString(R.string.mobile_settings_home_effect_home_only_summary),
                 com.newtube.mobile.ui.common.HomeEffect.homeOnly(mActivity), false,

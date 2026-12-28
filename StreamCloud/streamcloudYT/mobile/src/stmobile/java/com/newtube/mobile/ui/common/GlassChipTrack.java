@@ -55,7 +55,8 @@ public class GlassChipTrack extends HorizontalScrollView {
     private final boolean mSimple;
     /** MEETUBE(youtube mode): YouTube's text tabs - no track, no pill, an accent line under the pick. */
     private final boolean mTabs;
-    private final int mUnderline;
+    private final int mBaseUnderline;
+    private int mUnderline;
     private final int mSlop;
     private final Row mRow;
     private final List<CharSequence> mLabels = new ArrayList<>();
@@ -110,6 +111,7 @@ public class GlassChipTrack extends HorizontalScrollView {
         mSimple = NavLens.lowEnd(context) || mTabs; // no lens, swell or jelly on the tabs
         TypedValue accent = new TypedValue();
         mUnderline = context.getTheme().resolveAttribute(StreamCloudThemeAttributes.ACCENT, accent, true) ? accent.data : 0xFFFF0033;
+        mBaseUnderline = mUnderline;
         mSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         setHorizontalScrollBarEnabled(false);
         setFillViewport(!mTabs); // a few chips share the bar's width (weights below); many still scroll; tabs sit left
@@ -254,6 +256,15 @@ public class GlassChipTrack extends HorizontalScrollView {
         mSelected = index;
         glideToSelected(true);
         recolor();
+    }
+
+    /** Changes this track's picked underline without changing the app-wide accent. */
+    public void setAccentColor(int color) {
+        int next = color == 0 ? mBaseUnderline : color;
+        if (mUnderline == next) return;
+        mUnderline = next;
+        recolor();
+        invalidate();
     }
 
     private void pick(int index) {

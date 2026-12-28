@@ -2,6 +2,7 @@ package com.newtube.mobile.ui.streamcloudmusic;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.graphics.Outline;
 import android.view.MenuItem;
 import android.view.View;
@@ -11,12 +12,16 @@ import android.view.ViewTreeObserver;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DecodeFormat;
+import com.bumptech.glide.request.target.CustomTarget;
+import com.bumptech.glide.request.transition.Transition;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -80,6 +85,11 @@ class StreamCloudMusicMiniPillBase {
     private ExoPlayer mPlayer;
     @Nullable
     private String mArtUrl;
+    @Nullable
+    private String mThemeRequestArt;
+    @Nullable
+    private CustomTarget<Bitmap> mThemeTarget;
+    private boolean mThemeWasEnabled;
     private float mFold; // 0 bar open, 1 folded
     private float mFoldTo;
     @Nullable
@@ -254,6 +264,65 @@ class StreamCloudMusicMiniPillBase {
         StreamCloudMusic.setPill(null, null, null);
         if (mPlayer != null) mPlayer.removeListener(mListener);
         mPlayer = null;
+        clearThemeTarget();
+    }
+
+    /** Settings changed while this Music screen is open: recolour from the current album cover. */
+    void refreshDynamicTheme() {
+        mThemeRequestArt = null;
+        syncDynamicTheme(mArtUrl, true);
+    }
+
+    private void syncDynamicTheme(@Nullable String art, boolean force) {
+        boolean enabled = MusicDynamicTheme.enabled(mActivity);
+        if (!enabled || art == null || art.isEmpty()) {
+            clearThemeTarget();
+            mThemeRequestArt = null;
+            if (mThemeWasEnabled) publishDynamicAccent(0);
+            mThemeWasEnabled = false;
+            return;
+        }
+        mThemeWasEnabled = true;
+        if (!force && Objects.equals(art, mThemeRequestArt)) return;
+        mThemeRequestArt = art;
+        clearThemeTarget();
+        publishDynamicAccent(0); // do not leave the previous song's colour while this cover loads
+
+        String requestedArt = art;
+        CustomTarget<Bitmap> target = new CustomTarget<Bitmap>(48, 48) {
+            @Override
+            public void onResourceReady(@NonNull Bitmap bitmap, @Nullable Transition<? super Bitmap> transition) {
+                if (MusicDynamicTheme.enabled(mActivity) && Objects.equals(requestedArt, mThemeRequestArt)
+                        && Objects.equals(requestedArt, mArtUrl)) {
+                    publishDynamicAccent(MusicDynamicTheme.accent(bitmap, mActivity));
+                }
+            }
+
+            @Override
+            public void onLoadCleared(@Nullable android.graphics.drawable.Drawable placeholder) {
+            }
+
+            @Override
+            public void onLoadFailed(@Nullable android.graphics.drawable.Drawable errorDrawable) {
+                if (Objects.equals(requestedArt, mThemeRequestArt)) publishDynamicAccent(0);
+            }
+        };
+        mThemeTarget = target;
+        Glide.with(mArt).asBitmap().load(art).override(48, 48)
+                .format(DecodeFormat.PREFER_ARGB_8888).into(target);
+    }
+
+    private void clearThemeTarget() {
+        if (mThemeTarget != null) {
+            Glide.with(mArt).clear(mThemeTarget);
+            mThemeTarget = null;
+        }
+    }
+
+    private void publishDynamicAccent(int color) {
+        if (mActivity instanceof StreamCloudMusicActivityBase) {
+            ((StreamCloudMusicActivityBase) mActivity).setMusicDynamicThemeColor(color);
+        }
     }
 
     /** A new page: the bar comes back. */
@@ -350,6 +419,7 @@ class StreamCloudMusicMiniPillBase {
             mArtUrl = art;
             Glide.with(mArt).load(art).into(mArt);
         }
+        syncDynamicTheme(art, false);
         if (mShownPlaying == null || mShownPlaying == playing || !mPill.isShown()) {
             if (mShownPlaying == null || mShownPlaying != playing) setIcon(playing);
         } else {
@@ -592,6 +662,7 @@ class StreamCloudMusicMiniPillBase {
             }
         }
         if (!music) {
+            syncDynamicTheme(null, false);
             showVideo(null, false);
             if (mPill.getVisibility() == View.VISIBLE) {
                 fold(false);

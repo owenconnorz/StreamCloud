@@ -6,6 +6,16 @@ import android.view.View;
 public final class Glass {
     private static final String PREFS = "meetube_app";
     private static final String KEY_LIQUID = "liquid_glass";
+    private static final String KEY_YOUTUBE_GLASS = "youtube_glass_enabled";
+    private static final String KEY_MUSIC_GLASS = "music_glass_enabled";
+    private static volatile Boolean sYoutubeGlassEnabled;
+    private static volatile Boolean sMusicGlassEnabled;
+    private static volatile android.content.SharedPreferences sGlassPreferences;
+    private static final android.content.SharedPreferences.OnSharedPreferenceChangeListener GLASS_SETTINGS_LISTENER =
+            (preferences, key) -> {
+                if (key == null || KEY_YOUTUBE_GLASS.equals(key)) sYoutubeGlassEnabled = preferences.getBoolean(KEY_YOUTUBE_GLASS, true);
+                if (key == null || KEY_MUSIC_GLASS.equals(key)) sMusicGlassEnabled = preferences.getBoolean(KEY_MUSIC_GLASS, true);
+            };
     private static final String KEY_PLAYER_FROST = "player_frost"; // before Player buttons: read once, as its default
     private static final String KEY_PLAYER_BUTTONS = "player_buttons";
 
@@ -20,6 +30,64 @@ public final class Glass {
 
     public static void setLiquid(android.content.Context context, boolean on) {
         context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().putBoolean(KEY_LIQUID, on).apply();
+    }
+
+    public static boolean isAppGlassEnabled(android.content.Context context, boolean music) {
+        android.content.SharedPreferences preferences = appGlassPreferences(context);
+        Boolean cached = music ? sMusicGlassEnabled : sYoutubeGlassEnabled;
+        return cached != null ? cached : preferences.getBoolean(music ? KEY_MUSIC_GLASS : KEY_YOUTUBE_GLASS, true);
+    }
+
+    public static void setAppGlassEnabled(android.content.Context context, boolean music, boolean enabled) {
+        android.content.SharedPreferences preferences = appGlassPreferences(context);
+        if (music) sMusicGlassEnabled = enabled; else sYoutubeGlassEnabled = enabled;
+        preferences.edit().putBoolean(music ? KEY_MUSIC_GLASS : KEY_YOUTUBE_GLASS, enabled).apply();
+    }
+
+    private static android.content.SharedPreferences appGlassPreferences(android.content.Context context) {
+        android.content.SharedPreferences preferences = sGlassPreferences;
+        if (preferences == null) {
+            synchronized (Glass.class) {
+                preferences = sGlassPreferences;
+                if (preferences == null) {
+                    preferences = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE);
+                    sGlassPreferences = preferences;
+                    sYoutubeGlassEnabled = preferences.getBoolean(KEY_YOUTUBE_GLASS, true);
+                    sMusicGlassEnabled = preferences.getBoolean(KEY_MUSIC_GLASS, true);
+                    preferences.registerOnSharedPreferenceChangeListener(GLASS_SETTINGS_LISTENER);
+                }
+            }
+        }
+        return preferences;
+    }
+
+    public static void refreshAppViews(android.view.View root) {
+        if (root instanceof GlassView) {
+            GlassView glass = (GlassView) root;
+            glass.setAppGlassEnabled(isAppGlassEnabled(glass.getContext(), isMusicSurface(glass)));
+        }
+        if (root instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) refreshAppViews(group.getChildAt(i));
+        }
+    }
+
+    static boolean isMusicSurface(android.view.View view) {
+        for (android.view.View current = view; current != null;) {
+            if (current.getId() == com.liskovsoft.smartyoutubetv2.tv.R.id.streamcloud_music_root) return true;
+            android.view.ViewParent parent = current.getParent();
+            current = parent instanceof android.view.View ? (android.view.View) parent : null;
+        }
+        android.content.Context context = view.getContext();
+        while (context instanceof android.content.ContextWrapper) {
+            Class<?> type = context.getClass();
+            while (type != null) {
+                if ("com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity".equals(type.getName())) return true;
+                type = type.getSuperclass();
+            }
+            context = ((android.content.ContextWrapper) context).getBaseContext();
+        }
+        return false;
     }
 
     /** The Player buttons setting's two looks for the controls over a video (and a short's). */

@@ -90,6 +90,7 @@ class StreamCloudMusicAdapterBase extends RecyclerView.Adapter<RecyclerView.View
     private final List<Row> mRows = new ArrayList<>();
     @Nullable
     private RecyclerView mList;
+    private int mDynamicAccent;
     /** One pool for every shelf: a shelf scrolling in takes cards the last one left, not new ones. */
     private final RecyclerView.RecycledViewPool mShelfPool = new RecyclerView.RecycledViewPool();
 
@@ -98,6 +99,12 @@ class StreamCloudMusicAdapterBase extends RecyclerView.Adapter<RecyclerView.View
         mList = list;
         CoverGlow.attach(list);
         list.setClipChildren(false); // a shelf's covers glow past its own top and bottom
+    }
+
+    void setDynamicAccent(int color) {
+        if (mDynamicAccent == color) return;
+        mDynamicAccent = color;
+        if (!mRows.isEmpty()) notifyItemRangeChanged(0, mRows.size());
     }
 
     /** New rows under the same head: the head stays bound (its find box keeps focus and keyboard). */
@@ -372,11 +379,16 @@ class StreamCloudMusicAdapterBase extends RecyclerView.Adapter<RecyclerView.View
         View view = holder.itemView;
         switch (row.type) {
             case TITLE:
-                ((TextView) view.findViewById(R.id.streamcloud_music_shelf_title)).setText(row.shelf.title);
+                TextView shelfTitle = view.findViewById(R.id.streamcloud_music_shelf_title);
+                shelfTitle.setText(row.shelf.title);
+                int titleColor = mDynamicAccent != 0 ? mDynamicAccent
+                        : androidx.core.content.ContextCompat.getColor(view.getContext(), R.color.mobile_color_section_title);
+                shelfTitle.setTextColor(titleColor);
                 TextView strapline = view.findViewById(R.id.streamcloud_music_shelf_strapline);
                 strapline.setText(row.shelf.strapline);
                 strapline.setVisibility(row.shelf.strapline != null ? View.VISIBLE : View.GONE);
                 TextView more = view.findViewById(R.id.streamcloud_music_shelf_more);
+                more.setTextColor(titleColor);
                 // A songs shelf with nothing more to show (Quick picks): Play all, then its radio plays on (#329).
                 boolean playAll = row.shelf.moreBrowseId == null && row.shelf.items.size() > 1 && row.shelf.allSongs();
                 more.setVisibility(row.shelf.moreBrowseId != null || playAll ? View.VISIBLE : View.GONE);

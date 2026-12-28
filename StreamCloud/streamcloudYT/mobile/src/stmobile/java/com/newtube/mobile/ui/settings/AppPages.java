@@ -973,6 +973,16 @@ public final class AppPages {
                 context.getString(R.string.mobile_settings_liquid_glass_summary),
                 () -> com.newtube.mobile.ui.common.Glass.isLiquid(context),
                 on -> com.newtube.mobile.ui.common.Glass.setLiquid(context, on)).needsRestart(), Tiles.FX_GLASS));
+        rows.add(Tiles.toggle(SettingsRow.toggle(context.getString(R.string.mobile_settings_youtube_glass),
+                context.getString(R.string.mobile_settings_youtube_glass_summary),
+                () -> com.newtube.mobile.ui.common.Glass.isAppGlassEnabled(context, false),
+                on -> {
+                    com.newtube.mobile.ui.common.Glass.setAppGlassEnabled(context, false, on);
+                    if (context instanceof android.app.Activity) {
+                        com.newtube.mobile.ui.common.Glass.refreshAppViews(
+                                ((android.app.Activity) context).getWindow().getDecorView());
+                    }
+                }), Tiles.FX_GLASS));
 
         // MEETUBE(progress glow): the light at the head of the seek bar and the cards' watched line.
         rows.add(Tiles.toggle(SettingsRow.toggle(context.getString(R.string.mobile_settings_progress_glow),

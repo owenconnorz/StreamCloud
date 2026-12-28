@@ -116,6 +116,10 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     private LinearLayout mStreamCloudNavTabs;
     private MobileMiniPlayerController mMiniPlayer;
     private StreamCloudMusicMiniPill mPill;
+    private int mMusicDynamicAccent;
+    @Nullable private android.content.res.ColorStateList mBaseMusicNavIconTint;
+    @Nullable private android.content.res.ColorStateList mBaseMusicNavTextTint;
+    private final android.util.SparseIntArray mBaseMusicGlassTints = new android.util.SparseIntArray();
 
 
     @Override
@@ -313,6 +317,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
                     }
                 });
         setupStreamCloudNavigation();
+        captureMusicThemeDefaults();
 
         mMiniPlayer = new MobileMiniPlayerController(this);
         mPill = new StreamCloudMusicMiniPill(this, findViewById(R.id.streamcloud_music_nav_glass), mNav, mList,
@@ -508,7 +513,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
 
     private void syncStreamCloudNavigation() {
         if (mStreamCloudNavTabs == null) return;
-        int selectedColor = ContextCompat.getColor(this, R.color.mobile_color_link);
+        int selectedColor = musicDynamicAccent();
         int inactiveColor = ContextCompat.getColor(this, R.color.mobile_color_on_surface_secondary);
         for (int index = 0; index < mStreamCloudNavTabs.getChildCount(); index++) {
             View child = mStreamCloudNavTabs.getChildAt(index);
@@ -758,6 +763,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         if (!search) closeSuggestions();
         showBackdrop(pushed ? page.art : null); // up while the page loads too
         syncTopChips();
+        applyMusicDynamicTheme();
 
         if (page.settings != 0) { // built fresh each time: a value set on the page above shows here
             List<StreamCloudMusicAdapter.Row> rows = new ArrayList<>();
@@ -1160,6 +1166,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         }
         mHomeChips.setChips(labels);
         mHomeChips.setSelected(mHomeChip);
+        mHomeChips.setAccentColor(MusicDynamicTheme.enabled(this) ? mMusicDynamicAccent : 0);
         return mHomeChipRow;
     }
 
@@ -1223,6 +1230,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
             if (addons) chips.add(getString(R.string.streamcloud_music_filter_addons));
             mFilters.setChips(chips);
             mFilters.setSelected(mFilter);
+            mFilters.setAccentColor(MusicDynamicTheme.enabled(this) ? mMusicDynamicAccent : 0);
             // Each search re-lists the results, taking this row off screen for a moment: the track stops
             // its pill wherever it was. Back on screen, the pill runs on to the picked chip.
             mFilters.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
@@ -1292,6 +1300,112 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         if (mSnowCap != null) mSnowCap.setSnowing(effect.isSnowing());
         findViewById(R.id.streamcloud_music_cover_source).setVisibility(
                 shown && com.newtube.mobile.ui.common.HomeEffect.running(this) ? View.INVISIBLE : View.VISIBLE);
+    }
+
+    /** Called when the setting changes or the playing song's album art produces a new palette. */
+    void refreshDynamicTheme() {
+        if (mPill != null) mPill.refreshDynamicTheme();
+        else applyMusicDynamicTheme();
+    }
+
+    void setMusicDynamicThemeColor(int color) {
+        if (isFinishing() || isDestroyed()) return;
+        if (mMusicDynamicAccent == color) return;
+        mMusicDynamicAccent = color;
+        applyMusicDynamicTheme();
+    }
+
+    private int musicDynamicAccent() {
+        return MusicDynamicTheme.enabled(this) && mMusicDynamicAccent != 0
+                ? mMusicDynamicAccent : ContextCompat.getColor(this, R.color.mobile_color_link);
+    }
+
+    private void applyMusicDynamicTheme() {
+        boolean active = MusicDynamicTheme.enabled(this) && mMusicDynamicAccent != 0;
+        int accent = musicDynamicAccent();
+        int background = active ? MusicDynamicTheme.background(this, accent)
+                : ContextCompat.getColor(this, R.color.mobile_color_background);
+        int secondary = ContextCompat.getColor(this, R.color.mobile_color_on_surface_secondary);
+
+        for (int id : new int[] {R.id.streamcloud_music_root, R.id.streamcloud_music_blur,
+                R.id.streamcloud_music_cover_source, R.id.streamcloud_music_suggestions}) {
+            View surface = findViewById(id);
+            if (surface != null) surface.setBackgroundColor(background);
+        }
+
+        for (int id : new int[] {R.id.streamcloud_music_nav_glass, R.id.streamcloud_music_search_dock,
+                R.id.streamcloud_music_search_glass, R.id.streamcloud_music_brand,
+                R.id.streamcloud_music_settings, R.id.streamcloud_music_back}) {
+            com.newtube.mobile.ui.common.GlassView glass = findViewById(id);
+            if (glass != null) {
+                int base = mBaseMusicGlassTints.get(id, glass.getTint());
+                glass.setTint(active ? MusicDynamicTheme.glassTint(base, accent) : base);
+            }
+        }
+
+        if (mTopFrost != null) {
+            int base = topFrostBaseTint();
+            mTopFrost.setTint(active ? MusicDynamicTheme.glassTint(base, accent) : base);
+        }
+        if (mNav != null) {
+            if (active) {
+                android.content.res.ColorStateList colors = new android.content.res.ColorStateList(
+                        new int[][] {new int[] {android.R.attr.state_checked}, new int[0]},
+                        new int[] {accent, secondary});
+                mNav.setItemIconTintList(colors);
+                mNav.setItemTextColor(colors);
+            } else {
+                if (mBaseMusicNavIconTint != null) mNav.setItemIconTintList(mBaseMusicNavIconTint);
+                if (mBaseMusicNavTextTint != null) mNav.setItemTextColor(mBaseMusicNavTextTint);
+            }
+        }
+        if (mHomeChips != null) mHomeChips.setAccentColor(active ? accent : 0);
+        if (mFilters != null) mFilters.setAccentColor(active ? accent : 0);
+        if (mAdapter != null) mAdapter.setDynamicAccent(active ? accent : 0);
+        if (mMessageAction != null) {
+            mMessageAction.setBackgroundTintList(android.content.res.ColorStateList.valueOf(active ? accent
+                    : ContextCompat.getColor(this, R.color.streamcloud_music_accent)));
+        }
+        if (mProgress instanceof android.widget.ProgressBar) {
+            ((android.widget.ProgressBar) mProgress).setIndeterminateTintList(
+                    android.content.res.ColorStateList.valueOf(active ? accent
+                            : ContextCompat.getColor(this, R.color.mobile_color_primary)));
+        }
+        if (mSearchField != null) {
+            mSearchField.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(
+                    active ? accent : ContextCompat.getColor(this, R.color.mobile_color_on_surface)));
+        }
+        ImageView clear = findViewById(R.id.streamcloud_music_search_clear);
+        ImageView hum = findViewById(R.id.streamcloud_music_search_hum);
+        if (clear != null) clear.setImageTintList(android.content.res.ColorStateList.valueOf(
+                active ? accent : ContextCompat.getColor(this, R.color.mobile_color_on_surface)));
+        if (hum != null) hum.setImageTintList(android.content.res.ColorStateList.valueOf(
+                active ? accent : ContextCompat.getColor(this, R.color.mobile_color_on_surface)));
+        syncStreamCloudNavigation();
+    }
+
+    private void captureMusicThemeDefaults() {
+        for (int id : new int[] {R.id.streamcloud_music_nav_glass, R.id.streamcloud_music_search_dock,
+                R.id.streamcloud_music_search_glass, R.id.streamcloud_music_brand,
+                R.id.streamcloud_music_settings, R.id.streamcloud_music_back}) {
+            com.newtube.mobile.ui.common.GlassView glass = findViewById(id);
+            if (glass != null) mBaseMusicGlassTints.put(id, glass.getTint());
+        }
+        if (mNav != null) {
+            mBaseMusicNavIconTint = mNav.getItemIconTintList();
+            mBaseMusicNavTextTint = mNav.getItemTextColor();
+        }
+    }
+
+    private int topFrostBaseTint() {
+        if (mYouTubeBar) {
+            android.util.TypedValue tint = new android.util.TypedValue();
+            if (getTheme().resolveAttribute(StreamCloudThemeAttributes.NAV_TINT, tint, true)) return tint.data;
+        }
+        if (!mStack.isEmpty() && current().settings != 0) {
+            return ContextCompat.getColor(this, R.color.streamcloud_glass_tint);
+        }
+        return com.newtube.mobile.ui.common.Glass.barTint(this);
     }
 
     private void showBackdrop(@Nullable String art) {
@@ -2402,6 +2516,8 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
                 R.id.streamcloud_music_search_dock}) {
             com.newtube.mobile.ui.common.NavStyle.applyGlass(findViewById(id));
         }
+        captureMusicThemeDefaults();
+        applyMusicDynamicTheme();
         showAvatar(); // The account may have changed while away.
         String account = accountKey();
         if (!account.equals(mAccount)) { // The account may have changed in Music or YouTube Settings.
