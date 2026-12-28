@@ -11,8 +11,8 @@
     <string name="action_back">Indietro</string>
     <string name="action_cancel">Annulla</string>
     <string name="action_close">Chiudi</string>
-    <string name="auth_email_signing_in">Accesso in corso\u2026</string>
-    <string name="streamcloud_music_account_in_youtube">StreamCloud Music usa l'account YouTube salvato per la musica in StreamCloud.</string>
+    <string name="auth_email_signing_in">Accesso in corso…</string>
+    <string name="streamcloud_music_account_in_youtube">StreamCloud Music usa l\'account YouTube salvato per la musica in StreamCloud.</string>
     <string name="streamcloud_music_return_to_streamcloud">Torna a StreamCloud</string>
     <string name="streamcloud_music_sign_in_in_youtube">Accedi a YouTube Music dalle impostazioni di StreamCloud Music.</string>
     <string name="music_account_add">Aggiungi un altro account</string>
@@ -218,7 +218,7 @@
     <string name="music_p2_exit_canvas">Esci dalla tela</string>
     <string name="music_p2_featured">In evidenza</string>
     <string name="music_p2_find_a_song_an_album">Trova una canzone, un album, un artista o una playlist.</string>
-    <string name="music_p2_finding_the_tv_s_network">Ricerca dell\'indirizzo di rete di TV\...</string>
+    <string name="music_p2_finding_the_tv_s_network">Ricerca dell\'indirizzo di rete di TV…</string>
     <string name="music_p2_format">Formato</string>
     <string name="music_p2_google_drive_connected">Google Drive collegato</string>
     <string name="music_p2_google_sign_in_qr_code">Google codice di accesso QR</string>

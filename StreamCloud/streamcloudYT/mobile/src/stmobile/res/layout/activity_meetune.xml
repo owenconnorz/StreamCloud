@@ -223,7 +223,7 @@
             android:layout_width="wrap_content"
             android:layout_height="44dp"
             android:clickable="true"
-            android:contentDescription="@string/streamcloud_music_to_meetube"
+            android:contentDescription="@string/streamcloud_music_to_streamcloud"
             android:elevation="6dp"
             android:focusable="true"
             app:glassCornerRadius="22dp"
