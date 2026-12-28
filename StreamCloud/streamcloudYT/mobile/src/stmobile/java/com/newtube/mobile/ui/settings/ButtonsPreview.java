@@ -31,6 +31,7 @@ import androidx.customview.widget.ExploreByTouchHelper;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.ui.common.Glass;
 import com.newtube.mobile.ui.common.GlassChipTrack;
+import com.newtube.mobile.ui.common.StreamCloudThemeAttributes;
 import com.newtube.mobile.ui.playback.WatchLook;
 
 import java.util.ArrayList;
@@ -103,7 +104,7 @@ final class ButtonsPreview extends View {
         mLine.setStrokeCap(Paint.Cap.ROUND);
         mLine.setStrokeJoin(Paint.Join.ROUND);
         TypedValue accent = new TypedValue();
-        if (!context.getTheme().resolveAttribute(R.attr.meetubeAccent, accent, true)) {
+        if (!context.getTheme().resolveAttribute(StreamCloudThemeAttributes.ACCENT, accent, true)) {
             mAccent = 0xFFFFC107;
         } else if (accent.type >= TypedValue.TYPE_FIRST_COLOR_INT && accent.type <= TypedValue.TYPE_LAST_COLOR_INT) {
             mAccent = accent.data;
@@ -202,19 +203,30 @@ final class ButtonsPreview extends View {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        prefs("meetube_ui").registerOnSharedPreferenceChangeListener(mListener);
-        prefs("meetube_app").registerOnSharedPreferenceChangeListener(mListener);
+        prefs(com.newtube.mobile.preferences.StreamCloudPreferenceFiles.UI_LEGACY)
+                .registerOnSharedPreferenceChangeListener(mListener);
+        prefs(com.newtube.mobile.preferences.StreamCloudAppPreferences.LEGACY_NAME)
+                .registerOnSharedPreferenceChangeListener(mListener);
     }
 
     @Override
     protected void onDetachedFromWindow() {
-        prefs("meetube_ui").unregisterOnSharedPreferenceChangeListener(mListener);
-        prefs("meetube_app").unregisterOnSharedPreferenceChangeListener(mListener);
+        prefs(com.newtube.mobile.preferences.StreamCloudPreferenceFiles.UI_LEGACY)
+                .unregisterOnSharedPreferenceChangeListener(mListener);
+        prefs(com.newtube.mobile.preferences.StreamCloudAppPreferences.LEGACY_NAME)
+                .unregisterOnSharedPreferenceChangeListener(mListener);
         removeCallbacks(mHold);
         super.onDetachedFromWindow();
     }
 
     private SharedPreferences prefs(String name) {
+        if (com.newtube.mobile.preferences.StreamCloudAppPreferences.LEGACY_NAME.equals(name)) {
+            return com.newtube.mobile.preferences.StreamCloudAppPreferences.get(getContext());
+        }
+        if (com.newtube.mobile.preferences.StreamCloudPreferenceFiles.UI_LEGACY.equals(name)) {
+            return com.newtube.mobile.preferences.StreamCloudPreferenceFiles
+                    .open(getContext(), com.newtube.mobile.preferences.StreamCloudPreferenceFiles.UI_LEGACY);
+        }
         return getContext().getSharedPreferences(name, Context.MODE_PRIVATE);
     }
 
@@ -328,9 +340,9 @@ final class ButtonsPreview extends View {
         int ink = color(R.color.mobile_color_on_surface);
         mRect.set(x, cy - 17.5f * mDp, x + w, cy + 17.5f * mDp);
         if (shown) {
-            mFill.setColor(color(R.color.meetube_glass_fill));
+            mFill.setColor(color(R.color.streamcloud_glass_fill));
             canvas.drawRoundRect(mRect, 17.5f * mDp, 17.5f * mDp, mFill);
-            mLine.setColor(color(R.color.meetube_glass_stroke));
+            mLine.setColor(color(R.color.streamcloud_glass_stroke));
             mLine.setStrokeWidth(0.5f * mDp);
             canvas.drawRoundRect(mRect, 17.5f * mDp, 17.5f * mDp, mLine);
         } else {

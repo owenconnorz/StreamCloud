@@ -28,8 +28,8 @@ import com.newtube.mobile.ui.playback.MiniPlayerBridge;
 import java.util.Objects;
 
 /**
- * MeeTune's mini player: a song minimized from the music player docks as a glass pill (cover,
- * title, artist, play/pause) instead of MeeTube's video card. It floats above the bar; scrolling
+ * StreamCloud Music's mini player: a minimized song docks as a glass pill (cover, title, artist,
+ * play/pause) instead of the YouTube tab's video card. It floats above the bar; scrolling
  * down folds the bar into the open tab's circle beside the separate Search button, with the pill
  * between. Scrolling up (or tapping the tab's circle) unfolds it. OG Mode's docked bar never folds.
  */
@@ -86,14 +86,14 @@ class StreamCloudMusicMiniPillBase {
     private ValueAnimator mFolding;
     private int mScrolled;
     private boolean mFlight; // the music player is minimizing onto the pill
-    /** MEETUNE(resume): the pill shows the saved song, nothing in the player. */
+    /** STREAMCLOUD MUSIC(resume): the pill shows the saved song, nothing in the player. */
     private boolean mResuming;
     @Nullable
     private SwipeSkip mSwipe;
     @Nullable
     private String mVideoId;
     private Video mVideo; // the heart keeps a signed-out like on the phone, title and cover with it
-    /** MEETUNE(video song): the song's picture plays over the pill's cover. */
+    /** STREAMCLOUD MUSIC(video song): the song's picture plays over the pill's cover. */
     private final android.view.TextureView mArtVideo;
     private boolean mVideoOn;
 
@@ -212,7 +212,7 @@ class StreamCloudMusicMiniPillBase {
         });
     }
 
-    /** Shows the pill while a MeeTune song is the mini session; true when it does. */
+    /** Shows the pill while a StreamCloud Music song is the mini session; true when it does. */
     boolean sync() {
         ExoPlayer player = MiniPlayerBridge.getPlayer();
         if (player != mPlayer) {
@@ -221,7 +221,7 @@ class StreamCloudMusicMiniPillBase {
             mPlayer = player;
             if (player != null) player.addListener(mListener);
         }
-        mVideoOn = false; // back on top: MeeTune's player may have taken the picture meanwhile
+        mVideoOn = false; // back on top: StreamCloud Music may have taken the picture meanwhile
         return refresh();
     }
 
@@ -311,7 +311,7 @@ class StreamCloudMusicMiniPillBase {
         mPill.setAlpha(Math.min(1f, shown * 1.6f));
         mPill.setTranslationY((1f - shown) * 32 * mDp);
         // The pill's own cover and name fade in over the flight's last fifth as the player's fade out
-        // (MeeTune#handoff): their sizes differ a little (14/12sp against 22/20sp scaled), so a hard swap jumped.
+        // The Music and video pills differ slightly in size, so a hard swap used to jump.
         float own = carried ? StreamCloudMusic.handoff(shown) : 1f;
         mArt.setAlpha(own);
         ((View) mTitle.getParent()).setAlpha(own);

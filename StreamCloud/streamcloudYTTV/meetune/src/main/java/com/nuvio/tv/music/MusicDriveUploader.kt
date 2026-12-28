@@ -56,7 +56,7 @@ data class MusicDriveState(
  * Copies local music into the user's Google Drive.
  *
  * Uses the same "TVs and limited input devices" OAuth client as the Live TV settings backup:
- * the TV shows a code, the user approves on their phone, and the app creates a "MeeTune"
+ * the TV shows a code, the user approves on their phone, and the app creates a "StreamCloud Music"
  * folder in their own Drive. The `drive.file` scope means the app can only see files it created.
  */
 object MusicDriveUploader {
@@ -68,7 +68,7 @@ object MusicDriveUploader {
     private const val KEY_FOLDER = "folder_id"
     private const val KEY_UPLOADED = "uploaded"
     private const val SCOPE = "openid email https://www.googleapis.com/auth/drive.file"
-    private const val FOLDER_NAME = "MeeTune"
+    private const val FOLDER_NAME = "StreamCloud Music"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val http = OkHttpClient.Builder()

@@ -3,4 +3,5 @@
     <!-- MEETUBE(launch): the routing screen's theme; its Android 12+ splash is Theme.NewTube's (the
          first frame: LaunchSplash animates in-app). -->
     <style name="Theme.MeeTube.Splash" parent="Theme.NewTube" />
+    <style name="Theme.StreamCloud.Splash" parent="Theme.MeeTube.Splash" />
 </resources>

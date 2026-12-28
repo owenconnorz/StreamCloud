@@ -12,9 +12,9 @@
     <string name="action_cancel">إلغاء</string>
     <string name="action_close">إغلاق</string>
     <string name="auth_email_signing_in">جارٍ تسجيل الدخول\u2026</string>
-    <string name="meetune_account_in_meetube">يستخدم MeeTune الحساب الذي سجّلت الدخول به في MeeTube TV.</string>
-    <string name="meetune_open_meetube">فتح MeeTube TV</string>
-    <string name="meetune_sign_in_in_meetube">سجّل الدخول في MeeTube TV، ثم افتح MeeTune مرة أخرى.</string>
+    <string name="streamcloud_music_account_in_youtube">يستخدم StreamCloud Music حساب YouTube المحفوظ للموسيقى في StreamCloud.</string>
+    <string name="streamcloud_music_return_to_streamcloud">العودة إلى StreamCloud</string>
+    <string name="streamcloud_music_sign_in_in_youtube">سجّل الدخول إلى YouTube Music من إعدادات StreamCloud Music.</string>
     <string name="music_account_add">إضافة حساب آخر</string>
     <string name="music_account_close">إغلاق لوحة الحساب</string>
     <string name="music_account_current">"حاضِر"</string>
@@ -63,7 +63,7 @@
     <string name="music_drive_connect_first">"قم بتوصيل Google Drive أولاً."</string>
     <string name="music_drive_declined">"تم رفض الوصول إلى Google Drive."</string>
     <string name="music_drive_expired">"انتهت صلاحية الوصول إلى Google Drive. الاتصال مرة أخرى."</string>
-    <string name="music_drive_folder_failed">"تعذر إنشاء مجلد MeeTune في Drive."</string>
+    <string name="music_drive_folder_failed">"تعذر إنشاء مجلد StreamCloud Music في Drive."</string>
     <string name="music_drive_no_local">"لا توجد موسيقى محلية للتحميل."</string>
     <string name="music_drive_no_refresh">"لم تُرجع Google رمز التحديث. حاول الاتصال مرة أخرى."</string>
     <string name="music_drive_removed">"تمت إزالة الوصول إلى Google Drive. الاتصال مرة أخرى."</string>
@@ -248,7 +248,7 @@
     <string name="music_p2_nothing_to_explore">لا شيء لاستكشافه</string>
     <string name="music_p2_nothing_to_play">لا يوجد شيء للتشغيل</string>
     <string name="music_p2_now_playing">قيد التشغيل الآن</string>
-    <string name="music_p2_nuvio_needs_permission_to_read">يحتاج MeeTune إلى إذن لقراءة ملفات الموسيقى الموجودة على هذا الجهاز وعلى محركات الأقراص USB.</string>
+    <string name="music_p2_nuvio_needs_permission_to_read">يحتاج StreamCloud Music إلى إذن لقراءة ملفات الموسيقى الموجودة على هذا الجهاز وعلى محركات الأقراص USB.</string>
     <string name="music_p2_offline">دون اتصال</string>
     <string name="music_p2_on_your_computer_open">على جهاز الكمبيوتر الخاص بك، افتح:</string>
     <string name="music_p2_open">فتح</string>
@@ -260,7 +260,7 @@
     <string name="music_p2_pause_all">وقفة الكل</string>
     <string name="music_p2_paused_pct">متوقف مؤقتًا · %1$d%%</string>
     <string name="music_p2_play_a_track_to_see">قم بتشغيل مقطوعة موسيقية لرؤية كلماتها.</string>
-    <string name="music_p2_playing_from_nuvio_music">التشغيل من MEETUNE</string>
+    <string name="music_p2_playing_from_nuvio_music">التشغيل من STREAMCLOUD MUSIC</string>
     <string name="music_p2_playing_from_source">قيد التشغيل من %1$s</string>
     <string name="music_p2_playlists_from_your_youtube_music">ستظهر هنا قوائم التشغيل من حساب YouTube Music الخاص بك.</string>
     <string name="music_p2_plug_in_a_usb_drive">قم بتوصيل محرك الأقراص USB بالملفات الصوتية، ثم اضغط على Scan.</string>
@@ -312,7 +312,7 @@
     <string name="music_p2_up_next">التالي</string>
     <string name="music_p2_upload">رفع</string>
     <string name="music_p2_upload_local_music">رفع الموسيقى المحلية</string>
-    <string name="music_p2_uploads_local_tracks_to_a">يقوم بتحميل المسارات المحلية إلى مجلد "MeeTune" في Drive الخاص بك.</string>
+    <string name="music_p2_uploads_local_tracks_to_a">يقوم بتحميل المسارات المحلية إلى مجلد "StreamCloud Music" في Drive الخاص بك.</string>
     <string name="music_p2_video">فيديو</string>
     <string name="music_p2_video_upload">تحميل الفيديو</string>
     <string name="music_p2_waiting">جارٍ الانتظار…</string>
@@ -375,7 +375,7 @@
     <string name="music_play">"يلعب"</string>
     <string name="music_play_album">"تشغيل الألبوم"</string>
     <string name="music_play_folder">"تشغيل المجلد"</string>
-    <string name="music_playback_channel_description">"ضوابط تشغيل الموسيقى في MeeTune"</string>
+    <string name="music_playback_channel_description">"ضوابط تشغيل الموسيقى في StreamCloud Music"</string>
     <string name="music_playback_channel_name">"تشغيل الموسيقى"</string>
     <string name="music_player_no_radio">"لم يتم العثور على مسارات الراديو."</string>
     <string name="music_player_playback_failed">"فشل التشغيل: %1$s"</string>
@@ -453,7 +453,7 @@
     <string name="music_share_no_match">"لا توجد مسارات مطابقة لهذا البحث."</string>
     <string name="music_share_no_network">"لم يتم العثور على عنوان الشبكة. قم بتوصيل التلفزيون بشبكة Wi-Fi أو Ethernet."</string>
     <string name="music_share_now_artist">"موسيقاك، تُبث من التلفاز"</string>
-    <string name="music_share_page_title">"MeeTune"</string>
+    <string name="music_share_page_title">"StreamCloud Music"</string>
     <string name="music_share_play">"تشغيل"</string>
     <string name="music_share_previous">"السابق"</string>
     <string name="music_share_read_failed">"لا يمكن قراءة هذا الملف."</string>
@@ -497,7 +497,7 @@
     <string name="music_sources_output_usb">صوت USB</string>
     <string name="music_sources_output_wired">مخرج سلكي</string>
     <string name="music_sources_paste_url_first">"الصق عنوان URL للإضافة أولاً."</string>
-    <string name="music_sources_prefer_help">"عند بدء مقطع YouTube، يبحث MeeTune عن العنوان والفنان والمدة نفسها في إضافاتك. وإذا لم توجد مطابقة مؤكدة، يُشغَّل YouTube كالمعتاد."</string>
+    <string name="music_sources_prefer_help">"عند بدء مقطع YouTube، يبحث StreamCloud Music عن العنوان والفنان والمدة نفسها في إضافاتك. وإذا لم توجد مطابقة مؤكدة، يُشغَّل YouTube كالمعتاد."</string>
     <string name="music_sources_prefer_off_subtitle">"يُشغَّل YouTube أولاً؛ تُستخدم الإضافات في نتائج البحث فقط."</string>
     <string name="music_sources_prefer_on_subtitle">"يتم التحقق من الإضافات أولاً لمقاطع YouTube."</string>
     <string name="music_sources_prefer_title">"تفضيل التشغيل من الإضافة"</string>

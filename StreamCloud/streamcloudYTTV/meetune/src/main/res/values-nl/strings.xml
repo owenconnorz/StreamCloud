@@ -12,9 +12,9 @@
     <string name="action_cancel">Annuleren</string>
     <string name="action_close">Sluiten</string>
     <string name="auth_email_signing_in">Aanmelden\u2026</string>
-    <string name="meetune_account_in_meetube">MeeTune gebruikt het account waarmee je bent ingelogd in MeeTube TV.</string>
-    <string name="meetune_open_meetube">MeeTube TV openen</string>
-    <string name="meetune_sign_in_in_meetube">Log in bij MeeTube TV en open MeeTune daarna opnieuw.</string>
+    <string name="streamcloud_music_account_in_youtube">StreamCloud Music gebruikt het YouTube-account dat in StreamCloud voor Muziek is opgeslagen.</string>
+    <string name="streamcloud_music_return_to_streamcloud">Terug naar StreamCloud</string>
+    <string name="streamcloud_music_sign_in_in_youtube">Log in bij YouTube Music via de instellingen van StreamCloud Music.</string>
     <string name="music_account_add">Nog een account toevoegen</string>
     <string name="music_account_close">Accountpaneel sluiten</string>
     <string name="music_account_current">"Huidig"</string>
@@ -63,7 +63,7 @@
     <string name="music_drive_connect_first">"Verbind eerst Google Drive."</string>
     <string name="music_drive_declined">"Toegang tot Google Drive is geweigerd."</string>
     <string name="music_drive_expired">"Toegang tot Google Drive is verlopen. Maak opnieuw verbinding."</string>
-    <string name="music_drive_folder_failed">"Kan de MeeTune-map in Drive niet maken."</string>
+    <string name="music_drive_folder_failed">"Kan de StreamCloud Music-map in Drive niet maken."</string>
     <string name="music_drive_no_local">"Geen lokale muziek om te uploaden."</string>
     <string name="music_drive_no_refresh">"Google heeft geen vernieuwingstoken geretourneerd. Probeer opnieuw verbinding te maken."</string>
     <string name="music_drive_removed">"De toegang tot Google Drive is verwijderd. Maak opnieuw verbinding."</string>
@@ -248,7 +248,7 @@
     <string name="music_p2_nothing_to_explore">Niets te ontdekken</string>
     <string name="music_p2_nothing_to_play">Niets om af te spelen</string>
     <string name="music_p2_now_playing">NU AAN HET SPELEN</string>
-    <string name="music_p2_nuvio_needs_permission_to_read">MeeTune heeft toestemming nodig om muziekbestanden op dit apparaat en op USB-schijven te lezen.</string>
+    <string name="music_p2_nuvio_needs_permission_to_read">StreamCloud Music heeft toestemming nodig om muziekbestanden op dit apparaat en op USB-schijven te lezen.</string>
     <string name="music_p2_offline">OFFLINE</string>
     <string name="music_p2_on_your_computer_open">Open op uw computer:</string>
     <string name="music_p2_open">Openen</string>
@@ -260,7 +260,7 @@
     <string name="music_p2_pause_all">Pauzeer alles</string>
     <string name="music_p2_paused_pct">Gepauzeerd · %1$d%%</string>
     <string name="music_p2_play_a_track_to_see">Speel een nummer af om de songtekst te zien.</string>
-    <string name="music_p2_playing_from_nuvio_music">SPELEN VAN MEETUNE</string>
+    <string name="music_p2_playing_from_nuvio_music">AFSPELEN VAN STREAMCLOUD MUSIC</string>
     <string name="music_p2_playing_from_source">SPELEN VANAF %1$s</string>
     <string name="music_p2_playlists_from_your_youtube_music">Afspeellijsten van uw YouTube Music-account verschijnen hier.</string>
     <string name="music_p2_plug_in_a_usb_drive">Sluit een USB-station met audiobestanden aan en druk vervolgens op Scannen.</string>
@@ -312,7 +312,7 @@
     <string name="music_p2_up_next">Volgende</string>
     <string name="music_p2_upload">Uploaden</string>
     <string name="music_p2_upload_local_music">Lokale muziek uploaden</string>
-    <string name="music_p2_uploads_local_tracks_to_a">Uploadt lokale nummers naar een map “MeeTune” in uw eigen Drive.</string>
+    <string name="music_p2_uploads_local_tracks_to_a">Uploadt lokale nummers naar een map “StreamCloud Music” in uw eigen Drive.</string>
     <string name="music_p2_video">Video</string>
     <string name="music_p2_video_upload">Video-upload</string>
     <string name="music_p2_waiting">Wachten…</string>
@@ -375,7 +375,7 @@
     <string name="music_play">"Toneelstuk"</string>
     <string name="music_play_album">"Album afspelen"</string>
     <string name="music_play_folder">"Map afspelen"</string>
-    <string name="music_playback_channel_description">"Bediening voor het afspelen van muziek in MeeTune"</string>
+    <string name="music_playback_channel_description">"Bediening voor het afspelen van muziek in StreamCloud Music"</string>
     <string name="music_playback_channel_name">"Muziek afspelen"</string>
     <string name="music_player_no_radio">"Er zijn geen radiotracks gevonden."</string>
     <string name="music_player_playback_failed">"Afspelen mislukt: %1$s"</string>
@@ -453,7 +453,7 @@
     <string name="music_share_no_match">"Geen nummers gevonden voor deze zoekopdracht."</string>
     <string name="music_share_no_network">"Er is geen netwerkadres gevonden. Verbind de tv met Wi-Fi of Ethernet."</string>
     <string name="music_share_now_artist">"Jouw muziek, gestreamd vanaf de tv"</string>
-    <string name="music_share_page_title">"MeeTune"</string>
+    <string name="music_share_page_title">"StreamCloud Music"</string>
     <string name="music_share_play">"Afspelen"</string>
     <string name="music_share_previous">"Vorige"</string>
     <string name="music_share_read_failed">"Kan dat bestand niet lezen."</string>
@@ -497,7 +497,7 @@
     <string name="music_sources_output_usb">USB-audio</string>
     <string name="music_sources_output_wired">bekabelde uitgang</string>
     <string name="music_sources_paste_url_first">"Plak eerst de addon-URL."</string>
-    <string name="music_sources_prefer_help">"Wanneer een YouTube-nummer start, zoekt MeeTune in je addons naar dezelfde titel, artiest en lengte. Zonder duidelijke overeenkomst speelt YouTube normaal."</string>
+    <string name="music_sources_prefer_help">"Wanneer een YouTube-nummer start, zoekt StreamCloud Music in je addons naar dezelfde titel, artiest en lengte. Zonder duidelijke overeenkomst speelt YouTube normaal."</string>
     <string name="music_sources_prefer_off_subtitle">"YouTube speelt eerst; addons worden alleen in zoekresultaten gebruikt."</string>
     <string name="music_sources_prefer_on_subtitle">"Addons worden eerst gecontroleerd voor YouTube-nummers."</string>
     <string name="music_sources_prefer_title">"Addon-weergave verkiezen"</string>

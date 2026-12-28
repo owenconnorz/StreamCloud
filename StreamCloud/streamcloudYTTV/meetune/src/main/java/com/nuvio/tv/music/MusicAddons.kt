@@ -345,7 +345,7 @@ internal class MusicAddonClient(
     }
 
     companion object {
-        private const val USER_AGENT = "MeeTune/1.0"
+        private const val USER_AGENT = "StreamCloud Music/1.0"
         private const val MANIFEST_TTL_MS = 10 * 60 * 1000L
         private const val MANIFEST_RETRY_MS = 60 * 1000L
         private const val QUALITY_KEY = "quality"

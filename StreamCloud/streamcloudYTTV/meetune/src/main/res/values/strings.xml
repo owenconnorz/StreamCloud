@@ -257,7 +257,7 @@
     <string name="music_p2_pause_all">Pause all</string>
     <string name="music_p2_paused_pct">Paused · %1$d%%</string>
     <string name="music_p2_play_a_track_to_see">Play a track to see its lyrics.</string>
-    <string name="music_p2_playing_from_nuvio_music">PLAYING FROM MEETUNE</string>
+    <string name="music_p2_playing_from_nuvio_music">PLAYING FROM STREAMCLOUD MUSIC</string>
     <string name="music_p2_playing_from_source">PLAYING FROM %1$s</string>
     <string name="music_p2_playlists_from_your_youtube_music">Playlists from your YouTube Music account will appear here.</string>
     <string name="music_p2_plug_in_a_usb_drive">Plug in a USB drive with audio files, then press Scan.</string>

@@ -20,6 +20,7 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.color.MaterialColors;
+import com.newtube.mobile.ui.common.StreamCloudThemeAttributes;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.youtubeapi.app.AppService;
@@ -75,11 +76,11 @@ public final class HumSearch {
 
     /** Settings > General > Hum to search: off hides the music note in Search. */
     public static boolean isEnabled(Context context) {
-        return context.getSharedPreferences("meetube_app", Context.MODE_PRIVATE).getBoolean("hum_search", true);
+        return com.newtube.mobile.preferences.StreamCloudAppPreferences.get(context).getBoolean("hum_search", true);
     }
 
     public static void setEnabled(Context context, boolean on) {
-        context.getSharedPreferences("meetube_app", Context.MODE_PRIVATE).edit().putBoolean("hum_search", on).apply();
+        com.newtube.mobile.preferences.StreamCloudAppPreferences.get(context).edit().putBoolean("hum_search", on).apply();
     }
 
     public static void start(Activity activity, Consumer<String> onQuery) {
@@ -310,7 +311,7 @@ public final class HumSearch {
 
         Bars(Context context) {
             super(context);
-            mPaint.setColor(MaterialColors.getColor(context, R.attr.meetubeAccent, 0xFFFFC107));
+            mPaint.setColor(MaterialColors.getColor(context, StreamCloudThemeAttributes.ACCENT, 0xFFFFC107));
         }
 
         @Override

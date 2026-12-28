@@ -16,14 +16,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * MEETUBE(autoeq): headphone correction from AutoEq (github.com/jaakkopasanen/AutoEq, MIT) - its
+ * Headphone correction from AutoEq (github.com/jaakkopasanen/AutoEq, MIT) - its
  * ParametricEQ.txt for one headphone model (a preamp and ~10 peaking / shelf filters) run as
  * biquads inside the player's audio sink. Exact, unlike the device {@code Equalizer}'s 5 fixed
  * bands, and the same on every phone. Independent of the equalizer switch: a chosen headphone is on.
  * Audio offload is disabled player-wide (Media3PlayerInitializer), so the sink always gets PCM.
  */
 public final class HeadphoneEq {
-    private static final String PREFS = "meetube_audio";
     private static final String KEY_NAME = "autoeq_name";
     private static final String KEY_PROFILE = "autoeq_profile";
 
@@ -52,14 +51,16 @@ public final class HeadphoneEq {
         if (profile == null) {
             return false;
         }
-        prefs(context).edit().putString(KEY_NAME, name).putString(KEY_PROFILE, parametricEq).apply();
+        StreamCloudAudioPreferences.edit(context,
+                editor -> editor.putString(KEY_NAME, name).putString(KEY_PROFILE, parametricEq));
         sLoaded = true;
         sProfile = profile;
         return true;
     }
 
     public static void clear(Context context) {
-        prefs(context).edit().remove(KEY_NAME).remove(KEY_PROFILE).apply();
+        StreamCloudAudioPreferences.edit(context,
+                editor -> editor.remove(KEY_NAME).remove(KEY_PROFILE));
         sLoaded = true;
         sProfile = null;
     }
@@ -73,7 +74,7 @@ public final class HeadphoneEq {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return StreamCloudAudioPreferences.get(context);
     }
 
     /** AutoEq's ParametricEQ.txt: "Preamp: -6.1 dB", "Filter 1: ON PK Fc 105 Hz Gain 6.4 dB Q 0.70". */

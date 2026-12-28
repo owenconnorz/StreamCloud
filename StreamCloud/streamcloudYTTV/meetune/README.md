@@ -1,4 +1,4 @@
-# MeeTune TV in StreamCloud
+# StreamCloud Music TV module
 
 This source snapshot comes from
 [yashoncode/meetube-tv](https://github.com/yashoncode/meetube-tv), commit
@@ -8,15 +8,15 @@ not installed as a separate package.
 
 The Activity and playback/download services run in StreamCloud's isolated
 `:youtube` process. The TV Music navigation item launches the bundled Activity.
-The screen uses MeeTune's standalone account flow because the StreamCloud
-navigation does not originate from MeeTube TV's WebView account handoff.
+The screen uses a standalone music account flow because StreamCloud's TV
+navigation does not originate from the upstream YouTube client's WebView account handoff.
 
 The upstream build configuration was adapted to StreamCloud's Android Gradle
 Plugin, Kotlin, Compose, Media3, OkHttp, and YouTube API baselines. The app's
 existing `youtubeapi`, `sharedutils`, and `mediaserviceinterfaces` projects
-replace MeeTube TV's generated local Maven artifacts.
+replace the upstream TV app's generated local Maven artifacts.
 
-MeeTube TV and MeeTune TV are GPL-3.0 projects. MeeTune's music screens and
-player credit Nuvio One and BitChord as upstream describes. See the bundled
+The original MeeTube TV and MeeTune TV projects are GPL-3.0. The bundled music
+screens and player credit Nuvio One and BitChord as upstream describes. See the bundled
 `../upstream/LICENSE` and the upstream repository's README and license for
 attribution and terms.

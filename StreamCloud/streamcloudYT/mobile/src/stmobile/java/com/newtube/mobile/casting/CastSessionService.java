@@ -214,7 +214,7 @@ public class CastSessionService extends Service implements CastSessionManager.Li
         try {
             WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
             if (wifi != null) {
-                mWifiLock = wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "MeeTube:CastWifi");
+                mWifiLock = wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "StreamCloud:CastWifi");
                 mWifiLock.setReferenceCounted(false);
                 mWifiLock.acquire();
             }
@@ -224,7 +224,7 @@ public class CastSessionService extends Service implements CastSessionManager.Li
         try {
             PowerManager power = (PowerManager) getSystemService(Context.POWER_SERVICE);
             if (power != null) {
-                mWakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MeeTube:CastSession");
+                mWakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "StreamCloud:CastSession");
                 mWakeLock.setReferenceCounted(false);
                 mWakeLock.acquire(); // no time limit: a cast can run all night; released when the session ends
             }

@@ -99,7 +99,7 @@ private fun Song.hasMusicVideo(): Boolean =
 @Composable
 fun MusicScreen(
     accountViewModel: YouTubeAccountViewModel,
-    /** Back at the first screen, and the account panel's way to MeeTube TV */
+    /** Back at the first screen, and the account panel's route back to the YouTube client. */
     onExit: () -> Unit,
     viewModel: MusicViewModel = viewModel()
 ) {
@@ -143,7 +143,7 @@ fun MusicScreen(
         onDispose { MusicPlayer.onLeaveMusicScreen() }
     }
 
-    // Leaving MeeTune for the TV launcher (or another app) must not leave audio running.
+    // Leaving StreamCloud Music for the TV launcher (or another app) must not leave audio running.
     // Pause instead of stop so the queue and position survive for the next visit.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -328,7 +328,7 @@ fun MusicScreen(
         }
     }
 
-    // At its root, Back goes to MeeTube TV. Overlays keep their own Back handling.
+    // At its root, Back returns to the YouTube host. Overlays keep their own Back handling.
     BackHandler(enabled = !musicOverlayOpen, onBack = onExit)
 
     // The first lookup after a start also wakes the engine, some seconds of it: done now, for the song kept from last
@@ -699,7 +699,7 @@ fun MusicScreen(
                 onSignOut = { accountViewModel.use(null) },
                 account = account,
                 onClose = { showAccount = false },
-                onOpenMeeTube = onExit
+                onReturnToYouTube = onExit
             )
         }
     }
@@ -724,7 +724,7 @@ internal fun MusicTextTheme(content: @Composable () -> Unit) {
 
 @Composable
 private fun MusicOverlayDialog(
-    /** False for a video: a running picture is never dimmed, as in MeeTube */
+    /** False for a video: a running picture is never dimmed. */
     dim: Boolean = true,
     onDismiss: () -> Unit,
     content: @Composable () -> Unit
@@ -771,7 +771,7 @@ private fun MusicTopNavigation(
     onOpenIntegrations: () -> Unit,
     initialFocus: FocusRequester
 ) {
-    // One line of pills as high as each other, as MeeTube's top: the tabs beside the logo, the time in the corner and the
+    // One line of pills as high as each other: the tabs beside the logo, the time in the corner and the
     // playing song beside it, in the room left
     Row(
         Modifier

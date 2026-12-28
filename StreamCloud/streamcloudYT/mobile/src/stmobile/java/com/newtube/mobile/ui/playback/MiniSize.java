@@ -17,6 +17,7 @@ import androidx.media3.ui.AspectRatioFrameLayout;
 import com.google.android.material.card.MaterialCardView;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.newtube.mobile.ui.common.StreamCloudThemeAttributes;
 import com.newtube.mobile.ui.common.GlassView;
 import com.newtube.mobile.ui.common.GlassSource;
 import com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicMiniPill;
@@ -150,7 +151,7 @@ public final class MiniSize {
         float dp = dp(context);
         // MEETUBE(issue #616): no wider than the nav bar, which it sits over (endMargin centres it)
         return Math.round(Math.min(context.getResources().getDisplayMetrics().widthPixels - 24 * dp,
-                context.getResources().getDimension(R.dimen.meetube_nav_max_width)));
+                context.getResources().getDimension(R.dimen.streamcloud_nav_max_width)));
     }
 
     /** The card's height: the picture's, but for the pill, which is the bubbles' (#543). */
@@ -165,7 +166,7 @@ public final class MiniSize {
     }
 
     private static float baseWidth(Context context) {
-        return context.getResources().getDimension(R.dimen.meetube_mini_width);
+        return context.getResources().getDimension(R.dimen.streamcloud_mini_width);
     }
 
     /** MEETUBE(issue #233): the Default card can grow almost edge to edge in its actual parent. */
@@ -451,7 +452,7 @@ public final class MiniSize {
                 ViewGroup.LayoutParams.MATCH_PARENT));
         if (type == PILL) { // the nav bubbles' glass and tint, so the three read as one set
             android.util.TypedValue tint = new android.util.TypedValue();
-            activity.getTheme().resolveAttribute(R.attr.meetubeNavTint, tint, true);
+            activity.getTheme().resolveAttribute(StreamCloudThemeAttributes.NAV_TINT, tint, true);
             glass.setTint(tint.data);
             com.newtube.mobile.ui.common.NavStyle.applyPill(glass);
         }

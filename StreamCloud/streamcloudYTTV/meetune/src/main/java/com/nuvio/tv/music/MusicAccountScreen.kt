@@ -67,12 +67,12 @@ import androidx.tv.material3.Text
 import com.nuvio.tv.core.qr.QrCodeGenerator
 import com.nuvio.tv.youtube.YouTubeAccountState
 
-/** The account in use: MeeTube TV's own, changed there. MeeTune alone signs in itself, with a TV code. */
+/** The signed-in YouTube account shown in StreamCloud Music. */
 @Composable
 internal fun MusicAccountScreen(
     account: YouTubeAccountState,
     onClose: () -> Unit,
-    onOpenMeeTube: () -> Unit,
+    onReturnToYouTube: () -> Unit,
     onSignedIn: () -> Unit = {},
     onSignOut: () -> Unit = {}
 ) {
@@ -136,7 +136,7 @@ internal fun MusicAccountScreen(
             else -> {
                 Text(
                     text = stringResource(
-                        if (account.signedIn) R.string.meetune_account_in_meetube else R.string.meetune_sign_in_in_meetube
+                        if (account.signedIn) R.string.streamcloud_music_account_in_youtube else R.string.streamcloud_music_sign_in_in_youtube
                     ),
                     color = MusicPalette.textSecondary,
                     fontSize = 15.sp
@@ -144,9 +144,9 @@ internal fun MusicAccountScreen(
                 Spacer(Modifier.height(14.dp))
                 AccountAction(
                     icon = Icons.Default.AccountCircle,
-                    label = stringResource(R.string.meetune_open_meetube),
+                    label = stringResource(R.string.streamcloud_music_return_to_streamcloud),
                     firstFocus = firstActionFocus,
-                    onClick = onOpenMeeTube
+                    onClick = onReturnToYouTube
                 )
             }
         }

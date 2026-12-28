@@ -66,11 +66,10 @@ public class Media3TrackAdapter {
      * instead of adapting to the measured bandwidth. Read on the next video's selection.
      */
     private static volatile boolean sForceQuality = true;
-    private static final String PREFS = "meetube_player";
     private static final String KEY_FORCE_QUALITY = "force_quality";
 
     static void loadForceQuality(android.content.Context context) {
-        sForceQuality = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+        sForceQuality = StreamCloudPlayerPreferences.get(context)
                 .getBoolean(KEY_FORCE_QUALITY, true);
     }
 
@@ -80,8 +79,7 @@ public class Media3TrackAdapter {
     }
 
     public static void setForceQuality(android.content.Context context, boolean force) {
-        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit()
-                .putBoolean(KEY_FORCE_QUALITY, force).apply();
+        StreamCloudPlayerPreferences.edit(context, editor -> editor.putBoolean(KEY_FORCE_QUALITY, force));
         sForceQuality = force;
     }
 
@@ -95,7 +93,7 @@ public class Media3TrackAdapter {
     private static final String KEY_SHORTS_CAPTIONS = "shorts_captions";
 
     public static String captionLanguage(android.content.Context context) {
-        sCaptionLanguage = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+        sCaptionLanguage = StreamCloudPlayerPreferences.get(context)
                 .getString(KEY_CAPTION_LANGUAGE, "");
         return sCaptionLanguage;
     }
@@ -115,20 +113,18 @@ public class Media3TrackAdapter {
     }
 
     public static void setCaptionLanguage(android.content.Context context, String code) {
-        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit()
-                .putString(KEY_CAPTION_LANGUAGE, code).apply();
+        StreamCloudPlayerPreferences.edit(context, editor -> editor.putString(KEY_CAPTION_LANGUAGE, code));
         sCaptionLanguage = code;
     }
 
     /** MEETUBE(#596): Settings > Captions > Captions on Shorts. Off, a Short never shows them. */
     public static boolean isShortsCaptions(android.content.Context context) {
-        return context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+        return StreamCloudPlayerPreferences.get(context)
                 .getBoolean(KEY_SHORTS_CAPTIONS, true);
     }
 
     public static void setShortsCaptions(android.content.Context context, boolean on) {
-        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit()
-                .putBoolean(KEY_SHORTS_CAPTIONS, on).apply();
+        StreamCloudPlayerPreferences.edit(context, editor -> editor.putBoolean(KEY_SHORTS_CAPTIONS, on));
     }
 
     Media3TrackAdapter(DefaultTrackSelector trackSelector) {

@@ -106,7 +106,8 @@ data class MusicDownloadsState(
 @UnstableApi
 object MusicDownloads {
     private const val CHANNEL_ID = "music_downloads"
-    private const val CACHE_FOLDER = "MeeTuneDownloads"
+    private const val CACHE_FOLDER = "StreamCloudMusicDownloads"
+    private const val LEGACY_CACHE_FOLDER = "MeeTuneDownloads"
     private const val STREAM_CACHE_BYTES = 512L * 1024 * 1024
     private const val DEFAULT_USER_AGENT =
         "Mozilla/5.0 (Linux; Android 13; Android TV) AppleWebKit/537.36 " +
@@ -137,7 +138,7 @@ object MusicDownloads {
 
         val root = app.getExternalFilesDir(Environment.DIRECTORY_MUSIC)
             ?: File(app.filesDir, "Music")
-        val dir = File(root, CACHE_FOLDER).apply { mkdirs() }
+        val dir = cacheDirectory(root)
         // Streamed tracks use the same store as downloads, so cap the disposable part.
         // Pinned download spans are kept even when the budget is reached.
         val simpleCache = SimpleCache(
@@ -169,6 +170,17 @@ object MusicDownloads {
                 refresh()
             }
         }
+    }
+
+    private fun cacheDirectory(root: File): File {
+        val current = File(root, CACHE_FOLDER)
+        if (current.exists()) return current.apply { mkdirs() }
+        val legacy = File(root, LEGACY_CACHE_FOLDER)
+        if (legacy.exists()) {
+            if (legacy.renameTo(current)) return current
+            return legacy
+        }
+        return current.apply { mkdirs() }
     }
 
     fun cacheDataSourceFactory(upstream: DataSource.Factory): DataSource.Factory {

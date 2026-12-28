@@ -11,12 +11,12 @@ import com.liskovsoft.youtubeapi.service.internal.YouTubeAccountManager
 
 enum class AccountScope { MUSIC }
 
-/** The account MeeTube TV hands over as it opens MeeTune: the one in use there. */
-data class MeeTubeAccount(val token: String, val page: String?, val name: String?, val picture: String?)
+/** The YouTube account the StreamCloud TV client hands to StreamCloud Music. */
+data class StreamCloudYouTubeAccount(val token: String, val page: String?, val name: String?, val picture: String?)
 
 /**
- * The YouTube engine, with MeeTube TV's account in it: MeeTune has no sign-in of its own. The engine keeps its accounts
- * as one string in its settings; MeeTube TV's account is written there, the only one, before the engine reads it.
+ * The YouTube engine, with the account handed over by StreamCloud's TV client. StreamCloud Music has no separate
+ * sign-in when embedded; the account is written into the engine before it reads it.
  */
 object YouTubeAccountScopes {
     /** The engine; [scope] is always Music's. */
@@ -26,17 +26,17 @@ object YouTubeAccountScopes {
     }
 
     /** The account handed over last (null: none) */
-    fun last(context: Context): MeeTubeAccount? =
+    fun last(context: Context): StreamCloudYouTubeAccount? =
         GlobalPreferences.instance(context.applicationContext).mediaServiceAccountData?.takeIf { it.isNotEmpty() }
             ?.let { Helpers.splitArray(it) }.orEmpty().mapNotNull { YouTubeAccount.from(it) }.firstOrNull { it.isSelected }
-            ?.let { MeeTubeAccount(it.refreshToken, it.pageIdToken, it.name, it.avatarImageUrl) }
+            ?.let { StreamCloudYouTubeAccount(it.refreshToken, it.pageIdToken, it.name, it.avatarImageUrl) }
 
     /**
-     * MeeTube TV's account in use (null: signed out there). False if Google refuses it (the sign-in was taken back): it is
-     * a guest's then, since with a refused account in the engine nothing plays at all. Blocking.
+     * The TV client's account in use (null: signed out). False if Google refuses it (the sign-in was taken back);
+     * in that case playback continues as a guest. Blocking.
      */
     @Synchronized
-    fun use(context: Context, account: MeeTubeAccount?): Boolean {
+    fun use(context: Context, account: StreamCloudYouTubeAccount?): Boolean {
         put(context, account)
         try {
             YouTubeSignInService.instance().checkAuth()
@@ -53,7 +53,7 @@ object YouTubeAccountScopes {
     /** What Google says of a sign-in it no longer takes */
     private val REFUSALS = listOf("invalid_grant", "unauthorized_client")
 
-    private fun put(context: Context, account: MeeTubeAccount?) {
+    private fun put(context: Context, account: StreamCloudYouTubeAccount?) {
         val preferences = GlobalPreferences.instance(context.applicationContext)
         // (id, name, picture, selected, token, email, has a channel, page, channel's name: YouTubeAccount.toString)
         val now = account?.let {
@@ -76,7 +76,7 @@ object YouTubeAccountScopes {
         YouTubeServiceManager.instance().invalidateCache()
     }
 
-    /** (Nothing to keep: MeeTube TV hands the account over anew each time.) */
+    /** (Nothing to keep: the TV client hands the account over anew each time.) */
     fun save(@Suppress("UNUSED_PARAMETER") context: Context, @Suppress("UNUSED_PARAMETER") scope: AccountScope) = Unit
 
     /** Renews the access token after account data failed to load; true if there is one now. */

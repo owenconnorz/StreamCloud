@@ -19,15 +19,13 @@ import com.nuvio.tv.core.util.withAppLocale
 import com.nuvio.tv.music.MusicHours
 import com.nuvio.tv.music.MusicPalette
 import com.nuvio.tv.music.MusicScreen
-import com.nuvio.tv.youtube.MeeTubeAccount
+import com.nuvio.tv.youtube.StreamCloudYouTubeAccount
 import com.nuvio.tv.youtube.YouTubeAccountViewModel
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences
 
 /**
- * MeeTune TV's one screen. MeeTube TV opens it (MeeTune.java there) for a result, so that Android says who asks, with the
- * account in use and its language: "token" (the account's refresh token; none: signed out), "page" (a brand account's
- * id), "name", "picture", "language", "theme" (MusicLook), "clock" ("12" or "24" hours; none: the
- * device's) and "dim" (Settings › Screen off › Dim the screen there: "minutes,percent"; minutes 0: never). Only MeeTube TV, signed with the same key, is listened to. Opened without it (the notification of the playing track) it goes on with what it last heard.
+ * StreamCloud Music's TV screen. The signed StreamCloud TV client may hand over the active YouTube account and settings.
+ * The old "meetube" handoff flag remains accepted for already-installed clients.
  */
 class MainActivity : ComponentActivity() {
     private val account: YouTubeAccountViewModel by viewModels()
@@ -77,10 +75,10 @@ class MainActivity : ComponentActivity() {
         return super.dispatchGenericMotionEvent(event)
     }
 
-    /** Takes what MeeTube TV says; false if it is not MeeTube TV */
+    /** Accepts the current or legacy signed TV-client handoff. */
     private fun hear(intent: Intent): Boolean {
         val caller = callingPackage ?: return false
-        if (!intent.getBooleanExtra("meetube", false) ||
+        if ((!intent.getBooleanExtra("streamcloud", false) && !intent.getBooleanExtra("meetube", false)) ||
             packageManager.checkSignatures(caller, packageName) != PackageManager.SIGNATURE_MATCH
         ) {
             return false
@@ -89,10 +87,10 @@ class MainActivity : ComponentActivity() {
         val other = language != AppLocale.get(this)
         AppLocale.set(this, language)
         account.use(intent.getStringExtra("token")?.takeIf { it.isNotEmpty() }?.let {
-            MeeTubeAccount(it, intent.getStringExtra("page")?.takeIf(String::isNotEmpty), intent.getStringExtra("name"), intent.getStringExtra("picture")?.takeIf(String::isNotEmpty))
+            StreamCloudYouTubeAccount(it, intent.getStringExtra("page")?.takeIf(String::isNotEmpty), intent.getStringExtra("name"), intent.getStringExtra("picture")?.takeIf(String::isNotEmpty))
         })
         // (heard once: a screen made again has the account already, and the token is not left lying in the intent)
-        listOf("meetube", "token").forEach(intent::removeExtra)
+        listOf("streamcloud", "meetube", "token").forEach(intent::removeExtra)
         if (other) window.decorView.post(::recreate)
         return true
     }

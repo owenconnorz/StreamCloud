@@ -549,7 +549,7 @@ private class MusicShareServer(
         }, "music-share-zip").apply { isDaemon = true }.start()
 
         return newChunkedResponse(Response.Status.OK, "application/zip", input).apply {
-            addHeader("Content-Disposition", "attachment; filename=\"meetune.zip\"")
+            addHeader("Content-Disposition", "attachment; filename=\"streamcloud-music.zip\"")
             addHeader("Cache-Control", "no-store")
         }
     }

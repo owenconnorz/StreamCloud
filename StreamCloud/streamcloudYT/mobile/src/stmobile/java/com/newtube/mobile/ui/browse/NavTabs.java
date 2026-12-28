@@ -25,7 +25,6 @@ public final class NavTabs {
     /** What a slot can hold, in the order Settings lists them. */
     public static final int[] CHOICES = {MediaGroup.TYPE_SHORTS, MediaGroup.TYPE_SUBSCRIPTIONS,
             VideoDownloads.SECTION_ID, MediaGroup.TYPE_HISTORY, MediaGroup.TYPE_TRENDING};
-    private static final String PREFS = "meetube_nav_tabs";
     private static final String[] KEYS = {"before_search", "after_search"}; // the names from when Search sat between
     private static final String KEY_LABELS = "labels";
     private static final String KEY_HOME = "home";
@@ -222,6 +221,8 @@ public final class NavTabs {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return com.newtube.mobile.preferences.StreamCloudPreferenceFiles
+                .open(context.getApplicationContext(),
+                        com.newtube.mobile.preferences.StreamCloudPreferenceFiles.NAV_TABS_LEGACY);
     }
 }

@@ -32,7 +32,7 @@ class MusicRenderersFactory(context: Context) : DefaultRenderersFactory(context)
 
 /**
  * Makes every sample louder by [MusicSettings.volumeBoost], and dips the level at loud peaks so
- * nothing clips. The same as MeeTube TV's Effects.Boost. 16-bit only; anything else passes by.
+ * nothing clips. Matches the YouTube player's bass boost effect. 16-bit only; anything else passes by.
  */
 @OptIn(UnstableApi::class)
 private class MusicBoost : BaseAudioProcessor() {

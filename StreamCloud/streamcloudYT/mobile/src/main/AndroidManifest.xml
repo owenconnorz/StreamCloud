@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- MeeTube's two upstream manifests merged for use inside StreamCloud. Every component runs
-     in the ":youtube" process so MeeTube's start-up and settings stay apart from the rest of the app. -->
+<!-- Embedded YouTube module manifests merged into StreamCloud. Its components run in the
+     ":youtube" process so its startup and settings stay separate from the rest of the app. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <permission android:name="${applicationId}.ACCESS_VIDEO_DATA" android:protectionLevel="signature" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -24,12 +24,14 @@
         </intent>
     </queries>
     <application>
-        <activity android:name="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity" android:exported="false" android:launchMode="singleTop" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|uiMode" android:screenOrientation="unspecified" android:theme="@style/Theme.MeeTube.Splash" android:process=":youtube">
+        <activity android:name="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity" android:exported="false" android:launchMode="singleTop" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|uiMode" android:screenOrientation="unspecified" android:theme="@style/Theme.StreamCloud.Splash" android:process=":youtube">
             </activity>
         <activity android:name="com.liskovsoft.smartyoutubetv2.tv.ui.main.IntentRouterActivity" android:exported="false" android:taskAffinity=":router" android:excludeFromRecents="true" android:noHistory="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection" android:screenOrientation="unspecified" android:process=":youtube" android:theme="@style/Theme.NewTube">
             
             </activity>
         <activity android:name="com.newtube.mobile.ui.browse.MobileBrowseActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:supportsPictureInPicture="true" android:launchMode="singleTop" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="unspecified" android:theme="@style/Theme.NewTube" android:process=":youtube" />
+        <activity android:name="com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:launchMode="singleTop" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="unspecified" android:theme="@style/Theme.NewTube" android:process=":youtube" />
+        <activity android:name="com.newtube.mobile.ui.meetune.MeeTuneActivity" android:exported="false" android:enableOnBackInvokedCallback="true" android:launchMode="singleTop" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="unspecified" android:theme="@style/Theme.NewTube" android:process=":youtube" />
         <activity android:name="com.newtube.mobile.ui.signin.SharedYouTubeAccountActivity" android:exported="false" android:theme="@style/Theme.NewTube" android:process=":youtube" />
         <activity android:name="com.newtube.mobile.ui.playback.MobilePlaybackActivity" android:enableOnBackInvokedCallback="true" android:exported="false" android:launchMode="singleTop" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode" android:screenOrientation="user" android:theme="@style/Theme.NewTube.Player" android:process=":youtube" />
         <activity android:name="com.newtube.mobile.ui.playback.TaskRootFix" android:exported="false" android:enableOnBackInvokedCallback="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.NoDisplay" android:process=":youtube" />

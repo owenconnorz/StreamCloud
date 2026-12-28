@@ -33,6 +33,7 @@ import com.newtube.mobile.ui.common.Loader;
 import com.newtube.mobile.ui.common.MobileSnackbar;
 import com.newtube.mobile.ui.common.NavStyle;
 import com.newtube.mobile.ui.common.RefreshFeedback;
+import com.newtube.mobile.ui.common.StreamCloudThemeAttributes;
 import com.newtube.mobile.ui.common.ThemeMode;
 import com.newtube.mobile.ui.common.WatchedBar;
 import com.newtube.mobile.ui.playback.WatchLook;
@@ -320,7 +321,7 @@ public final class AppPages {
             android.widget.LinearLayout styles = new android.widget.LinearLayout(ui);
             android.widget.LinearLayout lensSection = new android.widget.LinearLayout(ui);
             lensSection.setOrientation(android.widget.LinearLayout.VERTICAL);
-            int[] names = {R.string.mobile_settings_nav_style_meetube, R.string.mobile_settings_nav_style_glassy,
+            int[] names = {R.string.mobile_settings_nav_style_streamcloud, R.string.mobile_settings_nav_style_glassy,
                     R.string.mobile_settings_nav_style_jelly};
             int[] values = {NavStyle.MEETUBE, NavStyle.GLASSY, NavStyle.JELLY};
             android.widget.TextView[] pills = new android.widget.TextView[names.length];
@@ -533,7 +534,7 @@ public final class AppPages {
             summary.setVisibility(android.view.View.VISIBLE);
             // Before one is picked, the slider shows the theme's card corner (20 dp, 0 in OG Mode).
             android.util.TypedValue themed = new android.util.TypedValue();
-            ui.getTheme().resolveAttribute(R.attr.meetubeCardCorner, themed, true);
+            ui.getTheme().resolveAttribute(StreamCloudThemeAttributes.CARD_CORNER, themed, true);
             int themeDp = Math.round(themed.getDimension(ui.getResources().getDisplayMetrics())
                     / ui.getResources().getDisplayMetrics().density);
             // A video card and a Short side by side, their corners following the sliders.
@@ -848,16 +849,16 @@ public final class AppPages {
                             page.rebuild();
                         }))));
         rows.add(SettingsRow.custom(context.getString(R.string.mobile_settings_brand_font), (parent, page) ->
-                com.newtube.mobile.ui.common.BrandLabel.preview(parent.getContext(), "meetube",
-                        NavTabs.brandLabel(context), R.drawable.ic_meetube_mark_default)));
+                com.newtube.mobile.ui.common.BrandLabel.preview(parent.getContext(), "streamcloud",
+                        NavTabs.brandLabel(context), R.drawable.ic_streamcloud_mark_default)));
         rows.add(SettingsRow.action(R.drawable.ic_settings_font, context.getString(R.string.mobile_settings_brand_font),
-                () -> com.newtube.mobile.ui.common.BrandLabel.fontName(context, "meetube"),
+                () -> com.newtube.mobile.ui.common.BrandLabel.fontName(context, "streamcloud"),
                 page -> page.showDialog(com.newtube.mobile.ui.common.BrandLabel.askFont(page.requireContext(),
-                        "meetube", page::rebuild))));
+                        "streamcloud", page::rebuild))));
         rows.add(SettingsRow.action(R.drawable.ic_settings_font, context.getString(R.string.mobile_settings_brand_opacity),
-                () -> com.newtube.mobile.ui.common.BrandLabel.opacityName(context, "meetube"),
+                () -> com.newtube.mobile.ui.common.BrandLabel.opacityName(context, "streamcloud"),
                 page -> page.showDialog(com.newtube.mobile.ui.common.BrandLabel.askOpacity(page.requireContext(),
-                        "meetube", page::rebuild))));
+                        "streamcloud", page::rebuild))));
 
         // MEETUBE(issue #181): off by default - the top pills slide away with the bottom bar.
         rows.add(Tiles.toggle(SettingsRow.toggle(context.getString(R.string.mobile_settings_top_bar),
@@ -1561,8 +1562,8 @@ public final class AppPages {
         // MEETUBE(settings-transfer): settings only, as a file to keep, send a friend, or load.
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_transfer)));
         rows.add(SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_transfer_include))
-                .option(context.getString(R.string.mobile_settings_transfer_meetube), SettingsTransferActivity.SCOPE_MEETUBE)
-                .option(context.getString(R.string.mobile_settings_transfer_streamcloud_music), SettingsTransferActivity.SCOPE_MEETUNE)
+                .option(context.getString(R.string.mobile_settings_transfer_streamcloud), SettingsTransferActivity.SCOPE_STREAMCLOUD)
+                .option(context.getString(R.string.mobile_settings_transfer_streamcloud_music), SettingsTransferActivity.SCOPE_MUSIC)
                 .option(context.getString(R.string.mobile_settings_transfer_both), SettingsTransferActivity.SCOPE_BOTH)
                 .bind(() -> SettingsTransferActivity.scope(context), scope -> SettingsTransferActivity.setScope(context, scope)));
         rows.add(SettingsRow.action(context.getString(R.string.mobile_settings_transfer_export),

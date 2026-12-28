@@ -679,7 +679,7 @@
     <string name="mobile_about_share_short">Chia sẻ</string>
     <string name="mobile_about_log_short">Gửi nhật ký</string>
     <string name="mobile_about_creator">Nhà phát triển</string>
-    <string name="mobile_about_coffee_note"><![CDATA[<font color="#FF5F56">●</font> <font color="#FFBD2E">●</font> <font color="#27C93F">●</font><br><br><font color="#4ADE80">$</font> meetube --thank-you<br><font color="#E6EDF3">&#160;&#160;quảng cáo: 0 | tài trợ: đã bỏ qua</font><br><font color="#8B949E">// code lúc 3h sáng bằng caffeine nguyên chất<br>// tiếp thêm ly nữa? hoàn toàn tùy tâm :)</font>]]></string>
+    <string name="mobile_about_coffee_note"><![CDATA[<font color="#FF5F56">●</font> <font color="#FFBD2E">●</font> <font color="#27C93F">●</font><br><br><font color="#4ADE80">$</font> streamcloud --thank-you<br><font color="#E6EDF3">&#160;&#160;quảng cáo: 0 | tài trợ: đã bỏ qua</font><br><font color="#8B949E">// code lúc 3h sáng bằng caffeine nguyên chất<br>// tiếp thêm ly nữa? hoàn toàn tùy tâm :)</font>]]></string>
     <string name="mobile_stats_today">Hôm nay</string>
     <string name="mobile_stats_hero_label">trong StreamCloud hôm nay</string>
     <string name="mobile_stats_videos">Video</string>

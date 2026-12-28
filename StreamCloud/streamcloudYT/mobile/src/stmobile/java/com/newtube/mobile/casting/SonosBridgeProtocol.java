@@ -1,9 +1,9 @@
 package com.newtube.mobile.casting;
 
-/** Private same-app Messenger protocol between MeeTube's cast picker and StreamCloud's Sonos service. */
+/** Private same-app Messenger protocol between StreamCloud Music's cast picker and Sonos service. */
 public final class SonosBridgeProtocol {
     public static final String SERVICE_CLASS =
-            "com.streamcloud.app.data.sonos.SonosMeeTuneBridgeService";
+            "com.streamcloud.app.data.sonos.StreamCloudMusicSonosBridgeService";
 
     public static final int MSG_REGISTER = 1;
     public static final int MSG_UNREGISTER = 2;

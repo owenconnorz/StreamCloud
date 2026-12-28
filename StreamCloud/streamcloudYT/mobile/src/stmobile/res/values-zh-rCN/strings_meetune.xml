@@ -16,7 +16,7 @@
     <string name="streamcloud_music_sleep_running">睡眠定时 · %1$s</string>
     <string name="streamcloud_music_account">账号与设置</string>
     <string name="streamcloud_music_add_account">添加账号</string>
-    <string name="streamcloud_music_to_meetube">返回 StreamCloud</string>
+    <string name="streamcloud_music_to_streamcloud">返回 StreamCloud</string>
     <string name="streamcloud_music_show_all">显示全部</string>
     <string name="streamcloud_music_more">更多</string>
     <string name="streamcloud_music_play">播放</string>
@@ -59,7 +59,7 @@
     <string name="streamcloud_music_link_streamcloud">StreamCloud →</string>
     <string name="streamcloud_music_link">Music →</string>
     <string name="streamcloud_music_home_hint">点按图标切换到 Music</string>
-    <string name="streamcloud_music_meetube_hint">点按图标切换到 StreamCloud</string>
+    <string name="streamcloud_music_streamcloud_hint">点按图标切换到 StreamCloud</string>
     <string name="streamcloud_music_cached">已缓存歌曲</string>
     <string name="streamcloud_music_cached_summary">无网络也能播放</string>
     <string name="streamcloud_music_local">手机音乐</string>

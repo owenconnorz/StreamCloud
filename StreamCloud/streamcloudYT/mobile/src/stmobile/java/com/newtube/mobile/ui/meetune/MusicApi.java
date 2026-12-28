@@ -662,7 +662,7 @@ final class MusicApi {
         }
     }
 
-    /** The signed-out visitor id, kept across launches (prefs "meetune"). */
+    /** The signed-out visitor id, kept in the legacy Music preferences store across launches. */
     @Nullable
     private static String visitor(Context context) {
         if (sVisitor == null) sVisitor = StreamCloudMusic.prefs(context).getString("visitor", null);

@@ -107,7 +107,7 @@ public final class GlassNavBar {
 
     /** meetubeNavMaxWidth: the bar's ConstraintLayout cap, for a bar in any other parent. */
     private void capWidth() {
-        TypedArray a = mActivity.obtainStyledAttributes(new int[] {R.attr.meetubeNavMaxWidth});
+        TypedArray a = mActivity.obtainStyledAttributes(new int[] {StreamCloudThemeAttributes.NAV_MAX_WIDTH});
         int max = a.getDimensionPixelSize(0, Integer.MAX_VALUE);
         a.recycle();
         View parent = (View) mBar.getParent();

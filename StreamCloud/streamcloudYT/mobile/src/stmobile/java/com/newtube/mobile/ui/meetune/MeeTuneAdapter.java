@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * MEETUNE: one page as rows - shelf titles, sideways shelves (big cards, tiles, moods, or songs
+ * STREAMCLOUD MUSIC: one page as rows - shelf titles, sideways shelves (big cards, tiles, moods, or songs
  * four to a column as Home's Recents), a page head, plain song rows, and Settings' switches.
  */
 class StreamCloudMusicAdapterBase extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
@@ -46,7 +46,7 @@ class StreamCloudMusicAdapterBase extends RecyclerView.Adapter<RecyclerView.View
         /** The head's find box changed. */
         void find(String query);
 
-        /** Search's top result's Playlist: MeeTube's Add to playlist. */
+        /** Search's top result's Playlist: StreamCloud Music's Add to playlist. */
         void addToPlaylist(MusicApi.Item item);
 
         /** A phone card's long press (a playlist made here, a page saved here): pin, rename, delete. */
@@ -57,7 +57,7 @@ class StreamCloudMusicAdapterBase extends RecyclerView.Adapter<RecyclerView.View
     static final int CAROUSEL = 1;
     static final int SONG = 2;
     static final int HEADER = 3;
-    /** A page that is one view of its own (MeeTune's settings and Equalizer). */
+    /** A page that is one view of its own (StreamCloud Music settings and Equalizer). */
     static final int VIEW = 4;
     /** Search's top result. */
     static final int TOP = 5;
@@ -354,7 +354,7 @@ class StreamCloudMusicAdapterBase extends RecyclerView.Adapter<RecyclerView.View
 
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position, @NonNull List<Object> payloads) {
-        if (payloads.contains(PROGRESS)) { // MeeTune's Downloads ticking: no cover reload, no flicker
+        if (payloads.contains(PROGRESS)) { // StreamCloud Music downloads ticking: no cover reload, no flicker
             Row row = mRows.get(position);
             if (row.type == SONG && row.item != null) {
                 TextView subtitle = holder.itemView.findViewById(R.id.streamcloud_music_subtitle);

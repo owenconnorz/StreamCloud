@@ -30,8 +30,8 @@
         <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
         <!-- MEETUBE(scrollbars): no scroll bar at the side of anything, sheets and dialogs included
              (screens also turn them off at runtime: BounceOverscroll). -->
-        <item name="android:scrollViewStyle">@style/Widget.MeeTube.NoScrollbars.ScrollView</item>
-        <item name="android:listViewStyle">@style/Widget.MeeTube.NoScrollbars.ListView</item>
+        <item name="android:scrollViewStyle">@style/Widget.StreamCloud.NoScrollbars.ScrollView</item>
+        <item name="android:listViewStyle">@style/Widget.StreamCloud.NoScrollbars.ListView</item>
         <!-- MEETUBE(launch): the system splash shows the launch animation's first frame, still, from
              the tap; the animation itself plays in-app over Home (LaunchSplash), since vivo's splash
              never animates. The same on every phone and for every app icon. -->
@@ -52,9 +52,9 @@
         <item name="appFontRegular">sans-serif</item>
         <item name="appFontMedium">sans-serif-medium</item>
         <item name="appFontBlack">sans-serif-black</item>
-        <item name="android:progressBarStyle">@style/Widget.MeeTube.Loader</item>
-        <item name="android:progressBarStyleLarge">@style/Widget.MeeTube.Loader.Large</item>
-        <item name="android:progressBarStyleSmall">@style/Widget.MeeTube.Loader.Small</item>
+        <item name="android:progressBarStyle">@style/Widget.StreamCloud.Loader</item>
+        <item name="android:progressBarStyleLarge">@style/Widget.StreamCloud.Loader.Large</item>
+        <item name="android:progressBarStyleSmall">@style/Widget.StreamCloud.Loader.Small</item>
         <!-- MEETUBE(accent): Ember, the red; Accent applies another palette's overlay. -->
         <item name="meetubeAccent">#FFFF453A</item>
         <item name="meetubeAccentDeep">#FFD7372D</item>
@@ -128,9 +128,9 @@
              not alarms. -->
         <item name="snackbarButtonStyle">@style/Widget.NewTube.Snackbar.Action</item>
         <!-- MEETUBE: no sharp corners - snackbars are rounded like the rest of the glass UI. -->
-        <item name="snackbarStyle">@style/Widget.MeeTube.Snackbar</item>
+        <item name="snackbarStyle">@style/Widget.StreamCloud.Snackbar</item>
         <!-- MEETUBE: modern capsule switches everywhere (Settings rows, dialog rows). -->
-        <item name="switchStyle">@style/Widget.MeeTube.Switch</item>
+        <item name="switchStyle">@style/Widget.StreamCloud.Switch</item>
     </style>
 
     <style name="Widget.MeeTube.Snackbar" parent="Widget.MaterialComponents.Snackbar">
@@ -917,11 +917,11 @@
     <style name="ThemeOverlay.MeeTube.Font.Custom" parent="">
         <item name="android:includeFontPadding">false</item>
         <item name="android:useLocalePreferredLineHeightForMinimum" tools:targetApi="35">false</item>
-        <item name="android:fontFamily">meetube-custom</item>
-        <item name="fontFamily">meetube-custom</item>
-        <item name="appFontRegular">meetube-custom</item>
-        <item name="appFontMedium">meetube-custom</item>
-        <item name="appFontBlack">meetube-custom-black</item>
+        <item name="android:fontFamily">streamcloud-custom</item>
+        <item name="fontFamily">streamcloud-custom</item>
+        <item name="appFontRegular">streamcloud-custom</item>
+        <item name="appFontMedium">streamcloud-custom</item>
+        <item name="appFontBlack">streamcloud-custom-black</item>
     </style>
     <!-- The same under the two names a Motorola with its own font lets through (issue #614, AppFont.publish). -->
     <style name="ThemeOverlay.MeeTube.Font.Custom.Spare">
@@ -934,11 +934,11 @@
     <!-- MEETUBE(emoji, #486): applied after the font's overlay. AppFont registers these three as that
          font with the user's emoji file behind it. Padding stays whatever the font chose. -->
     <style name="ThemeOverlay.MeeTube.Font.Emoji" parent="">
-        <item name="android:fontFamily">meetube-emoji</item>
-        <item name="fontFamily">meetube-emoji</item>
-        <item name="appFontRegular">meetube-emoji</item>
-        <item name="appFontMedium">meetube-emoji-medium</item>
-        <item name="appFontBlack">meetube-emoji-black</item>
+        <item name="android:fontFamily">streamcloud-emoji</item>
+        <item name="fontFamily">streamcloud-emoji</item>
+        <item name="appFontRegular">streamcloud-emoji</item>
+        <item name="appFontMedium">streamcloud-emoji-medium</item>
+        <item name="appFontBlack">streamcloud-emoji-black</item>
     </style>
     <style name="ThemeOverlay.MeeTube.Font.Emoji.Spare">
         <item name="android:fontFamily">Inter-Thin</item>

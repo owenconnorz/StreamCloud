@@ -69,7 +69,7 @@ public class HapticSwipeRefreshLayout extends SwipeRefreshLayout {
 
     /** Puts the picked loader into SwipeRefreshLayout's circle; left as the arrow if that fails. */
     private void useLoader(Context context) {
-        TypedArray a = context.obtainStyledAttributes(new int[] {R.attr.meetubeLoader});
+        TypedArray a = context.obtainStyledAttributes(new int[] {StreamCloudThemeAttributes.LOADER});
         Drawable loader = a.getDrawable(0);
         a.recycle();
         Field circleField = field("mCircleView");

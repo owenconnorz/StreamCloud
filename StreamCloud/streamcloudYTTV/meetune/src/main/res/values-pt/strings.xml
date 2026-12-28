@@ -8,9 +8,9 @@
         <item quantity="one">"%1$d faixa"</item>
         <item quantity="other">"%1$d faixas"</item>
     </plurals>
-    <string name="meetune_account_in_meetube">O MeeTune usa a conta com sessão iniciada no MeeTube TV.</string>
-    <string name="meetune_open_meetube">Abrir o MeeTube TV</string>
-    <string name="meetune_sign_in_in_meetube">Inicie sessão no MeeTube TV e volte a abrir o MeeTune.</string>
+    <string name="streamcloud_music_account_in_youtube">O StreamCloud Music usa a conta do YouTube guardada para Música no StreamCloud.</string>
+    <string name="streamcloud_music_return_to_streamcloud">Voltar ao StreamCloud</string>
+    <string name="streamcloud_music_sign_in_in_youtube">Inicie sessão no YouTube Music nas definições do StreamCloud Music.</string>
     <string name="music_account_add">Adicionar outra conta</string>
     <string name="music_account_close">Fechar painel da conta</string>
     <string name="music_account_current">"Atual"</string>
@@ -58,7 +58,7 @@
     <string name="music_drive_connect_first">"Conecte o Google Drive primeiro."</string>
     <string name="music_drive_declined">"O acesso ao Google Drive foi recusado."</string>
     <string name="music_drive_expired">"O acesso ao Google Drive expirou. Conecte-se novamente."</string>
-    <string name="music_drive_folder_failed">"Não foi possível criar a pasta MeeTune no Drive."</string>
+    <string name="music_drive_folder_failed">"Não foi possível criar a pasta StreamCloud Music no Drive."</string>
     <string name="music_drive_no_local">"Nenhuma música local para enviar."</string>
     <string name="music_drive_no_refresh">"O Google não retornou um token de atualização. Tente conectar novamente."</string>
     <string name="music_drive_removed">"O acesso ao Google Drive foi removido. Conecte-se novamente."</string>
@@ -243,7 +243,7 @@
     <string name="music_p2_nothing_to_explore">Nada para explorar</string>
     <string name="music_p2_nothing_to_play">Nada para reproduzir</string>
     <string name="music_p2_now_playing">A REPRODUZIR</string>
-    <string name="music_p2_nuvio_needs_permission_to_read">MeeTune precisa de permissão para ler arquivos de música neste dispositivo e nas unidades USB.</string>
+    <string name="music_p2_nuvio_needs_permission_to_read">O StreamCloud Music precisa de permissão para ler arquivos de música neste dispositivo e nas unidades USB.</string>
     <string name="music_p2_offline">OFFLINE</string>
     <string name="music_p2_on_your_computer_open">No seu computador, abra:</string>
     <string name="music_p2_open">Abrir</string>
@@ -255,7 +255,7 @@
     <string name="music_p2_pause_all">Pausar tudo</string>
     <string name="music_p2_paused_pct">Em pausa · %1$d%%</string>
     <string name="music_p2_play_a_track_to_see">Reproduza uma faixa para ver sua letra.</string>
-    <string name="music_p2_playing_from_nuvio_music">TOCANDO DO MEETUNE</string>
+    <string name="music_p2_playing_from_nuvio_music">TOCANDO DO STREAMCLOUD MUSIC</string>
     <string name="music_p2_playing_from_source">REPRODUZINDO DE %1$s</string>
     <string name="music_p2_playlists_from_your_youtube_music">As listas de reprodução da sua conta YouTube Music aparecerão aqui.</string>
     <string name="music_p2_plug_in_a_usb_drive">Conecte uma unidade USB com arquivos de áudio e pressione Scan.</string>
@@ -307,7 +307,7 @@
     <string name="music_p2_up_next">A seguir</string>
     <string name="music_p2_upload">Enviar</string>
     <string name="music_p2_upload_local_music">Enviar música local</string>
-    <string name="music_p2_uploads_local_tracks_to_a">Carrega faixas locais para uma pasta “MeeTune” em seu próprio Drive.</string>
+    <string name="music_p2_uploads_local_tracks_to_a">Carrega faixas locais para uma pasta “StreamCloud Music” em seu próprio Drive.</string>
     <string name="music_p2_video">Vídeo</string>
     <string name="music_p2_video_upload">Envio de vídeo</string>
     <string name="music_p2_waiting">Aguardando…</string>
@@ -369,7 +369,7 @@
     <string name="music_play">"Jogar"</string>
     <string name="music_play_album">"Reproduzir álbum"</string>
     <string name="music_play_folder">"Reproduzir pasta"</string>
-    <string name="music_playback_channel_description">"Controles para tocar música no MeeTune"</string>
+    <string name="music_playback_channel_description">"Controles para tocar música no StreamCloud Music"</string>
     <string name="music_playback_channel_name">"Reprodução de música"</string>
     <string name="music_player_no_radio">"Nenhuma faixa de rádio foi encontrada."</string>
     <string name="music_player_playback_failed">"Falha na reprodução: %1$s"</string>
@@ -447,7 +447,7 @@
     <string name="music_share_no_match">"Nenhuma faixa corresponde a essa pesquisa."</string>
     <string name="music_share_no_network">"Nenhum endereço de rede foi encontrado. Conecte a TV a Wi-Fi ou Ethernet."</string>
     <string name="music_share_now_artist">"Sua música, transmitida da TV"</string>
-    <string name="music_share_page_title">"MeeTune"</string>
+    <string name="music_share_page_title">"StreamCloud Music"</string>
     <string name="music_share_play">"Reproduzir"</string>
     <string name="music_share_previous">"Anterior"</string>
     <string name="music_share_read_failed">"Não foi possível ler esse arquivo."</string>
@@ -491,7 +491,7 @@
     <string name="music_sources_output_usb">áudio USB</string>
     <string name="music_sources_output_wired">saída com fio</string>
     <string name="music_sources_paste_url_first">"Cole primeiro o URL do addon."</string>
-    <string name="music_sources_prefer_help">"Quando uma faixa do YouTube começa, o MeeTune procura o mesmo título, artista e duração nos seus addons. Sem uma correspondência segura, o YouTube reproduz normalmente."</string>
+    <string name="music_sources_prefer_help">"Quando uma faixa do YouTube começa, o StreamCloud Music procura o mesmo título, artista e duração nos seus addons. Sem uma correspondência segura, o YouTube reproduz normalmente."</string>
     <string name="music_sources_prefer_off_subtitle">"O YouTube reproduz primeiro; os addons só são usados nos resultados de pesquisa."</string>
     <string name="music_sources_prefer_on_subtitle">"Os addons são verificados primeiro para faixas do YouTube."</string>
     <string name="music_sources_prefer_title">"Preferir reprodução pelo addon"</string>

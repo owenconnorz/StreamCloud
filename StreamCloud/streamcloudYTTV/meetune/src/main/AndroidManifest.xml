@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Bundled MeeTune TV screen; StreamCloud's TV navigation launches it directly. -->
+<!-- Bundled StreamCloud Music screen; StreamCloud's TV navigation launches it directly. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -18,7 +18,7 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
-    <!-- Components live in MeeTube's isolated process, alongside the account-aware TV client. -->
+    <!-- Components share the isolated process with the account-aware YouTube client. -->
     <application>
 
         <activity
@@ -28,14 +28,14 @@
             android:launchMode="singleTop"
             android:process=":youtube"
             android:screenOrientation="landscape"
-            android:theme="@style/MeeTune" />
+            android:theme="@style/StreamCloudMusic" />
         <activity
             android:name="com.nuvio.tv.music.SpotifyLoginActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|layoutDirection|fontScale|locale"
             android:exported="false"
             android:process=":youtube"
             android:screenOrientation="landscape"
-            android:theme="@style/MeeTune" />
+            android:theme="@style/StreamCloudMusic" />
 
         <service
             android:name="com.nuvio.tv.music.MusicPlaybackService"

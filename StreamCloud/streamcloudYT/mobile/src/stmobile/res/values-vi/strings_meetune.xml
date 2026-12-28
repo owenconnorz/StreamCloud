@@ -15,7 +15,7 @@
     <string name="streamcloud_music_sleep_running">Hẹn giờ tắt · %1$s</string>
     <string name="streamcloud_music_account">Tài khoản và cài đặt</string>
     <string name="streamcloud_music_add_account">Thêm tài khoản</string>
-    <string name="streamcloud_music_to_meetube">Quay lại StreamCloud</string>
+    <string name="streamcloud_music_to_streamcloud">Quay lại StreamCloud</string>
     <string name="streamcloud_music_show_all">Hiện tất cả</string>
     <string name="streamcloud_music_more">Thêm</string>
     <string name="streamcloud_music_play">Phát</string>
@@ -49,7 +49,7 @@
     <string name="streamcloud_music_link_streamcloud">StreamCloud →</string>
     <string name="streamcloud_music_link">Music →</string>
     <string name="streamcloud_music_home_hint">Chạm vào biểu tượng để mở Music</string>
-    <string name="streamcloud_music_meetube_hint">Chạm vào biểu tượng để mở StreamCloud</string>
+    <string name="streamcloud_music_streamcloud_hint">Chạm vào biểu tượng để mở StreamCloud</string>
     <string name="streamcloud_music_cached">Bài hát đã lưu đệm</string>
     <string name="streamcloud_music_cached_summary">Nghe không cần mạng</string>
     <string name="streamcloud_music_storage_songs">Bài hát Music (trong bộ nhớ đệm)</string>

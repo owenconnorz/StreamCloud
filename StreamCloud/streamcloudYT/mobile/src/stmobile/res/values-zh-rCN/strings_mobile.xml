@@ -634,7 +634,7 @@
     <string name="mobile_update_notify_title">有新版本可用 ✨</string>
     <string name="mobile_update_notify_text">StreamCloud %1$s 已发布，点按查看更新内容</string>
     <string name="mobile_update_notify_love">用爱和几个不眠之夜打造。如果 StreamCloud 让你的日子好了一点点，一杯咖啡 ☕ 能让它继续下去。不强求 ❤️</string>
-    <string name="mobile_about_repo_url">https://github.com/yashoncode/meetube</string>
+    <string name="mobile_about_repo_url">https://github.com/owenconnorz/StreamCloud</string>
     <string name="mobile_about_dev_name">Yashwanth</string>
     <string name="mobile_about_dev_handle">github.com/yashoncode</string>
     <string name="mobile_about_dev_url">https://github.com/yashoncode</string>
@@ -660,7 +660,7 @@
     <string name="mobile_report_copied">报告已复制</string>
     <string name="mobile_report_no_browser">没有可打开 GitHub 的浏览器</string>
     <string name="mobile_about_creator">作者</string>
-    <string name="mobile_about_coffee_note">&lt;font color=#FF5F56&gt;●&lt;/font&gt; &lt;font color=#FFBD2E&gt;●&lt;/font&gt; &lt;font color=#27C93F&gt;●&lt;/font&gt;&lt;br&gt;&lt;br&gt;&lt;font color=#4ADE80&gt;$&lt;/font&gt; meetube --thank-you&lt;br&gt;&lt;font color=#E6EDF3&gt;&amp;#160;&amp;#160;ads: 0 | sponsors: skipped&lt;/font&gt;&lt;br&gt;&lt;font color=#8B949E&gt;// built at 3am on pure caffeine&lt;br&gt;// refill? totally optional :)&lt;/font&gt;</string>
+    <string name="mobile_about_coffee_note">&lt;font color=#FF5F56&gt;●&lt;/font&gt; &lt;font color=#FFBD2E&gt;●&lt;/font&gt; &lt;font color=#27C93F&gt;●&lt;/font&gt;&lt;br&gt;&lt;br&gt;&lt;font color=#4ADE80&gt;$&lt;/font&gt; streamcloud --thank-you&lt;br&gt;&lt;font color=#E6EDF3&gt;&amp;#160;&amp;#160;ads: 0 | sponsors: skipped&lt;/font&gt;&lt;br&gt;&lt;font color=#8B949E&gt;// built at 3am on pure caffeine&lt;br&gt;// refill? totally optional :)&lt;/font&gt;</string>
     <string name="mobile_about_coffee_cta">sudo brew coffee</string>
     <string name="mobile_stats_today">今天</string>
     <string name="mobile_stats_hero_label">今天在 StreamCloud 中</string>
@@ -681,7 +681,7 @@
     <string name="mobile_about_tv_text">你在这里喜欢的一切，现在搬上大屏幕。玻璃侧边栏、在各自卡片中发光的 Shorts、用验证码登录。沙发在呼唤你。</string>
     <string name="mobile_about_tv_button">安装到我的电视</string>
     <string name="mobile_about_tv_repo">⭐ 在 GitHub 上给它 Star，或自行下载 APK</string>
-    <string name="mobile_about_tv_repo_url">github.com/yashoncode/meetube-tv</string>
+    <string name="mobile_about_tv_repo_url">github.com/owenconnorz/StreamCloud</string>
     <string name="mobile_about_tv_shot">电视上的 StreamCloud TV 首页</string>
     <string name="mobile_about_reporters">问题反馈者</string>
     <string name="mobile_about_reporters_summary">感谢所有问题反馈者</string>
@@ -705,7 +705,7 @@
     <string name="mobile_about_credit_newtube">NewTube：StreamCloud 手机版的源头</string>
     <string name="mobile_about_credit_backdrop">Backdrop：栏上的液态玻璃透镜</string>
     <string name="mobile_about_credit_autoeq">AutoEq：耳机校正曲线</string>
-    <string name="mobile_about_site_url">https://github.com/yashoncode/meetube</string>
+    <string name="mobile_about_site_url">https://github.com/owenconnorz/StreamCloud</string>
     <string name="mobile_next_in">%1$d 秒后播放下一个</string>
     <string name="mobile_next_play">立即播放</string>
     <string name="mobile_next_cancel">取消</string>

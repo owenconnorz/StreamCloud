@@ -526,7 +526,7 @@ class StreamCloudMusicDiscoverBase extends MobileActivity implements HomePreview
         mPaused = true;
         bindControls();
         StreamCloudMusic.play(this, song, at, new ArrayList<>(mSongs.subList(mCurrent + 1, mSongs.size())));
-        // The feed lives on as the player's queue. Its Back goes to MeeTune (its parent screen), which left this
+        // The feed lives on as the player's queue. Its Back goes to StreamCloud Music, which left this
         // screen buried under the docked player: it closes once the player is over it.
         mMain.postDelayed(this::finish, 700);
     }

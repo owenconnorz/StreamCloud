@@ -5,18 +5,17 @@ import android.content.SharedPreferences;
 import android.media.MediaCodecInfo;
 import android.media.MediaCodecList;
 
-/** MEETUBE(issue #177): phone-only audio settings, separate from the shared player prefs. */
+/** StreamCloud phone-only audio settings, separate from the shared player preferences. */
 public final class AudioPreferences {
     public static final int CUSTOM = -1;
-    /** MEETUBE(issue #377): MeeTube's own Bass boost, for phones whose presets have none. */
+    /** StreamCloud Bass boost, for phones whose presets have none. */
     public static final int BASS_BOOST = -2;
-    private static final String PREFS = "meetube_audio";
 
     private AudioPreferences() {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return StreamCloudAudioPreferences.get(context);
     }
 
     public static boolean isStableVolumeEnabled(Context context) {
@@ -24,17 +23,17 @@ public final class AudioPreferences {
     }
 
     public static void setStableVolumeEnabled(Context context, boolean enabled) {
-        prefs(context).edit().putBoolean("stable_volume", enabled).apply();
+        StreamCloudAudioPreferences.edit(context, editor -> editor.putBoolean("stable_volume", enabled));
         StableVolume.setEnabled(enabled);
     }
 
-    /** MEETUBE: off, nothing is boosted (VideoStateController.fullVolume reads the same key). */
+    /** Off means no boost; VideoStateController.fullVolume reads the same setting. */
     public static boolean isVolumeBoostEnabled(Context context) {
         return prefs(context).getBoolean("volume_boost", false);
     }
 
     public static void setVolumeBoostEnabled(Context context, boolean enabled) {
-        prefs(context).edit().putBoolean("volume_boost", enabled).apply();
+        StreamCloudAudioPreferences.edit(context, editor -> editor.putBoolean("volume_boost", enabled));
     }
 
     /** Spatial sound on videos, using StreamCloud Music's spatial-audio levels. */
@@ -43,13 +42,13 @@ public final class AudioPreferences {
     }
 
     public static void setSpatialLevel(Context context, int level) {
-        prefs(context).edit().putInt("spatial", level).apply();
+        StreamCloudAudioPreferences.edit(context, editor -> editor.putInt("spatial", level));
         com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicSpatial.setVideoLevel(level);
     }
 
-    /** MEETUBE(issue #256): a dubbed video starts on its original track (the default). */
+    /** A dubbed video starts on its original track by default. */
     public static final int LANGUAGE_ORIGINAL = 0;
-    /** ... on a dub in the app's language (MeeTube's Language setting, else Android's list). */
+    /** ... on a dub in the app's language setting, else Android's preferred languages. */
     public static final int LANGUAGE_APP = 1;
     /** ... on a dub in the first of Android's preferred languages it has. */
     public static final int LANGUAGE_SYSTEM = 2;
@@ -59,20 +58,20 @@ public final class AudioPreferences {
     }
 
     public static void setAudioLanguageMode(Context context, int mode) {
-        prefs(context).edit().putInt("audio_language", mode).apply();
+        StreamCloudAudioPreferences.edit(context, editor -> editor.putInt("audio_language", mode));
     }
 
-    /** MEETUBE(issue #256): YouTube's AI dubs ("dubbed-auto") count as a language's track. Off by default. */
+    /** YouTube's AI dubs ("dubbed-auto") count as a language's track. Off by default. */
     public static boolean isAutoDubAllowed(Context context) {
         return prefs(context).getBoolean("audio_auto_dubs", false);
     }
 
     public static void setAutoDubAllowed(Context context, boolean allowed) {
-        prefs(context).edit().putBoolean("audio_auto_dubs", allowed).apply();
+        StreamCloudAudioPreferences.edit(context, editor -> editor.putBoolean("audio_auto_dubs", allowed));
     }
 
     /**
-     * MEETUBE(issue #256): the languages a dubbed video should start in, most wanted first, as
+     * The languages a dubbed video should start in, most wanted first, as
      * language tags ("pt-BR"); empty for {@link #LANGUAGE_ORIGINAL}.
      */
     public static java.util.List<String> preferredAudioLanguages(Context context) {
@@ -96,7 +95,7 @@ public final class AudioPreferences {
     }
 
     /**
-     * MEETUBE(dolby): prefer YouTube's Dolby track (E-AC-3 / AC-3, itags 328 and 380, 5.1, Atmos
+     * Prefer YouTube's Dolby track (E-AC-3 / AC-3, itags 328 and 380, 5.1, Atmos
      * when JOC) where a video has one. On by default; only takes effect where this phone has a
      * Dolby decoder ({@link #decodesDolby}). Applies to the next video opened.
      */
@@ -105,7 +104,7 @@ public final class AudioPreferences {
     }
 
     public static void setDolbyEnabled(Context context, boolean enabled) {
-        prefs(context).edit().putBoolean("dolby_atmos", enabled).apply();
+        StreamCloudAudioPreferences.edit(context, editor -> editor.putBoolean("dolby_atmos", enabled));
     }
 
     /** ponytail: asked once per process; a decoder can't appear while the app runs. */
@@ -137,7 +136,7 @@ public final class AudioPreferences {
     }
 
     public static void setEqualizerEnabled(Context context, boolean enabled) {
-        prefs(context).edit().putBoolean("equalizer_enabled", enabled).apply();
+        StreamCloudAudioPreferences.edit(context, editor -> editor.putBoolean("equalizer_enabled", enabled));
         AudioEffects.reapplyEqualizer();
     }
 
@@ -150,8 +149,8 @@ public final class AudioPreferences {
     }
 
     public static void setPreset(Context context, int preset, String name) {
-        prefs(context).edit().putInt("equalizer_preset", preset)
-                .putString("equalizer_preset_name", name).apply();
+        StreamCloudAudioPreferences.edit(context, editor -> editor.putInt("equalizer_preset", preset)
+                .putString("equalizer_preset_name", name));
         AudioEffects.reapplyEqualizer();
     }
 
@@ -177,9 +176,9 @@ public final class AudioPreferences {
             }
             stored.append(level);
         }
-        prefs(context).edit().putInt("equalizer_preset", CUSTOM)
+        StreamCloudAudioPreferences.edit(context, editor -> editor.putInt("equalizer_preset", CUSTOM)
                 .putString("equalizer_preset_name", "")
-                .putString("equalizer_levels", stored.toString()).apply();
+                .putString("equalizer_levels", stored.toString()));
         AudioEffects.reapplyEqualizer();
     }
 }

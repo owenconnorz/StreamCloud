@@ -48,7 +48,7 @@ class StreamCloudMusicWidgetBase extends AppWidgetProvider {
     private static final String LEGACY_ACTION_PLAY_PAUSE = "io.yash.meetube.meetune.widget.PLAY_PAUSE";
     private static final String LEGACY_ACTION_NEXT = "io.yash.meetube.meetune.widget.NEXT";
     private static final String LEGACY_ACTION_SHUFFLE = "io.yash.meetube.meetune.widget.SHUFFLE";
-    /** The look the widgets came with, as MeeTube's own. */
+    /** The look the widgets shipped with. */
     static final int DEFAULT_GLASS = 63;
 
     private static boolean sPlaying;
@@ -57,7 +57,7 @@ class StreamCloudMusicWidgetBase extends AppWidgetProvider {
     /** {title, artist, art, playing, live}; {null} with nothing to show. The last drawn, to skip repeats. */
     @Nullable
     private static volatile Object[] sShown;
-    /** MEETUNE: widget updates are binder calls and bitmap work, off the main thread (~130 ms as a song opened), in order. */
+    /** STREAMCLOUD MUSIC: widget updates are binder calls and bitmap work, off the main thread, in order. */
     private static final java.util.concurrent.Executor WORK = java.util.concurrent.Executors.newSingleThreadExecutor();
     /** The saved song's cover, loaded once (no player has it after a restart). */
     @Nullable
@@ -105,7 +105,7 @@ class StreamCloudMusicWidgetBase extends AppWidgetProvider {
         });
     }
 
-    /** A MeeTune song in the player, playing or paused. */
+    /** A StreamCloud Music song in the player, playing or paused. */
     public static void show(Context context, String title, @Nullable String artist, @Nullable Bitmap art,
                             boolean playing, @Nullable PendingIntent open) {
         sPlaying = playing;
@@ -113,7 +113,7 @@ class StreamCloudMusicWidgetBase extends AppWidgetProvider {
         draw(context, new Object[] {title, artist, art, playing, true});
     }
 
-    /** No MeeTune song in the player: the last one, paused, its cover loaded when not yet known. */
+    /** No StreamCloud Music song in the player: the last one, paused, its cover loaded when not yet known. */
     public static void idle(Context context) {
         sPlaying = false;
         if (!hasWidgets(context)) return;
@@ -184,7 +184,7 @@ class StreamCloudMusicWidgetBase extends AppWidgetProvider {
             views.setOnClickPendingIntent(R.id.streamcloud_music_widget_previous, button(context, ACTION_PREVIOUS));
             views.setOnClickPendingIntent(R.id.streamcloud_music_widget_play, button(context, ACTION_PLAY_PAUSE));
             views.setOnClickPendingIntent(R.id.streamcloud_music_widget_next, button(context, ACTION_NEXT));
-        } else { // nothing in the player: MeeTune opens and the saved song goes on
+        } else { // nothing in the player: StreamCloud Music opens and the saved song goes on
             PendingIntent resume = any ? AppShortcuts.open(context, AppShortcuts.STREAMCLOUD_MUSIC_RESUME) : open;
             views.setOnClickPendingIntent(R.id.streamcloud_music_widget_previous, resume);
             views.setOnClickPendingIntent(R.id.streamcloud_music_widget_play, resume);

@@ -11,7 +11,7 @@
     <string name="streamcloud_music_settings_label">Настройки Music</string>
     <string name="streamcloud_music_account">Аккаунт и настройки</string>
     <string name="streamcloud_music_add_account">Добавить аккаунт</string>
-    <string name="streamcloud_music_to_meetube">Вернуться в StreamCloud</string>
+    <string name="streamcloud_music_to_streamcloud">Вернуться в StreamCloud</string>
     <string name="streamcloud_music_show_all">Показать все</string>
     <string name="streamcloud_music_more">Ещё</string>
     <string name="streamcloud_music_play">Воспроизвести</string>
@@ -103,7 +103,7 @@
     <string name="streamcloud_music_link_streamcloud">StreamCloud →</string>
     <string name="streamcloud_music_link">Music →</string>
     <string name="streamcloud_music_home_hint">Нажмите на значок, чтобы перейти в Music</string>
-    <string name="streamcloud_music_meetube_hint">Нажмите на значок, чтобы перейти в StreamCloud</string>
+    <string name="streamcloud_music_streamcloud_hint">Нажмите на значок, чтобы перейти в StreamCloud</string>
     <string name="streamcloud_music_cached">Песни в кеше</string>
     <string name="streamcloud_music_cached_summary">Воспроизведение без сети</string>
     <string name="streamcloud_music_local">Музыка на телефоне</string>

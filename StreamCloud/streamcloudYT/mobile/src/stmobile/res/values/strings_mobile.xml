@@ -624,6 +624,18 @@
     <string name="mobile_cast_sonos_resume">Resume</string>
     <string name="mobile_cast_sonos_disconnect">Disconnect</string>
     <string name="mobile_cast_sonos_music_only">Sonos is available for StreamCloud Music songs.</string>
+    <string name="mobile_cast_music_connecting">Connecting to Google Cast audio</string>
+    <string name="mobile_cast_music_playing">Google Cast audio · tap to pause</string>
+    <string name="mobile_cast_music_track_playing">Playing %1$s</string>
+    <string name="mobile_cast_music_options">Music cast options</string>
+    <string name="mobile_cast_music_pause_resume">Pause or resume</string>
+    <string name="mobile_cast_music_disconnect">Disconnect</string>
+    <string name="mobile_cast_music_retry">Tap to close this message</string>
+    <string name="mobile_cast_google_music_output">Google Cast audio</string>
+    <string name="mobile_cast_bluetooth_output">Bluetooth audio · Echo speakers use paired Bluetooth</string>
+    <string name="mobile_cast_bluetooth_connected">Bluetooth audio · connected</string>
+    <string name="mobile_cast_bluetooth_pair_hint">Echo speakers work through paired Bluetooth audio</string>
+    <string name="mobile_cast_bluetooth_settings_unavailable">Bluetooth settings could not be opened.</string>
     <string name="mobile_cast_unknown_title">Saved TV app</string>
     <string name="mobile_cast_unknown_subtitle">TV app not identified · choose ⋮ to set it</string>
     <string name="mobile_cast_identify_app">Which TV app is this code from?</string>
@@ -804,8 +816,8 @@
     <string name="mobile_about_share">Share StreamCloud</string>
     <string name="mobile_about_share_desc">Send the link to someone who\'d like it</string>
     <string name="mobile_about_share_text">StreamCloud — a YouTube client for phones, built on SmartTube: %1$s</string>
-    <string name="mobile_about_repo_url" translatable="false">https://github.com/yashoncode/meetube</string>
-    <!-- MEETUBE(about): the card at the top of About. -->
+    <string name="mobile_about_repo_url" translatable="false">https://github.com/owenconnorz/StreamCloud</string>
+    <!-- STREAMCLOUD(about): the card at the top of About. -->
     <string name="mobile_about_dev_name" translatable="false">Yashwanth</string>
     <string name="mobile_about_dev_handle" translatable="false">github.com/yashoncode</string>
     <string name="mobile_about_dev_url" translatable="false">https://github.com/yashoncode</string>
@@ -831,7 +843,7 @@
     <string name="mobile_report_copied">Report copied</string>
     <string name="mobile_report_no_browser">No browser to open GitHub</string>
     <string name="mobile_about_creator">Creator</string>
-    <string name="mobile_about_coffee_note"><![CDATA[<font color="#FF5F56">●</font> <font color="#FFBD2E">●</font> <font color="#27C93F">●</font><br><br><font color="#4ADE80">$</font> meetube --thank-you<br><font color="#E6EDF3">&#160;&#160;ads: 0 | sponsors: skipped</font><br><font color="#8B949E">// built at 3am on pure caffeine<br>// refill? totally optional :)</font>]]></string>
+    <string name="mobile_about_coffee_note"><![CDATA[<font color="#FF5F56">●</font> <font color="#FFBD2E">●</font> <font color="#27C93F">●</font><br><br><font color="#4ADE80">$</font> streamcloud --thank-you<br><font color="#E6EDF3">&#160;&#160;ads: 0 | sponsors: skipped</font><br><font color="#8B949E">// built at 3am on pure caffeine<br>// refill? totally optional :)</font>]]></string>
     <string name="mobile_about_coffee_cta" translatable="false">sudo brew coffee</string>
     <string name="mobile_stats_today">Today</string>
     <string name="mobile_stats_hero_label">in StreamCloud today</string>
@@ -856,7 +868,7 @@
     <string name="mobile_about_tv_text">Everything you love here, now on the big screen. A glass sidebar, Shorts that glow in their own cards, and sign in with a code. Your couch is calling.</string>
     <string name="mobile_about_tv_button">Install on my TV</string>
     <string name="mobile_about_tv_repo">⭐ Star it on GitHub, or download the APK yourself</string>
-    <string name="mobile_about_tv_repo_url" translatable="false">github.com/yashoncode/meetube-tv</string>
+    <string name="mobile_about_tv_repo_url" translatable="false">github.com/owenconnorz/StreamCloud</string>
     <string name="mobile_about_tv_shot">StreamCloud TV’s Home on a TV</string>
     <string name="mobile_about_reporters">Issue reporters</string>
     <string name="mobile_about_reporters_summary">Thanks to all issue reporters</string>
@@ -884,7 +896,7 @@
     <string name="mobile_about_credit_newtube">NewTube: the phone app StreamCloud grew from</string>
     <string name="mobile_about_credit_backdrop">Backdrop: the liquid glass lens on the bars</string>
     <string name="mobile_about_credit_autoeq">AutoEq: the headphone correction profiles</string>
-    <string name="mobile_about_site_url" translatable="false">https://github.com/yashoncode/meetube</string>
+    <string name="mobile_about_site_url" translatable="false">https://github.com/owenconnorz/StreamCloud</string>
     <!-- Experimental SABR playback (was strings_sabr.xml) -->
     <string name="sabr_vod_option">Prefer SABR even when links work (experimental; next VOD)</string>
     <string name="sabr_vod_stopped">Experimental SABR playback stopped. Tap play to retry, or disable SABR in Settings.</string>

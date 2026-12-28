@@ -660,8 +660,8 @@
     <string name="mobile_update_dont_ask_done">知道了。之後可從「你」分頁或「設定 › 關於」更新。</string>
     <string name="mobile_settings_update_prompt">更新提示</string>
     <string name="mobile_settings_update_prompt_summary">有新版本時詢問是否更新</string>
-    <string name="mobile_about_repo_url">https://github.com/yashoncode/meetube</string>
-    <string name="mobile_about_site_url">https://github.com/yashoncode/meetube</string>
+    <string name="mobile_about_repo_url">https://github.com/owenconnorz/StreamCloud</string>
+    <string name="mobile_about_site_url">https://github.com/owenconnorz/StreamCloud</string>
     <string name="mobile_shorts_mute">靜音</string>
     <string name="mobile_shorts_unmute">取消靜音</string>
     <string name="mobile_mini_needs_keep_activities">迷你播放器需要在開發人員選項中關閉「不要保留活動」</string>

@@ -50,7 +50,7 @@
     <string name="streamcloud_music_sleep_running">Uyku zamanlayıcısı · %1$s</string>
     <string name="streamcloud_music_account">Hesap ve ayarlar</string>
     <string name="streamcloud_music_add_account">Hesap ekle</string>
-    <string name="streamcloud_music_to_meetube">StreamCloud\'a dön</string>
+    <string name="streamcloud_music_to_streamcloud">StreamCloud\'a dön</string>
     <string name="streamcloud_music_show_all">Tümünü göster</string>
     <string name="streamcloud_music_more">Daha fazla</string>
     <string name="streamcloud_music_play">Oynat</string>
@@ -92,7 +92,7 @@
     <string name="streamcloud_music_set_brand_name_summary">Kapalıyken Ana sayfanın köşesinde yalnızca kalp görünür</string>
     <string name="streamcloud_music_link_streamcloud">StreamCloud →</string>
     <string name="streamcloud_music_home_hint">Music\'a geçmek için simgeye dokun</string>
-    <string name="streamcloud_music_meetube_hint">StreamCloud\'a geçmek için simgeye dokun</string>
+    <string name="streamcloud_music_streamcloud_hint">StreamCloud\'a geçmek için simgeye dokun</string>
     <string name="streamcloud_music_cached">Önbellekteki şarkılar</string>
     <string name="streamcloud_music_cached_summary">İnternet olmadan çal</string>
     <string name="streamcloud_music_local_folders">Telefondaki müzik klasörleri</string>

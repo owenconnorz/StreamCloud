@@ -109,7 +109,7 @@ public class GlassChipTrack extends HorizontalScrollView {
         mTabs = YouTubeMode.isOn(context);
         mSimple = NavLens.lowEnd(context) || mTabs; // no lens, swell or jelly on the tabs
         TypedValue accent = new TypedValue();
-        mUnderline = context.getTheme().resolveAttribute(com.liskovsoft.smartyoutubetv2.tv.R.attr.meetubeAccent, accent, true) ? accent.data : 0xFFFF0033;
+        mUnderline = context.getTheme().resolveAttribute(StreamCloudThemeAttributes.ACCENT, accent, true) ? accent.data : 0xFFFF0033;
         mSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         setHorizontalScrollBarEnabled(false);
         setFillViewport(!mTabs); // a few chips share the bar's width (weights below); many still scroll; tabs sit left

@@ -605,7 +605,7 @@
     <string name="mobile_settings_transfer_import_button">İçe aktar</string>
     <string name="mobile_settings_transfer_include">Neler dahil edilsin</string>
     <string name="mobile_settings_transfer_meetube">StreamCloud ayarları</string>
-    <string name="mobile_settings_transfer_meetune">Music ayarları ve çalma listeleri</string>
+    <string name="mobile_settings_transfer_streamcloud_music">Music ayarları ve çalma listeleri</string>
     <string name="mobile_settings_transfer_both">İkisi de</string>
     <string name="mobile_settings_transfer_saved">Ayarlar kaydedildi</string>
     <string name="mobile_settings_transfer_imported">Ayarlar içe aktarıldı. StreamCloud yeniden başlatılıyor.</string>

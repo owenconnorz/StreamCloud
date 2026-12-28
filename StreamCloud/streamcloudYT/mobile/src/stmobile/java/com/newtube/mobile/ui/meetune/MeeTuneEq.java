@@ -31,7 +31,7 @@ class StreamCloudMusicEqBase {
     static final int DYNAMIC = 0;
     static final int MANUAL = 1;
     static final int CUSTOM = -1;
-    /** Gains per preset, in the order of the {@code meetune_eq_presets} names: Flat first. */
+    /** Gains per preset, in the order of the legacy equalizer preset resource names: Flat first. */
     static final float[][] PRESETS = {
             {0, 0, 0, 0, 0, 0, 0},       // Flat
             {6, 4, 1, 0, 0, 0, 0},       // Bass boost

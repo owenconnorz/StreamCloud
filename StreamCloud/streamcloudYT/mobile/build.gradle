@@ -1,4 +1,4 @@
-// MeeTube's phone app (mobile/build.gradle upstream), built as a library inside StreamCloud.
+// Upstream phone client module, built as a library inside StreamCloud.
 apply from: "$rootDir/streamcloudYT/constants.gradle"
 apply plugin: 'com.android.library'
 
@@ -42,7 +42,7 @@ dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
 
     implementation 'androidx.annotation:annotation:' + annotationXVersion
-    implementation 'androidx.work:work-runtime:' + workVersion // MEETUBE(auto download): already common's, compiled against here
+    implementation 'androidx.work:work-runtime:' + workVersion // STREAMCLOUD(auto download): already common's, compiled against here
     implementation 'androidx.activity:activity:' + activityXVersion
     implementation 'androidx.lifecycle:lifecycle-runtime:' + liveDataVersion
     implementation 'androidx.recyclerview:recyclerview:' + recyclerviewXVersion // exoplayer 2.12.1 fix
@@ -66,7 +66,7 @@ dependencies {
     // Touch UI (stmobile flavor): spring physics for the magnetic drags (ui/common/MagneticDrag).
     // Material already brings this exact version in; named here because we call it directly.
     implementation 'androidx.dynamicanimation:dynamicanimation:1.1.0'
-    // MEETUBE(back peek): Material brings 1.5.0, where a settings page swiped back too quickly stayed
+    // STREAMCLOUD(back peek): Material brings 1.5.0, where a settings page swiped back too quickly stayed
     // on screen for good: its slide ended before it was ready to start. Fixed in 1.5.1.
     implementation 'androidx.transition:transition:1.5.1'
 
@@ -93,9 +93,9 @@ dependencies {
     // (EXTENSION_RENDERER_MODE_ON), so it only plays what the phone can't. Built against media3
     // 1.9.0; its renderer implements every abstract method 1.10.1 has. Bump with media3.
     implementation 'org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1'
-    // MEETUBE(issue #665): MP3 audio downloads. LAME ported to Java (LGPL), no native code; Android has no MP3 encoder.
+    // STREAMCLOUD(issue #665): MP3 audio downloads. LAME ported to Java (LGPL), no native code; Android has no MP3 encoder.
     implementation 'de.sciss:jump3r:1.0.5'
-    // MEETUBE(android auto, issue #253): CarMediaService's library session for the car.
+    // STREAMCLOUD(legacy Android Auto, issue #253): retained car-session dependencies.
     implementation 'androidx.media3:media3-session:' + media3Version
     // Cronet leaf transport for the media path (H2/QUIC, like the legacy engine had): our copy of
     // media3's CronetDataSource (player/cronet) on the embedded Cronet engine that :sharedutils
@@ -128,11 +128,11 @@ dependencies {
     // as `implementation`, so it isn't exposed transitively). Same version-pinned coordinate the
     // :common module already declares for WebProxyDialog; the root build forces okhttpVersion.
     implementation 'com.squareup.okhttp3:okhttp:' + okhttpVersion
-    // MEETUBE(voice-over): Yandex's voice translation API speaks protobuf (VoiceTranslator); the
+    // STREAMCLOUD(voice-over): Yandex's voice translation API speaks protobuf (VoiceTranslator); the
     // same runtime sabr-media3 already ships, on this module's own compile classpath.
     implementation 'com.google.protobuf:protobuf-javalite:3.22.3'
 
-    // MEETUBE(tv install): ADB over Wi-Fi to install MeeTube TV from the phone
+    // STREAMCLOUD(tv install): ADB over Wi-Fi to install StreamCloud TV from the phone
     implementation 'dev.mobile:dadb:2.0.0'
 
     // debugImplementation 'com.squareup.leakcanary:leakcanary-android:2.14'

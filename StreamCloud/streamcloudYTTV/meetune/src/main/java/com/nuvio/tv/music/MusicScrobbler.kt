@@ -260,7 +260,7 @@ object MusicScrobbler {
         val request = Request.Builder()
             .url(ENDPOINT)
             .post(form)
-            .header("User-Agent", "MeeTune/1.0")
+            .header("User-Agent", "StreamCloud Music/1.0")
             .build()
         client.newCall(request).execute().use { response ->
             val body = response.body?.string().orEmpty()

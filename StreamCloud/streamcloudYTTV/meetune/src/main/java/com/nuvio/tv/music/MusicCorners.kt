@@ -61,7 +61,7 @@ import java.util.Date
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The ring MeeTube's own logo has when it is focused (its src/youtube/ui/theme.ts) */
+/** The focus ring used by StreamCloud's YouTube client. */
 private val RING = Brush.sweepGradient(
     listOf(Color(0xFF4285F4), Color(0xFFEA4335), Color(0xFFFBBC05), Color(0xFF34A853), Color(0xFF4285F4))
 )
@@ -107,7 +107,7 @@ internal fun MusicBrand(
                 if (picture != null) {
                     AsyncImage(picture, name, Modifier.size(36.dp).clip(CircleShape), contentScale = ContentScale.Crop)
                 } else {
-                    Image(painterResource(R.drawable.ic_meetune), null, Modifier.size(28.dp))
+                    Image(painterResource(R.drawable.ic_streamcloud_brand), null, Modifier.size(28.dp))
                 }
             }
             Text(
@@ -170,9 +170,10 @@ private fun BrandMenu(entries: List<Pair<String, () -> Unit>>, onDone: () -> Uni
     }
 }
 
-/** Whether the clock counts 12 hours or 24, as MeeTube last said; the device's own way until it has */
+/** Whether the clock counts 12 or 24 hours, as the TV client last requested. */
 internal object MusicHours {
-    fun use(context: Context, hours: String?) = prefs(context).edit().putString("clock", hours).apply()
+    fun use(context: Context, hours: String?) =
+        StreamCloudMusicPreferences.edit(context) { putString("clock", hours) }
 
     fun twelve(context: Context): Boolean = when (prefs(context).getString("clock", null)) {
         "12" -> true
@@ -180,12 +181,12 @@ internal object MusicHours {
         else -> !DateFormat.is24HourFormat(context)
     }
 
-    private fun prefs(context: Context) = context.getSharedPreferences("meetube", Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = StreamCloudMusicPreferences.get(context)
 }
 
-/** The fill and edge of the top line's pills, as MeeTube's: glass in its own look, plain in YouTube's two */
+/** The top-line pills use glass in StreamCloud's dark theme and plain surfaces in the other themes. */
 internal fun Modifier.musicPill(): Modifier {
-    val glass = MusicPalette.look == MusicLook.MEETUBE
+    val glass = MusicPalette.look == MusicLook.STREAMCLOUD
     val ink = MusicPalette.ink
     val shape = RoundedCornerShape(50)
     val fill = if (glass) {
@@ -196,13 +197,13 @@ internal fun Modifier.musicPill(): Modifier {
     return clip(shape).background(fill).border(1.dp, ink.copy(alpha = if (glass) 0.28f else 0.1f), shape)
 }
 
-/** The time with the day under it, as MeeTube's Date clock */
+/** The time with the day underneath, matching the StreamCloud TV client. */
 @Composable
 internal fun MusicClock() {
     val context = LocalContext.current
     val locale = context.resources.configuration.locales[0]
     val time = remember(locale) { SimpleDateFormat(if (MusicHours.twelve(context)) "h:mm a" else "HH:mm", locale) }
-    // ("Sat Dec 19", without English's comma, as MeeTube writes it)
+    // ("Sat Dec 19", without English's comma)
     val day = remember(locale) {
         SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEMMMd").let { if (locale.language == "en") it.replace(",", "") else it }, locale)
     }

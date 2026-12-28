@@ -42,6 +42,7 @@ import com.newtube.mobile.ui.settings.Tiles;
 import com.newtube.mobile.ui.common.MobileSnackbar;
 import com.newtube.mobile.ui.common.Motion;
 import com.newtube.mobile.ui.common.NavLens;
+import com.newtube.mobile.ui.common.StreamCloudThemeAttributes;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -51,14 +52,14 @@ import java.util.Map;
 
 /**
  * StreamCloud Music settings and its equalizer, as pages of its own screen,
- * drawn in MeeTube's settings look: the same row, header and note layouts on the same glass cards.
+ * drawn in StreamCloud Music's settings look: the same row, header and note layouts on glass cards.
  * A page is one view that builds itself again when a value changes what it shows.
  */
 final class StreamCloudMusicSettings {
     static final int SETTINGS = 1;
     static final int EQUALIZER = 2;
     static final int CUSTOMIZE = 3;
-    // The top page's sections, each its own page like MeeTube's settings.
+    // The top page's sections, each its own page like StreamCloud Music's settings.
     static final int SOUND = 4;
     static final int STREAMING = 6;
     static final int CANVAS = 7;
@@ -68,7 +69,7 @@ final class StreamCloudMusicSettings {
     static final int CAR = 11;
     static final int ADD_ONS = 12;
     static final int WIDGETS = 13;
-    // Customization's own pages, by topic like MeeTube's.
+    // Customization's own pages, grouped by topic.
     static final int CUSTOMIZE_PLAYER = 14;
     static final int CUSTOMIZE_BRAND = 15;
     static final int CUSTOMIZE_HOME = 16;
@@ -166,7 +167,7 @@ final class StreamCloudMusicSettings {
 
     // ------------------------------------------------------------------------------ pages
 
-    /** The top page, like MeeTube's: a row per section (names only), each opening its own page. */
+    /** The top page: a row per section (names only), each opening its own page. */
     private void settings() {
         // Accounts live in Home's corner menu.
         header(R.string.mobile_settings_group_app);
@@ -188,13 +189,13 @@ final class StreamCloudMusicSettings {
         section(card, R.drawable.ic_mobile_car, CAR);
         section(card, R.drawable.ic_streamcloud_music_addon, ADD_ONS);
 
-        // The way back to MeeTube, as MeeTube's settings end with "MeeTune →".
+        // The way back to YouTube, as its settings end with "Music →".
         mRoot.addView(StreamCloudMusic.switchLink(mActivity, getString(R.string.streamcloud_music_link_streamcloud),
                 v -> StreamCloudMusic.leave(mActivity)));
     }
 
     /**
-     * MEETUNE(widgets): how see-through MeeTune's widgets are, on the real pill over a wallpaper-like
+     * STREAMCLOUD MUSIC(widgets): how see-through the Music widgets are, on the real pill over a wallpaper-like
      * backdrop that follows the slider; saved (and the placed widgets redrawn) on release.
      */
     private void widgets() {
@@ -270,7 +271,7 @@ final class StreamCloudMusicSettings {
         LinearLayout card = card();
         row(card, R.drawable.ic_player_equalizer, getString(R.string.streamcloud_music_equalizer), summary(), null, true,
                 v -> mHost.open(EQUALIZER));
-        // MEETUNE(issue #262): Spatial sound, for headphones.
+        // STREAMCLOUD MUSIC(issue #262): Spatial sound, for headphones.
         String[] spatial = {getString(R.string.mobile_menu_off), getString(R.string.streamcloud_music_spatial_light),
                 getString(R.string.streamcloud_music_spatial_strong), getString(R.string.streamcloud_music_spatial_cinema),
                 getString(R.string.streamcloud_music_spatial_wide)};
@@ -282,7 +283,7 @@ final class StreamCloudMusicSettings {
         row(card, R.drawable.ic_player_volume_up, getString(R.string.streamcloud_music_spatial_sound), spatial[spatialLevel], null, true,
                 v -> choose(getString(R.string.streamcloud_music_spatial_sound), spatial, spatialNotes, spatialLevel,
                         picked -> StreamCloudMusicSpatial.setLevel(mActivity, picked)));
-        // MEETUNE(issue #262): Head tracking, by the phone's own spatial audio (Android 13+).
+        // STREAMCLOUD MUSIC(issue #262): Head tracking, by the phone's own spatial audio (Android 13+).
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             card.addView(divider());
             tip(card, R.drawable.ic_player_headphones, getString(R.string.streamcloud_music_head_tracking),
@@ -291,7 +292,7 @@ final class StreamCloudMusicSettings {
                     StreamCloudMusicSpatial.headTracking(mActivity), false,
                     v -> StreamCloudMusicSpatial.setHeadTracking(mActivity, !StreamCloudMusicSpatial.headTracking(mActivity)));
         }
-        // MeeTube's headphone correction (AutoEq): one pick for both, it already runs on songs.
+        // StreamCloud Music's headphone correction (AutoEq): one pick for both, it already runs on songs.
         card.addView(divider());
         String headphone = com.newtube.mobile.player.HeadphoneEq.name(mActivity);
         if (headphone.isEmpty()) {
@@ -303,7 +304,7 @@ final class StreamCloudMusicSettings {
                     v -> com.newtube.mobile.ui.settings.HeadphonePicker.show(mActivity, this::rebuild));
         }
         // No Dolby row (like Prism): YouTube Music songs are stereo only, so the phone's own Dolby engine
-        // does it, on the session AudioEffects announces. MeeTube's Dolby-track switch stays in its video settings.
+        // does it, on the session AudioEffects announces. The YouTube tab's Dolby-track switch stays in video settings.
         // Bit-perfect USB DAC output: Android 14+ only, greyed out below.
         card.addView(divider());
         boolean bitPerfect = StreamCloudMusicBitPerfect.supported();
@@ -335,13 +336,13 @@ final class StreamCloudMusicSettings {
         tip(playback, R.drawable.ic_streamcloud_music_lyrics, getString(R.string.streamcloud_music_word_lyrics),
                 getString(R.string.streamcloud_music_word_lyrics_summary), StreamCloudMusic.wordLyrics(mActivity), false,
                 v -> StreamCloudMusic.setWordLyrics(mActivity, !StreamCloudMusic.wordLyrics(mActivity)));
-        if (android.os.Build.VERSION.SDK_INT >= 29) { // MEETUBE(issue #587): Android's own converter, from 10 on
+        if (android.os.Build.VERSION.SDK_INT >= 29) { // STREAMCLOUD MUSIC(issue #587): Android's own converter, from 10 on
             playback.addView(divider());
             tip(playback, R.drawable.ic_settings_font, getString(R.string.mobile_settings_romanized_lyrics),
                     getString(R.string.mobile_settings_romanized_lyrics_summary), StreamCloudMusic.romanizedLyrics(mActivity), false,
                     v -> StreamCloudMusic.setRomanizedLyrics(mActivity, !StreamCloudMusic.romanizedLyrics(mActivity)));
         }
-        // MEETUBE(issue #441): the lyrics' font and how the sung line lights.
+        // STREAMCLOUD MUSIC(issue #441): the lyrics' font and how the sung line lights.
         String[] fonts = mActivity.getResources().getStringArray(R.array.streamcloud_music_lyrics_fonts);
         int font = Math.min(StreamCloudMusic.lyricsFont(mActivity), fonts.length - 1);
         playback.addView(divider());
@@ -406,7 +407,7 @@ final class StreamCloudMusicSettings {
         note(R.string.streamcloud_music_library_note);
     }
 
-    /** MeeTube's download folder for music and its download qualities; a song's own default. */
+    /** StreamCloud Music's download folder and qualities; a song's own default. */
     private void downloads() {
         LinearLayout card = card();
         if (com.newtube.mobile.downloads.DownloadFolder.isSupported()) {
@@ -433,7 +434,7 @@ final class StreamCloudMusicSettings {
         smartOffline();
     }
 
-    /** MEETUNE(issue #301): Liked Music and picked playlists and albums, kept downloaded. */
+    /** STREAMCLOUD MUSIC(issue #301): Liked Music and picked playlists and albums, kept downloaded. */
     private void smartOffline() {
         header(R.string.mobile_settings_smart_offline);
         LinearLayout card = card();
@@ -543,7 +544,7 @@ final class StreamCloudMusicSettings {
         }
     }
 
-    /** MEETUBE(android auto, issue #253): how MeeTune plays in the car. */
+    /** STREAMCLOUD MUSIC(legacy Android Auto, issue #253): previous car playback settings. */
     private void car() {
         // Sideloaded apps only show in Android Auto once its developer setting "Unknown sources" is on.
         tip(card(), R.drawable.ic_mobile_car, getString(R.string.streamcloud_music_car_show),
@@ -632,7 +633,7 @@ final class StreamCloudMusicSettings {
         tip(card, R.drawable.ic_player_queue, getString(R.string.streamcloud_music_spotify_import),
                 getString(R.string.streamcloud_music_spotify_import_summary), null, true, v -> StreamCloudMusicLibrary.importSpotify(mActivity));
         card.addView(divider());
-        // MEETUNE(discord): the same Settings page as MeeTube's; songs show as "Listening to MeeTune".
+        // The same Settings page as YouTube's; songs show as "Listening to StreamCloud Music".
         tip(card, R.drawable.ic_streamcloud_music_addon, getString(R.string.discord_status), getString(R.string.discord_show_music_summary),
                 null, true, v -> mActivity.startActivity(com.newtube.mobile.ui.settings.MobileSettingsActivity.intent(mActivity,
                         com.newtube.mobile.ui.settings.SettingsPages.DISCORD)));
@@ -985,7 +986,7 @@ final class StreamCloudMusicSettings {
         }
     }
 
-    /** MeeTube's choice sheet (its settings' radio list in the frosted bottom sheet); a pick rebuilds the page. */
+    /** StreamCloud Music's choice sheet (a radio list in a frosted bottom sheet); a pick rebuilds the page. */
     private void choose(String title, String[] labels, @Nullable String[] notes, int current,
                         java.util.function.IntConsumer onPick) {
         com.google.android.material.bottomsheet.BottomSheetDialog sheet = Haptics.watch(
@@ -1018,7 +1019,7 @@ final class StreamCloudMusicSettings {
     }
 
     /**
-     * Customization as MeeTube has it: a page per topic (it was one page of 25 rows), each a row
+     * Customization is split into one page per topic instead of one long list, each a row
      * with what it holds under its name.
      */
     private void customize() {
@@ -1049,7 +1050,7 @@ final class StreamCloudMusicSettings {
         pictured(Tiles.MT_LYRICS_HINT, row(card, 0, getString(R.string.streamcloud_music_lyrics_hint), getString(R.string.streamcloud_music_lyrics_hint_summary),
                 StreamCloudMusic.lyricsHint(mActivity), false, v -> StreamCloudMusic.setLyricsHint(mActivity, !StreamCloudMusic.lyricsHint(mActivity))),
                 () -> StreamCloudMusic.lyricsHint(mActivity));
-        // MEETUNE(issue #402): the player's volume and audio quality pill, off for good.
+        // STREAMCLOUD MUSIC(issue #402): the player's volume and audio quality pill, off for good.
         pictured(Tiles.MT_VOLUME, row(card, 0, getString(R.string.streamcloud_music_player_volume), getString(R.string.streamcloud_music_player_volume_summary),
                 StreamCloudMusic.playerVolume(mActivity), false, v -> StreamCloudMusic.setPlayerVolume(mActivity, !StreamCloudMusic.playerVolume(mActivity))),
                 () -> StreamCloudMusic.playerVolume(mActivity));
@@ -1083,7 +1084,7 @@ final class StreamCloudMusicSettings {
         }
     }
 
-    /** MEETUNE(seek thumb): the song bar's dot, or a picture picked for MeeTune alone (MeeTube's keeps its own). */
+    /** STREAMCLOUD MUSIC(seek thumb): the song bar's dot, or a picture picked for Music alone. */
     private void seekThumb(LinearLayout card) {
         java.util.function.BooleanSupplier on = () -> com.newtube.mobile.ui.playback.SeekThumb.type(mActivity, true)
                 == com.newtube.mobile.ui.playback.SeekThumb.PICTURE;
@@ -1111,7 +1112,7 @@ final class StreamCloudMusicSettings {
         });
     }
 
-    /** MeeTune's name on Home: shown or not, its label, font and opacity; then the app's font. */
+    /** StreamCloud Music's name on Home: shown or not, its label, font and opacity; then the app's font. */
     private void customizeBrand() {
         LinearLayout card = card();
         pictured(Tiles.BRAND_NAME, row(card, 0, getString(R.string.streamcloud_music_set_brand_name), getString(R.string.streamcloud_music_set_brand_name_summary),
@@ -1138,10 +1139,10 @@ final class StreamCloudMusicSettings {
         }
     }
 
-    /** Home's Speed dial, MeeTune's own home screen icon, and the song bar's heart. */
+    /** Home's Speed dial, StreamCloud Music's own home screen icon, and the song bar's heart. */
     private void customizeHome() {
         LinearLayout card = card();
-        // MEETUNE(issue #264): Home's "Listen again" as Speed dial; off keeps Home as it was.
+        // STREAMCLOUD MUSIC(issue #264): Home's "Listen again" as Speed dial; off keeps Home as it was.
         pictured(Tiles.MT_SPEED_DIAL, row(card, 0, getString(R.string.streamcloud_music_speed_dial), getString(R.string.streamcloud_music_speed_dial_summary),
                 StreamCloudMusic.speedDial(mActivity), false, v -> StreamCloudMusic.setSpeedDial(mActivity, !StreamCloudMusic.speedDial(mActivity))),
                 () -> StreamCloudMusic.speedDial(mActivity));
@@ -1155,10 +1156,10 @@ final class StreamCloudMusicSettings {
         row(card, 0, getString(R.string.streamcloud_music_fold), folds[fold], null, true,
                 v -> choose(getString(R.string.streamcloud_music_fold), folds, null, fold,
                         picked -> StreamCloudMusic.setFoldCircles(mActivity, picked)));
-        // MEETUNE(issue #378): MeeTune's own icon on the home screen.
+        // STREAMCLOUD MUSIC(issue #378): Music's own icon on the home screen.
         tip(card, 0, getString(R.string.streamcloud_music_home_shortcut),
                 getString(R.string.streamcloud_music_home_shortcut_summary), null, true, v -> StreamCloudMusic.pinShortcut(mActivity));
-        // MEETUBE(issue #471): MeeTube's Home effect, the same row and setting as in its Customization.
+        // STREAMCLOUD MUSIC(issue #471): the Music Home effect, also available in Customization.
         card.addView(Tiles.homeEffectPicker(card));
         row(card, 0, getString(R.string.mobile_settings_home_effect_home_only),
                 getString(R.string.mobile_settings_home_effect_home_only_summary),
@@ -1167,10 +1168,10 @@ final class StreamCloudMusicSettings {
                         !com.newtube.mobile.ui.common.HomeEffect.homeOnly(mActivity)));
     }
 
-    /** The glows (MeeTube's same switches for search and typing) and High performance mode. */
+    /** The glows (shared switches for search and typing) and High performance mode. */
     private void customizeEffects() {
         LinearLayout card = card();
-        // MEETUBE(issue #471): it rests while a Home effect runs (CoverGlow), and says so.
+        // STREAMCLOUD MUSIC(issue #471): it rests while a Home effect runs (CoverGlow), and says so.
         pictured(Tiles.MT_COVER_GLOW, row(card, 0, getString(R.string.streamcloud_music_cover_glow),
                 getString(com.newtube.mobile.ui.common.HomeEffect.running(mActivity)
                         ? R.string.mobile_settings_home_effect_glow_rest : R.string.streamcloud_music_cover_glow_summary),
@@ -1186,7 +1187,7 @@ final class StreamCloudMusicSettings {
                 v -> com.newtube.mobile.ui.search.GlowEditText.setEnabled(mActivity,
                         !com.newtube.mobile.ui.search.GlowEditText.enabled(mActivity))),
                 () -> com.newtube.mobile.ui.search.GlowEditText.enabled(mActivity));
-        // MeeTube's High performance mode (one setting for both): the display's top refresh rate.
+        // StreamCloud's High performance mode (one setting for both): the display's top refresh rate.
         pictured(Tiles.MT_HIGH_REFRESH, row(card, 0, getString(R.string.mobile_settings_high_refresh),
                 mActivity.getString(R.string.mobile_settings_high_refresh_summary,
                         com.newtube.mobile.ui.common.HighRefresh.topRate(mActivity)),
@@ -1198,7 +1199,7 @@ final class StreamCloudMusicSettings {
     }
 
     /**
-     * MEETUNE(player style): a picture of each style, as MeeTube's Customization tiles: a tap picks it
+     * STREAMCLOUD MUSIC(player style): a picture of each style, as Customization tiles: a tap picks it
      * with a bounce and the check moves. The open player takes it when it comes back (the activity
      * builds its page again). Under them the Cover styles, the picked player style's own.
      */
@@ -1293,7 +1294,7 @@ final class StreamCloudMusicSettings {
     /** A cover's: all four across. */
     private static final int COVER_TILE = 84;
 
-    /** MEETUBE(font): the app's font, MeeTube's setting too (AppFont); it lands after a restart. */
+    /** STREAMCLOUD(font): the app's font (AppFont); it lands after a restart. */
     private void fonts() {
         String customName = com.newtube.mobile.ui.common.AppFont.customName(mActivity);
         java.util.List<String> ids = new java.util.ArrayList<>(Arrays.asList(com.newtube.mobile.ui.common.AppFont.IDS));
@@ -1397,7 +1398,7 @@ final class StreamCloudMusicSettings {
 
     // ------------------------------------------------------------------------------ controls
 
-    /** Dynamic | Manual, MeeTube's glass segmented control; the page changes once the pill has slid. */
+    /** Dynamic | Manual, a glass segmented control; the page changes once the pill has slid. */
     private void modes() {
         FrameLayout frame = new FrameLayout(mActivity);
         frame.setPadding(dp(14), dp(8), dp(14), dp(8));
@@ -1528,7 +1529,7 @@ final class StreamCloudMusicSettings {
         return sliders;
     }
 
-    /** MEETUNE: Crossfade, Off (gapless: each song plays to its end) to 12 s, on a slider. */
+    /** STREAMCLOUD MUSIC: Crossfade, Off (gapless: each song plays to its end) to 12 s, on a slider. */
     private void crossfade() {
         LinearLayout card = card();
         card.setPadding(dp(16), dp(16), dp(16), dp(16));
@@ -1632,9 +1633,9 @@ final class StreamCloudMusicSettings {
         });
     }
 
-    // ------------------------------------------------------------------------------ MeeTube's settings look
+    // ------------------------------------------------------------------------------ StreamCloud Music settings look
 
-    /** A run of rows on MeeTube's settings glass card, inset and rounded as its cards are. */
+    /** A run of rows on a StreamCloud Music glass card, inset and rounded as its cards are. */
     private LinearLayout card() {
         LinearLayout card = new LinearLayout(mActivity);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -1655,7 +1656,7 @@ final class StreamCloudMusicSettings {
     }
 
     /**
-     * MEETUNE(customize): a switch row with a little picture of what it does in front, as MeeTube's
+     * STREAMCLOUD MUSIC(customize): a switch row with a little picture of what it does in front, as
      * Customization (Tiles): in colour when on, grey when off, and it flips with the switch.
      */
     private void pictured(int picture, View row, java.util.function.BooleanSupplier on) {
@@ -1761,7 +1762,7 @@ final class StreamCloudMusicSettings {
     }
 
     /**
-     * A round glass knob, drawn as MeeTube's sliders draw theirs: white with a soft shadow at rest;
+     * A round glass knob, drawn like StreamCloud Music's sliders: white with a soft shadow at rest;
      * held ({@code lift} 1), a clear lens with a bright rim and a glint, what's under it showing through.
      */
     private static void glassKnob(Canvas canvas, Paint paint, Paint shadow, RectF oval, float cx, float cy,
@@ -2093,7 +2094,7 @@ final class StreamCloudMusicSettings {
     }
 
     /**
-     * MEETUNE: the crossfade, drawn. Two songs as waveforms, the one ending in the theme's ink and
+     * STREAMCLOUD MUSIC: the crossfade, drawn. Two songs as waveforms, the one ending in the theme's ink and
      * the next in the accent; over the crossfade the first fades out as the second fades in (equal
      * power, as the player blends them), a stretch that springs wider with the seconds (12 s: half
      * the width). Off, they meet edge to edge at a seam. While the slider is dragged both play.
@@ -2118,7 +2119,7 @@ final class StreamCloudMusicSettings {
             mDp = context.getResources().getDisplayMetrics().density;
             mInk = ContextCompat.getColor(context, R.color.mobile_color_on_surface);
             TypedValue accent = new TypedValue();
-            mAccent = context.getTheme().resolveAttribute(R.attr.meetubeAccent, accent, true) ? accent.data : mInk;
+            mAccent = context.getTheme().resolveAttribute(StreamCloudThemeAttributes.ACCENT, accent, true) ? accent.data : mInk;
             mMotion = com.newtube.mobile.ui.common.BatterySaver.animationsEnabled(context) && !NavLens.lowEnd(context);
             mPaint.setStrokeCap(Paint.Cap.ROUND);
             mSpring = new SpringAnimation(mShare);

@@ -15,7 +15,7 @@
     <string name="streamcloud_music_sleep_running">Wyłącznik czasowy · %1$s</string>
     <string name="streamcloud_music_account">Konto i ustawienia</string>
     <string name="streamcloud_music_add_account">Dodaj konto</string>
-    <string name="streamcloud_music_to_meetube">Wróć do StreamCloud</string>
+    <string name="streamcloud_music_to_streamcloud">Wróć do StreamCloud</string>
     <string name="streamcloud_music_show_all">Pokaż wszystko</string>
     <string name="streamcloud_music_more">Więcej</string>
     <string name="streamcloud_music_play">Odtwórz</string>
@@ -57,7 +57,7 @@
     <string name="streamcloud_music_link_streamcloud">StreamCloud →</string>
     <string name="streamcloud_music_link">Music →</string>
     <string name="streamcloud_music_home_hint">Dotknij ikony, aby przejść do Music</string>
-    <string name="streamcloud_music_meetube_hint">Dotknij ikony, aby przejść do StreamCloud</string>
+    <string name="streamcloud_music_streamcloud_hint">Dotknij ikony, aby przejść do StreamCloud</string>
     <string name="streamcloud_music_cached">Utwory w pamięci podręcznej</string>
     <string name="streamcloud_music_cached_summary">Do słuchania bez internetu</string>
     <string name="streamcloud_music_local">Muzyka z telefonu</string>

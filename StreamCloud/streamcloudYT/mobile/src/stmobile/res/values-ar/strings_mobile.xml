@@ -523,7 +523,7 @@
     <string name="mobile_about_share_short">مشاركة</string>
     <string name="mobile_about_log_short">إرسال السجلّ</string>
     <string name="mobile_about_creator">المطوّر</string>
-    <string name="mobile_about_coffee_note"><![CDATA[<font color="#FF5F56">●</font> <font color="#FFBD2E">●</font> <font color="#27C93F">●</font><br><br><font color="#4ADE80">$</font> meetube --thank-you<br><font color="#E6EDF3">&#160;&#160;ads: 0 | sponsors: skipped</font><br><font color="#8B949E">// built at 3am on pure caffeine<br>// refill? totally optional :)</font>]]></string>
+    <string name="mobile_about_coffee_note"><![CDATA[<font color="#FF5F56">●</font> <font color="#FFBD2E">●</font> <font color="#27C93F">●</font><br><br><font color="#4ADE80">$</font> streamcloud --thank-you<br><font color="#E6EDF3">&#160;&#160;ads: 0 | sponsors: skipped</font><br><font color="#8B949E">// built at 3am on pure caffeine<br>// refill? totally optional :)</font>]]></string>
     <string name="mobile_about_reporters">المبلّغون عن المشاكل</string>
     <string name="mobile_about_reporters_summary">شكرًا لجميع المبلّغين عن المشاكل</string>
     <string name="mobile_about_reporters_note">شكرًا لكل من فتح بلاغًا. ساعد كل بلاغ وكل اقتراح في تحسين StreamCloud.</string>

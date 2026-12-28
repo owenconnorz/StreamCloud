@@ -475,7 +475,7 @@
     <string name="mobile_settings_transfer_import_button">Импортировать</string>
     <string name="mobile_settings_transfer_include">Что включить</string>
     <string name="mobile_settings_transfer_meetube">Настройки StreamCloud</string>
-    <string name="mobile_settings_transfer_meetune">Настройки и плейлисты Music</string>
+    <string name="mobile_settings_transfer_streamcloud_music">Настройки и плейлисты Music</string>
     <string name="mobile_settings_transfer_both">Оба</string>
     <string name="mobile_settings_transfer_saved">Настройки сохранены</string>
     <string name="mobile_settings_transfer_imported">Настройки импортированы. StreamCloud перезапускается</string>

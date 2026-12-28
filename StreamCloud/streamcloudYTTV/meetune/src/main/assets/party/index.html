@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#08070b">
-  <title>MeeTune Party</title>
+  <title>StreamCloud Music Party</title>
   <style>
     :root {
       --bg: #08070b;
@@ -141,7 +141,7 @@
 <div class="wrap">
   <header>
     <div class="mark">♫</div>
-    <div class="brand">MEETUNE PARTY<small>LISTEN TOGETHER</small></div>
+    <div class="brand">STREAMCLOUD MUSIC PARTY<small>LISTEN TOGETHER</small></div>
     <div class="pill" id="status"><span class="dot"></span><span id="status-text">Connecting…</span></div>
   </header>
 
@@ -186,8 +186,8 @@
   </div>
 
   <footer>
-    <b id="device">MeeTune</b> is hosting this party.<br>
-    Only the TV needs the MeeTune app. Additions appear on the TV immediately.
+    <b id="device">StreamCloud Music</b> is hosting this party.<br>
+    Only the TV needs the StreamCloud Music app. Additions appear on the TV immediately.
   </footer>
 </div>
 
@@ -221,19 +221,33 @@
   const added = new Set();
   const pending = new Set();
   const guestId = (() => {
-    let id = localStorage.getItem('meetunePartyGuestId');
+    const key = 'streamcloudMusicPartyGuestId';
+    const legacyKey = 'meetunePartyGuestId';
+    let id = localStorage.getItem(key);
+    if (!id) {
+      id = localStorage.getItem(legacyKey);
+    }
     if (!id) {
       id = (window.crypto && crypto.randomUUID)
         ? crypto.randomUUID()
         : 'g-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-      localStorage.setItem('meetunePartyGuestId', id);
     }
+    localStorage.setItem(key, id);
+    localStorage.setItem(legacyKey, id);
     return id;
   })();
 
-  nameInput.value = localStorage.getItem('meetunePartyName') || '';
+  const partyNameKey = 'streamcloudMusicPartyName';
+  const legacyPartyNameKey = 'meetunePartyName';
+  const legacyPartyName = localStorage.getItem(legacyPartyNameKey);
+  if (legacyPartyName && !localStorage.getItem(partyNameKey)) {
+    localStorage.setItem(partyNameKey, legacyPartyName);
+  }
+  nameInput.value = localStorage.getItem(partyNameKey) || '';
   nameInput.addEventListener('input', () => {
-    localStorage.setItem('meetunePartyName', nameInput.value.trim());
+    const name = nameInput.value.trim();
+    localStorage.setItem(partyNameKey, name);
+    localStorage.setItem(legacyPartyNameKey, name);
   });
 
   function setOnline(value) {

@@ -33,6 +33,7 @@ import com.newtube.mobile.ui.common.Glass;
 import com.newtube.mobile.ui.common.GlassNavBar;
 import com.newtube.mobile.ui.common.Haptics;
 import com.newtube.mobile.ui.common.MobileActivity;
+import com.newtube.mobile.ui.common.StreamCloudThemeAttributes;
 import com.newtube.mobile.ui.playback.MiniPlayerBridge;
 import com.newtube.mobile.ui.playback.MobileMiniPlayerController;
 
@@ -42,9 +43,9 @@ import java.util.Deque;
 import java.util.List;
 
 /**
- * MEETUNE: the music screen. Four tabs on MeeTube's glass bar (Home, Explore, Library, Search);
+ * StreamCloud Music screen. Its tabs are Home, Explore, Library, and Search;
  * a card opens its album, playlist, artist or mood page over the tab, Back steps out again.
- * A song plays in MeeTube's player in its StreamCloud Music look ({@link StreamCloudMusic#play}); minimized, it docks
+ * A song plays in the StreamCloud player; minimized, it docks
  * here as the usual mini card.
  */
 class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerBridge.MiniHost, StreamCloudMusicAdapter.Host {
@@ -122,15 +123,15 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         super.onCreate(state);
         StreamCloudMusicSongCache.warmUp(this);
         setContentView(R.layout.activity_streamcloud_music);
-        com.newtube.mobile.ui.common.Motion.frostIn(findViewById(android.R.id.content)); // comes in out of MeeTube's blur
-        // The mini card reorders its last host through ViewManager; Back from here is MeeTube.
+        com.newtube.mobile.ui.common.Motion.frostIn(findViewById(android.R.id.content)); // comes in from YouTube's blur
+        // The mini card reorders its last host through ViewManager; Back from here returns to YouTube.
         ViewManager.instance(this).register(StreamCloudMusicActivityBase.class,
                 StreamCloudMusicActivity.class,
                 com.newtube.mobile.ui.browse.MobileBrowseActivity.class);
         registerBackHandler(mBackPeek);
 
         mList = findViewById(R.id.streamcloud_music_list);
-        // MEETUBE(edge haptics): its settings pages tick at their ends, as MeeTube's do.
+        // Music settings pages tick at their ends.
         com.newtube.mobile.ui.common.BounceOverscroll.edgeHaptics(mList, () -> current().settings != 0);
         mProgress = findViewById(R.id.streamcloud_music_progress);
         mMessage = findViewById(R.id.streamcloud_music_message);
@@ -186,7 +187,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
                 mChipBar.onScrolled(dy, !view.canScrollVertically(-1));
             }
         });
-        // As MeeTube Home's: chips slide away on scroll down, and the frost's bottom follows them up.
+        // Like YouTube Home: chips slide away on scroll down, and the frost follows them.
         View topRow = findViewById(R.id.streamcloud_music_top);
         topFrost.getViewTreeObserver().addOnPreDrawListener(() -> {
             float bottom = topRow.getBottom();
@@ -211,14 +212,14 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
             back();
         });
         View brand = findViewById(R.id.streamcloud_music_brand);
-        com.newtube.mobile.ui.common.Stretch.attach(brand); // MEETUBE(stretch, #489): pulled, it stretches
+        com.newtube.mobile.ui.common.Stretch.attach(brand); // The pulled brand pill stretches.
         mSnowCap = com.newtube.mobile.ui.common.SnowCap.install(brand);
-        brand.setOnClickListener(v -> { // Home's brand pill: back to MeeTube
+        brand.setOnClickListener(v -> { // Home's brand pill returns to YouTube.
             Haptics.click(v);
             com.newtube.mobile.ui.common.Motion.nudge(v);
             StreamCloudMusic.leave(this);
         });
-        // MEETUNE(greeting): holding the brand opens the music greeting, as on MeeTube.
+        // Holding the brand opens the Music greeting.
         GreetingOverlay greeting = new GreetingOverlay(this, findViewById(R.id.mobile_greet_overlay),
                 source, true, () -> push(settingsPage(StreamCloudMusicSettings.SETTINGS)));
         brand.setOnLongClickListener(v -> {
@@ -236,11 +237,11 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
             showAccountMenu();
         });
         View clear = findViewById(R.id.streamcloud_music_search_clear);
-        clear.setOnClickListener(v -> { // clear the query, keep typing, as MeeTube's Search
+        clear.setOnClickListener(v -> { // Clear the query and keep typing.
             mSearchField.setText(null);
             typeSearch();
         });
-        View hum = findViewById(R.id.streamcloud_music_search_hum); // MeeTube's hum to search, and its switch
+        View hum = findViewById(R.id.streamcloud_music_search_hum); // Search sound toggle.
         hum.setVisibility(com.newtube.mobile.ui.search.HumSearch.isEnabled(this) ? View.VISIBLE : View.GONE);
         hum.setOnClickListener(v -> {
             if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) humSearch();
@@ -250,13 +251,13 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         mTagAdapter = new com.newtube.mobile.ui.search.SearchTagAdapter(tag -> {
             mSearchField.setText(tag.tag);
             search(tag.tag);
-        }, tag -> false, tag -> { // the NW arrow: into the field to refine, as MeeTube's Search
+        }, tag -> false, tag -> { // The arrow returns to the search field.
             mSearchField.setText(tag.tag);
             mSearchField.setSelection(tag.tag.length());
         });
         mSuggestSongs = new StreamCloudMusicAdapter(this); // the songs, albums and artists YouTube Music suggests, under the words
         mSuggestions.setAdapter(new androidx.recyclerview.widget.ConcatAdapter(mTagAdapter, mSuggestSongs));
-        // Tapping back into the field brings the suggestions back for its text (MeeTube's Search).
+        // Tapping back into the field restores suggestions.
         mSearchField.setOnFocusChangeListener((v, focused) -> {
             if (focused) loadSuggestions();
         });
@@ -293,7 +294,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         menu.add(Menu.NONE, EXPLORE, 1, R.string.streamcloud_music_explore_label).setIcon(R.drawable.ic_streamcloud_music_explore);
         menu.add(Menu.NONE, LIBRARY, 2, R.string.streamcloud_music_library_label).setIcon(R.drawable.ic_streamcloud_music_library);
         menu.add(Menu.NONE, SEARCH, 3, R.string.streamcloud_music_search_label).setIcon(R.drawable.ic_mobile_search);
-        // MeeTube's own bar: its lens, glow, drag and tab-name setting (Settings > Tabs, MeeTube's).
+        // This bar owns the search icon, glow, drag, and tab-name setting.
         mNavBar = new GlassNavBar(this, findViewById(R.id.streamcloud_music_nav_glass), mNav,
                 findViewById(R.id.streamcloud_music_nav_lens), new GlassNavBar.Listener() {
                     @Override
@@ -327,15 +328,15 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         sOpen = new java.lang.ref.WeakReference<>(this);
     }
 
-    /** The music screen while it is open, so Convert to video can close it (Back then lands in MeeTube). */
+    /** The music screen while it is open, so Convert to video can close it and return to YouTube. */
     @Nullable
     private static java.lang.ref.WeakReference<StreamCloudMusicActivityBase> sOpen;
 
-    /** Closes the music screen under the player: the video converted to is MeeTube's now, and so is Back. */
+    /** Closes the music screen under the player after converting the song to a YouTube video. */
     static void closeUnderPlayer() {
         StreamCloudMusicActivityBase open = sOpen != null ? sOpen.get() : null;
         if (open == null || open.isFinishing() || open.isDestroyed()) return;
-        // After the player is up, so MeeTube never flashes between them.
+        // After the player is up, so YouTube never flashes between screens.
         open.getWindow().getDecorView().postDelayed(() -> {
             if (!open.isFinishing()) open.finish();
         }, 700);
@@ -419,7 +420,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         mStack.clear();
         boolean opening = tab == SEARCH && mTab != SEARCH;
         if (opening) {
-            com.newtube.mobile.ui.search.SiriGlow.play(this); // MeeTube's Search glow, as its Search opens
+            com.newtube.mobile.ui.search.SiriGlow.play(this); // Play the search glow as Search opens.
         }
         mTab = tab;
         syncStreamCloudNavigation();
@@ -437,7 +438,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         mStreamCloudNavTabs = findViewById(R.id.streamcloud_music_nav_tabs);
         View navGlass = findViewById(R.id.streamcloud_music_nav_glass);
         android.content.res.TypedArray navAttrs = obtainStyledAttributes(
-                new int[] {R.attr.meetubeNavSideMargin});
+                new int[] {StreamCloudThemeAttributes.NAV_SIDE_MARGIN});
         int sideMargin = navAttrs.getDimensionPixelSize(0, StreamCloudMusicAdapter.dp(this, 16));
         navAttrs.recycle();
         ViewGroup.MarginLayoutParams navParams =
@@ -626,13 +627,13 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
             mNavBar.select(HOME);
             switchTab(HOME);
         } else {
-            // Back out of Home leaves the app with the song playing; only the brand pill goes to MeeTube.
+            // Back out of Home leaves the song playing; the brand pill returns to YouTube.
             moveTaskToBack(true);
         }
     }
 
     /**
-     * MEETUBE(back peek): the page before shows while the finger is still swiping back. All pages share
+     * Back peek: the prior page shows while the finger is still swiping back. All pages share
      * one list, so a picture of this one is laid over the list and the list really goes back under it.
      */
     private final com.newtube.mobile.ui.common.BackPeek mBackPeek = new com.newtube.mobile.ui.common.BackPeek() {
@@ -742,7 +743,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         boolean brand = !pushed && page.tab == HOME;
         findViewById(R.id.streamcloud_music_brand).setVisibility(brand ? View.VISIBLE : View.GONE);
         if (brand) showBrand();
-        syncMeeTubeHint(brand);
+        syncStreamCloudMusicHint(brand);
         mTitle.setVisibility(search || brand ? View.GONE : View.VISIBLE);
         boolean library = !pushed && page.tab == LIBRARY;
         View librarySearch = librarySearch();
@@ -820,7 +821,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
             }
             render(page);
         };
-        if (!pushed && tab == HOME && mOffline) { // MEETUBE(issue #301): offline, Home is the songs on this phone
+        if (!pushed && tab == HOME && mOffline) { // Offline Home shows songs stored on this phone.
             StreamCloudMusic.run(this, () -> {
                 List<MusicApi.Shelf> saved = StreamCloudMusic.downloads(this);
                 if (!saved.isEmpty() && saved.get(0).title == null) saved.get(0).title = getString(R.string.header_downloads);
@@ -938,7 +939,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         List<MusicApi.Shelf> saved = StreamCloudMusic.downloads(this);
         int count = saved.isEmpty() ? 0 : saved.get(saved.size() - 1).items.size();
         downloads.subtitle = getResources().getQuantityString(R.plurals.streamcloud_music_download_count, count, count);
-        MusicApi.Item history = new MusicApi.Item(); // the songs played in StreamCloud Music, never MeeTube's History
+        MusicApi.Item history = new MusicApi.Item(); // Music tracks stay out of YouTube History.
         history.kind = MusicApi.CARD;
         history.title = getString(R.string.streamcloud_music_history);
         history.browseId = StreamCloudMusic.HISTORY;
@@ -1205,7 +1206,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         if (current() == page) mAdapter.append(rows);
     };
 
-    /** All, Songs, Videos, Albums, Artists, Playlists (and Add-ons, with one on): MeeTube's glass segment over the results. */
+    /** All, Songs, Videos, Albums, Artists, and Playlists in a glass segment. */
     private View filterRow() {
         Boolean addons = StreamCloudMusicAddons.on(this);
         if (mFilterRow == null || !addons.equals(mFilterRow.getTag())) {
@@ -1277,11 +1278,11 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     }
 
     /**
-     * MEETUBE(issue #471): MeeTube's Home effect on Home. The cover backdrop's frame stays empty
+     * Apply the YouTube Home effect on Music Home. The cover backdrop's frame stays empty
      * there but paints the page colour over the top of the screen, so it steps aside meanwhile.
      */
-    /** MEETUBE(issue #471): on every tab's own page (not an album's, with its cover), or Home only if picked so. */
-    /** MEETUBE(issue #471): snow on the brand pill while it snows. */
+    /** Apply the effect to each tab page, or Home only when selected. */
+    /** Show snow on the brand pill while it snows. */
     private com.newtube.mobile.ui.common.SnowCap mSnowCap;
 
     private void syncHomeEffect(boolean root, boolean home) {
@@ -1315,7 +1316,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     }
 
     private void render(Page page) {
-        if (!mStill) com.newtube.mobile.ui.common.Motion.frostIn(mList); // pages come in out of blur, as MeeTube's
+        if (!mStill) com.newtube.mobile.ui.common.Motion.frostIn(mList); // Pages come in out of blur.
         for (StreamCloudMusicAdapter.Row row : page.rows) { // the head's cover is the big one
             if (row.type == StreamCloudMusicAdapter.HEADER && row.item.art != null && !row.item.art.equals(page.art)) {
                 page.art = row.item.art;
@@ -1340,7 +1341,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         }
         mList.post(this::followBackdrop); // a page come back to mid-scroll
         if (!mStill && page.settings == 0 && !page.rows.isEmpty()) {
-            // MeeTube's card pop: once laid out, the page's cards rise in one after another
+            // Cards rise in sequence after the page lays out.
             int generation = mGeneration;
             com.newtube.mobile.ui.common.SkeletonReveal.fadeOverCards(null, mList,
                     () -> generation == mGeneration, () -> { });
@@ -1873,7 +1874,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         mImport.launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"));
     }
 
-    /** A frosted popup like MeeTube's: the page copied as it opens, blurred inside 18dp corners. */
+    /** A frosted popup with a snapshot of the page blurred inside 18dp corners. */
     private android.widget.PopupWindow glassPopup(android.widget.LinearLayout content, int widthDp) {
         return glassPopup(content, widthDp, 18);
     }
@@ -1924,8 +1925,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     }
 
     /**
-     * The avatar's popup: MeeTube's accounts, the same list as its Accounts sheet (a tap switches
-     * StreamCloud Music alone: MeeTube keeps its own account), Add account (or Sign in), then Settings.
+     * The avatar popup lists YouTube accounts and Music's account separately, then Add account and Settings.
      */
     private void showAccountMenu() {
         android.widget.LinearLayout content = new android.widget.LinearLayout(this);
@@ -1956,7 +1956,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
                 }
                 StreamCloudMusic.setNoAccount(this, ticked);
                 if (!ticked) {
-                    StreamCloudMusic.setSlot(this, web.slot); // MeeTube's account stays as it is
+                    StreamCloudMusic.setSlot(this, web.slot); // Keep the YouTube account unchanged.
                 }
                 showAvatar();
                 for (Page page : mTabs) page.rows = null; // the music is the new account's
@@ -2009,21 +2009,21 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
 
     private final StreamCloudMusicSettings.Host mSettingsHost = which -> push(settingsPage(which));
 
-    /** "Tap the icon to switch to MeeTube" under Home's brand pill, until its X or the first switch back. */
-    private void syncMeeTubeHint(boolean home) {
-        View hint = findViewById(R.id.streamcloud_music_meetube_hint);
-        if (!home || !StreamCloudMusic.meeTubeHint(this)) {
+    /** The Home hint stays until dismissed or the first switch back to YouTube. */
+    private void syncStreamCloudMusicHint(boolean home) {
+        View hint = findViewById(R.id.streamcloud_music_streamcloud_hint);
+        if (!home || !StreamCloudMusic.streamCloudMusicHint(this)) {
             hint.setVisibility(View.GONE);
             return;
         }
         StreamCloudMusic.showSwitchHint(this, hint, findViewById(R.id.streamcloud_music_brand), findViewById(R.id.streamcloud_music_blur),
-                R.id.streamcloud_music_meetube_hint_close, () -> StreamCloudMusic.leave(this), () -> StreamCloudMusic.closeMeeTubeHint(this));
+                R.id.streamcloud_music_streamcloud_hint_close, () -> StreamCloudMusic.leave(this), () -> StreamCloudMusic.closeStreamCloudMusicHint(this));
     }
 
     private boolean mOffline;
     private com.newtube.mobile.ui.common.OfflineWatch mOfflineWatch;
 
-    /** MEETUBE(issue #301): with no connection the brand pill grows a red Offline label, as MeeTube's. */
+    /** With no connection, the brand pill grows a red Offline label. */
     private void syncOffline() {
         boolean offline = com.newtube.mobile.ui.common.OfflineWatch.offline(this);
         if (offline == mOffline) return;
@@ -2050,7 +2050,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         ViewGroup.MarginLayoutParams heartLp = (ViewGroup.MarginLayoutParams) heart.getLayoutParams();
         heartLp.setMarginEnd(name ? StreamCloudMusicAdapter.dp(this, 8) : 0);
         heart.setLayoutParams(heartLp); // a start/end margin only re-resolves on setLayoutParams: the old 8dp stayed, heart off-centre
-        // YouTube mode: no pill, the heart flush with the page's 16dp edge, as MeeTube's logo.
+        // YouTube mode: no pill; align the heart with the page edge.
         boolean pill = name || mYouTubeBar || mOffline; // offline, the heart alone grows into a pill
         row.setGravity(pill ? android.view.Gravity.CENTER_VERTICAL : android.view.Gravity.CENTER);
         row.setPaddingRelative(pill && !mYouTubeBar ? StreamCloudMusicAdapter.dp(this, 14) : 0, 0,
@@ -2269,7 +2269,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         return (mNavBar != null && mNavBar.onTouch(event)) || super.dispatchTouchEvent(event);
     }
 
-    /** MEETUNE(status bar): the page runs up under the status bar, frosted there as MeeTube's Settings. */
+    /** The page runs under the status bar with a frosted background. */
     @Override
     protected androidx.core.graphics.Insets contentInsets(androidx.core.view.WindowInsetsCompat windowInsets) {
         androidx.core.graphics.Insets bars = super.contentInsets(windowInsets);
@@ -2305,7 +2305,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     /** The frost runs 40dp past the row (or the chips) so its fade ends below them. */
     private static final int FADE_DP = 40;
     private static final int SETTINGS_FADE_DP = 20;
-    /** MEETUBE(youtube mode): MeeTube Home's top bar, one flat frost with the brand and avatar on it. */
+    /** YouTube Home's top bar uses one flat frost behind the brand and avatar. */
     private boolean mYouTubeBar;
     private int mStatusTop;
     private int mListBase;
@@ -2315,13 +2315,13 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         boolean chips = mStack.isEmpty() && mTab == HOME && !StreamCloudMusic.sHomeChips.isEmpty() && mHomeChipRow != null;
         mChipBar.setActive(chips);
         int chipsHeight = chips ? StreamCloudMusicAdapter.dp(this, CHIPS_DP) : 0;
-        // A settings page wears MeeTube Settings' bar: the light frost, solid, fading over its last 20dp.
+        // Settings uses a light frost that fades over its last 20dp.
         boolean settings = !mYouTubeBar && current().settings != 0;
         int frost = mStatusTop + StreamCloudMusicAdapter.dp(this, 64) + chipsHeight
                 + (mYouTubeBar ? 0 : StreamCloudMusicAdapter.dp(this, settings ? SETTINGS_FADE_DP : FADE_DP));
         if (settings) {
             mTopFrost.setBlur(8f);
-            mTopFrost.setTint(androidx.core.content.ContextCompat.getColor(this, R.color.meetube_glass_tint));
+            mTopFrost.setTint(androidx.core.content.ContextCompat.getColor(this, R.color.streamcloud_glass_tint));
             mTopFrost.setFadeBottom(StreamCloudMusicAdapter.dp(this, SETTINGS_FADE_DP));
         } else if (!mYouTubeBar) {
             mTopFrost.setBlur(24f);
@@ -2341,7 +2341,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
 
     /**
      * The top bar frosts in over the first 48dp of scroll; at the top of a page it's clear. In YouTube
-     * mode a tab's bar is always frosted, as MeeTube Home's; a pushed page keeps its cover clear.
+     * mode a tab's bar stays frosted; a pushed page keeps its cover clear.
      */
     private void syncTopFrost() {
         float alpha = mYouTubeBar && mStack.isEmpty() || !mYouTubeBar && current().settings != 0 ? 1f
@@ -2349,11 +2349,11 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         if (mTopFrost.getAlpha() != alpha) mTopFrost.setAlpha(alpha);
     }
 
-    /** MEETUBE(youtube mode): as MeeTube's setUpYouTubeTopBar, the brand and avatar lose their pills. */
+    /** In YouTube mode, the brand and avatar lose their pills. */
     private void setUpYouTubeTopBar() {
         mTopFrost.setFadeBottom(0);
         TypedValue tint = new TypedValue();
-        getTheme().resolveAttribute(R.attr.meetubeNavTint, tint, true);
+        getTheme().resolveAttribute(StreamCloudThemeAttributes.NAV_TINT, tint, true);
         mTopFrost.setTint(tint.data);
         ((com.newtube.mobile.ui.common.GlassView) findViewById(R.id.streamcloud_music_brand)).setPlain();
         ((com.newtube.mobile.ui.common.GlassView) findViewById(R.id.streamcloud_music_settings)).setPlain();
@@ -2370,7 +2370,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         return false; // OG Mode: the bar docks to the edge; the floating pill rides above the gesture area
     }
 
-    /** MEETUBE(gesture bar): the pill (the mini pill and its circles follow it) and the lists' ends. */
+    /** The mini pill, its circles, and the lists' ends follow the gesture bar. */
     @Override
     protected void onDrawUnderNavigationBar(int px) {
         if (mYouTubeBar) {
@@ -2393,17 +2393,17 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         mSwipe.postDelayed(mSyncPull, 1000); // off since onPause
         placeMiniCard();
         syncMini();
-        mNavBar.syncLabels(); // MeeTube's Settings > Tabs may have changed while away
+        mNavBar.syncLabels(); // Settings > Tabs may have changed while away.
         syncHomeEffect(mStack.isEmpty(), mStack.isEmpty() && mTab == HOME); // a new pick in Settings lands here
         ((com.newtube.mobile.ui.common.HomeEffect) findViewById(R.id.streamcloud_music_home_effect)).setPaused(false);
-        // MEETUBE(nav style): the mini player and the circles the bar folds into wear the bar's style.
+        // The mini player and folded navigation circles follow the bar's style.
         for (int id : new int[] {R.id.streamcloud_music_mini, R.id.streamcloud_music_mini_tab,
                 R.id.streamcloud_music_search_dock}) {
             com.newtube.mobile.ui.common.NavStyle.applyGlass(findViewById(id));
         }
-        showAvatar(); // signed in or switched on MeeTube's You page meanwhile
+        showAvatar(); // The account may have changed while away.
         String account = accountKey();
-        if (!account.equals(mAccount)) { // switched in StreamCloud Music's settings (or MeeTube's) meanwhile
+        if (!account.equals(mAccount)) { // The account may have changed in Music or YouTube Settings.
             boolean first = mAccount == null;
             mAccount = account;
             if (!first) {
@@ -2460,15 +2460,15 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
 
     @Override
     public boolean prepareMiniPlayerForHandoff(Runnable onDrawn) {
-        mMiniPlayer.hide(); // MeeTube's video card never shows here
+        mMiniPlayer.hide(); // YouTube's video card never shows here.
         if (!mPill.sync()) return false;
         mPill.whenDrawn(onDrawn);
         return true;
     }
 
     /**
-     * StreamCloud Music's own song docks as the pill. A MeeTube video is MeeTube's: it pauses and the song it
-     * replaced comes back paused (MiniPlayerBridge.claim); the video waits for MeeTube the same way.
+     * StreamCloud Music's own song docks as the pill. A YouTube video stays with YouTube: it pauses and the
+     * song it replaced comes back paused (MiniPlayerBridge.claim); the video waits for YouTube the same way.
      */
     private void syncMini() {
         mPill.land(); // StreamCloud Music is on top again: a song that just landed shows its own cover

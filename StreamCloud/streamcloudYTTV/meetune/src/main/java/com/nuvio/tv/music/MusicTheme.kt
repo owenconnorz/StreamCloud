@@ -27,13 +27,13 @@ import com.music.bitchord.data.model.artworkAt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** MeeTube's three looks (its src/youtube/ui/theme.ts): MeeTune opens in the one MeeTube shows ([com.nuvio.tv.MainActivity]). */
+/** StreamCloud Music's three looks, including the artwork-tinted StreamCloud theme. */
 internal enum class MusicLook(
     val background: Long, val backgroundTop: Long, val surface: Long, val surfaceRaised: Long, val surfaceFocused: Long,
     val border: Long, val ink: Long, val text: Long, val textSecondary: Long, val textMuted: Long,
     val accent: Long, val accentSoft: Long, val accentTeal: Long, val accentCoral: Long, val error: Long
 ) {
-    MEETUBE(
+    STREAMCLOUD(
         0xFF000000, 0xFF1A1A1A, 0xFF181818, 0xFF262626, 0xFF333333,
         0xFF303030, 0xFFFFFFFF, 0xFFF1F1F1, 0xFFB8B8B8, 0xFF909090,
         0xFFFF4E45, 0xFF262626, 0xFF3EA6FF, 0xFFFF8A80, 0xFFFF6B6B
@@ -51,22 +51,40 @@ internal enum class MusicLook(
 }
 
 internal object MusicPalette {
-    var look by mutableStateOf(MusicLook.MEETUBE)
+    var look by mutableStateOf(MusicLook.STREAMCLOUD)
         private set
 
-    /** Takes the look MeeTube names ([id]: 'meetube', 'dark' or 'light'; null: the one it last named) */
+    /** Accepts the legacy "meetube" theme value and stores its StreamCloud name. */
     fun use(context: Context, id: String?) {
-        val prefs = context.getSharedPreferences("meetube", Context.MODE_PRIVATE)
-        if (id != null) prefs.edit().putString("theme", id).apply()
-        val named = id ?: prefs.getString("theme", null)
-        look = MusicLook.entries.firstOrNull { it.name.equals(named, ignoreCase = true) } ?: MusicLook.MEETUBE
+        val prefs = StreamCloudMusicPreferences.get(context)
+        val canonical = when (id?.lowercase()) {
+            "meetube", "streamcloud" -> "streamcloud"
+            "dark" -> "dark"
+            "light" -> "light"
+            else -> id
+        }
+        if (canonical != null) {
+            val legacyValue = if (canonical == "streamcloud") "meetube" else canonical
+            StreamCloudMusicPreferences.edit(
+                context = context,
+                action = { putString("theme", canonical) },
+                legacyAction = { putString("theme", legacyValue) },
+            )
+        }
+        val named = canonical ?: prefs.getString("theme", null)
+        look = when (named?.lowercase()) {
+            "meetube", "streamcloud" -> MusicLook.STREAMCLOUD
+            "dark" -> MusicLook.DARK
+            "light" -> MusicLook.LIGHT
+            else -> MusicLook.STREAMCLOUD
+        }
     }
 
     val background get() = Color(look.background)
     val backgroundTop get() = Color(look.backgroundTop)
     val surface get() = Color(look.surface)
     val surfaceRaised get() = Color(look.surfaceRaised)
-    /** The focused thing's fill: in MeeTube's look, the colour of the picture focused */
+    /** In the StreamCloud theme, the focused card follows its artwork colour. */
     val surfaceFocused get() = MusicTint.panel ?: Color(look.surfaceFocused)
     val border get() = Color(look.border)
     /** Focus rings and strong shapes on the page: white on a dark one, near black on a light one */
@@ -82,7 +100,7 @@ internal object MusicPalette {
     val error get() = Color(look.error)
 }
 
-/** In MeeTube's look the page and the focused card take a dark shade of the focused picture's colour (MeeTube's ui/tint.ts). */
+/** In the StreamCloud theme, the page and focused card use a dark shade of the focused artwork. */
 internal object MusicTint {
     private var picture by mutableStateOf<String?>(null)
     private var colour by mutableStateOf<Int?>(null)
@@ -103,7 +121,7 @@ internal object MusicTint {
         val url = picture
         // (a picture that arrives after focus moved on is dropped with its effect)
         LaunchedEffect(url, MusicPalette.look) {
-            if (url == null || MusicPalette.look != MusicLook.MEETUBE) return@LaunchedEffect
+            if (url == null || MusicPalette.look != MusicLook.STREAMCLOUD) return@LaunchedEffect
             val known = found[url] ?: withContext(Dispatchers.Default) { colourOf(context, url) } ?: return@LaunchedEffect
             found[url] = known
             colour = known
@@ -133,9 +151,9 @@ internal object MusicTint {
         return if (weight > 0) android.graphics.Color.rgb((r / weight).toInt(), (g / weight).toInt(), (b / weight).toInt()) else null
     }
 
-    /** MeeTube's setTint: the colour's hue, its saturation raised, its lightness kept so dark that white text reads at 7:1 */
+    /** Keep the artwork tint dark enough for readable white text. */
     private fun shade(more: Float, most: Float, dark: Float, span: Float, luminance: Double): Color? {
-        val from = colour?.takeIf { MusicPalette.look == MusicLook.MEETUBE } ?: return null
+        val from = colour?.takeIf { MusicPalette.look == MusicLook.STREAMCLOUD } ?: return null
         val hsl = FloatArray(3)
         ColorUtils.colorToHSL(from, hsl)
         hsl[2] = dark + span * minOf(1f, hsl[1] / 0.3f)
@@ -156,7 +174,7 @@ internal fun Modifier.tintOnFocus(url: String?, song: String? = null): Modifier 
     }
 }
 
-/** The page's background: the look's, with the tint glowing from the top left as MeeTube draws it (pageLook 'tint'). */
+/** The page's background with the StreamCloud artwork tint glowing from the top left. */
 internal fun Modifier.musicPage(): Modifier = composed {
     val background = MusicPalette.background
     val tint by animateColorAsState(MusicTint.page ?: background, tween(200), label = "musicTint")

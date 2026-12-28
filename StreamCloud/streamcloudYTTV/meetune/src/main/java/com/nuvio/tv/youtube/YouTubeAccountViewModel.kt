@@ -13,13 +13,13 @@ data class YtAccount(val id: Int, val name: String, val avatar: String?, val sel
 
 data class YouTubeAccountState(
     val signedIn: Boolean = false,
-    /** False until MeeTube TV's account is in the engine, so nothing is loaded for nobody first. */
+    /** False until the StreamCloud TV account is in the engine, so content is not loaded prematurely. */
     val checked: Boolean = false,
     val accountName: String? = null,
     val accounts: List<YtAccount> = emptyList()
 )
 
-/** MeeTube TV's account, as the screens show it. */
+/** The signed-in YouTube account shown on the StreamCloud Music screen. */
 class YouTubeAccountViewModel(application: Application) : AndroidViewModel(application) {
     private val _state = MutableStateFlow(YouTubeAccountState())
     val state: StateFlow<YouTubeAccountState> = _state.asStateFlow()
@@ -27,9 +27,9 @@ class YouTubeAccountViewModel(application: Application) : AndroidViewModel(appli
     /** The account it was opened with last */
     fun useLast() = use { YouTubeAccountScopes.last(getApplication()) }
 
-    fun use(account: MeeTubeAccount?) = use { account }
+    fun use(account: StreamCloudYouTubeAccount?) = use { account }
 
-    private fun use(which: () -> MeeTubeAccount?) {
+    private fun use(which: () -> StreamCloudYouTubeAccount?) {
         viewModelScope.launch(Dispatchers.IO) {
             val account = which().takeIf { YouTubeAccountScopes.use(getApplication(), it) }
             _state.value = YouTubeAccountState(

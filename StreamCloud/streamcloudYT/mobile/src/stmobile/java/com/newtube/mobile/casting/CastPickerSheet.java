@@ -12,6 +12,7 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.Messenger;
 import android.os.RemoteException;
+import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.text.method.DigitsKeyListener;
@@ -90,10 +91,20 @@ public class CastPickerSheet {
     private String mSonosError;
     private boolean mSonosPlaying;
     private List<Bundle> mSonosTargets = Collections.emptyList();
+    private boolean mMusicBinding;
+    private String mMusicStatus = "idle";
+    private String mMusicName = "";
+    private String mMusicTitle = "";
+    private String mMusicError;
+    private String mPendingMusicRouteId;
+    private int mPendingMusicRouteAction;
+    private Messenger mMusicService;
+    private final List<MusicRoute> mMusicRoutes = new ArrayList<>();
     @Nullable private CastTarget mPendingTarget;
     @Nullable private CastTarget mChooserTarget;
     @Nullable private OnBackPressedCallback mChooserBackCallback;
     @Nullable private Messenger mSonosService;
+    @Nullable private Messenger mMusicBridge;
 
     private final Messenger mSonosClient = new Messenger(new Handler(Looper.getMainLooper()) {
         @Override public void handleMessage(Message message) {
@@ -129,6 +140,38 @@ public class CastPickerSheet {
         }
     };
 
+    private final Messenger mMusicClient = new Messenger(new Handler(Looper.getMainLooper()) {
+        @Override public void handleMessage(Message message) {
+            if (message.what == MusicCastBridgeProtocol.MSG_STATE) {
+                applyMusicState(message.getData());
+            }
+        }
+    });
+
+    private final ServiceConnection mMusicConnection = new ServiceConnection() {
+        @Override public void onServiceConnected(ComponentName name, IBinder binder) {
+            mMusicService = new Messenger(binder);
+            if (mClosed) {
+                sendMusic(MusicCastBridgeProtocol.MSG_UNREGISTER, null);
+                return;
+            }
+            sendMusic(MusicCastBridgeProtocol.MSG_REGISTER, null);
+            if (mPendingMusicRouteId != null) {
+                String routeId = mPendingMusicRouteId;
+                int action = mPendingMusicRouteAction;
+                mPendingMusicRouteId = null;
+                mPendingMusicRouteAction = 0;
+                sendMusic(action, routeId);
+            }
+            renderDevices();
+        }
+
+        @Override public void onServiceDisconnected(ComponentName name) {
+            mMusicService = null;
+            renderDevices();
+        }
+    };
+
     public CastPickerSheet(Activity activity) {
         this(activity, CastSessionManager.instance(activity));
     }
@@ -158,6 +201,10 @@ public class CastPickerSheet {
         for (CastTarget target : CastPrefs.getPairedTargets(mActivity)) mDevices.add(target);
         renderDevices();
         bindSonosBridge();
+        if (mStreamCloudMusic) {
+            bindMusicBridge();
+            startMusicRouteDiscovery();
+        }
         mDialog.setOnDismissListener(d -> teardown());
         startDiscovery();
         mHandler.postDelayed(() -> {
@@ -191,6 +238,16 @@ public class CastPickerSheet {
             mSonosBinding = false;
         }
         mSonosService = null;
+        sendMusic(MusicCastBridgeProtocol.MSG_UNREGISTER, null);
+        if (mMusicBinding) {
+            try {
+                mActivity.unbindService(mMusicConnection);
+            } catch (IllegalArgumentException ignored) {
+                // The service may have disconnected while the sheet was closing.
+            }
+            mMusicBinding = false;
+        }
+        mMusicService = null;
     }
 
     void startDiscovery() {
@@ -222,7 +279,9 @@ public class CastPickerSheet {
             List<CastTarget> routes = device.routes();
             CastTarget preferred = routes.get(0);
             hasSmartTube |= preferred.getReceiverApp() == CastTarget.ReceiverApp.SMARTTUBE;
-            View row = inflateRow(mTargetsContainer, device.name(), subtitle(preferred));
+            int rowSubtitle = mStreamCloudMusic && findMusicRoute(device.name()) != null
+                    ? R.string.mobile_cast_google_music_output : subtitle(preferred);
+            View row = inflateRow(mTargetsContainer, device.name(), rowSubtitle);
             boolean pending = mPendingTarget != null && device.contains(mPendingTarget);
             row.findViewById(R.id.cast_target_progress).setVisibility(pending ? View.VISIBLE : View.GONE);
             if (pending) ((TextView) row.findViewById(R.id.cast_target_badge))
@@ -236,11 +295,174 @@ public class CastPickerSheet {
             });
         }
         boolean sonos = addSonosRows();
+        boolean googleMusic = mStreamCloudMusic && addMusicRoutes();
         mProgressRow.setVisibility(mDiscoveryReady ? View.GONE : View.VISIBLE);
-        mEmptyView.setVisibility(mDiscoveryReady && devices.isEmpty() && !car && !sonos
+        mEmptyView.setVisibility(mDiscoveryReady && devices.isEmpty() && !car && !sonos && !googleMusic
                 ? View.VISIBLE : View.GONE);
-        mSmartTubePrompt.setVisibility(hasSmartTube || sonos ? View.GONE : View.VISIBLE);
+        mSmartTubePrompt.setVisibility(hasSmartTube || sonos || googleMusic ? View.GONE : View.VISIBLE);
         if (mChooserTarget != null) showChooser(mChooserTarget);
+    }
+
+    private void bindMusicBridge() {
+        if (mMusicBinding) return;
+        Intent service = new Intent().setClassName(mActivity, MusicCastBridgeProtocol.SERVICE_CLASS);
+        mMusicBinding = mActivity.bindService(service, mMusicConnection, Context.BIND_AUTO_CREATE);
+    }
+
+    private void startMusicRouteDiscovery() {
+        sendMusic(MusicCastBridgeProtocol.MSG_REFRESH_ROUTES, null);
+        mHandler.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (mClosed) return;
+                sendMusic(MusicCastBridgeProtocol.MSG_REFRESH_ROUTES, null);
+                mHandler.postDelayed(this, 1_500);
+            }
+        }, 1_500);
+    }
+
+    private boolean addMusicRoutes() {
+        boolean addedGoogle = false;
+        if ("connecting".equals(mMusicStatus)) {
+            View row = inflateRow(mTargetsContainer,
+                    mMusicName.isEmpty() ? "Connecting to speaker…" : "Connecting to " + mMusicName,
+                    R.string.mobile_cast_music_connecting);
+            row.findViewById(R.id.cast_target_progress).setVisibility(View.VISIBLE);
+            row.findViewById(R.id.cast_target_more).setVisibility(View.GONE);
+            addedGoogle = true;
+        } else if ("casting".equals(mMusicStatus)) {
+            View row = inflateRow(mTargetsContainer,
+                    mMusicName.isEmpty() ? "Google Cast" : mMusicName,
+                    R.string.mobile_cast_music_playing);
+            if (!mMusicTitle.isEmpty()) {
+                ((TextView) row.findViewById(R.id.cast_target_badge)).setText(
+                        mActivity.getString(R.string.mobile_cast_music_track_playing, mMusicTitle));
+            }
+            row.findViewById(R.id.cast_target_progress).setVisibility(View.GONE);
+            row.findViewById(R.id.cast_target_more).setVisibility(View.VISIBLE);
+            row.setOnClickListener(v -> sendMusic(MusicCastBridgeProtocol.MSG_TOGGLE_PLAYBACK, null));
+            View more = row.findViewById(R.id.cast_target_more);
+            more.setContentDescription(mActivity.getString(R.string.mobile_cast_music_options));
+            more.setOnClickListener(v -> showMusicActions(more));
+            addedGoogle = true;
+        } else if ("error".equals(mMusicStatus) && mMusicError != null) {
+            View row = inflateRow(mTargetsContainer, mMusicError, R.string.mobile_cast_music_retry);
+            row.findViewById(R.id.cast_target_progress).setVisibility(View.GONE);
+            row.findViewById(R.id.cast_target_more).setVisibility(View.GONE);
+            row.setOnClickListener(v -> sendMusic(MusicCastBridgeProtocol.MSG_DISCONNECT, null));
+        }
+
+        boolean hasBluetoothRoute = false;
+        java.util.Set<String> knownTvNames = new java.util.HashSet<>();
+        for (CastDeviceRegistry.Device device : mDevices.devices()) {
+            knownTvNames.add(device.name().trim().toLowerCase(java.util.Locale.ROOT));
+        }
+        for (MusicRoute route : mMusicRoutes) {
+            if (route.bluetooth) {
+                hasBluetoothRoute = true;
+                View row = inflateRow(mTargetsContainer, route.name,
+                        route.selected ? R.string.mobile_cast_bluetooth_connected
+                                : R.string.mobile_cast_bluetooth_output);
+                row.findViewById(R.id.cast_target_progress).setVisibility(View.GONE);
+                row.findViewById(R.id.cast_target_more).setVisibility(View.GONE);
+                row.setOnClickListener(v -> sendMusic(
+                        MusicCastBridgeProtocol.MSG_SELECT_BLUETOOTH, route.id));
+                continue;
+            }
+
+            String normalizedName = route.name.trim().toLowerCase(java.util.Locale.ROOT);
+            if ("casting".equals(mMusicStatus) &&
+                    normalizedName.equals(mMusicName.trim().toLowerCase(java.util.Locale.ROOT))) {
+                continue;
+            }
+            if (knownTvNames.contains(normalizedName)) continue;
+            View row = inflateRow(mTargetsContainer, route.name,
+                    R.string.mobile_cast_google_music_output);
+            row.findViewById(R.id.cast_target_progress).setVisibility(View.GONE);
+            row.findViewById(R.id.cast_target_more).setVisibility(View.GONE);
+            row.setOnClickListener(v -> sendMusic(
+                    MusicCastBridgeProtocol.MSG_CONNECT_GOOGLE, route.id));
+            addedGoogle = true;
+        }
+
+        if (!hasBluetoothRoute) {
+            View row = inflateRow(mTargetsContainer, "Connect a Bluetooth speaker",
+                    R.string.mobile_cast_bluetooth_pair_hint);
+            row.findViewById(R.id.cast_target_progress).setVisibility(View.GONE);
+            row.findViewById(R.id.cast_target_more).setVisibility(View.GONE);
+            row.setOnClickListener(v -> {
+                try {
+                    mActivity.startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+                } catch (Exception failure) {
+                    MessageHelpers.showMessage(mActivity, R.string.mobile_cast_bluetooth_settings_unavailable);
+                }
+            });
+        }
+        return addedGoogle || hasBluetoothRoute;
+    }
+
+    private void showMusicActions(View anchor) {
+        PopupMenu menu = new PopupMenu(mActivity, anchor);
+        menu.getMenu().add(R.string.mobile_cast_music_pause_resume)
+                .setOnMenuItemClickListener(item -> {
+                    sendMusic(MusicCastBridgeProtocol.MSG_TOGGLE_PLAYBACK, null);
+                    return true;
+                });
+        menu.getMenu().add(R.string.mobile_cast_music_disconnect)
+                .setOnMenuItemClickListener(item -> {
+                    sendMusic(MusicCastBridgeProtocol.MSG_DISCONNECT, null);
+                    return true;
+                });
+        menu.show();
+    }
+
+    private void applyMusicState(Bundle state) {
+        if (mClosed || state == null) return;
+        mMusicStatus = state.getString(MusicCastBridgeProtocol.KEY_STATUS, "idle");
+        mMusicName = state.getString(MusicCastBridgeProtocol.KEY_NAME, "");
+        mMusicTitle = state.getString(MusicCastBridgeProtocol.KEY_TITLE, "");
+        mMusicError = state.getString(MusicCastBridgeProtocol.KEY_ERROR);
+        mMusicRoutes.clear();
+        ArrayList<Bundle> routes = state.getParcelableArrayList(MusicCastBridgeProtocol.KEY_ROUTES);
+        if (routes != null) {
+            for (Bundle route : routes) {
+                String id = route.getString(MusicCastBridgeProtocol.KEY_ROUTE_ID);
+                String name = route.getString(MusicCastBridgeProtocol.KEY_ROUTE_NAME);
+                if (id != null && name != null) {
+                    mMusicRoutes.add(new MusicRoute(
+                            id,
+                            name,
+                            route.getBoolean(MusicCastBridgeProtocol.KEY_ROUTE_BLUETOOTH),
+                            route.getBoolean(MusicCastBridgeProtocol.KEY_ROUTE_SELECTED)));
+                }
+            }
+        }
+        renderDevices();
+    }
+
+    private void sendMusic(int what, @Nullable String routeId) {
+        Messenger service = mMusicService;
+        if (service == null) {
+            if (what == MusicCastBridgeProtocol.MSG_CONNECT_GOOGLE ||
+                    what == MusicCastBridgeProtocol.MSG_SELECT_BLUETOOTH) {
+                mPendingMusicRouteId = routeId;
+                mPendingMusicRouteAction = what;
+            }
+            bindMusicBridge();
+            return;
+        }
+        Message message = Message.obtain(null, what);
+        message.replyTo = mMusicClient;
+        if (routeId != null) {
+            Bundle data = new Bundle();
+            data.putString(MusicCastBridgeProtocol.KEY_ROUTE_ID, routeId);
+            message.setData(data);
+        }
+        try {
+            service.send(message);
+        } catch (RemoteException failure) {
+            mMusicService = null;
+            Log.w("CastPickerSheet", "Music cast service is unavailable", failure);
+        }
     }
 
     private void bindSonosBridge() {
@@ -406,9 +628,27 @@ public class CastPickerSheet {
     }
 
     private void selectDevice(CastTarget anchor) {
+        if (mStreamCloudMusic) {
+            MusicRoute audioRoute = findMusicRoute(anchor.getName());
+            if (audioRoute != null) {
+                sendMusic(MusicCastBridgeProtocol.MSG_CONNECT_GOOGLE, audioRoute.id);
+                return;
+            }
+        }
         mPendingTarget = anchor;
         maybeConnectPending();
         renderDevices();
+    }
+
+    @Nullable
+    private MusicRoute findMusicRoute(String name) {
+        String wanted = name == null ? "" : name.trim();
+        for (MusicRoute route : mMusicRoutes) {
+            if (!route.bluetooth && route.name.trim().equalsIgnoreCase(wanted)) {
+                return route;
+            }
+        }
+        return null;
     }
 
     private void maybeConnectPending() {
@@ -444,7 +684,17 @@ public class CastPickerSheet {
                     route.getRoute() == CastTarget.Route.CAST_V2
                             ? R.string.mobile_cast_option_direct_subtitle : subtitle(route));
             option.findViewById(R.id.cast_target_icon).setVisibility(View.GONE);
-            option.setOnClickListener(v -> connectAndDismiss(Collections.singletonList(route), false));
+            option.setOnClickListener(v -> {
+                if (mStreamCloudMusic && route.getRoute() == CastTarget.Route.CAST_V2) {
+                    MusicRoute musicRoute = findMusicRoute(route.getName());
+                    if (musicRoute != null) {
+                        sendMusic(MusicCastBridgeProtocol.MSG_CONNECT_GOOGLE, musicRoute.id);
+                        showDeviceList();
+                        return;
+                    }
+                }
+                connectAndDismiss(Collections.singletonList(route), false);
+            });
             // Legacy pairings can be identified without deleting them or entering another code.
             if (route.getRoute() == CastTarget.Route.LOUNGE_MANUAL) {
                 View more = option.findViewById(R.id.cast_target_more);
@@ -472,7 +722,7 @@ public class CastPickerSheet {
     }
 
     /**
-     * MEETUBE(issue #253): a connected car (Android Auto, or the car's own screen) is offered for a
+     * A connected car (Android Auto, or the car's own screen) is offered for a
      * StreamCloud Music song, and only a tap sends it there: the song from where it is, then its Up next.
      */
     private boolean addCarRow() {
@@ -623,5 +873,19 @@ public class CastPickerSheet {
                         inputLayout.setError(mActivity.getString(R.string.mobile_cast_pair_failed));
                     }
                 });
+    }
+
+    private static final class MusicRoute {
+        final String id;
+        final String name;
+        final boolean bluetooth;
+        final boolean selected;
+
+        MusicRoute(String id, String name, boolean bluetooth, boolean selected) {
+            this.id = id;
+            this.name = name;
+            this.bluetooth = bluetooth;
+            this.selected = selected;
+        }
     }
 }

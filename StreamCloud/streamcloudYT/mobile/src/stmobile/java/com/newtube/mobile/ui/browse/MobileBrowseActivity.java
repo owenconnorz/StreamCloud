@@ -1937,7 +1937,7 @@ public class MobileBrowseActivity extends MobileActivity
 
         ImageView image = new ImageView(this);
         image.setImageResource(icon);
-        image.setColorFilter(androidx.core.content.ContextCompat.getColor(this, R.color.meetube_nav_inactive));
+        image.setColorFilter(androidx.core.content.ContextCompat.getColor(this, R.color.streamcloud_nav_inactive));
         LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(
                 Math.round(24 * getResources().getDisplayMetrics().density),
                 Math.round(24 * getResources().getDisplayMetrics().density));
@@ -1946,7 +1946,7 @@ public class MobileBrowseActivity extends MobileActivity
         TextView text = new TextView(this);
         text.setText(label);
         text.setSingleLine(true);
-        text.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.meetube_nav_inactive));
+        text.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.streamcloud_nav_inactive));
         text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
         text.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
@@ -4164,7 +4164,7 @@ public class MobileBrowseActivity extends MobileActivity
     }
 
     private FeedStrip.Item phoneFeedItem() {
-        return new FeedStrip.Item(PHONE_FEED_ID, getString(R.string.mobile_subs_on_phone), null, R.drawable.ic_meetube_on_phone);
+        return new FeedStrip.Item(PHONE_FEED_ID, getString(R.string.mobile_subs_on_phone), null, R.drawable.ic_streamcloud_on_phone);
     }
 
     /** Below {@link #PHONE_FEED_ID}, by channel: never an account channel's place or a chip's id. */
@@ -5266,19 +5266,23 @@ public class MobileBrowseActivity extends MobileActivity
      */
     /** MEETUBE(you email): Settings > Tabs > "Hide email": the You header shows the name alone. */
     public static boolean isYouEmailHidden(android.content.Context context) {
-        return context.getSharedPreferences("meetube_app", MODE_PRIVATE).getBoolean("you_hide_email", false);
+        return com.newtube.mobile.preferences.StreamCloudAppPreferences.get(context)
+                .getBoolean("you_hide_email", false);
     }
 
     public static void setYouEmailHidden(android.content.Context context, boolean hidden) {
-        context.getSharedPreferences("meetube_app", MODE_PRIVATE).edit().putBoolean("you_hide_email", hidden).apply();
+        com.newtube.mobile.preferences.StreamCloudAppPreferences.get(context).edit()
+                .putBoolean("you_hide_email", hidden).apply();
     }
 
     public static boolean isYouAvatarShown(android.content.Context context) {
-        return context.getSharedPreferences("meetube_app", MODE_PRIVATE).getBoolean("you_nav_avatar", true);
+        return com.newtube.mobile.preferences.StreamCloudAppPreferences.get(context)
+                .getBoolean("you_nav_avatar", true);
     }
 
     public static void setYouAvatarShown(android.content.Context context, boolean shown) {
-        context.getSharedPreferences("meetube_app", MODE_PRIVATE).edit().putBoolean("you_nav_avatar", shown).apply();
+        com.newtube.mobile.preferences.StreamCloudAppPreferences.get(context).edit()
+                .putBoolean("you_nav_avatar", shown).apply();
     }
 
     @Nullable private String mNavAvatarUrl;

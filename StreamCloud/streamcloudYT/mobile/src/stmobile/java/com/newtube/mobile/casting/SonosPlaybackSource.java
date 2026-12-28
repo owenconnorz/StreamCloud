@@ -57,14 +57,25 @@ public final class SonosPlaybackSource {
     }
 
     public static boolean isStreamCloudMusic() {
-        return player() != null && StreamCloudMusic.isMusic(video());
+        return player() != null && isStreamCloudMusic(video());
     }
 
     @Nullable
     public static TrackInfo trackInfo() {
         Video current = video();
         if (current == null) return null;
-        return new TrackInfo(current.videoId, current.title, StreamCloudMusic.isMusic(current));
+        return new TrackInfo(current.videoId, current.title, isStreamCloudMusic(current));
+    }
+
+    private static boolean isStreamCloudMusic(@Nullable Video current) {
+        if (StreamCloudMusic.isMusic(current)) return true;
+        Activity activity = sActivity != null ? sActivity.get() : null;
+        if (!(activity instanceof MobilePlaybackActivity) || current == null) return false;
+        MobilePlaybackActivity playback = (MobilePlaybackActivity) activity;
+        Video playing = playback.getVideo();
+        return playback.isStreamCloudMusicPlayerVisible()
+                && playing != null
+                && current.videoId.equals(playing.videoId);
     }
 
     @Nullable

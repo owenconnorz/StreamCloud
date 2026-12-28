@@ -34,8 +34,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * MEETUNE: the music side of MeeTube. Its own settings (prefs "meetune"), its worker, and the
- * music session the player reads: a song played from MeeTune carries a playlist id (the album's,
+ * StreamCloud Music's worker and music session. Its legacy settings store is preserved for upgrades.
+ * A song played from StreamCloud Music carries a playlist id (the album's,
  * or YouTube Music's radio "RDAMVM" + id), and every video of that playlist - the radio's next
  * songs too - opens in the music player instead of the video one.
  */
@@ -49,18 +49,18 @@ class StreamCloudMusicCore {
     private static final ExecutorService HOME_EXTRAS = Executors.newCachedThreadPool();
     /** How long, from the start of a Home load, its side rows may hold it back; late ones are left out. */
     private static final long HOME_EXTRAS_WAIT_MS = 1_500;
-    /** Songs MeeTune handed the player as its radio's next: music, even with no playlist in common. */
+    /** Songs StreamCloud Music handed the player as its radio's next, even without a shared playlist. */
     private static final java.util.Set<String> RADIO_NEXT = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
     private static final java.util.regex.Pattern MUSIC_LINK = java.util.regex.Pattern.compile("https?://music\\.youtube\\.com/\\S*");
 
     /**
-     * A music.youtube.com link, opened or shared to the app: a song plays in MeeTune (with its playlist
-     * or album when the link has one), a playlist, album or artist opens as its MeeTune page, anything
+     * A music.youtube.com link, opened or shared to the app: a song plays in StreamCloud Music (with its playlist
+     * or album when the link has one), a playlist, album or artist opens as its Music page, anything
      * else opens StreamCloud Music. False for any other link.
      */
     public static boolean openLink(Context context, @Nullable Intent intent) {
-        if (intent == null || off(context)) return false; // off: the link plays in MeeTube
+        if (intent == null || off(context)) return false; // off: the link plays in YouTube
         android.net.Uri uri = intent.getData();
         if (uri == null && intent.getStringExtra(Intent.EXTRA_TEXT) != null) {
             java.util.regex.Matcher m = MUSIC_LINK.matcher(intent.getStringExtra(Intent.EXTRA_TEXT));
@@ -83,7 +83,7 @@ class StreamCloudMusicCore {
         return true;
     }
 
-    static { // a song never lands in MeeTube's (YouTube's) History, only in MeeTune's own
+    static { // a song never lands in YouTube History, only in StreamCloud Music's History
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.sOwnHistory = StreamCloudMusic::isMusic;
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoStateController.sStartOver =
                 video -> appContext() != null && isMusic(video) && startOver(appContext());
@@ -93,7 +93,7 @@ class StreamCloudMusicCore {
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoLoaderController.sPrefetchLeadMs =
                 (context, video) -> context != null && isMusic(video) && automix(context) ? 60_000 : 0;
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.SuggestionsController.sMusicNext = (playing, usual) -> {
-            if (!isMusic(playing)) return usual; // a MeeTube video: nothing changes
+            if (!isMusic(playing)) return usual; // a YouTube video: nothing changes
             Context app = appContext();
             if (app != null) {
                 boolean offline = !com.liskovsoft.smartyoutubetv2.common.utils.LoadFailure.hasValidatedNetwork(app);
@@ -166,21 +166,20 @@ class StreamCloudMusicCore {
         if (again != null) RADIO_NEXT.add(again.videoId);
         return again;
     }
-    /** Square art of the songs MeeTune showed, by video id; the player's cover. */
+    /** Square art of songs shown in StreamCloud Music, by video id; the player's cover. */
     private static final Map<String, String> ART = new HashMap<>();
-    /** The songs MeeTune started or queued, by video id: the music player's menu (album, artist). */
+    /** Songs StreamCloud Music started or queued, by video id: the player's menu (album, artist). */
     private static final Map<String, MusicApi.Item> ITEMS = new HashMap<>();
-    /** A page the music player's menu asked for, opened when MeeTune is back on screen. */
+    /** A page requested by the music player's menu, opened when StreamCloud Music returns. */
     @Nullable
     private static String sOpenOnReturn;
     @Nullable
     private static String sPlaylistId;
-    /** Songs put in the queue from MeeTune's menu (Play next, Add to queue): they play as MeeTune's too. */
+    /** Songs put in the queue from StreamCloud Music's menu: they play as Music tracks too. */
     private static final java.util.Set<String> QUEUED = new java.util.HashSet<>();
     /**
-     * Every song MeeTune played this run. sVideoId alone forgot the last song the moment the next
-     * one started, so the last song was saved to MeeTube's History and set aside as MeeTube's video
-     * in the mini player.
+     * Every song StreamCloud Music played this run. Keep the prior song in Music history and the
+     * mini player when the next song starts.
      */
     private static final java.util.Set<String> SONGS = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
     @Nullable
@@ -197,7 +196,7 @@ class StreamCloudMusicCore {
     protected StreamCloudMusicCore() {
     }
 
-    /** Settings' Add to Home screen (issue #378): the launcher asks the user to place MeeTune's icon. */
+    /** Settings' Add to Home screen: the launcher asks the user to place StreamCloud Music's icon. */
     static void pinShortcut(Activity activity) {
         if (!com.newtube.mobile.ui.common.AppShortcuts.pinStreamCloudMusic(activity)) {
             // a launcher that can't pin one: the icon's own menu still has it
@@ -205,7 +204,7 @@ class StreamCloudMusicCore {
         }
     }
 
-    /** MeeTune's home screen icon (issue #378): straight on top of Home, without the blur from MeeTube. */
+    /** StreamCloud Music's home screen icon opens directly over Home. */
     public static void openFromShortcut(Activity home) {
         if (off(home)) return;
         prefetch(home);
@@ -214,33 +213,33 @@ class StreamCloudMusicCore {
         home.overridePendingTransition(0, 0);
     }
 
-    /** MeeTube to MeeTune: MeeTube blurs and dims away, MeeTune comes in out of the blur. */
+    /** Switch from YouTube to StreamCloud Music with the shared blur transition. */
     public static void open(Activity from) {
         if (off(from)) return;
         closeHomeHint(from); // switched once: the "tap the icon" hint has done its job
-        prefetch(from); // Home loads while MeeTube blurs away
-        pausePlaying(false); // a MeeTube video doesn't play on into MeeTune
+        prefetch(from); // Home loads while the YouTube screen blurs away
+        pausePlaying(false); // a YouTube video does not continue into Music
         blurAway(from, () -> {
             from.startActivity(new Intent(from, StreamCloudMusicActivity.class));
             from.overridePendingTransition(R.anim.streamcloud_music_switch_enter, R.anim.mobile_stay);
         });
     }
 
-    /** MeeTune back to MeeTube, the same way round: MeeTune blurs away, MeeTube comes back into focus. */
-    static void leave(Activity meetune) {
-        // a playing song plays on into MeeTube, in its pill there (MeeTubeSongPill, from MiniPlayerBridge.claim)
-        closeMeeTubeHint(meetune); // switched back once: its hint has done its job
-        blurAway(meetune, () -> {
-            // Like issue #171's way back to Browse: the player MeeTune expanded sits between Browse and
-            // MeeTune, and a bare finish() put the song's full player on screen over MeeTube.
-            meetune.startActivity(new Intent(meetune, com.newtube.mobile.ui.browse.MobileBrowseActivity.class)
+    /** StreamCloud Music back to YouTube, with the same blur handoff in reverse. */
+    static void leave(Activity music) {
+        // a playing song plays on into YouTube, in its StreamCloud Music pill (StreamCloudMusicSongPill from MiniPlayerBridge.claim)
+        closeStreamCloudMusicHint(music); // switched back once: the hint has done its job
+        blurAway(music, () -> {
+            // Like the way back to Browse: the expanded player sits between Browse and Music, and a
+            // bare finish() could put the full player over the YouTube screen.
+            music.startActivity(new Intent(music, com.newtube.mobile.ui.browse.MobileBrowseActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP));
-            meetune.finish();
-            meetune.overridePendingTransition(0, R.anim.mobile_fade_out);
+            music.finish();
+            music.overridePendingTransition(0, R.anim.mobile_fade_out);
         });
     }
 
-    /** Pauses the minimized player when it plays the other side's: a MeeTune song ({@code music}) or a MeeTube video. Its card stays, to resume. */
+    /** Pauses the minimized player when it plays the other side's: a Music song or a YouTube video. Its card stays, to resume. */
     private static void pausePlaying(boolean music) {
         Video playing = com.newtube.mobile.ui.playback.MiniPlayerBridge.getVideo();
         androidx.media3.exoplayer.ExoPlayer player = com.newtube.mobile.ui.playback.MiniPlayerBridge.getPlayer();
@@ -270,7 +269,7 @@ class StreamCloudMusicCore {
                 then.run();
             }
         });
-        // Coming back (MeeTube after MeeTune), the blurred screen comes into focus again.
+        // Coming back to YouTube after Music, the blurred screen comes into focus again.
         ((LifecycleOwner) from).getLifecycle().addObserver(new DefaultLifecycleObserver() {
             private boolean mLeft;
 
@@ -293,7 +292,7 @@ class StreamCloudMusicCore {
     // ----------------------------------------------------------------------------- Home, ready before it opens
 
     /**
-     * Home, kept while the app runs: switching between MeeTube and MeeTune finds it as it was. Only a pull
+     * Home, kept while the app runs: switching between YouTube and Music finds it as it was. Only a pull
      * to refresh or another account asks YouTube Music for a new one.
      */
     @Nullable
@@ -309,8 +308,8 @@ class StreamCloudMusicCore {
     }
 
     /**
-     * The web account MeeTune speaks as (its X-Goog-AuthUser): the one picked in MeeTune's own
-     * account menu, so switching MeeTube's account leaves it alone; MeeTube's until one is picked
+     * The web account StreamCloud Music uses (its X-Goog-AuthUser): the one picked in Music's own
+     * account menu, so switching YouTube's account leaves it alone; YouTube's until one is picked
      * (or when the picked one is gone).
      */
     static int slot(Context context) {
@@ -322,12 +321,12 @@ class StreamCloudMusicCore {
         return com.newtube.mobile.ui.signin.WebSignInState.selectedSlot(context);
     }
 
-    /** {@code slot}: MeeTune's own account from now on; -1 follows MeeTube's again. */
+    /** {@code slot}: Music's own account from now on; -1 follows YouTube's again. */
     static void setSlot(Context context, int slot) {
         prefs(context).edit().putInt("slot", slot).apply();
     }
 
-    /** MeeTune's account's avatar URL, or null. */
+    /** Music account avatar URL, or null. */
     @Nullable
     static String photo(Context context) {
         int slot = slot(context);
@@ -338,12 +337,12 @@ class StreamCloudMusicCore {
         return null;
     }
 
-    /** MeeTune speaks as the selected account, unless its tick was tapped off: then as no one. */
+    /** Music uses the selected account unless its tick was turned off. */
     static boolean signedIn(Context context) {
         return com.newtube.mobile.ui.signin.WebSignInState.isSignedIn(context) && !noAccount(context);
     }
 
-    /** No account: MeeTune alone runs signed out, MeeTube keeps its account. */
+    /** Music can run signed out while YouTube keeps its own account. */
     static boolean noAccount(Context context) {
         return prefs(context).getBoolean("no_account", false);
     }
@@ -354,7 +353,7 @@ class StreamCloudMusicCore {
 
     /**
      * Starts loading Home unless this account's is here or already on its way: at the tap that opens
-     * MeeTune, so it loads while MeeTube blurs away. Main thread.
+     * Music, so it loads while the YouTube screen blurs away. Main thread.
      */
     public static void prefetch(Context context) {
         Context app = context.getApplicationContext();
@@ -387,7 +386,7 @@ class StreamCloudMusicCore {
 
     /** Home's top chips (Podcasts, Relax, Feel good...), from the last Home loaded. */
     static List<MusicApi.Item> sHomeChips = new ArrayList<>();
-    /** MeeTune's screen, handed Home's later shelves as they land (it adds them under the ones shown). */
+    /** Music screen, handed Home's later shelves as they land. */
     @Nullable
     static java.util.function.Consumer<List<StreamCloudMusicAdapter.Row>> sHomeMore;
     /** How many of Home's later pages load: YouTube Music's own Home runs about this long. */
@@ -430,7 +429,7 @@ class StreamCloudMusicCore {
     }
 
     /**
-     * Home's rows for {@code then}: at once when MeeTube already has them for this account, else when
+     * Home's rows for {@code then}: at once when YouTube already has them for this account, else when
      * the load in flight lands (null: it failed).
      * {@code force}: a retry or an account switch, never the copy.
      */
@@ -455,8 +454,8 @@ class StreamCloudMusicCore {
     }
 
     /**
-     * MeeTube's Home has its feed: MeeTune's Home loads behind it, so MeeTune opens on it at once. Never
-     * before MeeTube's own feed, which it would slow, and only for someone who has opened StreamCloud Music.
+     * YouTube Home has its feed: Music Home loads behind it, so Music opens on it at once. Never
+     * before YouTube's own feed, which it would slow, and only for someone who has opened StreamCloud Music.
      */
     public static void warmUp(Context context) {
         if (sHome == null && !off(context) && prefs(context).getBoolean("used", false)) prefetch(context);
@@ -502,7 +501,7 @@ class StreamCloudMusicCore {
     }
 
     /**
-     * Issue #372: rows from MeeTune's own History, no account needed: the radio of the last few songs
+     * Rows from Music History, no account needed: the radio of the last few songs
      * played (one per artist), the songs already in History left out. Asked at once, read after Home.
      */
     private static List<java.util.concurrent.Future<MusicApi.Shelf>> becauseYouPlayed(Context context) {
@@ -571,7 +570,7 @@ class StreamCloudMusicCore {
         play(context, item, 0);
     }
 
-    /** MeeTube's Open in MeeTune (issue #417): its video, a song YouTube Music has, plays on as one from {@code positionMs}. */
+    /** YouTube's Open in Music action: a song plays from {@code positionMs}. */
     public static void continueAsSong(Context context, Video video, long positionMs) {
         Context app = context.getApplicationContext();
         WORKER.execute(() -> {
@@ -598,7 +597,7 @@ class StreamCloudMusicCore {
         });
     }
 
-    /** Plays {@code item} from {@code positionMs} (0: its start, or where MeeTube last left it). */
+    /** Plays {@code item} from {@code positionMs} (0: its start, or where YouTube last left it). */
     static void play(Context context, MusicApi.Item item, long positionMs) {
         play(context, item, positionMs, null);
     }
@@ -607,7 +606,7 @@ class StreamCloudMusicCore {
      * Plays {@code item} with {@code then} queued after it (a page's songs: Downloads, Cached, Phone music).
      * The queue is built before the open: songs queued after it went in ahead of the opened one, which then
      * joined at the end, so nothing came next (and offline the radio has nothing either).
-     * A non-null {@code then}, even empty, is a tap on a MeeTune page: the queue is that page's songs now and
+     * A non-null {@code then}, even empty, is a tap on a Music page: the queue is that page's songs now and
      * the radio starts from {@code item} (#518: a song already in the old queue went on with that queue).
      * Shuffle on: {@code then} in a new order.
      */
@@ -636,14 +635,13 @@ class StreamCloudMusicCore {
         PlaybackPresenter.instance(context).openVideo(video);
     }
 
-    // ------------------------------------------------------------------ MEETUNE(video song)
-    // Play video song: the song's video plays as the song, its picture where the cover sits in MeeTune's
-    // player (Convert to video instead leaves MeeTune for MeeTube's player).
+    // ------------------------------------------------------------------ StreamCloud Music video-song behavior
+    // Play video song: its picture replaces the cover in the Music player (Convert to video returns to YouTube).
 
     /** Ids playing as video songs. */
     private static final java.util.Set<String> VIDEO_SONGS = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
-    /** A video song is being found or opened: MeeTune's player sweeps a light along its seek bar meanwhile. */
+    /** A video song is being found or opened: the Music player sweeps light along its seek bar meanwhile. */
     public static volatile boolean sVideoSongLoading;
     private static long sVideoSongLoadingAt;
 
@@ -752,8 +750,8 @@ class StreamCloudMusicCore {
         });
     }
 
-    // ------------------------------------------------------------------ MEETUNE(resume)
-    // The last song and where it was, kept when MeeTune closes (and over a restart): MeeTune's pill
+    // ------------------------------------------------------------------ StreamCloud Music resume state
+    // The last song and position, kept when Music closes and across restarts: the Music pill
     // and its widgets show it paused, and play goes on from there.
 
     @Nullable
@@ -832,7 +830,7 @@ class StreamCloudMusicCore {
         if (playing) learn(activity, video(item)); // the player asks only when the song changes
     }
 
-    /** The song's menu's Play next ({@code next}) or Add to queue: MeeTube's playback queue, in the music look. */
+    /** The song menu's Play next or Add to queue: YouTube's queue in the Music look. */
     static void queue(Context context, MusicApi.Item item, boolean next) {
         if (item.videoId == null) return;
         ITEMS.put(item.videoId, item);
@@ -867,7 +865,7 @@ class StreamCloudMusicCore {
                 && com.liskovsoft.smartyoutubetv2.common.utils.LoadFailure.hasValidatedNetwork(context))) video.localUri = StreamCloudMusicSongCache.cachedUri(context, video.videoId);
     }
 
-    /** What MeeTune knows of a song (title, artist, cover), or null. */
+    /** What Music knows about a song (title, artist, cover), or null. */
     @Nullable
     static MusicApi.Item known(String videoId) {
         return ITEMS.get(videoId);
@@ -945,7 +943,7 @@ class StreamCloudMusicCore {
 
     /**
      * The YouTube Music radio's songs after {@code current} (its Up next, and what plays next), the
-     * video twin of a song left out; empty for a MeeTube video or before the radio is in. Songs
+     * video twin of a song left out; empty for a YouTube video or before the radio is in. Songs
      * played lately or skipped are left out, unless that leaves nothing.
      */
     public static List<Video> upNext(@Nullable Video current) {
@@ -1070,7 +1068,7 @@ class StreamCloudMusicCore {
         });
     }
 
-    /** Convert to video: the song's video in MeeTube's player, picture on; it plays as a MeeTube video now. */
+    /** Convert to video: the song's video in YouTube's player; it plays as a video now. */
     static void watch(Context context, MusicApi.Item item) {
         if (item.videoId == null) return;
         QUEUED.remove(item.videoId);
@@ -1095,7 +1093,7 @@ class StreamCloudMusicCore {
         return com.newtube.mobile.player.Media3PlayerCache.remove(context, urls);
     }
 
-    /** A song as MeeTube's video: what plays it, and what its Add to playlist saves. */
+    /** A song as a YouTube video: what plays it and what Add to playlist saves. */
     static Video video(MusicApi.Item item) {
         Video video = Video.from(item.videoId);
         video.title = item.title;
@@ -1119,7 +1117,7 @@ class StreamCloudMusicCore {
     /** The Library's Cached songs card and page: songs stored in the player's cache. */
     static final String CACHED = "streamcloud:cached";
 
-    /** The song's MeeTune download (done, coming or failed), or null when it has none. */
+    /** The song's Music download (complete, active, or failed), or null when it has none. */
     @androidx.annotation.Nullable
     static com.newtube.mobile.downloads.DownloadItem songDownload(Context context, String videoId) {
         for (com.newtube.mobile.downloads.DownloadItem download
@@ -1173,7 +1171,7 @@ class StreamCloudMusicCore {
         return then;
     }
 
-    /** The songs downloaded from MeeTune, newest first, one shelf; a song still coming says how far it is. */
+    /** Music downloads, newest first, with progress for active tracks. */
     static List<MusicApi.Shelf> downloads(Context context) {
         MusicApi.Shelf shelf = new MusicApi.Shelf();
         for (com.newtube.mobile.downloads.DownloadItem download
@@ -1211,12 +1209,12 @@ class StreamCloudMusicCore {
         return shelves;
     }
 
-    /** The Library's History card and page: the songs played in MeeTune, on this phone only. */
+    /** The Library History card and page: songs played in Music on this phone. */
     static final String HISTORY = "streamcloud:history";
     private static final int HISTORY_MAX = 200;
 
-    /** The music player opened {@code video}: it goes to the top of MeeTune's History. */
-    /** MeeTune's screen, told when a song lands in History (its History page reloads). */
+    /** The music player opened {@code video}: it goes to the top of Music History. */
+    /** The Music screen refreshes when a song lands in History. */
     @Nullable
     static Runnable sHistoryChanged;
     @Nullable
@@ -1228,7 +1226,7 @@ class StreamCloudMusicCore {
         remember(context, video.videoId, item.title, item.artist != null ? item.artist : artist(item.subtitle), art(video));
     }
 
-    /** A song played in MeeTune (the phone's player or the car's) goes to the top of History. Main thread. */
+    /** A song played in Music (on the phone or in the car) goes to the top of History. Main thread. */
     static void remember(Context context, String videoId, @Nullable String title, @Nullable String artist,
                          @Nullable String art) {
         if (videoId.equals(sLastRemembered)) return;
@@ -1282,7 +1280,7 @@ class StreamCloudMusicCore {
         return shelves;
     }
 
-    /** The playing song as MeeTune knows it; a radio's next song only by its video's title, artist and cover. */
+    /** The playing song as Music knows it; a radio's next song only by title, artist, and cover. */
     static MusicApi.Item item(Video video) {
         MusicApi.Item known = ITEMS.get(video.videoId);
         if (known != null) return known;
@@ -1295,7 +1293,7 @@ class StreamCloudMusicCore {
         return item;
     }
 
-    /** Not a browse id: the music player's Equalizer row, MeeTune's Equalizer page on return. */
+    /** Not a browse id: the music player's Equalizer row, opened when Music returns. */
     static final String EQUALIZER = "streamcloud:equalizer";
 
     /** Upgrades page identifiers persisted by older app versions without breaking old saved routes. */
@@ -1368,7 +1366,7 @@ class StreamCloudMusicCore {
         }
     }
 
-    /** True while {@code video} is a song MeeTune started (or its radio's next one). */
+    /** True while {@code video} is a song started by Music (or its radio's next one). */
     public static boolean isMusic(@Nullable Video video) {
         if (video == null) return false;
         return SONGS.contains(video.videoId) || QUEUED.contains(video.videoId) || RADIO_NEXT.contains(video.videoId)
@@ -1376,7 +1374,7 @@ class StreamCloudMusicCore {
                 || (sPlaylistId != null && sPlaylistId.equals(video.playlistId));
     }
 
-    /** The player's cover: MeeTune's square art when it has it, else the video's own still. */
+    /** The player's cover: Music's square art when available, else the video's own still. */
     public static String art(Video video) {
         String art = ART.get(video.videoId);
         return art != null ? art : "https://i.ytimg.com/vi/" + video.videoId + "/maxresdefault.jpg";
@@ -1390,12 +1388,12 @@ class StreamCloudMusicCore {
     @Nullable
     private static StreamCloudMusicMiniPillBase pill() {
         StreamCloudMusicMiniPillBase pill = sPill != null ? sPill.get() : null;
-        // only when the music player minimizes into MeeTune (not into a MeeTube screen over it)
+        // only when the music player minimizes into Music, not a YouTube screen over it
         return pill != null && com.newtube.mobile.ui.playback.MiniPlayerBridge.getMiniHost() instanceof StreamCloudMusicActivity
                 ? pill : null;
     }
 
-    /** Where MeeTune's pill shows its cover (screen pixels) when the player minimizes into it, else null. */
+    /** Where the Music pill shows its cover when the player minimizes into it, else null. */
     @Nullable
     public static android.graphics.Rect pillArt() {
         return pill() != null && !sPillArt.isEmpty() ? sPillArt : null;
@@ -1413,7 +1411,7 @@ class StreamCloudMusicCore {
     }
 
     /**
-     * The music player minimizing at {@code f} (0: back up or handed off, 1: landed). MeeTune's pill
+     * The music player minimizing at {@code f} (0: back up or handed off, 1: landed). The Music pill
      * comes up after the finger; {@code carried}: the player flies its own cover and name onto it,
      * so the pill's own stay hidden until it lands.
      */
@@ -1469,7 +1467,7 @@ class StreamCloudMusicCore {
         else if (value instanceof java.util.Set<?>) editor.putStringSet(key, (java.util.Set<String>) value);
     }
 
-    /** MEETUNE(play mode): after a song, Autoplay (the default), Shuffle, Repeat this song or stop. */
+    /** Music play mode: Autoplay, Shuffle, Repeat this song, or stop. */
     public static final int[] PLAY_MODES = {
             com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants.PLAYBACK_MODE_ALL,
             com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants.PLAYBACK_MODE_SHUFFLE,
@@ -1491,7 +1489,7 @@ class StreamCloudMusicCore {
         if (on) shuffleQueue();
     }
 
-    /** The next mode in {@link #PLAY_MODES}, saved; MeeTube's own Autoplay setting stays as it is. */
+    /** The next mode in {@link #PLAY_MODES}, saved separately from YouTube Autoplay. */
     public static int nextPlayMode(Context context) {
         int current = playMode(context);
         int next = PLAY_MODES[0];
@@ -1541,7 +1539,7 @@ class StreamCloudMusicCore {
         prefs(context).edit().putBoolean("ambient", on).apply();
     }
 
-    /** MEETUBE(issue #265): songs' own playback speed, 1x unless picked; a video's speed never touches it. */
+    /** Music playback speed, 1x unless picked; a video's speed never changes it. */
     public static float speed(Context context) {
         float speed = prefs(context).getFloat("speed", 1f);
         return speed > 0f ? speed : 1f;
@@ -1556,20 +1554,20 @@ class StreamCloudMusicCore {
         return true;
     }
 
-    /** Songs open in MeeTune's music player. Always, since its switch went. */
+    /** Songs always open in the Music player. */
     public static boolean musicPlayer(Context context) {
         return true;
     }
 
     /**
-     * Home's "tap the icon to switch to MeeTune" hint, and MeeTune Home's twin back to MeeTube: each
+     * Home's "tap the icon to switch to StreamCloud Music" hint, and the Music screen's twin back to YouTube: each
      * shows until its X closes it or the user first switches that way ({@link #open} / {@link #leave}).
      */
     public static boolean homeHint(Context context) {
         return !off(context) && !prefs(context).getBoolean("home_hint_closed", false);
     }
 
-    /** Settings > Advanced can hide MeeTune; otherwise the YouTube brand icon switches into Music. */
+    /** Settings > Advanced can hide StreamCloud Music; otherwise the YouTube icon switches into Music. */
     public static boolean off(Context context) {
         return prefs(context).getBoolean("off", false);
     }
@@ -1583,12 +1581,16 @@ class StreamCloudMusicCore {
         prefs(context).edit().putBoolean("home_hint_closed", true).apply();
     }
 
-    static boolean meeTubeHint(Context context) {
-        return !prefs(context).getBoolean("meetube_hint_closed", false);
+    static boolean streamCloudMusicHint(Context context) {
+        return !prefs(context).getBoolean("streamcloud_music_hint_closed",
+                prefs(context).getBoolean("meetube_hint_closed", false));
     }
 
-    static void closeMeeTubeHint(Context context) {
-        prefs(context).edit().putBoolean("meetube_hint_closed", true).apply();
+    static void closeStreamCloudMusicHint(Context context) {
+        prefs(context).edit()
+                .putBoolean("streamcloud_music_hint_closed", true)
+                .putBoolean("meetube_hint_closed", true) // keep the old key for downgrade compatibility
+                .apply();
     }
 
     /**
@@ -1642,7 +1644,7 @@ class StreamCloudMusicCore {
     }
 
     /**
-     * The glowing "MeeTune →" / "MeeTube →" link at the foot of either side's settings: centred bold
+     * The glowing Music / YouTube link at the foot of either side's settings: centred bold
      * text with a soft halo.
      */
     public static android.widget.TextView switchLink(Context context, CharSequence text,
@@ -1746,7 +1748,7 @@ class StreamCloudMusicCore {
         prefs(context).edit().putBoolean("lyrics_line", on).apply();
     }
 
-    /** Lyrics with word timing light word by word (MeeTune's page and MeeTube's sheet); off, line by line. */
+    /** Lyrics with word timing light word by word; off, line by line. */
     public static boolean wordLyrics(Context context) {
         return prefs(context).getBoolean("word_lyrics", true);
     }
@@ -1756,8 +1758,7 @@ class StreamCloudMusicCore {
     }
 
     /**
-     * MEETUBE(issue #587): lyrics of another script with the same words in Latin letters under each
-     * line, in MeeTune and in MeeTube's lyrics. Off by default: whoever reads the script needs none.
+     * Lyrics of another script with the same words in Latin letters under each line. Off by default.
      */
     public static boolean romanizedLyrics(Context context) {
         return prefs(context).getBoolean("romanized_lyrics", false);
@@ -1810,7 +1811,7 @@ class StreamCloudMusicCore {
     }
 
     /** The soft glow behind covers; off spares each frame the glow, for smoother scrolling. */
-    /** MEETUBE(issue #391): Comments in the player's More menu. */
+    /** Comments in the player's More menu. */
     public static boolean playerComments(Context context) {
         return prefs(context).getBoolean("player_comments", true);
     }
@@ -1875,8 +1876,10 @@ class StreamCloudMusicCore {
         prefs(context).edit().putBoolean("player_format", on).apply();
     }
 
-    /** Player styles: MeeTune's glass (the default), Glacier (big tonal buttons, a wavy bar), Glastic Glacier (Glacier in glass), Minimal (plain icons). */
-    public static final int STYLE_MEETUNE = 0, STYLE_GLACIER = 1, STYLE_GLASTIC = 2, STYLE_MINIMAL = 3;
+    /** Player styles: StreamCloud Music glass (the default), Glacier, Glastic Glacier, or Minimal. */
+    public static final int STYLE_STREAMCLOUD = 0, STYLE_GLACIER = 1, STYLE_GLASTIC = 2, STYLE_MINIMAL = 3;
+    /** Saved player settings from older installs still use this constant's numeric value. */
+    @Deprecated public static final int STYLE_MEETUNE = STYLE_STREAMCLOUD;
     /** Minimal's options (the player menu's Player appearance), each 0 until picked. */
     public static final String MIN_THEME = "theme", MIN_SEEK = "seek", MIN_TALL = "tall", MIN_HIDE_HANDLE = "no_handle";
     /** MIN_THEME: the cover's colours carried on down the page, its blur behind it all, or drifting blobs. */
@@ -1915,7 +1918,7 @@ class StreamCloudMusicCore {
 
     public static int playerStyle(Context context) {
         SharedPreferences prefs = prefs(context);
-        return prefs.getInt("player_style", prefs.getBoolean("player_glacier", false) ? STYLE_GLACIER : STYLE_MEETUNE);
+        return prefs.getInt("player_style", prefs.getBoolean("player_glacier", false) ? STYLE_GLACIER : STYLE_STREAMCLOUD);
     }
 
     static void setPlayerStyle(Context context, int style) {

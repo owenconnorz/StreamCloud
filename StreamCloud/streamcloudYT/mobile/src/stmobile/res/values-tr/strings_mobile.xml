@@ -765,7 +765,7 @@
     <string name="mobile_about_share">StreamCloud’u paylaş</string>
     <string name="mobile_about_share_desc">Bağlantıyı beğeneceğini düşündüğünüz birine gönderin</string>
     <string name="mobile_about_share_text">StreamCloud, SmartTube tabanlı bir mobil YouTube uygulaması: %1$s</string>
-    <!-- MEETUBE(about): the card at the top of About. -->
+    <!-- STREAMCLOUD(about): the card at the top of About. -->
     <string name="mobile_about_made_by">Geliştiren: %1$s</string>
     <string name="mobile_about_star_short">Yıldız ver</string>
     <string name="mobile_about_share_short">Paylaş</string>
@@ -788,7 +788,7 @@
     <string name="mobile_report_copied">Rapor kopyalandı</string>
     <string name="mobile_report_no_browser">GitHub’ı açacak bir tarayıcı bulunamadı</string>
     <string name="mobile_about_creator">Geliştirici</string>
-    <string name="mobile_about_coffee_note">&lt;font color=\"#FF5F56\"&gt;●&lt;/font&gt; &lt;font color=\"#FFBD2E\"&gt;●&lt;/font&gt; &lt;font color=\"#27C93F\"&gt;●&lt;/font&gt;&lt;br&gt;&lt;br&gt;&lt;font color=\"#4ADE80\"&gt;$&lt;/font&gt; meetube --thank-you&lt;br&gt;&lt;font color=\"#E6EDF3\"&gt;&amp;#160;&amp;#160;reklam: 0 | sponsorlar: atlandı&lt;/font&gt;&lt;br&gt;&lt;font color=\"#8B949E\"&gt;// sabahın üçünde kahveyle kodlandı&lt;br&gt;// bir kahve daha? karar sizin :)&lt;/font&gt;</string>
+    <string name="mobile_about_coffee_note">&lt;font color=\"#FF5F56\"&gt;●&lt;/font&gt; &lt;font color=\"#FFBD2E\"&gt;●&lt;/font&gt; &lt;font color=\"#27C93F\"&gt;●&lt;/font&gt;&lt;br&gt;&lt;br&gt;&lt;font color=\"#4ADE80\"&gt;$&lt;/font&gt; streamcloud --thank-you&lt;br&gt;&lt;font color=\"#E6EDF3\"&gt;&amp;#160;&amp;#160;reklam: 0 | sponsorlar: atlandı&lt;/font&gt;&lt;br&gt;&lt;font color=\"#8B949E\"&gt;// sabahın üçünde kahveyle kodlandı&lt;br&gt;// bir kahve daha? karar sizin :)&lt;/font&gt;</string>
     <string name="mobile_stats_today">Bugün</string>
     <string name="mobile_stats_hero_label">bugün StreamCloud’da</string>
     <string name="mobile_stats_videos">Videolar</string>

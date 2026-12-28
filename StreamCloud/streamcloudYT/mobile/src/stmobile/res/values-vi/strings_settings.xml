@@ -617,7 +617,7 @@
     <string name="mobile_settings_transfer_import_button">Nhập</string>
     <string name="mobile_settings_transfer_include">Nội dung đưa vào</string>
     <string name="mobile_settings_transfer_meetube">Thiết lập StreamCloud</string>
-    <string name="mobile_settings_transfer_meetune">Thiết lập và danh sách phát Music</string>
+    <string name="mobile_settings_transfer_streamcloud_music">Thiết lập và danh sách phát Music</string>
     <string name="mobile_settings_transfer_both">Cả hai</string>
     <string name="mobile_settings_transfer_saved">Đã lưu cài đặt</string>
     <string name="mobile_settings_transfer_imported">Đã nhập cài đặt. StreamCloud đang khởi động lại</string>

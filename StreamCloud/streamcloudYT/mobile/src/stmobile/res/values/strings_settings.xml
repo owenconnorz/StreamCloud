@@ -827,7 +827,7 @@
     <string name="mobile_settings_transfer_import_button">Import</string>
     <string name="mobile_settings_transfer_include">What to include</string>
     <string name="mobile_settings_transfer_meetube">StreamCloud settings</string>
-    <string name="mobile_settings_transfer_meetune">Music settings and playlists</string>
+    <string name="mobile_settings_transfer_streamcloud_music">Music settings and playlists</string>
     <string name="mobile_settings_transfer_both">Both</string>
     <string name="mobile_settings_transfer_saved">Settings saved</string>
     <string name="mobile_settings_transfer_imported">Settings imported. StreamCloud is restarting</string>

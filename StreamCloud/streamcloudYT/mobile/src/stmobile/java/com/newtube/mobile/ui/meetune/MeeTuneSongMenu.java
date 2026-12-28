@@ -390,7 +390,7 @@ class StreamCloudMusicSongMenuBase {
     }
 
     /**
-     * The player minimized may land on MeeTube (a song started from MeeTube's search, a link, the
+     * The player minimized may land on YouTube (a song started from YouTube search, a link, the
      * notification), where the page waited until MeeTune was next opened: bring MeeTune up, its
      * onResume opens it. Over MeeTune this only reorders the instance already there.
      */

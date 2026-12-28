@@ -1,8 +1,92 @@
 <resources>
-    <!-- Keep the upstream resource files in place while the app uses StreamCloud Music IDs. -->
+    <!-- Keep upstream resource files in place while the app uses canonical StreamCloud resource IDs. -->
     <string name="mobile_settings_streamcloud_music_on_summary">@string/mobile_settings_meetune_on_summary</string>
     <string name="mobile_player_open_streamcloud_music">@string/mobile_player_open_meetune</string>
-    <string name="mobile_settings_transfer_streamcloud_music">@string/mobile_settings_transfer_meetune</string>
+    <string name="mobile_settings_transfer_streamcloud">@string/mobile_settings_transfer_meetube</string>
+    <string name="mobile_settings_nav_style_streamcloud">@string/mobile_settings_nav_style_meetube</string>
+
+    <item type="color" name="streamcloud_accent">@color/meetube_accent</item>
+    <item type="color" name="streamcloud_dialog_glass_tint">@color/meetube_dialog_glass_tint</item>
+    <item type="color" name="streamcloud_frost_tint">@color/meetube_frost_tint</item>
+    <item type="color" name="streamcloud_glass_button">@color/meetube_glass_button</item>
+    <item type="color" name="streamcloud_glass_fill">@color/meetube_glass_fill</item>
+    <item type="color" name="streamcloud_glass_pill_tint">@color/meetube_glass_pill_tint</item>
+    <item type="color" name="streamcloud_glass_rim">@color/meetube_glass_rim</item>
+    <item type="color" name="streamcloud_glass_selected">@color/meetube_glass_selected</item>
+    <item type="color" name="streamcloud_glass_sheen">@color/meetube_glass_sheen</item>
+    <item type="color" name="streamcloud_glass_stroke">@color/meetube_glass_stroke</item>
+    <item type="color" name="streamcloud_glass_tint">@color/meetube_glass_tint</item>
+    <item type="color" name="streamcloud_greet_glass_tint">@color/meetube_greet_glass_tint</item>
+    <item type="color" name="streamcloud_nav_bloom_plain">@color/meetube_nav_bloom_plain</item>
+    <item type="color" name="streamcloud_nav_inactive">@color/meetube_nav_inactive</item>
+    <item type="color" name="streamcloud_radio">@color/meetube_radio</item>
+    <item type="color" name="streamcloud_search_glass_tint">@color/meetube_search_glass_tint</item>
+    <item type="color" name="streamcloud_sheet_glass">@color/meetube_sheet_glass</item>
+    <item type="color" name="streamcloud_sheet_mist">@color/meetube_sheet_mist</item>
+    <item type="color" name="streamcloud_switch_off">@color/meetube_switch_off</item>
+    <item type="color" name="streamcloud_toast_glass">@color/meetube_toast_glass</item>
+    <item type="color" name="streamcloud_toast_rim">@color/meetube_toast_rim</item>
+    <item type="color" name="streamcloud_watch_card">@color/meetube_watch_card</item>
+    <item type="color" name="streamcloud_youtube_nav_tint">@color/meetube_youtube_nav_tint</item>
+
+    <item type="drawable" name="ic_streamcloud_bell_off">@drawable/ic_meetube_bell_off</item>
+    <item type="drawable" name="ic_streamcloud_bell_on">@drawable/ic_meetube_bell_on</item>
+    <item type="drawable" name="ic_streamcloud_on_phone">@drawable/ic_meetube_on_phone</item>
+    <item type="drawable" name="ic_streamcloud_on_phone_add">@drawable/ic_meetube_on_phone_add</item>
+    <item type="drawable" name="ic_streamcloud_on_phone_done">@drawable/ic_meetube_on_phone_done</item>
+    <item type="drawable" name="streamcloud_loader">@drawable/meetube_loader</item>
+
+    <dimen name="streamcloud_mini_width">@dimen/meetube_mini_width</dimen>
+    <dimen name="streamcloud_mini_height">@dimen/meetube_mini_height</dimen>
+    <dimen name="streamcloud_nav_clearance">@dimen/meetube_nav_clearance</dimen>
+    <dimen name="streamcloud_nav_max_width">@dimen/meetube_nav_max_width</dimen>
+    <dimen name="streamcloud_sheet_max_width">@dimen/meetube_sheet_max_width</dimen>
+
+    <style name="ThemeOverlay_StreamCloud_Accent_Sakura" parent="@style/ThemeOverlay.MeeTube.Accent.Sakura" />
+    <style name="ThemeOverlay_StreamCloud_Accent_Sunset" parent="@style/ThemeOverlay.MeeTube.Accent.Sunset" />
+    <style name="ThemeOverlay_StreamCloud_Accent_Honey" parent="@style/ThemeOverlay.MeeTube.Accent.Honey" />
+    <style name="ThemeOverlay_StreamCloud_Accent_Jade" parent="@style/ThemeOverlay.MeeTube.Accent.Jade" />
+    <style name="ThemeOverlay_StreamCloud_Accent_Ocean" parent="@style/ThemeOverlay.MeeTube.Accent.Ocean" />
+    <style name="ThemeOverlay_StreamCloud_Accent_Amethyst" parent="@style/ThemeOverlay.MeeTube.Accent.Amethyst" />
+    <style name="ThemeOverlay_StreamCloud_Accent_Pearl" parent="@style/ThemeOverlay.MeeTube.Accent.Pearl" />
+
+    <style name="ThemeOverlay_StreamCloud_Font_GoogleSans" parent="@style/ThemeOverlay.MeeTube.Font.GoogleSans" />
+    <style name="ThemeOverlay_StreamCloud_Font_Minecraft" parent="@style/ThemeOverlay.MeeTube.Font.Minecraft" />
+    <style name="ThemeOverlay_StreamCloud_Font_Vazirmatn" parent="@style/ThemeOverlay.MeeTube.Font.Vazirmatn" />
+    <style name="ThemeOverlay_StreamCloud_Font_Atkinson" parent="@style/ThemeOverlay.MeeTube.Font.Atkinson" />
+    <style name="ThemeOverlay_StreamCloud_Font_Fraunces" parent="@style/ThemeOverlay.MeeTube.Font.Fraunces" />
+    <style name="ThemeOverlay_StreamCloud_Font_GeistMono" parent="@style/ThemeOverlay.MeeTube.Font.GeistMono" />
+    <style name="ThemeOverlay_StreamCloud_Font_Manrope" parent="@style/ThemeOverlay.MeeTube.Font.Manrope" />
+    <style name="ThemeOverlay_StreamCloud_Font_Nunito" parent="@style/ThemeOverlay.MeeTube.Font.Nunito" />
+    <style name="ThemeOverlay_StreamCloud_Font_OpenDyslexic" parent="@style/ThemeOverlay.MeeTube.Font.OpenDyslexic" />
+    <style name="ThemeOverlay_StreamCloud_Font_Outfit" parent="@style/ThemeOverlay.MeeTube.Font.Outfit" />
+    <style name="ThemeOverlay_StreamCloud_Font_PlusJakartaSans" parent="@style/ThemeOverlay.MeeTube.Font.PlusJakartaSans" />
+    <style name="ThemeOverlay_StreamCloud_Font_Urbanist" parent="@style/ThemeOverlay.MeeTube.Font.Urbanist" />
+    <style name="ThemeOverlay_StreamCloud_Font_Emoji" parent="@style/ThemeOverlay.MeeTube.Font.Emoji" />
+    <style name="ThemeOverlay_StreamCloud_Font_Emoji_Spare" parent="@style/ThemeOverlay.MeeTube.Font.Emoji.Spare" />
+    <style name="ThemeOverlay_StreamCloud_Font_Custom" parent="@style/ThemeOverlay.MeeTube.Font.Custom" />
+    <style name="ThemeOverlay_StreamCloud_Font_Custom_Spare" parent="@style/ThemeOverlay.MeeTube.Font.Custom.Spare" />
+
+    <style name="ThemeOverlay_StreamCloud_Loader_Frosted" parent="@style/ThemeOverlay.MeeTube.Loader.Frosted" />
+    <style name="ThemeOverlay_StreamCloud_Loader_Cookie" parent="@style/ThemeOverlay.MeeTube.Loader.Cookie" />
+    <style name="ThemeOverlay_StreamCloud_Loader_FrostedCookie" parent="@style/ThemeOverlay.MeeTube.Loader.FrostedCookie" />
+    <style name="ThemeOverlay_StreamCloud_Loader_LiquidRing" parent="@style/ThemeOverlay.MeeTube.Loader.LiquidRing" />
+    <style name="ThemeOverlay_StreamCloud_Loader_GlassOrb" parent="@style/ThemeOverlay.MeeTube.Loader.GlassOrb" />
+    <style name="ThemeOverlay_StreamCloud_Loader_MorphingBlob" parent="@style/ThemeOverlay.MeeTube.Loader.MorphingBlob" />
+    <style name="ThemeOverlay_StreamCloud_Loader_GlassOrbit" parent="@style/ThemeOverlay.MeeTube.Loader.GlassOrbit" />
+    <style name="ThemeOverlay_StreamCloud_YouTubeMode" parent="@style/ThemeOverlay.MeeTube.YouTubeMode" />
+    <style name="StreamCloudShortsAction" parent="@style/MeeTubeShortsAction" />
+    <style name="StreamCloudShortsActionLabel" parent="@style/MeeTubeShortsActionLabel" />
+    <style name="StreamCloudNextButton" parent="@style/MeeTubeNextButton" />
+    <style name="Widget.StreamCloud.Snackbar" parent="@style/Widget.MeeTube.Snackbar" />
+    <style name="Widget.StreamCloud.GlassSpinner" parent="@style/Widget.MeeTube.GlassSpinner" />
+    <style name="Widget.StreamCloud.GlassSpinner.Small" parent="@style/Widget.MeeTube.GlassSpinner.Small" />
+    <style name="Widget.StreamCloud.NoScrollbars.ScrollView" parent="@style/Widget.MeeTube.NoScrollbars.ScrollView" />
+    <style name="Widget.StreamCloud.NoScrollbars.ListView" parent="@style/Widget.MeeTube.NoScrollbars.ListView" />
+    <style name="Widget.StreamCloud.Loader" parent="@style/Widget.MeeTube.Loader" />
+    <style name="Widget.StreamCloud.Loader.Large" parent="@style/Widget.MeeTube.Loader.Large" />
+    <style name="Widget.StreamCloud.Loader.Small" parent="@style/Widget.MeeTube.Loader.Small" />
+    <style name="Widget.StreamCloud.Switch" parent="@style/Widget.MeeTube.Switch" />
 
     <item type="layout" name="activity_streamcloud_music">@layout/activity_meetune</item>
     <item type="layout" name="streamcloud_music_card_big">@layout/meetune_card_big</item>
@@ -64,6 +148,19 @@
     <item type="drawable" name="ic_streamcloud_music_library">@drawable/ic_meetune_library</item>
     <item type="drawable" name="ic_streamcloud_music_lyrics">@drawable/ic_meetune_lyrics</item>
     <item type="drawable" name="ic_streamcloud_music_mark">@drawable/ic_streamcloud_music</item>
+    <item type="drawable" name="ic_streamcloud_mark_default">@drawable/ic_meetube_mark_default</item>
+    <item type="drawable" name="ic_streamcloud_mark_classic">@drawable/ic_meetube_mark_classic</item>
+    <item type="drawable" name="ic_streamcloud_mark_art">@drawable/ic_meetube_mark_art</item>
+    <item type="drawable" name="ic_streamcloud_mark_glass_heart">@drawable/ic_meetube_mark_glass_heart</item>
+    <item type="drawable" name="ic_streamcloud_mark_ruby">@drawable/ic_meetube_mark_ruby</item>
+    <item type="drawable" name="ic_streamcloud_mark_play">@drawable/ic_meetube_mark_play</item>
+    <item type="drawable" name="ic_streamcloud_mark_play_dark">@drawable/ic_meetube_mark_play_dark</item>
+    <item type="drawable" name="ic_streamcloud_mark_blaze">@drawable/ic_meetube_mark_blaze</item>
+    <item type="drawable" name="ic_streamcloud_mark_red_crt">@drawable/ic_meetube_mark_red_crt</item>
+    <item type="drawable" name="ic_streamcloud_mark_chrome">@drawable/ic_meetube_mark_chrome</item>
+    <item type="drawable" name="ic_streamcloud_mark_pixel_play">@drawable/ic_meetube_mark_pixel_play</item>
+    <item type="drawable" name="ic_streamcloud_mark_starry_night">@drawable/ic_meetube_mark_starry_night</item>
+    <item type="drawable" name="ic_streamcloud_mark_gta_vi">@drawable/ic_meetube_mark_gta_vi</item>
     <item type="drawable" name="ic_streamcloud_music_more">@drawable/ic_meetune_more</item>
     <item type="drawable" name="ic_streamcloud_music_pause">@drawable/ic_meetune_pause</item>
     <item type="drawable" name="ic_streamcloud_music_play">@drawable/ic_meetune_play</item>

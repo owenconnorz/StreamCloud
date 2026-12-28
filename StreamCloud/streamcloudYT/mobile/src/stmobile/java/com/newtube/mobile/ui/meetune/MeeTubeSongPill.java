@@ -34,16 +34,16 @@ import com.newtube.mobile.ui.playback.MiniPlayerBridge;
 import java.util.Objects;
 
 /**
- * MEETUNE: a song that is playing when the user switches to MeeTube plays on there, as a small
+ * StreamCloud Music: a song that is playing when the user switches to YouTube stays available as a small
  * frosted pill (play/pause inside the song's progress ring, the round cover) floating over every
- * MeeTube screen, dragged anywhere. Dragged toward an edge, a close mark lights up there; let go
- * past it, or fling the pill off the screen, and the song pauses and waits in MeeTune as before.
- * A paused song never comes over. A MeeTube video opened takes the player (the pill goes and the song
- * stays parked, paused, in MeeTune), and a feed preview turned up pauses it ({@link #quiet}).
- * Shown from {@link MiniPlayerBridge#claim}, which every MeeTube screen calls on resume.
+ * YouTube screen, dragged anywhere. Dragged toward an edge, a close mark lights up there; let go
+ * past it, or fling the pill off the screen, and the song pauses and waits in StreamCloud Music.
+ * A paused song never comes over. A YouTube video opened takes the player (the pill goes and the song
+ * stays parked, paused, in StreamCloud Music), and a feed preview turned up pauses it ({@link #quiet}).
+ * Shown from {@link MiniPlayerBridge#claim}, which the YouTube screens call on resume.
  */
-public final class MeeTubeSongPill {
-    /** The pill is up: it stays over the next MeeTube screen even after its pause. */
+final class StreamCloudMusicSongPillCore {
+    /** The pill is up: it stays over the next YouTube screen even after its pause. */
     private static boolean sOn;
     /** Where the user left it, kept across screens; NaN until first placed. */
     private static float sX = Float.NaN;
@@ -51,10 +51,10 @@ public final class MeeTubeSongPill {
     @Nullable
     private static Overlay sOverlay;
 
-    private MeeTubeSongPill() {
+    private StreamCloudMusicSongPillCore() {
     }
 
-    /** A MeeTube screen came to the front with a song docked: true when the pill shows it (hide the card). */
+    /** A YouTube screen came to the front with a song docked: true when the pill shows it (hide the card). */
     public static boolean show() {
         ExoPlayer player = MiniPlayerBridge.getPlayer();
         Video video = MiniPlayerBridge.getVideo();
@@ -82,7 +82,7 @@ public final class MeeTubeSongPill {
         sOverlay = null;
     }
 
-    /** MeeTube starts a sound of its own (a feed preview turned up): the song pauses, the pill stays to resume it. */
+    /** A YouTube preview starts its own sound: pause the song but keep its pill available to resume it. */
     public static void quiet() {
         Video video = MiniPlayerBridge.getVideo();
         ExoPlayer player = MiniPlayerBridge.getPlayer();
@@ -147,7 +147,7 @@ public final class MeeTubeSongPill {
             });
             GlassDrawable.applyPage(mPill, findSource(activity.findViewById(android.R.id.content)), 0);
             mPill.setClickable(true);
-            mPill.setOnClickListener(v -> { // back to MeeTune, where the song plays on
+            mPill.setOnClickListener(v -> { // back to StreamCloud Music, where the song plays on
                 Haptics.click(v);
                 StreamCloudMusic.open(mActivity);
             });
@@ -228,7 +228,7 @@ public final class MeeTubeSongPill {
         protected void onLayout(boolean changed, int l, int t, int r, int b) {
             super.onLayout(changed, l, t, r, b);
             if (mPill.getWidth() == 0 || getWidth() == 0 || mPill.isPressed() || mPill.mDragging) return;
-            if (Float.isNaN(sX)) { // first time: bottom right, above MeeTube's bar and its mini card
+            if (Float.isNaN(sX)) { // first time: bottom right, above StreamCloud navigation and its mini card
                 sX = getWidth() - mPill.getWidth() - dp(16);
                 sY = getHeight() - mPill.getHeight() - insets().bottom - dp(140);
             }
@@ -305,9 +305,9 @@ public final class MeeTubeSongPill {
                 float ty = edge == TOP ? -h * 1.3f : edge == BOTTOM ? getHeight() + h * 0.3f : y;
                 mPill.animate().translationX(tx).translationY(ty).alpha(0f).setDuration(Motion.EXIT_MS)
                         .setInterpolator(Motion.EMPHASIZED_ACCELERATE).withEndAction(() -> {
-                            mPlayer.pause(); // the song waits in MeeTune, paused where it was
+                            mPlayer.pause(); // the song waits in StreamCloud Music, paused where it was
                             if (sOverlay == this) hide();
-                            // the MeeTube video it replaced comes back to its card now, paused (claim)
+                            // the YouTube video it replaced comes back to its card now, paused (claim)
                             MiniPlayerBridge.MiniHost host = MiniPlayerBridge.getMiniHost();
                             if (host == mActivity) host.syncMiniCard();
                         }).start();
@@ -385,7 +385,7 @@ public final class MeeTubeSongPill {
             return null;
         }
 
-        /** The pill: a tap opens MeeTune, the play button plays/pauses, a drag from anywhere on it moves it. */
+        /** The pill: a tap opens StreamCloud Music, play toggles, and a drag from anywhere moves it. */
         private final class Pill extends LinearLayout {
             boolean mDragging;
             private float mDownX, mDownY, mStartX, mStartY;

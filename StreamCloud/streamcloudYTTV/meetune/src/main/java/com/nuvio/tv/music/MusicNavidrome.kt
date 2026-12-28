@@ -71,7 +71,7 @@ object MusicNavidrome {
     private const val KEY_TOKEN = "token"
     private const val KEY_SALT = "salt"
     private const val API_VERSION = "1.16.1"
-    private const val CLIENT = "MeeTune"
+    private const val CLIENT = "StreamCloud Music"
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -257,7 +257,7 @@ object MusicNavidrome {
         val url = apiUrl(config, endpoint, params)
         val request = Request.Builder()
             .url(url)
-            .header("User-Agent", "MeeTune/1.0")
+            .header("User-Agent", "StreamCloud Music/1.0")
             .build()
         client.newCall(request).execute().use { response ->
             require(response.isSuccessful) { "Navidrome returned HTTP ${response.code}." }
