@@ -1097,7 +1097,7 @@ fun MovieDetailScreen(
                     Text(
                         text = episodePlaybackTarget?.let { target ->
                             if (isTv) target.buttonLabel
-                            else if (target.isContinue) "Continue" else "Play"
+                            else if (target.isContinue) "Resume" else "Play"
                         } ?: "Loading…",
                         style = (if (isTv) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall)
                             .copy(fontWeight = FontWeight.Bold),
@@ -1170,8 +1170,9 @@ fun MovieDetailScreen(
                         enabled = playEnabled,
                         loading = resolving,
                         downloadProgress = downloadProgress,
-                        onClick = { playMovie() },
+                        onClick = { playMovie(autoPlayResume = hasRestartPoint) },
                         isTv = isTv,
+                        buttonLabel = if (hasRestartPoint) "Resume" else "Play Movie",
                         modifier = Modifier,
                     )
                 }

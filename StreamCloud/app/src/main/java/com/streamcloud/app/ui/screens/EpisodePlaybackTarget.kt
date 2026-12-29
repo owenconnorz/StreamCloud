@@ -11,7 +11,7 @@ internal data class EpisodePlaybackTarget(
     val episodeTitle: String? = null,
 ) {
     val buttonLabel: String
-        get() = "${if (isContinue) "Continue" else "Play"} S${seasonNumber}E${episodeNumber}"
+        get() = "${if (isContinue) "Resume" else "Play"} S${seasonNumber}E${episodeNumber}"
 }
 
 internal fun chooseEpisodePlaybackTarget(
