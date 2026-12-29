@@ -69,6 +69,29 @@ class WatchProgressRestorePolicyTest {
     }
 
     @Test
+    fun castPositionOverridesThePausedLocalPlayerPosition() {
+        val local = PlaybackProgressSample(positionMs = 0L, durationMs = 0L)
+        val remote = PlaybackProgressSample(positionMs = 190_000L, durationMs = 8_040_000L)
+
+        assertEquals(remote, preferredPlaybackProgressSample(local, remote))
+        assertTrue(
+            shouldPersistWatchProgress(
+                preferredPlaybackProgressSample(local, remote).positionMs,
+                remote.durationMs,
+                playbackEnded = false,
+                completionHandled = false,
+            ),
+        )
+    }
+
+    @Test
+    fun localPlaybackPositionRemainsTheFallbackWithoutAReceiverSample() {
+        val local = PlaybackProgressSample(positionMs = 90_000L, durationMs = 900_000L)
+
+        assertEquals(local, preferredPlaybackProgressSample(local, null))
+    }
+
+    @Test
     fun currentDurationMustContainAValidResumePoint() {
         assertTrue(canRestoreWatchPosition(40_000L, 100_000L))
         assertFalse(canRestoreWatchPosition(40_000L, 30_000L))
