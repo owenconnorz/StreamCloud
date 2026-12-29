@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 import android.util.Log
 import com.music.bitchord.data.model.Song
 import com.nuvio.tv.BuildConfig
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 import com.nuvio.tv.core.util.withAppLocale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

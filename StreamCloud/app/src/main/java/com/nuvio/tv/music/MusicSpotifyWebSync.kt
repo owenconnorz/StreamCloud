@@ -7,7 +7,7 @@ import com.music.bitchord.data.model.SearchFilter
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.sources.TrackMatcher
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 import com.nuvio.tv.core.util.withAppLocale
 import com.nuvio.tv.music.spotifyweb.SpotifySource
 import com.nuvio.tv.music.spotifyweb.SpotifyTrack

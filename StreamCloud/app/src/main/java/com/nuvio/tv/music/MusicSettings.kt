@@ -3,7 +3,7 @@ package com.nuvio.tv.music
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.annotation.StringRes
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

@@ -1,7 +1,7 @@
 package com.nuvio.tv.music
 
 import android.content.Context
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 import com.nuvio.tv.core.util.withAppLocale
 import android.net.Uri
 import android.os.Build

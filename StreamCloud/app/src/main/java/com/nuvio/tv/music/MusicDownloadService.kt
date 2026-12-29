@@ -7,7 +7,7 @@ import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper
 import androidx.media3.exoplayer.offline.DownloadService
 import androidx.media3.exoplayer.scheduler.Scheduler
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 
 /** Keeps the Media3 download queue alive while the viewer browses elsewhere. */
 @UnstableApi

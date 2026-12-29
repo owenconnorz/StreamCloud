@@ -57,7 +57,7 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
 import com.music.bitchord.data.model.Song
 import androidx.compose.ui.res.stringResource
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 
 @Composable
 internal fun MusicLocalScreen(

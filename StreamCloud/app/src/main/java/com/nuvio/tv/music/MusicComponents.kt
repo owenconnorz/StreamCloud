@@ -84,7 +84,7 @@ import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
 import androidx.compose.ui.res.stringResource
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 import kotlin.math.abs
 import kotlin.math.max
 

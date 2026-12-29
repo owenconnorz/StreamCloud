@@ -27,7 +27,7 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.model.durationMillis
 import com.music.bitchord.data.YtMusicRepository
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 import com.nuvio.tv.core.util.withAppLocale
 import com.nuvio.tv.ui.screens.player.PlayerPlaybackNetworking
 import kotlinx.coroutines.CoroutineScope

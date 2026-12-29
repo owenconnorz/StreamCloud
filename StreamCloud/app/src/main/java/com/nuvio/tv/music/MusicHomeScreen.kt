@@ -50,7 +50,7 @@ import androidx.compose.ui.res.stringResource
 import com.music.bitchord.data.model.HomeShelf
 import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.Song
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 

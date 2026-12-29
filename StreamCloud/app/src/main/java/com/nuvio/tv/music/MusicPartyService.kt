@@ -11,7 +11,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.nuvio.tv.MainActivity
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 import com.nuvio.tv.core.util.withAppLocale
 
 /**

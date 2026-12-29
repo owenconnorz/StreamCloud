@@ -49,7 +49,7 @@ import androidx.compose.ui.res.stringResource
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.HomeShelf
 import com.music.bitchord.data.model.MoodGenre
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit

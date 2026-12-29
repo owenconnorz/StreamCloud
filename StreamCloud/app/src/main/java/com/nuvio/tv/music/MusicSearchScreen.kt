@@ -57,7 +57,7 @@ import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.Song
 import androidx.compose.ui.res.stringResource
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 
 @Composable
 internal fun MusicSearchScreen(

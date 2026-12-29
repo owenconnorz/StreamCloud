@@ -3,7 +3,7 @@ package com.nuvio.tv.music
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint

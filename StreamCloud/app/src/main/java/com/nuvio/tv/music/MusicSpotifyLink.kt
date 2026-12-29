@@ -3,7 +3,7 @@ package com.nuvio.tv.music
 import android.content.Context
 import android.content.SharedPreferences
 import com.nuvio.tv.BuildConfig
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 import com.nuvio.tv.core.server.DeviceIpAddress
 import com.nuvio.tv.core.util.withAppLocale
 import fi.iki.elonen.NanoHTTPD

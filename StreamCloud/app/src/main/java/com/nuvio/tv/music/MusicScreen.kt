@@ -69,7 +69,7 @@ import androidx.tv.material3.Text
 import com.music.bitchord.data.model.BrowseType
 import com.music.bitchord.data.YtMusicRepository
 import androidx.compose.ui.res.stringResource
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 import com.music.bitchord.data.model.HomeShelf
 import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.Song

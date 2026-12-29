@@ -3,7 +3,7 @@ package com.nuvio.tv.music
 import android.content.Context
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.durationMillis
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 import com.nuvio.tv.core.util.withAppLocale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

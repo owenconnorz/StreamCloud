@@ -5,7 +5,7 @@ import android.net.Uri
 import android.util.Base64
 import android.util.Log
 import com.nuvio.tv.BuildConfig
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 import com.nuvio.tv.core.network.IPv4FirstDns
 import com.nuvio.tv.core.util.withAppLocale
 import kotlinx.coroutines.CoroutineScope

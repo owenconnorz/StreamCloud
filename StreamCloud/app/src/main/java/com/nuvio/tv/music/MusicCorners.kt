@@ -55,7 +55,7 @@ import androidx.compose.ui.window.PopupProperties
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import com.nuvio.tv.BuildConfig
-import com.nuvio.tv.R
+import com.streamcloud.app.R
 import java.text.SimpleDateFormat
 import java.util.Date
 import kotlinx.coroutines.delay
