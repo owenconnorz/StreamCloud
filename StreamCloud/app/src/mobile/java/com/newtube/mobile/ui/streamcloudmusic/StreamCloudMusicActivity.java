@@ -15,6 +15,7 @@ public final class StreamCloudMusicActivity extends StreamCloudMusicActivityBase
     public static final String EXTRA_MUSIC_TITLE = "com.streamcloud.app.EXTRA_MUSIC_TITLE";
     public static final String EXTRA_MUSIC_SUBTITLE = "com.streamcloud.app.EXTRA_MUSIC_SUBTITLE";
     public static final String EXTRA_MUSIC_THUMBNAIL = "com.streamcloud.app.EXTRA_MUSIC_THUMBNAIL";
+    public static final String EXTRA_MUSIC_OPEN_AS_PAGE = "com.streamcloud.app.EXTRA_MUSIC_OPEN_AS_PAGE";
 
     static Intent musicHomeIntent(Context context) {
         return new Intent()

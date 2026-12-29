@@ -1,11 +1,23 @@
 package com.streamcloud.app.ui
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -24,6 +36,8 @@ import com.nuvio.tv.music.MusicPlayer
 import com.nuvio.tv.music.MusicScreen
 import com.nuvio.tv.music.MusicViewModel
 import com.nuvio.tv.youtube.YouTubeAccountViewModel
+import com.streamcloud.app.ui.theme.LocalUiFormFactor
+import com.streamcloud.app.ui.theme.UiFormFactor
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -45,10 +59,79 @@ object StreamCloudMusicLaunchExtras {
     const val TITLE = "com.streamcloud.app.EXTRA_MUSIC_TITLE"
     const val SUBTITLE = "com.streamcloud.app.EXTRA_MUSIC_SUBTITLE"
     const val THUMBNAIL = "com.streamcloud.app.EXTRA_MUSIC_THUMBNAIL"
+    const val OPEN_AS_PAGE = "com.streamcloud.app.EXTRA_MUSIC_OPEN_AS_PAGE"
 }
 
 @Composable
 internal fun StreamCloudMusicRoute(
+    onExit: () -> Unit,
+    launchRequest: StreamCloudMusicLaunchRequest?,
+    onLaunchRequestConsumed: (StreamCloudMusicLaunchRequest) -> Unit,
+) {
+    if (LocalUiFormFactor.current == UiFormFactor.Tv) {
+        StreamCloudTvMusicRoute(
+            onExit = onExit,
+            launchRequest = launchRequest,
+            onLaunchRequestConsumed = onLaunchRequestConsumed,
+        )
+    } else {
+        StreamCloudPhoneMusicLauncher(
+            onExit = onExit,
+            launchRequest = launchRequest,
+            onLaunchRequestConsumed = onLaunchRequestConsumed,
+        )
+    }
+}
+
+@Composable
+private fun StreamCloudPhoneMusicLauncher(
+    onExit: () -> Unit,
+    launchRequest: StreamCloudMusicLaunchRequest?,
+    onLaunchRequestConsumed: (StreamCloudMusicLaunchRequest) -> Unit,
+) {
+    val context = LocalContext.current
+    var launchFailed by remember { mutableStateOf(false) }
+    LaunchedEffect(context, launchRequest) {
+        val intent = Intent().setClassName(
+            context,
+            "com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity",
+        ).putExtra(StreamCloudMusicLaunchExtras.OPEN_AS_PAGE, true)
+        launchRequest?.let { request ->
+            intent.putExtra(StreamCloudMusicLaunchExtras.VIDEO_ID, request.videoId)
+            intent.putExtra(StreamCloudMusicLaunchExtras.POSITION_MS, request.positionMs)
+            intent.putExtra(StreamCloudMusicLaunchExtras.BROWSE_ID, request.browseId)
+            intent.putExtra(StreamCloudMusicLaunchExtras.BROWSE_TYPE, request.browseType)
+            intent.putExtra(StreamCloudMusicLaunchExtras.TITLE, request.title)
+            intent.putExtra(StreamCloudMusicLaunchExtras.SUBTITLE, request.subtitle)
+            intent.putExtra(StreamCloudMusicLaunchExtras.THUMBNAIL, request.thumbnailUrl)
+        }
+        try {
+            context.startActivity(intent)
+            launchRequest?.let(onLaunchRequestConsumed)
+            onExit()
+        } catch (_: Exception) {
+            launchFailed = true
+        }
+    }
+
+    if (launchFailed) {
+        Surface(Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("Could not open the phone Music page.")
+                Button(onClick = onExit, modifier = Modifier.padding(top = 12.dp)) {
+                    Text("Back")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StreamCloudTvMusicRoute(
     onExit: () -> Unit,
     launchRequest: StreamCloudMusicLaunchRequest?,
     onLaunchRequestConsumed: (StreamCloudMusicLaunchRequest) -> Unit,

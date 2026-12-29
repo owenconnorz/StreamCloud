@@ -1,4 +1,4 @@
-// Upstream phone client module, built as a library inside StreamCloud.
+// Phone-client resource carrier. Its Java sources are compiled by the app's mobile variant.
 apply from: "$rootDir/streamcloudYT/constants.gradle"
 apply plugin: 'com.android.library'
 
@@ -25,7 +25,7 @@ android {
 
     sourceSets {
         main {
-            java.srcDirs = ['src/main/java', 'src/stmobile/java']
+            java.srcDirs = []
             res.srcDirs = ['src/main/res', 'src/stmobile/res']
             assets.srcDirs = ['src/main/assets']
             manifest.srcFile 'src/main/AndroidManifest.xml'
@@ -138,5 +138,6 @@ dependencies {
     // debugImplementation 'com.squareup.leakcanary:leakcanary-android:2.14'
 
     // ByeByeDPI fix
-    implementation 'org.conscrypt:conscrypt-android:' + conscryptVersion
+    // Compile the optional phone TLS-provider toggle without bundling Conscrypt in StreamCloud.
+    compileOnly 'org.conscrypt:conscrypt-android:' + conscryptVersion
 }

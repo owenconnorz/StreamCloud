@@ -125,7 +125,9 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     @Override
     protected void onCreate(@Nullable Bundle state) {
         super.onCreate(state);
-        if (getClass() == StreamCloudMusicActivity.class) {
+        if (getClass() == StreamCloudMusicActivity.class
+                && !getIntent().getBooleanExtra(
+                        StreamCloudMusicActivity.EXTRA_MUSIC_OPEN_AS_PAGE, false)) {
             StreamCloudMusicActivity.openMusicHome(this);
             finish();
             return;
@@ -344,6 +346,54 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         StreamCloudMusic.sHomeMore = mHomeMore;
         StreamCloudMusicLibrary.sChanged = mLibraryChanged;
         sOpen = new java.lang.ref.WeakReference<>(this);
+        if (state == null) handleAppMusicRequest(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleAppMusicRequest(intent);
+    }
+
+    private void handleAppMusicRequest(@Nullable Intent intent) {
+        if (intent == null || !intent.getBooleanExtra(
+                StreamCloudMusicActivity.EXTRA_MUSIC_OPEN_AS_PAGE, false)) return;
+
+        String videoId = intent.getStringExtra(StreamCloudMusicActivity.EXTRA_MUSIC_VIDEO_ID);
+        String browseId = intent.getStringExtra(StreamCloudMusicActivity.EXTRA_MUSIC_BROWSE_ID);
+        String title = intent.getStringExtra(StreamCloudMusicActivity.EXTRA_MUSIC_TITLE);
+        String subtitle = intent.getStringExtra(StreamCloudMusicActivity.EXTRA_MUSIC_SUBTITLE);
+        String thumbnail = intent.getStringExtra(StreamCloudMusicActivity.EXTRA_MUSIC_THUMBNAIL);
+        long positionMs = Math.max(0L, intent.getLongExtra(
+                StreamCloudMusicActivity.EXTRA_MUSIC_POSITION_MS, 0L));
+
+        if (videoId != null && !videoId.isEmpty()) {
+            MusicApi.Item song = new MusicApi.Item();
+            song.kind = MusicApi.SONG;
+            song.videoId = videoId;
+            song.title = title;
+            song.subtitle = subtitle;
+            song.art = thumbnail;
+            if (browseId != null && browseId.startsWith("VL")) song.playlistId = browseId;
+            mList.post(() -> StreamCloudMusic.play(this, song, positionMs));
+        } else if (browseId != null && !browseId.isEmpty()) {
+            MusicApi.Item page = new MusicApi.Item();
+            page.kind = MusicApi.CARD;
+            page.browseId = browseId;
+            page.title = title;
+            page.art = thumbnail;
+            mList.post(() -> open(page, java.util.Collections.emptyList()));
+        }
+
+        intent.removeExtra(StreamCloudMusicActivity.EXTRA_MUSIC_OPEN_AS_PAGE);
+        intent.removeExtra(StreamCloudMusicActivity.EXTRA_MUSIC_VIDEO_ID);
+        intent.removeExtra(StreamCloudMusicActivity.EXTRA_MUSIC_POSITION_MS);
+        intent.removeExtra(StreamCloudMusicActivity.EXTRA_MUSIC_BROWSE_ID);
+        intent.removeExtra(StreamCloudMusicActivity.EXTRA_MUSIC_BROWSE_TYPE);
+        intent.removeExtra(StreamCloudMusicActivity.EXTRA_MUSIC_TITLE);
+        intent.removeExtra(StreamCloudMusicActivity.EXTRA_MUSIC_SUBTITLE);
+        intent.removeExtra(StreamCloudMusicActivity.EXTRA_MUSIC_THUMBNAIL);
     }
 
     /** The music screen while it is open, so Convert to video can close it and return to YouTube. */

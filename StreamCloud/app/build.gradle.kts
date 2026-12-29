@@ -420,13 +420,44 @@ configurations.all {
     // PipePipe brings protobuf-java while BravePipe uses protobuf-javalite. Keeping both produces
     // duplicate DEX classes; the lightweight Android variant is sufficient for both extractors.
     exclude(group = "com.google.protobuf", module = "protobuf-java")
-    // MeeTune's network stack excludes Conscrypt while using Android's TLS provider.
-    exclude(group = "org.conscrypt")
 }
 
 dependencies {
-    // Embedded phone YouTube client.
+    // The phone client source is compiled in this app's mobile flavor. Keep the library artifact
+    // for its namespaced resources, manifest components, and BuildConfig.
     "mobileImplementation"(project(":streamcloudYT"))
+    "mobileImplementation"(project(":appupdatechecker2"))
+    "mobileImplementation"(project(":common"))
+    "mobileImplementation"(project(":doubletapplayerview-media3"))
+    "mobileImplementation"(project(":filepicker-lib"))
+    "mobileImplementation"(project(":sabr-media3"))
+    "mobileImplementation"(project(":slidableactivity"))
+    "mobileImplementation"("androidx.browser:browser:1.8.0")
+    "mobileImplementation"("androidx.constraintlayout:constraintlayout:2.2.1")
+    "mobileImplementation"("androidx.dynamicanimation:dynamicanimation:1.1.0")
+    "mobileImplementation"("androidx.fragment:fragment:1.8.5")
+    "mobileImplementation"("androidx.preference:preference:1.2.1")
+    "mobileImplementation"("androidx.recyclerview:recyclerview:1.4.0")
+    "mobileImplementation"("androidx.swiperefreshlayout:swiperefreshlayout:1.2.0")
+    "mobileImplementation"("androidx.transition:transition:1.5.1")
+    "mobileImplementation"("com.github.bumptech.glide:annotations:4.16.0")
+    "mobileImplementation"("com.github.bumptech.glide:glide:4.16.0")
+    "mobileImplementation"("com.github.bumptech.glide:okhttp3-integration:4.16.0")
+    "mobileAnnotationProcessor"("com.github.bumptech.glide:compiler:4.16.0")
+    "mobileImplementation"("com.github.zjupure:webpdecoder:2.7.4.16.0")
+    "mobileImplementation"("com.google.guava:guava:33.3.1-android")
+    "mobileImplementation"("com.jakewharton:process-phoenix:3.0.0")
+    "mobileImplementation"("de.sciss:jump3r:1.0.5")
+    "mobileImplementation"("dev.mobile:dadb:2.0.0")
+    "mobileImplementation"("dnsjava:dnsjava:3.6.5")
+    "mobileImplementation"("io.reactivex.rxjava3:rxandroid:3.0.2")
+    "mobileImplementation"("org.chromium.net:cronet-api:143.7445.0")
+    "mobileImplementation"("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")
+    "mobileImplementation"("com.google.protobuf:protobuf-javalite:3.22.3")
+    "mobileCompileOnly"("com.google.errorprone:error_prone_annotations:2.46.0")
+    "mobileCompileOnly"("org.checkerframework:checker-qual:3.43.0")
+    "mobileCompileOnly"("org.conscrypt:conscrypt-android:2.6.1")
+
     // MeeTune is compiled in this app module for both phone and TV flavors.
     implementation(project(":youtubeapi"))
     implementation(project(":sharedutils"))
