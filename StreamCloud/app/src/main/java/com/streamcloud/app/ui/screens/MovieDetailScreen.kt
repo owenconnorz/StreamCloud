@@ -169,6 +169,7 @@ fun MovieDetailScreen(
     }
     val appColorPalette by sl.settings.colorPalette.collectAsState(initial = "modern_blue")
     val autoplayBestStream by sl.settings.autoplayBestStream.collectAsState(initial = false)
+    val reuseLastPlaybackSource by sl.settings.reuseLastPlaybackSource.collectAsState(initial = true)
 
     var movie by remember { mutableStateOf<TmdbMovie?>(null) }
     var watchlistPickerEntry by remember { mutableStateOf<WatchlistEntity?>(null) }
@@ -562,7 +563,16 @@ fun MovieDetailScreen(
         )
     }
 
-    suspend fun tryResumeCachedSource(
+    fun showSourcePickerOrExplain() {
+        when {
+            imdbId == null -> resolverMessage = "Loading IMDB id… try again in a second."
+            installedAddons.isEmpty() && installedNuvio.isEmpty() && installedCsPlugins.isEmpty() ->
+                resolverMessage = "No Stremio addons, Nuvio providers or CloudStream plugins installed."
+            else -> showStreamPicker = true
+        }
+    }
+
+    suspend fun tryReuseCachedSource(
         season: Int?,
         episode: Int?,
         episodeTitle: String?,
@@ -612,11 +622,6 @@ fun MovieDetailScreen(
     }
 
     fun playMovie(restart: Boolean = false, autoPlayResume: Boolean = false) {
-        imdbId ?: run { resolverMessage = "Loading IMDB id… try again in a second."; return }
-        if (installedAddons.isEmpty() && installedNuvio.isEmpty() && installedCsPlugins.isEmpty()) {
-            resolverMessage = "No Stremio addons, Nuvio providers or CloudStream plugins installed."
-            return
-        }
         autoPlayResumePending = autoPlayResume && !restart
         restartFromBeginning = restart
         resolverMessage = null
@@ -624,15 +629,13 @@ fun MovieDetailScreen(
         pickerSeason = null
         pickerEpisode = null
         pickerEpTitle = null
-        if (autoPlayResumePending) {
+        if (!restart && (autoPlayResume || reuseLastPlaybackSource)) {
             showStreamPicker = false
             scope.launch {
-                if (!tryResumeCachedSource(null, null, null) && autoPlayResumePending) {
-                    showStreamPicker = true
-                }
+                if (!tryReuseCachedSource(null, null, null)) showSourcePickerOrExplain()
             }
         } else {
-            showStreamPicker = true
+            showSourcePickerOrExplain()
         }
     }
 
@@ -643,29 +646,21 @@ fun MovieDetailScreen(
         restart: Boolean = false,
         autoPlayResume: Boolean = false,
     ) {
-        imdbId ?: run { resolverMessage = "Loading IMDB id… try again in a second."; return }
-        if (installedAddons.isEmpty() && installedNuvio.isEmpty() && installedCsPlugins.isEmpty()) {
-            resolverMessage = "No Stremio addons, Nuvio providers or CloudStream plugins installed."
-            return
-        }
         autoPlayResumePending = autoPlayResume && !restart
         restartFromBeginning = restart
         pickerForDownload = false
         pickerSeason = seasonNum
         pickerEpisode = episodeNum
         pickerEpTitle = episodeTitle
-        if (autoPlayResumePending) {
+        if (!restart && (autoPlayResume || reuseLastPlaybackSource)) {
             showStreamPicker = false
             scope.launch {
-                if (
-                    !tryResumeCachedSource(seasonNum, episodeNum, episodeTitle) &&
-                    autoPlayResumePending
-                ) {
-                    showStreamPicker = true
+                if (!tryReuseCachedSource(seasonNum, episodeNum, episodeTitle)) {
+                    showSourcePickerOrExplain()
                 }
             }
         } else {
-            showStreamPicker = true
+            showSourcePickerOrExplain()
         }
     }
 
@@ -682,7 +677,7 @@ fun MovieDetailScreen(
 
         if (
             autoPlayResumeOnStart &&
-            tryResumeCachedSource(initialPickerSeason, initialPickerEpisode, null)
+            tryReuseCachedSource(initialPickerSeason, initialPickerEpisode, null)
         ) {
             return@LaunchedEffect
         }
@@ -2380,7 +2375,24 @@ fun MovieDetailScreen(
                         showTitle = m?.displayTitle,
                         episodeTitle = pickerEpTitle)
                     val bingeSelection = bingePlaybackSelection(progressKey)
-                    val startPlayback = {
+                    val selectedSourceForCache = selectedSource?.copy(isCachedPlaybackLink = false)
+                    val startPlayback: suspend () -> Unit = {
+                        selectedSourceForCache?.let { source ->
+                            withContext(Dispatchers.IO) {
+                                if (LastPlaybackSourceCache.canCache(source)) {
+                                    LastPlaybackSourceCache.save(
+                                        context.applicationContext,
+                                        progressKey,
+                                        source,
+                                    )
+                                } else {
+                                    LastPlaybackSourceCache.clear(
+                                        context.applicationContext,
+                                        progressKey,
+                                    )
+                                }
+                            }
+                        }
                         onPlay(
                             url,
                             displayTitle,
@@ -2399,7 +2411,7 @@ fun MovieDetailScreen(
                             startPlayback()
                         }
                     } else {
-                        startPlayback()
+                        scope.launch { startPlayback() }
                     }
                 }
             },

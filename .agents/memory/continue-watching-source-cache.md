@@ -3,8 +3,8 @@ name: Continue Watching source cache
 description: Rules for reusing the last movie or episode stream during resume.
 ---
 
-Only reuse recent resolved playback links for Continue Watching. Keep the cache local, exclude it from device backup, and scope it to the active account/profile. Expire links after 24 hours, clear a cached link when playback rejects it, and resolve providers in the background so fresh alternatives can take over.
+Reuse the last resolved movie or episode link on normal Play and Continue Watching unless the user disables reuse or manually opens the source picker. Keep the cache local, excluded from device backup, and scoped to the active account/profile. Expire links after 24 hours, clear rejected links, and resolve providers in the background for fresh alternatives.
 
-**Why:** Provider URLs and request headers can expire or belong to a specific profile. Waiting for preference reads before provider scans also delayed normal source selection.
+**Why:** The user asked StreamCloud to match Nuvio’s remembered-link flow. Provider URLs and request headers can expire or belong to a specific profile.
 
-**How to apply:** Keep cache lookup out of normal source-picker startup. When changing the cache, preserve its account/profile isolation, expiry, rejection invalidation, and background fallback.
+**How to apply:** Save a selected source before playback starts. Reuse it only for ordinary playback entry, preserve explicit manual source selection, and keep account/profile isolation, expiry, rejection invalidation, and background fallback.
