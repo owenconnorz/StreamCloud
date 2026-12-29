@@ -1448,8 +1448,8 @@ fun NativePlayerScreen(
         ex?.isCurrentMediaItemSeekable == true &&
         (isTv || seekPreviewExpandedTv || seekPreviewDragging || seekPreviewActive)
     val showSeekPreviewPanel = showSeekPreview && isTv
-    val showFloatingSeekPreview =
-        showSeekPreview && !showSeekPreviewPanel && seekPreviewActive
+    val showMobileSeekPreview =
+        showSeekPreview && !isTv && seekPreviewActive
 
     LaunchedEffect(
         seekPreviewPositionMs,
@@ -2234,22 +2234,12 @@ fun NativePlayerScreen(
                         } else {
                             positionMs
                         }
-                        val previewTitle = when {
-                            seasonNumber != null && episodeNumber != null ->
-                                episodeLabel?.takeIf { it.isNotBlank() } ?: title
-                            !episodeTitle.isNullOrBlank() -> episodeTitle
-                            else -> title
-                        }
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
                             val fraction = if (durationMs > 0L) {
                                 visiblePositionMs.toFloat() / durationMs.toFloat()
                             } else {
                                 0f
                             }.coerceIn(0f, 1f)
-                            val previewCardWidth = if (isTv) 248.dp else 190.dp
-                            val previewX = (
-                                maxWidth * fraction - previewCardWidth / 2
-                            ).coerceIn(0.dp, (maxWidth - previewCardWidth).coerceAtLeast(0.dp))
                             if (isTv) {
                                 TvGlowingSeekBar(
                                     fraction = fraction,
@@ -2334,25 +2324,33 @@ fun NativePlayerScreen(
                                         },
                                 )
                             }
-                            if (showFloatingSeekPreview) {
+                            if (showMobileSeekPreview) {
                                 Box(Modifier.matchParentSize()) {
-                                    FloatingSeekPreviewCard(
+                                    SeekPreviewStrip(
                                         frames = seekPreviewFrames,
                                         centerPositionMs = seekPreviewPosition,
-                                        title = previewTitle,
                                         isLoading = seekPreviewLoading,
                                         previewUnavailable = seekPreviewUnavailable,
-                                        isTv = isTv,
-                                        modifier = Modifier
-                                            .align(Alignment.TopStart)
-                                            .wrapContentSize(
-                                                align = Alignment.TopStart,
-                                                unbounded = true,
+                                        isTv = true,
+                                        onFocusChanged = { focused ->
+                                            seekPreviewStripFocused = focused
+                                            if (focused) bumpInteraction()
+                                        },
+                                        onSeek = { targetPosition ->
+                                            val boundedPosition = targetPosition.coerceIn(
+                                                0L,
+                                                (durationMs - 1L).coerceAtLeast(0L),
                                             )
-                                            .offset(
-                                                x = previewX,
-                                                y = if (isTv) (-130).dp else (-108).dp,
-                                            ),
+                                            ex?.seekTo(boundedPosition)
+                                            seekPreviewPositionMs = boundedPosition
+                                            seekPreviewActive = true
+                                            bumpInteraction()
+                                        },
+                                        durationMs = durationMs,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .align(Alignment.TopCenter)
+                                            .offset(y = (-108).dp),
                                     )
                                 }
                             }
