@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -45,13 +46,16 @@ internal fun NuvioQrSignInPanel(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val service = remember(context) { NuvioAccountService.get(context) }
     val latestOnAuthenticated by rememberUpdatedState(onAuthenticated)
     var attempt by remember { mutableIntStateOf(0) }
     var state by remember { mutableStateOf<NuvioQrSignInState>(NuvioQrSignInState.Starting) }
+    var linkOpenFailed by remember { mutableStateOf(false) }
 
     LaunchedEffect(attempt) {
         state = NuvioQrSignInState.Starting
+        linkOpenFailed = false
         val deviceSession = service.startDeviceLoginSession("StreamCloud Android TV")
             .getOrElse { error ->
                 state = NuvioQrSignInState.Failed(
@@ -115,12 +119,29 @@ internal fun NuvioQrSignInPanel(
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    "Or visit nuvio.tv/link and enter ${formatNuvioUserCode(current.session.userCode)}",
+                    "Or visit ${current.session.verificationUrl} and enter ${formatNuvioUserCode(current.session.userCode)}",
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
+                Button(
+                    onClick = {
+                        linkOpenFailed = runCatching {
+                            uriHandler.openUri(current.session.verificationUrl)
+                        }.isFailure
+                    },
+                ) {
+                    Text("Open sign-in link")
+                }
+                if (linkOpenFailed) {
+                    Text(
+                        "Could not open the link on this device. Scan the QR code instead.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center,
+                    )
+                }
                 Text(
                     "Waiting for phone approval…",
                     style = MaterialTheme.typography.labelMedium,

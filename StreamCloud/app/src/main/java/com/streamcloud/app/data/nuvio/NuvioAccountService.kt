@@ -92,8 +92,49 @@ class NuvioDeviceLoginSession internal constructor(
     internal val deviceNonce: String,
     val userCode: String,
     val verificationUriComplete: String,
+    val verificationUrl: String,
     val pollIntervalSeconds: Int,
 )
+
+internal fun nuvioDeviceLinkUrl(backendUrl: String): String {
+    val normalizedBackendUrl = backendUrl.trim().trimEnd('/')
+    val backendUri = runCatching { URI(normalizedBackendUrl) }.getOrNull()
+        ?: error("Nuvio returned an invalid backend URL")
+    require(
+        backendUri.scheme.equals("https", ignoreCase = true) &&
+            !backendUri.host.isNullOrBlank() &&
+            backendUri.rawUserInfo == null,
+    ) {
+        "Nuvio returned an insecure backend URL"
+    }
+    val officialBackendUri = URI(NUVIO_OFFICIAL_SERVER)
+    val isOfficialBackend =
+        backendUri.host.equals(officialBackendUri.host, ignoreCase = true) &&
+            backendUri.port == officialBackendUri.port &&
+            backendUri.path.orEmpty().trimEnd('/') == officialBackendUri.path.orEmpty().trimEnd('/') &&
+            backendUri.rawQuery == null &&
+            backendUri.rawFragment == null
+    return if (isOfficialBackend) {
+        NUVIO_DEVICE_LINK_URL
+    } else {
+        "$normalizedBackendUrl/link"
+    }
+}
+
+internal fun isAllowedNuvioVerificationUri(
+    verificationUriComplete: String,
+    verificationBaseUrl: String,
+): Boolean {
+    val actual = runCatching { URI(verificationUriComplete) }.getOrNull() ?: return false
+    val expected = runCatching { URI(verificationBaseUrl) }.getOrNull() ?: return false
+    return actual.scheme.equals("https", ignoreCase = true) &&
+        !actual.host.isNullOrBlank() &&
+        !expected.host.isNullOrBlank() &&
+        actual.host.equals(expected.host, ignoreCase = true) &&
+        actual.port == expected.port &&
+        actual.path == expected.path &&
+        actual.rawUserInfo == null
+}
 
 @Serializable
 private data class NuvioServerConfiguration(
@@ -490,9 +531,10 @@ class NuvioAccountService(private val context: Context) {
             try {
                 val config = currentServerConfiguration()
                 val nonce = UUID.randomUUID().toString()
+                val verificationUrl = nuvioDeviceLinkUrl(config.backendUrl)
                 val body = buildJsonObject {
                     put("p_device_nonce", nonce)
-                    put("p_redirect_base_url", NUVIO_DEVICE_LINK_URL)
+                    put("p_redirect_base_url", verificationUrl)
                     put("p_device_name", deviceName.ifBlank { "StreamCloud TV" })
                     put("p_device_type", "tv")
                 }.toString()
@@ -520,12 +562,7 @@ class NuvioAccountService(private val context: Context) {
                 ) {
                     "Nuvio returned an incomplete device sign-in session"
                 }
-                val verificationUri = URI(reply.verificationUriComplete)
-                require(
-                    verificationUri.scheme.equals("https", ignoreCase = true) &&
-                        verificationUri.host.equals("nuvio.tv", ignoreCase = true) &&
-                        verificationUri.path.startsWith("/link"),
-                ) {
+                require(isAllowedNuvioVerificationUri(reply.verificationUriComplete, verificationUrl)) {
                     "Nuvio returned an unsupported sign-in link"
                 }
                 Result.success(
@@ -534,6 +571,7 @@ class NuvioAccountService(private val context: Context) {
                         deviceNonce = nonce,
                         userCode = reply.userCode,
                         verificationUriComplete = reply.verificationUriComplete,
+                        verificationUrl = verificationUrl,
                         pollIntervalSeconds = reply.pollIntervalSeconds.coerceIn(2, 10),
                     ),
                 )
