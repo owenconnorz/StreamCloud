@@ -246,8 +246,18 @@ android {
             "String", "DEFAULT_BACKEND_URL",
             "\"https://aio-android-port.preview.emergentagent.com\""
         )
-        // TMDB v3 API key (free public dev key – users can override in Settings)
-        buildConfigField("String", "TMDB_API_KEY", "\"8265bd1679663a7ea12ac168da84d2e8\"")
+        // Prefer the repository secret in CI; keep the public development key for local builds.
+        val tmdbApiKey = providers.environmentVariable("TMDB_API_KEY")
+            .orNull
+            ?.takeIf { it.isNotBlank() }
+            ?: run {
+                logger.warn("TMDB_API_KEY is unset; using the public development key for this build.")
+                "8265bd1679663a7ea12ac168da84d2e8"
+            }
+        val escapedTmdbApiKey = tmdbApiKey
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+        buildConfigField("String", "TMDB_API_KEY", "\"$escapedTmdbApiKey\"")
 
         // GitHub repo for the in-app updater. CI auto-injects from `GITHUB_REPOSITORY`
         // (`owner/name`); local builds default to the original AioWeb repo.
