@@ -442,7 +442,6 @@ fun SonosDevicePickerSheet(
                             MusicRemoteCast.connectGoogle(
                                 context = context,
                                 route = route,
-                                player = player,
                                 videoId = videoId,
                                 title = title,
                                 watchUrl = watchUrl,
@@ -470,7 +469,6 @@ fun SonosDevicePickerSheet(
                             MusicRemoteCast.connectDlna(
                                 context = context,
                                 device = device,
-                                player = player,
                                 videoId = videoId,
                                 title = title,
                                 watchUrl = watchUrl,
@@ -492,7 +490,7 @@ fun SonosDevicePickerSheet(
                         icon = Icons.Default.Speaker,
                         onClick = {
                             clearOtherDestination()
-                            MusicRemoteCast.switchToBluetooth(context, route, player, onDismiss)
+                            MusicRemoteCast.switchToBluetooth(context, route, onDismiss)
                         },
                     )
                 }
