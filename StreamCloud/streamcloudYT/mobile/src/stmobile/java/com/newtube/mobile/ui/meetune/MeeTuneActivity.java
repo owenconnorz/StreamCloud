@@ -218,10 +218,18 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         View brand = findViewById(R.id.streamcloud_music_brand);
         com.newtube.mobile.ui.common.Stretch.attach(brand); // The pulled brand pill stretches.
         mSnowCap = com.newtube.mobile.ui.common.SnowCap.install(brand);
-        brand.setOnClickListener(v -> { // Home's brand pill returns to YouTube.
+        brand.setContentDescription(getString(R.string.streamcloud_music_choose_source));
+        brand.setOnClickListener(v -> { // The Music brand pill opens the in-app YT Music / Spotify picker.
             Haptics.click(v);
             com.newtube.mobile.ui.common.Motion.nudge(v);
-            StreamCloudMusic.leave(this);
+            try {
+                startActivity(new android.content.Intent().setClassName(
+                        getPackageName(),
+                        "com.streamcloud.app.ui.MusicSourcePickerActivity"));
+            } catch (android.content.ActivityNotFoundException missing) {
+                android.util.Log.e("StreamCloudMusic", "Music source picker is not available.", missing);
+                StreamCloudMusic.leave(this);
+            }
         });
         // Holding the brand opens the Music greeting.
         GreetingOverlay greeting = new GreetingOverlay(this, findViewById(R.id.mobile_greet_overlay),

@@ -29,13 +29,20 @@ final class BrowseTopBar {
         mBrand = activity.findViewById(R.id.mobile_brand_glass);
         syncMark(activity);
         mBack.setOnClickListener(v -> onBack.run());
-        mBrand.setContentDescription(activity.getString(R.string.mobile_switch_to_youtube_music));
-        // STREAMCLOUD: the brand icon switches between YouTube and its Music screen.
+        mBrand.setContentDescription(activity.getString(R.string.mobile_choose_music_source));
+        // STREAMCLOUD: the brand pill opens the in-app YouTube Music / Spotify picker.
         mBrand.setOnClickListener(v -> {
             if (mBack.getVisibility() == View.VISIBLE) {
                 onBack.run();
             } else {
-                com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.open(activity);
+                com.newtube.mobile.ui.common.Motion.nudge(v);
+                try {
+                    activity.startActivity(new android.content.Intent()
+                            .setClassName(activity.getPackageName(), "com.streamcloud.app.ui.MusicSourcePickerActivity"));
+                } catch (android.content.ActivityNotFoundException missing) {
+                    android.util.Log.e("StreamCloud", "Music source picker is not available.", missing);
+                    com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.open(activity);
+                }
             }
         });
         // MEETUBE(greeting): held, on a tab or a sub-screen, it greets with three shortcuts.
@@ -68,7 +75,7 @@ final class BrowseTopBar {
         mTitle.setVisibility(titled ? View.VISIBLE : View.GONE);
         mBrand.setContentDescription(subScreen
                 ? mTitle.getContext().getString(R.string.mobile_dialog_back)
-                : mTitle.getContext().getString(R.string.mobile_switch_to_youtube_music));
+                : mTitle.getContext().getString(R.string.mobile_choose_music_source));
         float density = mMark.getResources().getDisplayMetrics().density;
         ViewGroup brandRow = (ViewGroup) mMark.getParent();
         brandRow.setPaddingRelative(Math.round((subScreen ? 14 : 12) * density), 0,
