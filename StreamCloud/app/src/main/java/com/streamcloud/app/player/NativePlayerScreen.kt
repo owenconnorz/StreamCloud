@@ -136,6 +136,17 @@ private val playerClockDateFormatter = SimpleDateFormat("EEE, d MMM", Locale.get
 private const val TORRENT_PLAYBACK_RETRY_DELAY_MS = 900L
 private const val RESTART_PROMPT_COUNTDOWN_SECONDS = 7
 
+private suspend fun playbackLibraryDb(context: Context): LibraryDb {
+    val appContext = context.applicationContext
+    val services = ServiceLocator.get(appContext)
+    val userId = services.settings.nuvioUserId.first().trim()
+    val profileId = services.profiles.activeProfile.first()
+        ?.id
+        ?.takeIf(String::isNotBlank)
+        ?: "default"
+    return LibraryDb.getForProfile(appContext, profileId, userId)
+}
+
 private fun PlaybackException.httpStatusCode(): Int? {
     var cause: Throwable? = this
     val visited = mutableSetOf<Throwable>()
@@ -462,8 +473,7 @@ fun NativePlayerScreen(
         val savedPosition = if (sourceResumePosition == null && resumePlaybackOn) {
             progressKey?.let { pk ->
                 runCatching {
-                    val savedProgress = com.streamcloud.app.data.library.LibraryDb
-                        .get(context.applicationContext)
+                    val savedProgress = playbackLibraryDb(context)
                         .watchProgress()
                         .byKey(
                             pk.tmdbId,
@@ -678,7 +688,7 @@ fun NativePlayerScreen(
                 return@withLock
             }
 
-            val progressDao = LibraryDb.get(playerAppContext).watchProgress()
+            val progressDao = playbackLibraryDb(playerAppContext).watchProgress()
             val existing = progressDao.byKey(
                 key.tmdbId,
                 key.mediaType,
@@ -720,8 +730,8 @@ fun NativePlayerScreen(
         if (!completionHandled.compareAndSet(false, true)) return
         Thread {
             runCatching {
-                val libraryDb = LibraryDb.get(playerAppContext)
                 kotlinx.coroutines.runBlocking {
+                    val libraryDb = playbackLibraryDb(playerAppContext)
                     val watchedSeason = (target as? CompletedWatchTarget.Episode)?.seasonNumber ?: 0
                     val watchedEpisode = (target as? CompletedWatchTarget.Episode)?.episodeNumber ?: 0
                     com.streamcloud.app.data.nuvio.NuvioAutoSync.recordWatchedItemAddition(
@@ -1158,7 +1168,7 @@ fun NativePlayerScreen(
         val durationAtRestartMs = currentPlayer.duration.coerceAtLeast(0L)
         scope.launch(Dispatchers.IO) {
             runCatching {
-                val dao = LibraryDb.get(playerAppContext).watchProgress()
+                val dao = playbackLibraryDb(playerAppContext).watchProgress()
                 val saved = dao.byKey(key.tmdbId, key.mediaType, season, episode)
                 if (saved != null) {
                     dao.upsert(
