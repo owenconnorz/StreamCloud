@@ -19,4 +19,17 @@ class StreamCloudMusicRouteTest {
             streamCloudMusicActivityClassName(isTv = true),
         )
     }
+
+    @Test
+    fun spotifyHandoffOnlyIncludesTheSessionCookie() {
+        assertEquals(
+            "sp_dc=session=value",
+            spotifySessionCookie("sp_t=other; sp_dc=session=value; sp_key=csrf"),
+        )
+    }
+
+    @Test
+    fun spotifyHandoffIsOmittedWithoutSessionCookie() {
+        assertEquals(null, spotifySessionCookie("sp_key=csrf"))
+    }
 }

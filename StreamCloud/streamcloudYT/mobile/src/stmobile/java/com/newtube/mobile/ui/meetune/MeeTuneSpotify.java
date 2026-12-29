@@ -89,6 +89,28 @@ class StreamCloudMusicSpotifyBase {
         return false;
     }
 
+    /** Seeds the mobile MeeTune WebView process with StreamCloud's Spotify session cookie. */
+    public static void importSessionCookie(@Nullable String cookiePair) {
+        if (cookiePair == null) return;
+        String pair = cookiePair.trim();
+        if (!pair.startsWith("sp_dc=")) return;
+        String value = pair.substring("sp_dc=".length());
+        if (value.isEmpty() || value.indexOf(';') >= 0 || value.indexOf('\r') >= 0 || value.indexOf('\n') >= 0) {
+            return;
+        }
+        CookieManager cookies = CookieManager.getInstance();
+        cookies.setAcceptCookie(true);
+        cookies.setCookie(
+                PLAYER,
+                "sp_dc=" + value + "; Domain=spotify.com; Path=/; Secure; HttpOnly");
+        cookies.flush();
+        synchronized (StreamCloudMusicSpotify.class) {
+            sToken = null;
+            sTokenUntil = 0;
+            sNoTokenBefore = 0;
+        }
+    }
+
     /** Spotify's sign-in page, full screen; {@code closed} when it goes, signed in or backed out of ({@link #signedIn}). */
     @SuppressLint("SetJavaScriptEnabled")
     public static void signIn(Activity activity, Runnable closed) {

@@ -255,6 +255,7 @@ fun StreamCloudApp(
     val currentRoute = backStack?.destination?.route
     val context = LocalContext.current
     val sl = remember { ServiceLocator.get(context) }
+    val spotifyCookie by sl.settings.spotifyCookie.collectAsState(initial = "")
     val appearancePalette by sl.settings.colorPalette.collectAsState(initial = "modern_blue")
     val isTvFormFactor = LocalUiFormFactor.current == UiFormFactor.Tv
     val useSelectedAppPalette = true
@@ -1335,7 +1336,13 @@ fun StreamCloudApp(
                 composable(Tab.Music.route) {
                         val musicContext = androidx.compose.ui.platform.LocalContext.current
                         LaunchedEffect(Unit) {
-                            selectStreamCloudNavTab(musicContext, nav, Tab.Music.route, isTvFormFactor)
+                            selectStreamCloudNavTab(
+                                musicContext,
+                                nav,
+                                Tab.Music.route,
+                                isTvFormFactor,
+                                spotifyCookie,
+                            )
                             if (nav.previousBackStackEntry != null) {
                                 nav.popBackStack()
                             } else {
@@ -2292,7 +2299,13 @@ fun StreamCloudApp(
                             showProfilePicker = true
                         },
                         onTabSelected = { route ->
-                            selectStreamCloudNavTab(context, nav, route, isTvFormFactor)
+                            selectStreamCloudNavTab(
+                                context,
+                                nav,
+                                route,
+                                isTvFormFactor,
+                                spotifyCookie,
+                            )
                         },
                         onSearchClick = { nav.navigate("movie-search") },
                         modifier = Modifier
@@ -2410,7 +2423,13 @@ fun StreamCloudApp(
                                                     navPillVPad = navPillVPad,
                                                     onOpenPlugins = { nav.navigate("plugins") },
                                                     onTabSelected = { route ->
-                                                        selectStreamCloudNavTab(context, nav, route, isTvFormFactor)
+                                                        selectStreamCloudNavTab(
+                                                            context,
+                                                            nav,
+                                                            route,
+                                                            isTvFormFactor,
+                                                            spotifyCookie,
+                                                        )
                                                     },
                                                 )
                                             }
@@ -4088,11 +4107,12 @@ private fun selectStreamCloudNavTab(
     nav: NavHostController,
     route: String,
     isTv: Boolean,
+    spotifyCookie: String,
 ) {
     if (route == Tab.Music.route) {
         try {
             context.startActivity(
-                StreamCloudMusicRoute.intent(context, isTv),
+                StreamCloudMusicRoute.intent(context, isTv, spotifyCookie),
             )
         } catch (failure: android.content.ActivityNotFoundException) {
             android.util.Log.e("StreamCloud", "StreamCloud Music is not available in this build.", failure)
