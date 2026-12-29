@@ -190,6 +190,8 @@ jobs:
 
       - name: Build mobile release APK + unit tests
         if: matrix.flavor == 'mobile'
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: >-
           bash ../.github/scripts/gradle-retry.sh
           ${{ matrix.assemble_task }} ${{ matrix.test_task }}
@@ -225,6 +227,8 @@ jobs:
 
       - name: Build TV release APK
         if: matrix.flavor == 'tv'
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: |
           cd streamcloudYTTV/upstream
           npm ci
