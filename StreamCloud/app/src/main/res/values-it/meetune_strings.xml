@@ -12,7 +12,7 @@
     <string name="action_cancel">Annulla</string>
     <string name="action_close">Chiudi</string>
     <string name="auth_email_signing_in">Accesso in corso\u2026</string>
-    <string name="streamcloud_music_account_in_youtube">StreamCloud Music usa l'account YouTube salvato per la musica in StreamCloud.</string>
+    <string name="streamcloud_music_account_in_youtube">StreamCloud Music usa l\'account YouTube salvato per la musica in StreamCloud.</string>
     <string name="streamcloud_music_return_to_streamcloud">Torna a StreamCloud</string>
     <string name="streamcloud_music_sign_in_in_youtube">Accedi a YouTube Music dalle impostazioni di StreamCloud Music.</string>
     <string name="music_account_add">Aggiungi un altro account</string>
