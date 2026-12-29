@@ -717,22 +717,22 @@ fun NativePlayerScreen(
     suspend fun persistWatchProgressSnapshot(
         currentPlayer: Player?,
         flushSync: Boolean = false,
+        playbackSample: PlaybackProgressSample? = null,
     ) {
         val key = progressKey ?: return
         val player = currentPlayer ?: return
         progressSnapshotMutex.withLock {
-            val remoteSample = if (anyDeviceCasting) {
-                remotePlaybackProgressSample(playerAppContext, title)
-            } else {
-                null
-            }
-            val sample = preferredPlaybackProgressSample(
+            val sample = playbackSample ?: preferredPlaybackProgressSample(
                 local = PlaybackProgressSample(
                     positionMs = player.currentPosition.coerceAtLeast(0L),
                     durationMs = player.duration.coerceAtLeast(0L),
                     playbackEnded = player.playbackState == Player.STATE_ENDED,
                 ),
-                remote = remoteSample,
+                remote = if (anyDeviceCasting) {
+                    remotePlaybackProgressSample(playerAppContext, title)
+                } else {
+                    null
+                },
             )
             if (
                 !shouldPersistWatchProgress(
@@ -946,7 +946,7 @@ fun NativePlayerScreen(
         }
     }
 
-    LaunchedEffect(ex, progressKey, completionTarget, completionHandled, anyDeviceCasting) {
+    LaunchedEffect(ex, progressKey, completionTarget, completionHandled, anyDeviceCasting, title) {
         ex ?: return@LaunchedEffect
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(p: Boolean) {
@@ -1143,7 +1143,7 @@ fun NativePlayerScreen(
     var showCastDialog by remember { mutableStateOf(false) }
     // Watch progress persistence
     if (progressKey != null) {
-        LaunchedEffect(ex, progressKey, completionTarget, completionHandled, anyDeviceCasting) {
+        LaunchedEffect(ex, progressKey, completionTarget, completionHandled, anyDeviceCasting, title) {
             val currentPlayer = ex ?: return@LaunchedEffect
             while (true) {
                 delay(5_000)
@@ -1171,7 +1171,10 @@ fun NativePlayerScreen(
                         markCompletedPlayback(completionTarget)
                     }
                     withContext(Dispatchers.IO) {
-                        persistWatchProgressSnapshot(currentPlayer)
+                        persistWatchProgressSnapshot(
+                            currentPlayer = currentPlayer,
+                            playbackSample = sample,
+                        )
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -1180,7 +1183,7 @@ fun NativePlayerScreen(
                 }
             }
         }
-        DisposableEffect(ex, progressKey, anyDeviceCasting) {
+        DisposableEffect(ex, progressKey, anyDeviceCasting, title) {
             onDispose {
                 val cur = ex
                 if (cur != null) {
