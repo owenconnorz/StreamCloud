@@ -54,6 +54,14 @@
               android:screenOrientation="unspecified"
               android:theme="@style/Theme.NewTube" />
             <activity
+            android:name="com.nuvio.tv.MainActivity"
+            android:screenOrientation="unspecified"
+            tools:replace="android:screenOrientation" />
+        <activity
+            android:name="com.nuvio.tv.music.SpotifyLoginActivity"
+            android:screenOrientation="unspecified"
+            tools:replace="android:screenOrientation" />
+        <activity
             android:name="com.liskovsoft.smartyoutubetv2.common.misc.BackupReceiverActivity"
             android:process=":youtube" />
         <activity

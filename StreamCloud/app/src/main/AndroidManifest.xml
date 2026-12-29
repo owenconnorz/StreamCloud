@@ -4,6 +4,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
@@ -26,6 +27,7 @@
     <!-- Keep phones supported while allowing Android TV launchers to discover the app. -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
     <queries>
         <intent>
@@ -46,6 +48,39 @@
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.StreamCloud"
         tools:targetApi="34">
+
+        <activity
+            android:name="com.nuvio.tv.MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|layoutDirection|fontScale|locale"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:process=":youtube"
+            android:screenOrientation="landscape"
+            android:theme="@style/StreamCloudMusic" />
+
+        <activity
+            android:name="com.nuvio.tv.music.SpotifyLoginActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|layoutDirection|fontScale|locale"
+            android:exported="false"
+            android:process=":youtube"
+            android:screenOrientation="landscape"
+            android:theme="@style/StreamCloudMusic" />
+
+        <service
+            android:name="com.nuvio.tv.music.MusicPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback"
+            android:process=":youtube" />
+        <service
+            android:name="com.nuvio.tv.music.MusicDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:process=":youtube" />
+        <service
+            android:name="com.nuvio.tv.music.MusicPartyService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:process=":youtube" />
 
         <activity
             android:name=".MainActivity"

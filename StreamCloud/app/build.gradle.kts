@@ -236,6 +236,17 @@ android {
         applicationId = "com.streamcloud.app"
         minSdk = 24
         targetSdk = 34
+        buildConfigField("boolean", "STANDALONE", "true")
+        listOf(
+            "GOOGLE_DRIVE_CLIENT_ID",
+            "GOOGLE_DRIVE_CLIENT_SECRET",
+            "LASTFM_API_KEY",
+            "LASTFM_SECRET",
+            "SPOTIFY_CLIENT_ID",
+            "SPOTIFY_LINK_BASE_URL",
+        ).forEach { key ->
+            buildConfigField("String", key, "\"\"")
+        }
         // Use CI run number as versionCode so each successive build is treated as an update.
         // Falls back to 1 for local builds.
         versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
@@ -341,6 +352,8 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += "META-INF/*.version"
+            excludes += "META-INF/INDEX.LIST"
             excludes += "META-INF/DEPENDENCIES"
             excludes += "META-INF/LICENSE*"
             excludes += "META-INF/NOTICE*"
@@ -407,13 +420,29 @@ configurations.all {
     // PipePipe brings protobuf-java while BravePipe uses protobuf-javalite. Keeping both produces
     // duplicate DEX classes; the lightweight Android variant is sufficient for both extractors.
     exclude(group = "com.google.protobuf", module = "protobuf-java")
+    // MeeTune's network stack excludes Conscrypt while using Android's TLS provider.
+    exclude(group = "org.conscrypt")
 }
 
 dependencies {
     // Embedded phone YouTube client.
     "mobileImplementation"(project(":streamcloudYT"))
-    // MeeTube TV's MeeTune screen is bundled only in the TV APK.
-    "tvImplementation"(project(":meetune-tv"))
+    // MeeTune is compiled in this app module for both phone and TV flavors.
+    implementation(project(":youtubeapi"))
+    implementation(project(":sharedutils"))
+    implementation(project(":mediaserviceinterfaces"))
+    implementation("io.reactivex.rxjava2:rxjava:2.2.21")
+    implementation("io.reactivex.rxjava3:rxjava:3.1.12")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.tv:tv-material:1.0.1")
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    implementation("io.coil-kt.coil3:coil-compose:3.0.4")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.0.4")
+    implementation("io.ktor:ktor-client-okhttp:2.3.12")
+    implementation("io.ktor:ktor-client-content-negotiation:2.3.12")
+    implementation("io.ktor:ktor-serialization-kotlinx-json:2.3.12")
+    implementation("org.nanohttpd:nanohttpd:2.3.1")
+    implementation("com.google.zxing:core:3.5.3")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 
     testImplementation("junit:junit:4.13.2")

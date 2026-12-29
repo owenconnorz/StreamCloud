@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streamcloud_music_account_in_youtube">StreamCloud Music uses the YouTube account saved for Music in StreamCloud.</string>
+    <string name="streamcloud_music_sign_in_in_youtube">Sign in to YouTube Music from StreamCloud Music settings.</string>
+    <string name="streamcloud_music_return_to_streamcloud">Back to StreamCloud</string>
+    <style name="StreamCloudMusic" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

@@ -1335,7 +1335,7 @@ fun StreamCloudApp(
                 composable(Tab.Music.route) {
                     val musicContext = androidx.compose.ui.platform.LocalContext.current
                     LaunchedEffect(Unit) {
-                        selectStreamCloudNavTab(musicContext, nav, Tab.Music.route, isTvFormFactor)
+                        selectStreamCloudNavTab(musicContext, nav, Tab.Music.route)
                         if (nav.previousBackStackEntry != null) {
                             nav.popBackStack()
                         } else {
@@ -2292,7 +2292,7 @@ fun StreamCloudApp(
                             showProfilePicker = true
                         },
                         onTabSelected = { route ->
-                            selectStreamCloudNavTab(context, nav, route, isTvFormFactor)
+                            selectStreamCloudNavTab(context, nav, route)
                         },
                         onSearchClick = { nav.navigate("movie-search") },
                         modifier = Modifier
@@ -2410,7 +2410,7 @@ fun StreamCloudApp(
                                                     navPillVPad = navPillVPad,
                                                     onOpenPlugins = { nav.navigate("plugins") },
                                                     onTabSelected = { route ->
-                                                        selectStreamCloudNavTab(context, nav, route, isTvFormFactor)
+                                                        selectStreamCloudNavTab(context, nav, route)
                                                     },
                                                 )
                                             }
@@ -4087,23 +4087,15 @@ private fun selectStreamCloudNavTab(
     context: android.content.Context,
     nav: NavHostController,
     route: String,
-    isTv: Boolean,
 ) {
     if (route == Tab.Music.route) {
-          try {
-              val intent = if (isTv) {
-                  android.content.Intent().setClassName(
-                      context.packageName,
-                      "com.nuvio.tv.MainActivity",
-                  )
-              } else {
-                  android.content.Intent().setClassName(
-                      context,
-                      "com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity",
-                  )
-              }
-              context.startActivity(intent)
-            } catch (failure: android.content.ActivityNotFoundException) {
+        try {
+            val intent = android.content.Intent().setClassName(
+                context,
+                "com.nuvio.tv.MainActivity",
+            )
+            context.startActivity(intent)
+        } catch (failure: android.content.ActivityNotFoundException) {
             android.util.Log.e("StreamCloud", "StreamCloud Music is not available in this app build.", failure)
             android.widget.Toast.makeText(
                 context,

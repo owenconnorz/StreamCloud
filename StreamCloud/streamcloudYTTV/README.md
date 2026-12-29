@@ -14,18 +14,18 @@ The app uses StreamCloud branding. Upstream self-updates, donation links, and
 standalone companion apps are not offered from this embedded client. The
 upstream license and third-party notices remain in `upstream/`.
 
-## StreamCloud Music for TV
+## StreamCloud Music
 
-The TV Music tab opens StreamCloud Music, adapted from MeeTube TV's MeeTune screen and bundled from
+The Music tab opens StreamCloud Music on both phone and TV. Its MeeTune sources are compiled directly in the app module and adapted from
 [yashoncode/meetube-tv](https://github.com/yashoncode/meetube-tv) at commit
 `5568ee58ab7d31acb53fcdc37f3caffbad387b05`. The Activity and its playback
-services run in the TV client's isolated `:youtube` process. The bundled screen
-keeps its built-in account sign-in because it is launched from StreamCloud's
-navigation rather than the upstream account handoff.
+services run in the YouTube client's isolated `:youtube` process. The screen
+keeps its built-in account sign-in because StreamCloud navigation does not use
+the upstream account handoff.
 
-The upstream app module was adapted as a TV-only Android library and reuses
-StreamCloud's existing YouTube service modules. Source-specific changes and
-license attribution are documented in the bundled Music module's README.
+The sources reuse StreamCloud's YouTube service modules and app dependencies.
+The upstream MeeTube TV and MeeTune TV projects are GPL-3.0; retain their license
+and third-party notices in `upstream/`.
 
 ## Build
 

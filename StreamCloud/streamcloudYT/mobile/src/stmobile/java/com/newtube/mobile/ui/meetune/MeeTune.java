@@ -209,7 +209,7 @@ class StreamCloudMusicCore {
         if (off(home)) return;
         prefetch(home);
         pausePlaying(false);
-        home.startActivity(new Intent(home, StreamCloudMusicActivity.class));
+        home.startActivity(musicHomeIntent(home));
         home.overridePendingTransition(0, 0);
     }
 
@@ -220,9 +220,13 @@ class StreamCloudMusicCore {
         prefetch(from); // Home loads while the YouTube screen blurs away
         pausePlaying(false); // a YouTube video does not continue into Music
         blurAway(from, () -> {
-            from.startActivity(new Intent(from, StreamCloudMusicActivity.class));
+            from.startActivity(musicHomeIntent(from));
             from.overridePendingTransition(R.anim.streamcloud_music_switch_enter, R.anim.mobile_stay);
         });
+    }
+
+    private static Intent musicHomeIntent(Context context) {
+        return new Intent().setClassName(context, "com.nuvio.tv.MainActivity");
     }
 
     /** StreamCloud Music back to YouTube, with the same blur handoff in reverse. */

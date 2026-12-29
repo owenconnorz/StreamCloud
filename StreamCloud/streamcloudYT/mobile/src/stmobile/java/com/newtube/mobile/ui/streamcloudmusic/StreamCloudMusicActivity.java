@@ -1,8 +1,5 @@
 package com.newtube.mobile.ui.streamcloudmusic;
 
-/**
- * Canonical StreamCloud Music entry point. The previous activity remains registered so saved
- * Android intents from earlier versions still open the same screen.
- */
+/** Legacy Music activity retained for existing YouTube-player and saved-intent integrations. */
 public final class StreamCloudMusicActivity extends StreamCloudMusicActivityBase {
 }
