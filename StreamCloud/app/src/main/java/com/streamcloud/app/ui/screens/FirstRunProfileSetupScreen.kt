@@ -74,6 +74,7 @@ import com.streamcloud.app.data.ServiceLocator
 import com.streamcloud.app.R
 import com.streamcloud.app.data.nuvio.NuvioAccountService
 import com.streamcloud.app.data.nuvio.NuvioAutoSync
+import com.streamcloud.app.data.nuvio.NuvioSession
 import com.streamcloud.app.data.profiles.BUILT_IN_AVATAR_SEEDS
 import com.streamcloud.app.data.profiles.ProfileRepository
 import com.streamcloud.app.data.profiles.UserProfile
@@ -147,6 +148,7 @@ internal fun FirstRunProfileSetupScreen(
     var signInBusy by remember { mutableStateOf(false) }
     var signInError by remember { mutableStateOf("") }
     var signInNotice by remember { mutableStateOf("") }
+    var showNuvioQrLogin by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val primaryFocusRequester = remember { FocusRequester() }
 
@@ -161,6 +163,10 @@ internal fun FirstRunProfileSetupScreen(
     }
 
     BackHandler(enabled = page != SetupPage.Welcome) {
+        if (page == SetupPage.Nuvio && showNuvioQrLogin) {
+            showNuvioQrLogin = false
+            return@BackHandler
+        }
         page = when (page) {
             SetupPage.Nuvio -> SetupPage.Welcome
             SetupPage.Profile -> SetupPage.Nuvio
@@ -170,7 +176,27 @@ internal fun FirstRunProfileSetupScreen(
             SetupPage.Welcome -> SetupPage.Welcome
         }
     }
-    LaunchedEffect(page, isTv) {
+    suspend fun acceptNuvioSession(session: NuvioSession, fallbackEmail: String = "") {
+        locator.settings.setNuvioSession(
+            session.access_token,
+            session.refresh_token,
+            session.user?.email ?: fallbackEmail,
+            session.user?.id.orEmpty(),
+        )
+        signInBusy = false
+        signInNotice = "Nuvio connected. Syncing your profiles…"
+        val syncResult = runCatching {
+            NuvioAutoSync.syncNowDetailed(context.applicationContext)
+        }.getOrNull()
+        signInNotice = if (syncResult == null || syncResult.isFailure) {
+            "Nuvio connected. You can sync your profiles later."
+        } else {
+            "Nuvio connected."
+        }
+        showNuvioQrLogin = false
+        page = SetupPage.Profile
+    }
+    LaunchedEffect(page, isTv, showNuvioQrLogin) {
         if (!isTv) return@LaunchedEffect
         repeat(10) {
             delay(60)
@@ -288,6 +314,13 @@ internal fun FirstRunProfileSetupScreen(
                         busy = signInBusy,
                         error = signInError,
                         notice = signInNotice,
+                        showQrSignIn = showNuvioQrLogin,
+                        onStartQrSignIn = { showNuvioQrLogin = true },
+                        onCancelQrSignIn = { showNuvioQrLogin = false },
+                        onQrAuthenticated = { session ->
+                            signInBusy = true
+                            scope.launch { acceptNuvioSession(session) }
+                        },
                         onSkip = { page = SetupPage.Profile },
                         onContinue = { page = SetupPage.Profile },
                         onSignIn = {
@@ -300,25 +333,7 @@ internal fun FirstRunProfileSetupScreen(
                                     val service = NuvioAccountService.get(context)
                                     service.signIn(email.trim(), password).fold(
                                         onSuccess = { session ->
-                                            val userEmail = session.user?.email ?: email.trim()
-                                            val userId = session.user?.id.orEmpty()
-                                            locator.settings.setNuvioSession(
-                                                session.access_token,
-                                                session.refresh_token,
-                                                userEmail,
-                                                userId,
-                                            )
-                                            signInBusy = false
-                                            signInNotice = "Nuvio connected. Syncing your profiles…"
-                                            val syncResult = runCatching {
-                                                NuvioAutoSync.syncNowDetailed(context.applicationContext)
-                                            }.getOrNull()
-                                            if (syncResult == null || syncResult.isFailure) {
-                                                signInNotice = "Nuvio connected. You can sync your profiles later."
-                                            } else {
-                                                signInNotice = "Nuvio connected."
-                                            }
-                                            page = SetupPage.Profile
+                                            acceptNuvioSession(session, email.trim())
                                         },
                                         onFailure = { error ->
                                             signInBusy = false
@@ -484,6 +499,10 @@ private fun NuvioSetupPage(
     busy: Boolean,
     error: String,
     notice: String,
+    showQrSignIn: Boolean,
+    onStartQrSignIn: () -> Unit,
+    onCancelQrSignIn: () -> Unit,
+    onQrAuthenticated: (NuvioSession) -> Unit,
     onSkip: () -> Unit,
     onContinue: () -> Unit,
     onSignIn: () -> Unit,
@@ -534,57 +553,79 @@ private fun NuvioSetupPage(
             Spacer(Modifier.height(18.dp))
             SetupPrimaryButton("Continue", isTv, primaryFocusRequester, onClick = onContinue)
         } else {
-            OutlinedTextField(
-                value = email,
-                onValueChange = onEmailChange,
-                label = { Text("Nuvio email") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                modifier = Modifier.fillMaxWidth(),
-                colors = setupFieldColors(),
-            )
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = password,
-                onValueChange = onPasswordChange,
-                label = { Text("Password") },
-                singleLine = true,
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                trailingIcon = {
-                    TextButton(onClick = onPasswordVisibilityChange, enabled = !busy) {
-                        Text(if (passwordVisible) "Hide" else "Show", color = SetupCyan)
+            if (isTv && showQrSignIn) {
+                NuvioQrSignInPanel(
+                    onAuthenticated = onQrAuthenticated,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TextButton(
+                    onClick = onCancelQrSignIn,
+                    enabled = !busy,
+                    modifier = Modifier.focusRequester(primaryFocusRequester),
+                ) {
+                    Text("Use email and password", color = Color.White.copy(alpha = 0.86f))
+                }
+                TextButton(onClick = onSkip, enabled = !busy) {
+                    Text("Continue without Nuvio", color = Color.White.copy(alpha = 0.74f))
+                }
+            } else {
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = onEmailChange,
+                    label = { Text("Nuvio email") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = setupFieldColors(),
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = onPasswordChange,
+                    label = { Text("Password") },
+                    singleLine = true,
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    trailingIcon = {
+                        TextButton(onClick = onPasswordVisibilityChange, enabled = !busy) {
+                            Text(if (passwordVisible) "Hide" else "Show", color = SetupCyan)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = setupFieldColors(),
+                )
+                if (error.isNotBlank()) {
+                    Text(
+                        error,
+                        color = Color(0xFFFF9A9A),
+                        fontSize = 13.sp,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                }
+                if (notice.isNotBlank()) {
+                    Text(
+                        notice,
+                        color = Color(0xFF9CE6BD),
+                        fontSize = 13.sp,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                SetupPrimaryButton(
+                    text = if (busy) "Connecting…" else "Sign in",
+                    isTv = isTv,
+                    focusRequester = primaryFocusRequester,
+                    enabled = !busy,
+                    onClick = onSignIn,
+                )
+                if (isTv) {
+                    TextButton(onClick = onStartQrSignIn, enabled = !busy) {
+                        Text("Sign in with phone QR", color = SetupCyan)
                     }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                colors = setupFieldColors(),
-            )
-            if (error.isNotBlank()) {
-                Text(
-                    error,
-                    color = Color(0xFFFF9A9A),
-                    fontSize = 13.sp,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                )
-            }
-            if (notice.isNotBlank()) {
-                Text(
-                    notice,
-                    color = Color(0xFF9CE6BD),
-                    fontSize = 13.sp,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            SetupPrimaryButton(
-                text = if (busy) "Connecting…" else "Sign in",
-                isTv = isTv,
-                focusRequester = primaryFocusRequester,
-                enabled = !busy,
-                onClick = onSignIn,
-            )
-            TextButton(onClick = onSkip, enabled = !busy) {
-                Text("Continue without Nuvio", color = Color.White.copy(alpha = 0.74f))
+                }
+                TextButton(onClick = onSkip, enabled = !busy) {
+                    Text("Continue without Nuvio", color = Color.White.copy(alpha = 0.74f))
+                }
             }
         }
     }
