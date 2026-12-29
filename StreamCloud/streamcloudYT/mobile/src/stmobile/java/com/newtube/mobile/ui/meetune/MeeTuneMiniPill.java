@@ -90,6 +90,7 @@ class StreamCloudMusicMiniPillBase {
     @Nullable
     private CustomTarget<Bitmap> mThemeTarget;
     private boolean mThemeWasEnabled;
+    private boolean mReleased;
     private float mFold; // 0 bar open, 1 folded
     private float mFoldTo;
     @Nullable
@@ -260,6 +261,8 @@ class StreamCloudMusicMiniPillBase {
     }
 
     void release() {
+        mReleased = true;
+        mThemeRequestArt = null;
         mPill.removeCallbacks(mTick);
         StreamCloudMusic.setPill(null, null, null);
         if (mPlayer != null) mPlayer.removeListener(mListener);
@@ -274,6 +277,7 @@ class StreamCloudMusicMiniPillBase {
     }
 
     private void syncDynamicTheme(@Nullable String art, boolean force) {
+        if (mReleased) return;
         boolean enabled = MusicDynamicTheme.enabled(mActivity);
         if (!enabled || art == null || art.isEmpty()) {
             clearThemeTarget();
@@ -292,7 +296,7 @@ class StreamCloudMusicMiniPillBase {
         CustomTarget<Bitmap> target = new CustomTarget<Bitmap>(48, 48) {
             @Override
             public void onResourceReady(@NonNull Bitmap bitmap, @Nullable Transition<? super Bitmap> transition) {
-                if (MusicDynamicTheme.enabled(mActivity) && Objects.equals(requestedArt, mThemeRequestArt)
+                if (!mReleased && MusicDynamicTheme.enabled(mActivity) && Objects.equals(requestedArt, mThemeRequestArt)
                         && Objects.equals(requestedArt, mArtUrl)) {
                     publishDynamicAccent(MusicDynamicTheme.accent(bitmap, mActivity));
                 }
@@ -304,19 +308,18 @@ class StreamCloudMusicMiniPillBase {
 
             @Override
             public void onLoadFailed(@Nullable android.graphics.drawable.Drawable errorDrawable) {
-                if (Objects.equals(requestedArt, mThemeRequestArt)) publishDynamicAccent(0);
+                if (!mReleased && Objects.equals(requestedArt, mThemeRequestArt)) publishDynamicAccent(0);
             }
         };
         mThemeTarget = target;
-        Glide.with(mArt).asBitmap().load(art).override(48, 48)
+        Glide.with(mActivity.getApplicationContext()).asBitmap().load(art).override(48, 48)
                 .format(DecodeFormat.PREFER_ARGB_8888).into(target);
     }
 
     private void clearThemeTarget() {
-        if (mThemeTarget != null) {
-            Glide.with(mArt).clear(mThemeTarget);
-            mThemeTarget = null;
-        }
+        CustomTarget<Bitmap> target = mThemeTarget;
+        mThemeTarget = null;
+        if (target != null) Glide.with(mActivity.getApplicationContext()).clear(target);
     }
 
     private void publishDynamicAccent(int color) {
