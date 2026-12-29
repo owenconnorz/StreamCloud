@@ -73,7 +73,20 @@ public final class Glass {
     }
 
     static boolean isMusicSurface(android.view.View view) {
-        // Music now lives in the app's Compose route; this legacy module no longer hosts that page.
+        for (android.view.View current = view; current != null;) {
+            if (current.getId() == com.liskovsoft.smartyoutubetv2.tv.R.id.streamcloud_music_root) return true;
+            android.view.ViewParent parent = current.getParent();
+            current = parent instanceof android.view.View ? (android.view.View) parent : null;
+        }
+        android.content.Context context = view.getContext();
+        while (context instanceof android.content.ContextWrapper) {
+            Class<?> type = context.getClass();
+            while (type != null) {
+                if ("com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity".equals(type.getName())) return true;
+                type = type.getSuperclass();
+            }
+            context = ((android.content.ContextWrapper) context).getBaseContext();
+        }
         return false;
     }
 

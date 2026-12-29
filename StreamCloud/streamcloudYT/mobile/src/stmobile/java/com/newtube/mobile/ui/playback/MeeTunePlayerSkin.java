@@ -3943,15 +3943,19 @@ class StreamCloudMusicPlayerSkinBase {
     private final android.graphics.Rect mArtFrom = new android.graphics.Rect();
     private final android.graphics.Rect mTextFrom = new android.graphics.Rect();
     private float mArtCorner;
+    private final android.graphics.Rect mTextClip = new android.graphics.Rect();
 
     /**
-     * The minimize drag (or Back) at fraction {@code f}. When opened from a caller card, the cover
-     * flies back to that card. Otherwise the player page slides down after the finger.
+     * The minimize drag (or Back) at fraction {@code f}. Into MeeTune's pill, the cover and the
+     * song's name shrink and fly onto the pill's own (MeeTune#pillArt says where it docks) while the
+     * rest of the page fades off; the pill then shows in that very place. Anywhere else (the lyrics
+     * up, no pill to land on) the page slides down after the finger.
      */
     void follow(float f) {
-        if (f <= 0f) mFrom = null;
-        android.graphics.Rect to = mFrom;
+        if (f <= 0f) mFrom = null; // opened: the next minimize goes to the pill again
+        android.graphics.Rect to = mFrom != null ? mFrom : StreamCloudMusic.pillArt();
         boolean fly = f > 0f && mMode == NORMAL && to != null && mArt.getWidth() != 0;
+        StreamCloudMusic.flyToPill(f, mVideo, mControls.playing(), fly && mFrom == null);
         if (!fly) {
             land();
             slide(f);
@@ -3990,6 +3994,27 @@ class StreamCloudMusicPlayerSkinBase {
             fadeAllBut(f, density);
             return;
         }
+        float handoff = StreamCloudMusic.handoff(clamped);
+        mArt.setAlpha(1f - handoff);
+        text.setAlpha(1f - handoff);
+        // the name beside it, at the pill's text size
+        android.graphics.Rect box = StreamCloudMusic.pillText();
+        float small = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 14,
+                mRoot.getResources().getDisplayMetrics()) / mTitle.getTextSize(); // the pill's 14sp, whatever the style's title
+        float textScale = 1f + (small - 1f) * f;
+        float textY = box.centerY() - mTextFrom.height() * small / 2f;
+        text.setPivotX(0f);
+        text.setPivotY(0f);
+        text.setScaleX(textScale);
+        text.setScaleY(textScale);
+        text.setTranslationX((box.left - mTextFrom.left) * f);
+        text.setTranslationY((textY - mTextFrom.top) * f);
+        // cut at the pill's text box: no running on over its play and next
+        float wide = mTextFrom.width() + (box.width() / small - mTextFrom.width()) * clamped;
+        mTextClip.set(0, 0, Math.max(0, Math.round(wide)), mTextFrom.height());
+        text.setClipBounds(mTextClip);
+        // everything else goes
+        fadeAllBut(f, density);
     }
 
     private void fadeAllBut(float f, float density) {

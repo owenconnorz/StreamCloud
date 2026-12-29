@@ -86,6 +86,7 @@ class StreamCloudMusicSongMenuBase {
             });
         }
         PopupWindow popup = build(activity, item, browseId -> {
+            StreamCloudMusic.openOnReturn(browseId);
             minimize.run();
             showStreamCloudMusic(activity);
         }, car, upgrade, withEqualizer(activity, tail, minimize));
@@ -96,6 +97,7 @@ class StreamCloudMusicSongMenuBase {
     private static Row[] withEqualizer(Activity activity, Row[] tail, Runnable minimize) {
         Row[] rows = new Row[tail.length + 2];
         rows[0] = new Row(R.drawable.ic_player_equalizer, R.string.streamcloud_music_equalizer, () -> {
+            StreamCloudMusic.openOnReturn(StreamCloudMusic.EQUALIZER);
             minimize.run();
             showStreamCloudMusic(activity);
         });
@@ -474,6 +476,7 @@ class StreamCloudMusicSongMenuBase {
                 com.newtube.mobile.downloads.DownloadMenu.delete(a, saved);
                 com.newtube.mobile.ui.playback.StreamCloudMusicPlayerSkin.forgetLyrics(a, saved.videoId);
                 MobileSnackbar.show(a, R.string.streamcloud_music_download_deleted);
+                if (a instanceof StreamCloudMusicActivity) ((StreamCloudMusicActivity) a).downloadsChanged();
             });
         } else if (!StreamCloudMusicAddons.is(item.videoId) || StreamCloudMusicAddons.keeps(a, item.videoId)) row(content, R.drawable.ic_streamcloud_music_download, a.getString(R.string.streamcloud_music_download), null, () -> {
             popup.dismiss();

@@ -1,8 +1,5 @@
 <resources>
     <!-- Keep upstream resource files in place while the app uses canonical StreamCloud resource IDs. -->
-    <item type="id" name="streamcloud_music_brand_name" />
-    <item type="id" name="streamcloud_music_cover_source" />
-
     <string name="mobile_settings_streamcloud_music_on_summary">@string/mobile_settings_meetune_on_summary</string>
     <string name="mobile_player_open_streamcloud_music">@string/mobile_player_open_meetune</string>
     <string name="mobile_settings_transfer_streamcloud">@string/mobile_settings_transfer_meetube</string>
@@ -91,6 +88,7 @@
     <style name="Widget.StreamCloud.Loader.Small" parent="@style/Widget.MeeTube.Loader.Small" />
     <style name="Widget.StreamCloud.Switch" parent="@style/Widget.MeeTube.Switch" />
 
+    <item type="layout" name="activity_streamcloud_music">@layout/activity_meetune</item>
     <item type="layout" name="streamcloud_music_card_big">@layout/meetune_card_big</item>
     <item type="layout" name="streamcloud_music_explicit">@layout/meetune_explicit</item>
     <item type="layout" name="streamcloud_music_game_tile">@layout/meetune_game_tile</item>

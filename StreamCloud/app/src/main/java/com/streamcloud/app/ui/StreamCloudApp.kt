@@ -1333,8 +1333,16 @@ fun StreamCloudApp(
                     )
                 }
                 composable(Tab.Music.route) {
-                    StreamCloudPhoneMusicRoute()
-                }
+                        val musicContext = androidx.compose.ui.platform.LocalContext.current
+                        LaunchedEffect(Unit) {
+                            selectStreamCloudNavTab(musicContext, nav, Tab.Music.route, isTvFormFactor)
+                            if (nav.previousBackStackEntry != null) {
+                                nav.popBackStack()
+                            } else {
+                                navigateToTab(nav, Tab.Movies.route)
+                            }
+                        }
+                    }
                 composable(Tab.YouTube.route) {
                     val youtubeContext = androidx.compose.ui.platform.LocalContext.current
                     LaunchedEffect(Unit) {
@@ -4081,16 +4089,17 @@ private fun selectStreamCloudNavTab(
     route: String,
     isTv: Boolean,
 ) {
-    if (route == Tab.Music.route && isTv) {
+    if (route == Tab.Music.route) {
         try {
             context.startActivity(
                 android.content.Intent().setClassName(
                     context.packageName,
-                    "com.nuvio.tv.MainActivity",
+                    if (isTv) "com.nuvio.tv.MainActivity" else
+                        "com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity",
                 ),
             )
         } catch (failure: android.content.ActivityNotFoundException) {
-            android.util.Log.e("StreamCloud", "StreamCloud TV Music is not available in this build.", failure)
+            android.util.Log.e("StreamCloud", "StreamCloud Music is not available in this build.", failure)
             android.widget.Toast.makeText(
                 context,
                 "StreamCloud TV Music is not available in this build.",

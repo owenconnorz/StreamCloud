@@ -20,6 +20,7 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.ui.common.StreamCloudThemeAttributes;
 import com.newtube.mobile.ui.common.GlassView;
 import com.newtube.mobile.ui.common.GlassSource;
+import com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicMiniPill;
 
 /**
  * MEETUBE(issue #188): the floating mini player's type and size (Settings > Customization), and
@@ -285,8 +286,8 @@ public final class MiniSize {
             progress.setScaleY(pill ? 0f : 1f); // the pill's ring shows it
             int color = com.newtube.mobile.ui.common.ProgressColor.miniColor(activity); // MEETUBE(progress colour)
             progress.setProgressTintList(ColorStateList.valueOf(color));
-            if (pause != null && pause.getForeground() instanceof MusicProgressRing) {
-                ((MusicProgressRing) pause.getForeground()).setColor(color); // picked while this screen stayed alive
+            if (pause != null && pause.getForeground() instanceof StreamCloudMusicMiniPill.ProgressRing) {
+                ((StreamCloudMusicMiniPill.ProgressRing) pause.getForeground()).setColor(color); // picked while this screen stayed alive
             }
         }
         View text = activity.findViewById(R.id.mobile_mini_text);
@@ -509,13 +510,13 @@ public final class MiniSize {
         if (pause == null || progress == null || player == null) {
             return;
         }
-        if (!(pause.getForeground() instanceof MusicProgressRing)) {
-            MusicProgressRing ring = new MusicProgressRing((int) dp(activity),
+        if (!(pause.getForeground() instanceof StreamCloudMusicMiniPill.ProgressRing)) {
+            StreamCloudMusicMiniPill.ProgressRing ring = new StreamCloudMusicMiniPill.ProgressRing((int) dp(activity),
                     androidx.core.content.ContextCompat.getColor(activity, R.color.mobile_color_on_surface));
             ring.setColor(com.newtube.mobile.ui.common.ProgressColor.miniColor(activity));
             pause.setForeground(ring);
         }
-        ((MusicProgressRing) pause.getForeground())
+        ((StreamCloudMusicMiniPill.ProgressRing) pause.getForeground())
                 .setLevel(progress.getProgress() / 1000f, player.getPlayWhenReady());
     }
 
