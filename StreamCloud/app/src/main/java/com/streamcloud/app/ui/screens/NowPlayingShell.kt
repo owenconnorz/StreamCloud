@@ -1073,6 +1073,7 @@ fun NowPlayingShell(
 
     if (showSonos) {
         SonosDevicePickerSheet(
+            player = controller,
             videoId = trackVideoId,
             title = title,
             watchUrl = sonosCastWatchUrl,

@@ -751,8 +751,10 @@ fun GlobalMiniPlayer(
         }
     }
 
-    if (showSonosPicker) {
+    val activePickerPlayer = controller
+    if (showSonosPicker && activePickerPlayer != null) {
         SonosDevicePickerSheet(
+            player = activePickerPlayer,
             videoId  = videoId,
             title    = title.orEmpty(),
             watchUrl = nowMediaId ?: "",
