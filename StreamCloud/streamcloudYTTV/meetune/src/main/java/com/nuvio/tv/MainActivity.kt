@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         GlobalPreferences.instance(applicationContext)
         val heard = hear(intent)
+        val mobileMusic = intent.getBooleanExtra("streamcloud_mobile_music", false)
         if (!heard && !account.state.value.checked) {
             account.useLast()
         }
@@ -46,7 +47,11 @@ class MainActivity : ComponentActivity() {
         askNotifications()
         setContent {
             Box {
-                MusicScreen(accountViewModel = account, onExit = ::leave)
+                MusicScreen(
+                    accountViewModel = account,
+                    onExit = ::leave,
+                    mobileMode = mobileMusic
+                )
                 MusicDim.Watch()
                 MusicDim.Veil()
             }

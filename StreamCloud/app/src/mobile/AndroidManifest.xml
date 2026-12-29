@@ -15,6 +15,10 @@
             android:name="com.streamcloud.app.MainActivity"
             android:launchMode="singleTop"
             tools:replace="android:launchMode" />
+        <activity
+            android:name="com.nuvio.tv.MainActivity"
+            android:screenOrientation="unspecified"
+            tools:replace="android:screenOrientation" />
 
         <receiver
             android:name="com.liskovsoft.smartyoutubetv2.common.misc.RemoteControlReceiver"

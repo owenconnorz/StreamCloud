@@ -422,7 +422,8 @@ configurations.all {
 dependencies {
     // Embedded phone YouTube client.
     "mobileImplementation"(project(":streamcloudYT"))
-    // MeeTube TV's MeeTune screen is bundled only in the TV APK.
+    "mobileImplementation"(project(":meetune-tv"))
+    // MeeTube's MeeTune Music screen is bundled in both phone and TV APKs.
     "tvImplementation"(project(":meetune-tv"))
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 

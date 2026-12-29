@@ -101,6 +101,7 @@ fun MusicScreen(
     accountViewModel: YouTubeAccountViewModel,
     /** Back at the first screen, and the account panel's route back to the YouTube client. */
     onExit: () -> Unit,
+    mobileMode: Boolean = false,
     viewModel: MusicViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsState()
@@ -349,25 +350,65 @@ fun MusicScreen(
                 .fillMaxSize()
                 .musicPage()
         ) {
-            MusicTopNavigation(
-                selectedTab = state.tab,
-                onTabSelected = ::selectTab,
-                playback = playback,
-                accountName = account.accountName,
-                accountAvatar = account.accounts.firstOrNull { it.selected }?.avatar,
-                partyRunning = party.running,
-                onOpenNowPlaying = { showNowPlaying = true },
-                onOpenAccount = { showAccount = true },
-                onOpenSettings = { showSettings = true },
-                onExit = onExit,
-                onOpenParty = { showParty = true },
-                onOpenIntegrations = {
-                    showIntegrations = true
-                    showWebDav = false
-                    showNavidrome = false
-                },
-                initialFocus = topNavFocus
-            )
+            if (mobileMode) {
+                Row(
+                    Modifier.fillMaxWidth().height(62.dp).padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    MusicBrand(
+                        name = account.accountName,
+                        picture = account.accounts.firstOrNull { it.selected }?.avatar,
+                        onOpenAccount = { showAccount = true },
+                        onOpenSettings = { showSettings = true },
+                        onExit = onExit,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = stringResource(R.string.music_sidebar_party),
+                        color = MusicPalette.accentTeal,
+                        fontSize = 11.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable { showParty = true }
+                            .padding(horizontal = 10.dp, vertical = 10.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.music_sidebar_integrations),
+                        color = MusicPalette.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(18.dp))
+                            .clickable {
+                                showIntegrations = true
+                                showWebDav = false
+                                showNavidrome = false
+                            }
+                            .padding(horizontal = 8.dp, vertical = 10.dp)
+                    )
+                }
+            } else {
+                MusicTopNavigation(
+                    selectedTab = state.tab,
+                    onTabSelected = ::selectTab,
+                    playback = playback,
+                    accountName = account.accountName,
+                    accountAvatar = account.accounts.firstOrNull { it.selected }?.avatar,
+                    partyRunning = party.running,
+                    onOpenNowPlaying = { showNowPlaying = true },
+                    onOpenAccount = { showAccount = true },
+                    onOpenSettings = { showSettings = true },
+                    onExit = onExit,
+                    onOpenParty = { showParty = true },
+                    onOpenIntegrations = {
+                        showIntegrations = true
+                        showWebDav = false
+                        showNavidrome = false
+                    },
+                    initialFocus = topNavFocus
+                )
+            }
             if (playback.error != null && playback.song == null) {
                 Row(
                     Modifier
@@ -484,7 +525,8 @@ fun MusicScreen(
                                 thumbnailUrl = playlist.thumbnailUrl,
                                 type = BrowseType.PLAYLIST
                             )
-                        }
+                        },
+                        mobileMode = mobileMode
                     )
                     state.tab == MusicTab.DISCOVER -> MusicDiscoverScreen(
                         curation = state.home.curation,
@@ -569,7 +611,8 @@ fun MusicScreen(
                         },
                         onOpenPlaylist = { playlist -> openPlaylistId = playlist.id },
                         onOpenDownloads = { showDownloads = true },
-                        onPlayDownloaded = { songs, index -> play(songs, index) }
+                        onPlayDownloaded = { songs, index -> play(songs, index) },
+                        mobileMode = mobileMode
                     )
                     state.tab == MusicTab.LOCAL -> MusicLocalScreen(
                         onPlay = { songs, index -> play(songs, index) }
@@ -626,6 +669,59 @@ fun MusicScreen(
                         )
                     }
                 }
+            }
+            if (mobileMode) {
+                if (playback.song != null) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MusicPalette.surfaceRaised)
+                            .clickable { showNowPlaying = true }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        MusicArtwork(
+                            url = playback.song?.thumbnailUrl,
+                            modifier = Modifier.size(42.dp),
+                            cornerRadius = 8.dp,
+                            iconSize = 18.dp,
+                            artworkPx = 240
+                        )
+                        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                            Text(
+                                playback.song?.title.orEmpty(),
+                                color = MusicPalette.text,
+                                fontSize = 12.sp,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                playback.song?.artist.orEmpty(),
+                                color = MusicPalette.textSecondary,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        androidx.tv.material3.Icon(
+                            if (playback.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = if (playback.isPlaying) "Pause" else "Play",
+                            tint = MusicPalette.text,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .clickable { MusicPlayer.toggle() }
+                                .padding(10.dp)
+                        )
+                    }
+                }
+                MobileMusicNavigation(
+                    selectedTab = state.tab,
+                    onTabSelected = ::selectTab
+                )
             }
         }
     }
@@ -898,6 +994,51 @@ private fun MusicNavigationPill(
             selected = false,
             onClick = onOpenIntegrations
         )
+    }
+}
+
+@Composable
+private fun MobileMusicNavigation(
+    selectedTab: MusicTab,
+    onTabSelected: (MusicTab) -> Unit
+) {
+    val tabs = listOf(
+        MusicTab.HOME to R.string.music_tab_home,
+        MusicTab.DISCOVER to R.string.music_tab_discover,
+        MusicTab.EXPLORE to R.string.music_tab_explore,
+        MusicTab.LIBRARY to R.string.music_tab_library,
+        MusicTab.LOCAL to R.string.music_tab_local,
+        MusicTab.SEARCH to R.string.music_tab_search
+    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(MusicPalette.surface)
+            .padding(horizontal = 3.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        tabs.forEach { (tab, label) ->
+            val selected = tab == selectedTab
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(54.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (selected) MusicPalette.surfaceRaised else Color.Transparent)
+                    .clickable { onTabSelected(tab) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(label),
+                    color = if (selected) MusicPalette.accent else MusicPalette.textMuted,
+                    fontSize = 9.sp,
+                    fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold
+                    else androidx.compose.ui.text.font.FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
     }
 }
 

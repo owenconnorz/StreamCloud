@@ -4094,9 +4094,8 @@ private fun selectStreamCloudNavTab(
             context.startActivity(
                 android.content.Intent().setClassName(
                     context.packageName,
-                    if (isTv) "com.nuvio.tv.MainActivity" else
-                        "com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity",
-                ),
+                    "com.nuvio.tv.MainActivity",
+                ).putExtra("streamcloud_mobile_music", !isTv),
             )
         } catch (failure: android.content.ActivityNotFoundException) {
             android.util.Log.e("StreamCloud", "StreamCloud Music is not available in this build.", failure)
