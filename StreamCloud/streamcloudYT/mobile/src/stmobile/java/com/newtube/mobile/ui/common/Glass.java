@@ -73,11 +73,7 @@ public final class Glass {
     }
 
     static boolean isMusicSurface(android.view.View view) {
-        for (android.view.View current = view; current != null;) {
-            if (current.getId() == com.liskovsoft.smartyoutubetv2.tv.R.id.streamcloud_music_root) return true;
-            android.view.ViewParent parent = current.getParent();
-            current = parent instanceof android.view.View ? (android.view.View) parent : null;
-        }
+        // Music now lives in the app's Compose route; this legacy module no longer hosts that page.
         return false;
     }
 
