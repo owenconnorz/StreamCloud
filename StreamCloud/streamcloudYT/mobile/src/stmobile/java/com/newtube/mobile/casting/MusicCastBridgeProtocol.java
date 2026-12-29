@@ -13,6 +13,10 @@ public final class MusicCastBridgeProtocol {
     public static final int MSG_DISCONNECT = 206;
     public static final int MSG_STATE = 207;
     public static final int MSG_REFRESH_ROUTES = 208;
+    public static final int MSG_SEEK_TO = 209;
+    public static final int MSG_NEXT = 210;
+    public static final int MSG_PREVIOUS = 211;
+    public static final int MSG_CONNECT_DLNA = 212;
 
     public static final String KEY_ROUTE_ID = "music_cast_route_id";
     public static final String KEY_ROUTES = "music_cast_routes";
@@ -24,6 +28,16 @@ public final class MusicCastBridgeProtocol {
     public static final String KEY_TITLE = "music_cast_title";
     public static final String KEY_ERROR = "music_cast_error";
     public static final String KEY_PLAYING = "music_cast_playing";
+    public static final String KEY_POSITION_MS = "music_cast_position_ms";
+    public static final String KEY_DURATION_MS = "music_cast_duration_ms";
+    public static final String KEY_DESTINATION = "music_cast_destination";
+    public static final String KEY_DLNA_DEVICES = "music_cast_dlna_devices";
+    public static final String KEY_DEVICE_UDN = "music_cast_device_udn";
+    public static final String KEY_DEVICE_NAME = "music_cast_device_name";
+    public static final String KEY_DEVICE_HOST = "music_cast_device_host";
+    public static final String KEY_DEVICE_PORT = "music_cast_device_port";
+    public static final String KEY_DEVICE_CONTROL_PATH = "music_cast_device_control_path";
+    public static final String KEY_SEEK_POSITION_MS = "music_cast_seek_position_ms";
 
     private MusicCastBridgeProtocol() {
     }

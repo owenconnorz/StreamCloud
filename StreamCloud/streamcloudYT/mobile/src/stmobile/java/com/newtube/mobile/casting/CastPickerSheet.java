@@ -96,10 +96,12 @@ public class CastPickerSheet {
     private String mMusicName = "";
     private String mMusicTitle = "";
     private String mMusicError;
+    private String mMusicDestination = "";
     private String mPendingMusicRouteId;
     private int mPendingMusicRouteAction;
     private Messenger mMusicService;
     private final List<MusicRoute> mMusicRoutes = new ArrayList<>();
+    private final List<Bundle> mDlnaTargets = new ArrayList<>();
     @Nullable private CastTarget mPendingTarget;
     @Nullable private CastTarget mChooserTarget;
     @Nullable private OnBackPressedCallback mChooserBackCallback;
@@ -329,7 +331,7 @@ public class CastPickerSheet {
             row.findViewById(R.id.cast_target_progress).setVisibility(View.VISIBLE);
             row.findViewById(R.id.cast_target_more).setVisibility(View.GONE);
             addedGoogle = true;
-        } else if ("casting".equals(mMusicStatus)) {
+        } else if ("casting".equals(mMusicStatus) && !"sonos".equals(mMusicDestination)) {
             View row = inflateRow(mTargetsContainer,
                     mMusicName.isEmpty() ? "Google Cast" : mMusicName,
                     R.string.mobile_cast_music_playing);
@@ -384,6 +386,21 @@ public class CastPickerSheet {
             addedGoogle = true;
         }
 
+        if (!"casting".equals(mMusicStatus) || !"dlna".equals(mMusicDestination)) {
+            for (Bundle target : mDlnaTargets) {
+                String udn = target.getString(MusicCastBridgeProtocol.KEY_DEVICE_UDN);
+                String name = target.getString(MusicCastBridgeProtocol.KEY_DEVICE_NAME);
+                if (udn == null || name == null) continue;
+                if ("casting".equals(mMusicStatus) && name.equals(mMusicName)) continue;
+                View row = inflateRow(mTargetsContainer, name, R.string.mobile_cast_google_music_output);
+                row.findViewById(R.id.cast_target_progress).setVisibility(View.GONE);
+                row.findViewById(R.id.cast_target_more).setVisibility(View.GONE);
+                row.setOnClickListener(v -> sendMusicData(MusicCastBridgeProtocol.MSG_CONNECT_DLNA,
+                        MusicCastBridgeProtocol.KEY_DEVICE_UDN, udn));
+                addedGoogle = true;
+            }
+        }
+
         if (!hasBluetoothRoute) {
             View row = inflateRow(mTargetsContainer, "Connect a Bluetooth speaker",
                     R.string.mobile_cast_bluetooth_pair_hint);
@@ -421,6 +438,7 @@ public class CastPickerSheet {
         mMusicName = state.getString(MusicCastBridgeProtocol.KEY_NAME, "");
         mMusicTitle = state.getString(MusicCastBridgeProtocol.KEY_TITLE, "");
         mMusicError = state.getString(MusicCastBridgeProtocol.KEY_ERROR);
+        mMusicDestination = state.getString(MusicCastBridgeProtocol.KEY_DESTINATION, "");
         mMusicRoutes.clear();
         ArrayList<Bundle> routes = state.getParcelableArrayList(MusicCastBridgeProtocol.KEY_ROUTES);
         if (routes != null) {
@@ -435,6 +453,12 @@ public class CastPickerSheet {
                             route.getBoolean(MusicCastBridgeProtocol.KEY_ROUTE_SELECTED)));
                 }
             }
+        }
+        mDlnaTargets.clear();
+        ArrayList<Bundle> dlnaTargets =
+                state.getParcelableArrayList(MusicCastBridgeProtocol.KEY_DLNA_DEVICES);
+        if (dlnaTargets != null) {
+            for (Bundle target : dlnaTargets) mDlnaTargets.add(new Bundle(target));
         }
         renderDevices();
     }
@@ -457,6 +481,25 @@ public class CastPickerSheet {
             data.putString(MusicCastBridgeProtocol.KEY_ROUTE_ID, routeId);
             message.setData(data);
         }
+        try {
+            service.send(message);
+        } catch (RemoteException failure) {
+            mMusicService = null;
+            Log.w("CastPickerSheet", "Music cast service is unavailable", failure);
+        }
+    }
+
+    private void sendMusicData(int what, String key, String value) {
+        Messenger service = mMusicService;
+        if (service == null) {
+            bindMusicBridge();
+            return;
+        }
+        Message message = Message.obtain(null, what);
+        message.replyTo = mMusicClient;
+        Bundle data = new Bundle();
+        data.putString(key, value);
+        message.setData(data);
         try {
             service.send(message);
         } catch (RemoteException failure) {

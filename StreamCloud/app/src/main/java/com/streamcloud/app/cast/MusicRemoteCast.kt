@@ -62,8 +62,14 @@ object MusicRemoteCast {
             val session: CastSession,
             val routeId: String,
             val name: String,
+            val playerOverride: Player? = null,
+            val currentTrackProvider: (() -> Triple<String, String, String>?)? = null,
         ) : Destination
-        data class Dlna(val device: DlnaDevice) : Destination
+        data class Dlna(
+            val device: DlnaDevice,
+            val playerOverride: Player? = null,
+            val currentTrackProvider: (() -> Triple<String, String, String>?)? = null,
+        ) : Destination
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -94,6 +100,8 @@ object MusicRemoteCast {
         artist: String = "",
         album: String = "",
         artworkUrl: String? = null,
+        playerOverride: Player? = null,
+        currentTrackProvider: (() -> Triple<String, String, String>?)? = null,
     ) {
         val generation = transitionGeneration.incrementAndGet()
         connectJob?.cancel()
@@ -125,14 +133,20 @@ object MusicRemoteCast {
                             contentType = source.mimeType,
                             mediaType = com.google.android.gms.cast.MediaMetadata.MEDIA_TYPE_MUSIC_TRACK,
                         )
-                        MusicController.get(appContext).pause()
+                         (playerOverride ?: MusicController.get(appContext)).pause()
                     }
                     if (!isCurrent(generation)) return@launch
                     activeContext = appContext
                     pendingGoogleDestination = null
                     pendingGoogleContext = null
-                    activeDestination = Destination.Google(session, route.id, route.name.toString())
-                    observeMusicQueue(appContext)
+                    activeDestination = Destination.Google(
+                        session = session,
+                        routeId = route.id,
+                        name = route.name.toString(),
+                        playerOverride = playerOverride,
+                        currentTrackProvider = currentTrackProvider,
+                    )
+                    observeMusicQueue(appContext, playerOverride, currentTrackProvider)
                     observeActiveGoogleSession(appContext, session)
                     publishTrack(
                         destination = DestinationType.GoogleCast,
@@ -172,6 +186,8 @@ object MusicRemoteCast {
         artist: String = "",
         album: String = "",
         artworkUrl: String? = null,
+        playerOverride: Player? = null,
+        currentTrackProvider: (() -> Triple<String, String, String>?)? = null,
     ) {
         val generation = transitionGeneration.incrementAndGet()
         connectJob?.cancel()
@@ -202,10 +218,10 @@ object MusicRemoteCast {
                 if (!isCurrent(generation)) return@launch
                 DlnaRepository.selectDevice(device)
                 DlnaRepository.startPolling()
-                pausePhonePlayback(context.applicationContext)
+                pausePhonePlayback(context.applicationContext, playerOverride)
                 activeContext = context.applicationContext
-                activeDestination = Destination.Dlna(device)
-                observeMusicQueue(context.applicationContext)
+                activeDestination = Destination.Dlna(device, playerOverride, currentTrackProvider)
+                observeMusicQueue(context.applicationContext, playerOverride, currentTrackProvider)
                 publishTrack(
                     destination = DestinationType.Dlna,
                     deviceName = device.name,
@@ -280,7 +296,7 @@ object MusicRemoteCast {
                                 contentType = source.mimeType,
                                 mediaType = com.google.android.gms.cast.MediaMetadata.MEDIA_TYPE_MUSIC_TRACK,
                             )
-                            MusicController.get(appContext).pause()
+                             (destination.playerOverride ?: MusicController.get(appContext)).pause()
                         }
                         if (
                             !isCurrent(generation) ||
@@ -326,7 +342,10 @@ object MusicRemoteCast {
                                 !isCurrent(generation) ||
                                 activeDestination != destination
                             ) return@withLock
-                            pausePhonePlayback(context.applicationContext)
+                             pausePhonePlayback(
+                                 context.applicationContext,
+                                 destination.playerOverride,
+                             )
                             publishTrack(
                                 destination = DestinationType.Dlna,
                                 deviceName = destination.device.name,
@@ -359,13 +378,18 @@ object MusicRemoteCast {
         scope.launch {
             transitionMutex.withLock {
                 val context = activeContext
+                val playerOverride = when (val destination = activeDestination) {
+                    is Destination.Google -> destination.playerOverride
+                    is Destination.Dlna -> destination.playerOverride
+                    null -> null
+                }
                 stopActiveDestination()
                 if (!isCurrent(generation)) return@launch
                 CastProxyServer.stop()
                 _state.value = State.Idle
                 if (resumeOnPhone && context != null) {
                     withContext(Dispatchers.Main) {
-                        MusicController.get(context).play()
+                        (playerOverride ?: MusicController.get(context)).play()
                     }
                 }
             }
@@ -432,6 +456,7 @@ object MusicRemoteCast {
         context: Context,
         route: MediaRouter.RouteInfo,
         onSelected: () -> Unit,
+        playerOverride: Player? = null,
     ) {
         val generation = transitionGeneration.incrementAndGet()
         connectJob?.cancel()
@@ -444,7 +469,7 @@ object MusicRemoteCast {
                 withContext(Dispatchers.Main) {
                     if (!isCurrent(generation)) return@withContext
                     MediaRouter.getInstance(context.applicationContext).selectRoute(route)
-                    MusicController.get(context.applicationContext).play()
+                    (playerOverride ?: MusicController.get(context.applicationContext)).play()
                     onSelected()
                 }
             }
@@ -705,14 +730,28 @@ object MusicRemoteCast {
         }
     }
 
-    private suspend fun observeMusicQueue(context: Context) {
+    private suspend fun observeMusicQueue(
+        context: Context,
+        playerOverride: Player? = null,
+        currentTrackProvider: (() -> Triple<String, String, String>?)? = null,
+    ) {
         removeMusicQueueObserver()
-        val controller = MusicController.get(context)
+        val controller = playerOverride ?: MusicController.get(context)
         val listener = object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 val item = mediaItem ?: return
                 if (activeDestination == null) return
                 controller.pause()
+                val providedTrack = runCatching { currentTrackProvider?.invoke() }.getOrNull()
+                if (providedTrack != null) {
+                    updateTrack(
+                        context = context,
+                        videoId = providedTrack.first,
+                        title = providedTrack.second,
+                        watchUrl = providedTrack.third,
+                    )
+                    return
+                }
                 val mediaId = item.mediaId
                 val videoId = if (mediaId.startsWith("http")) {
                     mediaId.substringAfter("v=", "").substringBefore("&")
@@ -758,9 +797,9 @@ object MusicRemoteCast {
         if (isCurrent(generation)) _state.value = State.Error(message)
     }
 
-    private suspend fun pausePhonePlayback(context: Context) {
+    private suspend fun pausePhonePlayback(context: Context, playerOverride: Player? = null) {
         withContext(Dispatchers.Main) {
-            MusicController.get(context.applicationContext).pause()
+            (playerOverride ?: MusicController.get(context.applicationContext)).pause()
         }
     }
 
