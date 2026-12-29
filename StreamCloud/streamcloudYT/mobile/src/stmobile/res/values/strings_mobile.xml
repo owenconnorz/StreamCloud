@@ -1021,4 +1021,5 @@
     <string name="mobile_notifications_history_deleted">Removed from history</string>
     <string name="mobile_mini_needs_keep_activities">The mini player needs Don\'t keep activities turned off in Developer options</string>
     <string name="mobile_search_no_voice">No voice input app on this phone. Install Google or another voice typing app to search by voice.</string>
+    <string name="mobile_choose_music_source">Choose music source</string>
 </resources>
