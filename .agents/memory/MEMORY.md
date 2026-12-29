@@ -46,6 +46,6 @@
 - [Adult-site native playback](adult-website-native-playback.md) — Use only provider-declared streams; keep preview clips and external host players on the official page.
 - [TV UI reference](tv-ui-reference.md) — Keep the TV hero artwork full-screen behind shelves; preserve palette-matched focus, profile cards, and remote navigation.
 - [Continue Watching source cache](continue-watching-source-cache.md) — Reuse recent local links only for resumes; keep the cache profile-scoped, short-lived, and backed by fresh provider fallback.
-- [Embedded YouTube clients](meetube-phone-youtube.md) — Keep phone and TV YouTube clients branded as StreamCloud; leave Music and Movies unchanged and preserve GPL notices.
 - [MeeTune TV integration](meetune-tv-integration.md) — Bundle MeeTube TV’s MeeTune screen in StreamCloud TV and use its own sign-in when launched from Music.
+- [MeeTune mobile Music](meetune-mobile-music.md) — Route phone Music to MeeTune, keep the “YouTube Music” picker label, and share phone YouTube sign-in.
 - [WebView per process](youtube-process-webview.md) — a second app process needs its own WebView data directory, or sign-in fails at runtime only

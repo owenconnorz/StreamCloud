@@ -180,8 +180,8 @@ fun MusicScreen(
                             context.startActivity(
                                 android.content.Intent().setClassName(
                                     context.packageName,
-                                    "com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity",
-                                ),
+                                    "com.nuvio.tv.MainActivity",
+                                ).putExtra("streamcloud_mobile_music", !isTv),
                             )
                             (context as? android.app.Activity)?.finish()
                         }

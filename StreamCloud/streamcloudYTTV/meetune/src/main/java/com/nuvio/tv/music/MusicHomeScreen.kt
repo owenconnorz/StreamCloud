@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -68,6 +69,7 @@ internal fun MusicHomeScreen(
     onPlayMix: (MusicCuratedMix) -> Unit = {},
     onOpenLocalPlaylist: (StoredPlaylist) -> Unit = {},
     onOpenAccountPlaylist: (MusicAccountPlaylist) -> Unit = {},
+    mobileMode: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val hasPersonal = !state.curation.isEmpty || recentSongs.isNotEmpty() ||
@@ -94,6 +96,7 @@ internal fun MusicHomeScreen(
             onPlayMix = onPlayMix,
             onOpenLocalPlaylist = onOpenLocalPlaylist,
             onOpenAccountPlaylist = onOpenAccountPlaylist,
+            mobileMode = mobileMode,
             modifier = modifier
         )
     }
@@ -112,6 +115,7 @@ private fun MusicHomeFeed(
     onPlayMix: (MusicCuratedMix) -> Unit,
     onOpenLocalPlaylist: (StoredPlaylist) -> Unit,
     onOpenAccountPlaylist: (MusicAccountPlaylist) -> Unit,
+    mobileMode: Boolean,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -147,8 +151,11 @@ private fun MusicHomeFeed(
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxSize().onFocusChanged { if (it.hasFocus) entered = true },
-        contentPadding = PaddingValues(top = 22.dp, bottom = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        contentPadding = PaddingValues(
+            top = if (mobileMode) 10.dp else 22.dp,
+            bottom = if (mobileMode) 14.dp else 18.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(if (mobileMode) 20.dp else 18.dp)
     ) {
         if (heroShelf != null && heroItem != null) {
             item(key = "hero") {
@@ -160,7 +167,8 @@ private fun MusicHomeFeed(
                         // A card that carries a playlist/mix id opens as that full queue;
                         // [onShelfItemClick] also plays a plain track card directly.
                         onShelfItemClick(heroShelf, 0)
-                    }
+                    },
+                    mobileMode = mobileMode
                 )
             }
         }
@@ -417,7 +425,8 @@ private fun MusicHero(
     shelf: HomeShelf,
     item: ShelfItem,
     onClick: () -> Unit,
-    onPlay: () -> Unit
+    onPlay: () -> Unit,
+    mobileMode: Boolean
 ) {
     val colors = musicAuroraColors(item.thumbnailUrl ?: item.title)
     val shelfSubtitle = shelf.subtitle.withoutMusicServiceBrand()
@@ -426,13 +435,86 @@ private fun MusicHero(
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 26.dp)
+            .padding(horizontal = if (mobileMode) 16.dp else 26.dp)
             .clip(RoundedCornerShape(19.dp))
             .tintOnFocus(item.thumbnailUrl, item.videoId)
             .background(MusicPalette.ink.copy(alpha = 0.06f))
             .border(1.dp, MusicPalette.ink.copy(alpha = 0.08f), RoundedCornerShape(19.dp))
-            .padding(horizontal = 18.dp, vertical = 18.dp)
+            .padding(horizontal = if (mobileMode) 16.dp else 18.dp, vertical = if (mobileMode) 16.dp else 18.dp)
     ) {
+        if (mobileMode) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth(0.72f)
+                            .aspectRatio(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        MusicVinyl(
+                            colors = colors,
+                            modifier = Modifier.fillMaxSize(0.88f).offset(x = 31.dp, y = 3.dp),
+                            spinning = true
+                        )
+                        MusicArtwork(
+                            url = item.thumbnailUrl,
+                            modifier = Modifier.fillMaxWidth(0.82f).aspectRatio(1f),
+                            cornerRadius = 14.dp,
+                            iconSize = 42.dp,
+                            artworkPx = 900
+                        )
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    MusicTag(
+                        text = if (item.isVideo) stringResource(R.string.music_p2_video) else stringResource(R.string.music_p2_featured),
+                        color = MusicPalette.accentTeal
+                    )
+                    if (shelfSubtitle.isNotBlank()) MusicTag(shelfSubtitle)
+                }
+                Text(
+                    text = item.title,
+                    color = MusicPalette.text,
+                    fontFamily = MusicDisplay,
+                    fontSize = 28.sp,
+                    lineHeight = 31.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (heroSubtitle.isNotBlank()) {
+                    Text(
+                        text = heroSubtitle,
+                        color = MusicPalette.textSecondary,
+                        fontSize = 13.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    HeroAction(
+                        icon = Icons.Default.PlayArrow,
+                        label = if (item.videoId != null) stringResource(R.string.music_action_play) else stringResource(R.string.music_p2_open),
+                        primary = true,
+                        onClick = onPlay
+                    )
+                    if (item.browseId != null) {
+                        HeroAction(
+                            icon = Icons.Default.ChevronRight,
+                            label = stringResource(R.string.music_p2_details),
+                            primary = false,
+                            onClick = onClick
+                        )
+                    }
+                }
+            }
+        } else {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(21.dp)
@@ -518,6 +600,7 @@ private fun MusicHero(
                     }
                 }
             }
+        }
         }
     }
 }

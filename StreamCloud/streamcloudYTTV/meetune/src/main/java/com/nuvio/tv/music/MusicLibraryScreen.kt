@@ -93,6 +93,7 @@ internal fun MusicLibraryScreen(
     onOpenPlaylist: (StoredPlaylist) -> Unit,
     onOpenDownloads: () -> Unit,
     onPlayDownloaded: (List<Song>, Int) -> Unit,
+    mobileMode: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val playback by MusicPlayer.stableState.collectAsState()
@@ -104,6 +105,34 @@ internal fun MusicLibraryScreen(
     val downloadedSongs = remember(downloads.completed) { downloads.completed.map { it.song } }
     val likedCount = liked.size + accountLiked.size
     val playlistCount = playlists.size + accountPlaylists.size
+
+    if (mobileMode) {
+        MusicMobileLibraryScreen(
+            liked = liked,
+            recents = recents,
+            playlists = playlists,
+            accountName = accountName,
+            accountLiked = accountLiked,
+            accountPlaylists = accountPlaylists,
+            accountLoading = accountLoading,
+            downloadedSongs = downloadedSongs,
+            filter = filter,
+            onFilterChange = { filter = it },
+            onRefreshAccount = onRefreshAccount,
+            onManageAccount = onManageAccount,
+            onPlayAccountLiked = onPlayAccountLiked,
+            onOpenAccountPlaylist = onOpenAccountPlaylist,
+            onCreatePlaylist = onCreatePlaylist,
+            onPlayLiked = onPlayLiked,
+            onPlayRecents = onPlayRecents,
+            onOpenPlaylist = onOpenPlaylist,
+            onOpenDownloads = onOpenDownloads,
+            onPlayDownloaded = onPlayDownloaded,
+            playback = playback,
+            modifier = modifier
+        )
+        return
+    }
 
     LaunchedEffect(filter) {
         runCatching { contentState.animateScrollToItem(0) }
@@ -528,6 +557,196 @@ internal fun MusicLibraryScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MusicMobileLibraryScreen(
+    liked: List<Song>,
+    recents: List<Song>,
+    playlists: List<StoredPlaylist>,
+    accountName: String?,
+    accountLiked: List<Song>,
+    accountPlaylists: List<MusicAccountPlaylist>,
+    accountLoading: Boolean,
+    downloadedSongs: List<Song>,
+    filter: LibraryFilter,
+    onFilterChange: (LibraryFilter) -> Unit,
+    onRefreshAccount: () -> Unit,
+    onManageAccount: () -> Unit,
+    onPlayAccountLiked: (Int) -> Unit,
+    onOpenAccountPlaylist: (MusicAccountPlaylist) -> Unit,
+    onCreatePlaylist: () -> Unit,
+    onPlayLiked: (Int) -> Unit,
+    onPlayRecents: (Int) -> Unit,
+    onOpenPlaylist: (StoredPlaylist) -> Unit,
+    onOpenDownloads: () -> Unit,
+    onPlayDownloaded: (List<Song>, Int) -> Unit,
+    playback: MusicPlayer.State,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp)) {
+        Text(
+            stringResource(R.string.music_tab_library),
+            color = MusicPalette.text,
+            fontFamily = MusicDisplay,
+            fontSize = 30.sp,
+            lineHeight = 34.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.height(10.dp))
+        LibraryRailAccount(
+            accountName = accountName,
+            onSignIn = onManageAccount,
+            onManage = onManageAccount
+        )
+        if (accountName != null) {
+            Spacer(Modifier.height(6.dp))
+            LibraryActionButton(
+                icon = Icons.Default.Refresh,
+                label = if (accountLoading) stringResource(R.string.music_p2_refreshing) else stringResource(R.string.music_p2_refresh_youtube_music),
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onRefreshAccount
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        androidx.compose.foundation.lazy.LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            contentPadding = PaddingValues(vertical = 2.dp)
+        ) {
+            itemsIndexed(LibraryFilter.values().toList()) { _, item ->
+                val selected = item == filter
+                Text(
+                    stringResource(item.labelRes),
+                    color = if (selected) MusicPalette.background else MusicPalette.textSecondary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(if (selected) MusicPalette.accent else MusicPalette.surface)
+                        .clickable { onFilterChange(item) }
+                        .padding(horizontal = 13.dp, vertical = 10.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(7.dp))
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 18.dp)
+        ) {
+            when (filter) {
+                LibraryFilter.RECENTS -> {
+                    item {
+                        MobileLibraryHeader(
+                            title = stringResource(R.string.music_section_recently_played),
+                            action = stringResource(R.string.music_action_play_all).takeIf { recents.isNotEmpty() },
+                            onAction = { onPlayRecents(0) }
+                        )
+                    }
+                    if (recents.isEmpty()) item { LibraryHint(Icons.Default.Schedule, stringResource(R.string.music_p2_tracks_you_play_will_appear), 0.dp) }
+                    itemsIndexed(recents, key = { index, song -> "mobile-recent:${song.videoId}#$index" }) { index, song ->
+                        MusicTrackRow(song, index, playback.song?.videoId == song.videoId, playback.isPlaying && playback.song?.videoId == song.videoId, { onPlayRecents(index) }, Modifier.fillMaxWidth())
+                    }
+                }
+                LibraryFilter.LIKED -> {
+                    if (accountName != null) {
+                        item { MobileLibraryHeader(stringResource(R.string.music_section_liked_youtube), null, {}) }
+                        if (accountLoading && accountLiked.isEmpty()) {
+                            item { LibraryHint(Icons.Default.AccountCircle, stringResource(R.string.music_p2_loading_your_youtube_music_likes), 0.dp) }
+                        } else {
+                            itemsIndexed(accountLiked, key = { index, song -> "mobile-account-liked:${song.videoId}#$index" }) { index, song ->
+                                MusicTrackRow(song, index, playback.song?.videoId == song.videoId, playback.isPlaying && playback.song?.videoId == song.videoId, { onPlayAccountLiked(index) }, Modifier.fillMaxWidth())
+                            }
+                        }
+                    }
+                    item { MobileLibraryHeader(stringResource(R.string.music_p2_liked_songs), null, {}) }
+                    itemsIndexed(liked, key = { index, song -> "mobile-liked:${song.videoId}#$index" }) { index, song ->
+                        MusicTrackRow(song, index, playback.song?.videoId == song.videoId, playback.isPlaying && playback.song?.videoId == song.videoId, { onPlayLiked(index) }, Modifier.fillMaxWidth())
+                    }
+                    if (liked.isEmpty() && accountLiked.isEmpty()) item { LibraryHint(Icons.Default.Favorite, stringResource(R.string.music_p2_songs_you_like_heart), 0.dp) }
+                }
+                LibraryFilter.PLAYLISTS -> {
+                    item {
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(stringResource(R.string.music_section_playlists), color = MusicPalette.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            LibraryActionButton(Icons.Default.Add, stringResource(R.string.music_action_new_playlist), onClick = onCreatePlaylist)
+                        }
+                    }
+                    accountPlaylists.forEach { playlist ->
+                        item(key = "mobile-account-playlist:${playlist.id}") {
+                            MobileLibraryRow(
+                                title = playlist.title,
+                                subtitle = playlist.count?.let { "$it tracks" } ?: stringResource(R.string.music_screen_playlist),
+                                artwork = playlist.thumbnailUrl,
+                                onClick = { onOpenAccountPlaylist(playlist) }
+                            )
+                        }
+                    }
+                    playlists.forEach { playlist ->
+                        item(key = "mobile-local-playlist:${playlist.id}") {
+                            MobileLibraryRow(
+                                title = playlist.name,
+                                subtitle = pluralStringResource(R.plurals.music_track_count, playlist.songs.size, playlist.songs.size),
+                                artwork = playlist.songs.firstOrNull()?.thumbnailUrl,
+                                onClick = { onOpenPlaylist(playlist) }
+                            )
+                        }
+                    }
+                }
+                LibraryFilter.DOWNLOADS -> {
+                    item {
+                        MobileLibraryHeader(
+                            title = stringResource(R.string.music_downloads_title),
+                            action = stringResource(R.string.music_action_open_downloads),
+                            onAction = onOpenDownloads
+                        )
+                    }
+                    itemsIndexed(downloadedSongs, key = { index, song -> "mobile-download:${song.videoId}#$index" }) { index, song ->
+                        MusicTrackRow(song, index, playback.song?.videoId == song.videoId, playback.isPlaying && playback.song?.videoId == song.videoId, { onPlayDownloaded(downloadedSongs, index) }, Modifier.fillMaxWidth())
+                    }
+                    if (downloadedSongs.isEmpty()) {
+                        item { LibraryHint(Icons.Default.Download, stringResource(R.string.music_p2_nothing_downloaded_yet), 0.dp) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MobileLibraryHeader(title: String, action: String?, onAction: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, color = MusicPalette.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        if (action != null) {
+            Text(
+                action,
+                color = MusicPalette.accent,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clickable(onClick = onAction).padding(8.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MobileLibraryRow(title: String, subtitle: String, artwork: String?, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            .background(MusicPalette.surface).clickable(onClick = onClick)
+            .padding(9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        MusicArtwork(artwork, Modifier.size(44.dp), 8.dp, 18.dp, 240)
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Text(title, color = MusicPalette.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, color = MusicPalette.textSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        androidx.tv.material3.Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MusicPalette.textMuted)
     }
 }
 
