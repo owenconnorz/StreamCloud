@@ -6,6 +6,17 @@ internal const val WATCH_COMPLETION_THRESHOLD = 0.95
 internal const val RESTART_PROMPT_MIN_POSITION_MS = 60_000L
 internal const val CONTINUE_WATCHING_MARKER_POSITION_MS = 5_001L
 
+internal data class PlaybackProgressSample(
+    val positionMs: Long,
+    val durationMs: Long,
+    val playbackEnded: Boolean = false,
+)
+
+internal fun preferredPlaybackProgressSample(
+    local: PlaybackProgressSample,
+    remote: PlaybackProgressSample?,
+): PlaybackProgressSample = remote ?: local
+
 internal fun restartPromptPosition(
     key: WatchProgressKey?,
     restoredPositionMs: Long?,

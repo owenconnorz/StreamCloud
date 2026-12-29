@@ -136,6 +136,53 @@ private val playerClockDateFormatter = SimpleDateFormat("EEE, d MMM", Locale.get
 private const val TORRENT_PLAYBACK_RETRY_DELAY_MS = 900L
 private const val RESTART_PROMPT_COUNTDOWN_SECONDS = 7
 
+private fun normalizedPlaybackTitle(value: String): String =
+    value.trim().lowercase(Locale.ROOT).filter(Char::isLetterOrDigit)
+
+private suspend fun remotePlaybackProgressSample(
+    context: Context,
+    expectedTitle: String,
+): PlaybackProgressSample? = withContext(Dispatchers.Main.immediate) {
+    val appContext = context.applicationContext
+    val castClient = runCatching {
+        com.google.android.gms.cast.framework.CastContext
+            .getSharedInstance(appContext)
+            .sessionManager
+            .currentCastSession
+            ?.remoteMediaClient
+    }.getOrNull()
+    val castStatus = castClient?.mediaStatus
+    val castInfo = castClient?.mediaInfo
+    val expectedTitleKey = normalizedPlaybackTitle(expectedTitle)
+    val castTitleKey = castInfo?.metadata
+        ?.getString(com.google.android.gms.cast.MediaMetadata.KEY_TITLE)
+        .orEmpty()
+        .let(::normalizedPlaybackTitle)
+    if (
+        castStatus != null &&
+        expectedTitleKey.isNotBlank() &&
+        castTitleKey == expectedTitleKey
+    ) {
+        val durationMs = castInfo?.streamDuration?.takeIf { it > 0L } ?: 0L
+        return@withContext PlaybackProgressSample(
+            positionMs = castStatus.streamPosition.coerceAtLeast(0L),
+            durationMs = durationMs,
+            playbackEnded = castStatus.playerState ==
+                com.google.android.gms.cast.MediaStatus.PLAYER_STATE_IDLE &&
+                castStatus.idleReason ==
+                com.google.android.gms.cast.MediaStatus.IDLE_REASON_FINISHED,
+        )
+    }
+
+    if (com.streamcloud.app.cast.dlna.DlnaRepository.selectedDevice.value != null) {
+        return@withContext PlaybackProgressSample(
+            positionMs = com.streamcloud.app.cast.dlna.DlnaRepository.positionMs.value.coerceAtLeast(0L),
+            durationMs = com.streamcloud.app.cast.dlna.DlnaRepository.durationMs.value.coerceAtLeast(0L),
+        )
+    }
+    null
+}
+
 private suspend fun playbackLibraryDb(context: Context): LibraryDb {
     val appContext = context.applicationContext
     val services = ServiceLocator.get(appContext)
@@ -670,18 +717,28 @@ fun NativePlayerScreen(
     suspend fun persistWatchProgressSnapshot(
         currentPlayer: Player?,
         flushSync: Boolean = false,
+        playbackSample: PlaybackProgressSample? = null,
     ) {
         val key = progressKey ?: return
         val player = currentPlayer ?: return
         progressSnapshotMutex.withLock {
-            val positionMs = player.currentPosition.coerceAtLeast(0L)
-            val durationMs = player.duration.coerceAtLeast(0L)
-            val playbackEnded = player.playbackState == Player.STATE_ENDED
+            val sample = playbackSample ?: preferredPlaybackProgressSample(
+                local = PlaybackProgressSample(
+                    positionMs = player.currentPosition.coerceAtLeast(0L),
+                    durationMs = player.duration.coerceAtLeast(0L),
+                    playbackEnded = player.playbackState == Player.STATE_ENDED,
+                ),
+                remote = if (anyDeviceCasting) {
+                    remotePlaybackProgressSample(playerAppContext, title)
+                } else {
+                    null
+                },
+            )
             if (
                 !shouldPersistWatchProgress(
-                    positionMs = positionMs,
-                    durationMs = durationMs,
-                    playbackEnded = playbackEnded,
+                    positionMs = sample.positionMs,
+                    durationMs = sample.durationMs,
+                    playbackEnded = sample.playbackEnded,
                     completionHandled = completionHandled.get(),
                 )
             ) {
@@ -701,8 +758,8 @@ fun NativePlayerScreen(
                     title = key.title,
                     posterUrl = key.posterUrl,
                     mediaType = key.mediaType,
-                    positionMs = positionMs,
-                    durationMs = durationMs.takeIf { it > 0L } ?: existing?.durationMs ?: 0L,
+                    positionMs = sample.positionMs,
+                    durationMs = sample.durationMs.takeIf { it > 0L } ?: existing?.durationMs ?: 0L,
                     updatedAt = System.currentTimeMillis(),
                     sourceRoute = key.sourceRoute,
                     seasonNumber = key.seasonNumber ?: 0,
@@ -889,7 +946,7 @@ fun NativePlayerScreen(
         }
     }
 
-    LaunchedEffect(ex, progressKey, completionTarget, completionHandled) {
+    LaunchedEffect(ex, progressKey, completionTarget, completionHandled, anyDeviceCasting, title) {
         ex ?: return@LaunchedEffect
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(p: Boolean) {
@@ -1086,19 +1143,38 @@ fun NativePlayerScreen(
     var showCastDialog by remember { mutableStateOf(false) }
     // Watch progress persistence
     if (progressKey != null) {
-        LaunchedEffect(ex, progressKey, completionTarget, completionHandled) {
+        LaunchedEffect(ex, progressKey, completionTarget, completionHandled, anyDeviceCasting, title) {
             val currentPlayer = ex ?: return@LaunchedEffect
             while (true) {
                 delay(5_000)
-                val positionMs = currentPlayer.currentPosition.coerceAtLeast(0L)
-                val durationMs = currentPlayer.duration.coerceAtLeast(0L)
-                val playbackEnded = currentPlayer.playbackState == Player.STATE_ENDED
-                if (playbackReachedWatchCompletion(positionMs, durationMs, playbackEnded)) {
-                    markCompletedPlayback(completionTarget)
-                }
                 try {
+                    val remoteSample = if (anyDeviceCasting) {
+                        remotePlaybackProgressSample(playerAppContext, title)
+                    } else {
+                        null
+                    }
+                    val sample = preferredPlaybackProgressSample(
+                        local = PlaybackProgressSample(
+                            positionMs = currentPlayer.currentPosition.coerceAtLeast(0L),
+                            durationMs = currentPlayer.duration.coerceAtLeast(0L),
+                            playbackEnded = currentPlayer.playbackState == Player.STATE_ENDED,
+                        ),
+                        remote = remoteSample,
+                    )
+                    if (
+                        playbackReachedWatchCompletion(
+                            sample.positionMs,
+                            sample.durationMs,
+                            sample.playbackEnded,
+                        )
+                    ) {
+                        markCompletedPlayback(completionTarget)
+                    }
                     withContext(Dispatchers.IO) {
-                        persistWatchProgressSnapshot(currentPlayer)
+                        persistWatchProgressSnapshot(
+                            currentPlayer = currentPlayer,
+                            playbackSample = sample,
+                        )
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -1107,7 +1183,7 @@ fun NativePlayerScreen(
                 }
             }
         }
-        DisposableEffect(ex, progressKey) {
+        DisposableEffect(ex, progressKey, anyDeviceCasting, title) {
             onDispose {
                 val cur = ex
                 if (cur != null) {
