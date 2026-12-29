@@ -411,7 +411,7 @@ class StreamCloudMusicSongMenuBase {
                     .putExtra(StreamCloudMusicActivity.EXTRA_MUSIC_SUBTITLE, playing.getAuthor())
                     .putExtra(
                             StreamCloudMusicActivity.EXTRA_MUSIC_THUMBNAIL,
-                            playing.getThumbnailUrl()
+                            playing.getCardImageUrl()
                     );
         }
         activity.startActivity(launch);
