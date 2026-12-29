@@ -1,5 +1,8 @@
 <resources>
     <!-- Keep upstream resource files in place while the app uses canonical StreamCloud resource IDs. -->
+    <item type="id" name="streamcloud_music_brand_name" />
+    <item type="id" name="streamcloud_music_cover_source" />
+
     <string name="mobile_settings_streamcloud_music_on_summary">@string/mobile_settings_meetune_on_summary</string>
     <string name="mobile_player_open_streamcloud_music">@string/mobile_player_open_meetune</string>
     <string name="mobile_settings_transfer_streamcloud">@string/mobile_settings_transfer_meetube</string>
