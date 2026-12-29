@@ -890,6 +890,12 @@ fun NativePlayerScreen(
     }
 
     var isPlaying         by remember { mutableStateOf(true) }
+    var isBuffering       by remember(ex) {
+        mutableStateOf(ex?.playbackState == Player.STATE_BUFFERING)
+    }
+    var bufferedPercent   by remember(ex) {
+        mutableIntStateOf(ex?.bufferedPercentage?.coerceIn(0, 100) ?: 0)
+    }
     var positionMs        by remember { mutableStateOf(0L) }
     var durationMs        by remember { mutableStateOf(0L) }
     var progressBarFocused by remember { mutableStateOf(false) }
@@ -981,6 +987,8 @@ fun NativePlayerScreen(
                 }
             }
             override fun onPlaybackStateChanged(state: Int) {
+                isBuffering = state == Player.STATE_BUFFERING
+                bufferedPercent = ex.bufferedPercentage.coerceIn(0, 100)
                 durationMs = ex.duration.coerceAtLeast(0L)
                 playbackEnded = state == Player.STATE_ENDED
                 if (state == Player.STATE_READY && progressKey != null) {
@@ -1133,6 +1141,8 @@ fun NativePlayerScreen(
                 positionMs = ex.currentPosition.coerceAtLeast(0L)
                 durationMs = ex.duration.coerceAtLeast(0L)
                 isPlaying  = ex.isPlaying
+                isBuffering = ex.playbackState == Player.STATE_BUFFERING
+                bufferedPercent = ex.bufferedPercentage.coerceIn(0, 100)
                 delay(if (isTv) 1_000 else 500)
             }
         } finally {
@@ -2022,8 +2032,8 @@ fun NativePlayerScreen(
 
         // ── Pause artwork overlay ─────────────────────────────────────────
         AnimatedVisibility(
-            visible = !isPlaying && !controlsVisible && !needsWebView && !anyDeviceCasting &&
-                !showNextEpisodeDialog,
+            visible = !isPlaying && !isBuffering && !controlsVisible && !needsWebView &&
+                !anyDeviceCasting && !showNextEpisodeDialog,
             enter = fadeIn(tween(400)), exit = fadeOut(tween(300)),
         ) {
             PauseArtworkOverlay(
@@ -2037,6 +2047,40 @@ fun NativePlayerScreen(
                 isTv = isTv,
                 modifier = Modifier.fillMaxSize(),
             )
+        }
+
+        // Show an explicit rebuffering status instead of leaving the paused
+        // artwork on screen, which can look like playback has stopped.
+        AnimatedVisibility(
+            visible = isBuffering && !needsWebView && !anyDeviceCasting &&
+                playbackError == null && !showNextEpisodeDialog,
+            enter = fadeIn(tween(120)),
+            exit = fadeOut(tween(180)),
+            modifier = Modifier.align(Alignment.Center),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = Color.Black.copy(alpha = 0.78f),
+                tonalElevation = 8.dp,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(28.dp),
+                        color = Color.White,
+                        strokeWidth = 3.dp,
+                    )
+                    Text(
+                        text = "Buffering · $bufferedPercent% loaded",
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
         }
 
         // ── Player controls overlay ───────────────────────────────────────
@@ -2099,7 +2143,7 @@ fun NativePlayerScreen(
                     }
                 }
 
-                if (!locked && !isTv) {
+                if (!locked && !isTv && !isBuffering) {
                     // Centre playback buttons (mobile only — TV places transport controls in the bottom bar)
                     Row(Modifier.align(Alignment.Center).tvFocusGroup(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(56.dp)) {
