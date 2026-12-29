@@ -14,7 +14,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
-import com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity;
 import com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic;
 import com.newtube.mobile.ui.playback.MobilePlaybackActivity;
 
@@ -115,8 +114,8 @@ public final class UsageStats {
             return;
         }
         Activity activity = sStarted.get(sStarted.size() - 1);
-        boolean music = activity instanceof StreamCloudMusicActivity || (activity instanceof MobilePlaybackActivity
-                && StreamCloudMusic.isMusic(((MobilePlaybackActivity) activity).getVideo()));
+        boolean music = activity instanceof MobilePlaybackActivity
+                && StreamCloudMusic.isMusic(((MobilePlaybackActivity) activity).getVideo());
         sScreen.setKind(music ? MEETUNE : APP);
     }
 

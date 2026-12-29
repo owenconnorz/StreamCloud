@@ -70,8 +70,6 @@ class StreamCloudMusicCore {
         String path = uri.getPath() != null ? uri.getPath() : "";
         String list = uri.getQueryParameter("list");
         String videoId = path.startsWith("/watch") ? uri.getQueryParameter("v") : null;
-        if (path.startsWith("/playlist") && list != null) openOnReturn("VL" + list);
-        else if (path.startsWith("/browse/") || path.startsWith("/channel/")) openOnReturn(uri.getLastPathSegment());
         context.startActivity(new Intent(context, StreamCloudMusicActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         if (videoId != null) {
             MusicApi.Item song = new MusicApi.Item();
@@ -170,9 +168,6 @@ class StreamCloudMusicCore {
     private static final Map<String, String> ART = new HashMap<>();
     /** Songs StreamCloud Music started or queued, by video id: the player's menu (album, artist). */
     private static final Map<String, MusicApi.Item> ITEMS = new HashMap<>();
-    /** A page requested by the music player's menu, opened when StreamCloud Music returns. */
-    @Nullable
-    private static String sOpenOnReturn;
     @Nullable
     private static String sPlaylistId;
     /** Songs put in the queue from StreamCloud Music's menu: they play as Music tracks too. */
@@ -386,9 +381,6 @@ class StreamCloudMusicCore {
 
     /** Home's top chips (Podcasts, Relax, Feel good...), from the last Home loaded. */
     static List<MusicApi.Item> sHomeChips = new ArrayList<>();
-    /** Music screen, handed Home's later shelves as they land. */
-    @Nullable
-    static java.util.function.Consumer<List<StreamCloudMusicAdapter.Row>> sHomeMore;
     /** How many of Home's later pages load: YouTube Music's own Home runs about this long. */
     private static final int HOME_PAGES = 6;
 
@@ -414,7 +406,6 @@ class StreamCloudMusicCore {
                 MAIN.post(() -> {
                     if (sHome != home || rows.isEmpty()) return;
                     home.addAll(rows);
-                    if (sHomeMore != null) sHomeMore.accept(homeRows(app, rows));
                 });
             }
         });
@@ -1079,7 +1070,6 @@ class StreamCloudMusicCore {
         video.title = item.title;
         video.author = artist(item.subtitle);
         PlaybackPresenter.instance(context).openVideo(video);
-        StreamCloudMusicActivity.closeUnderPlayer();
     }
 
     /** Remove from cache: the song's streams the player kept on disk; how many it found (0: none cached). */
@@ -1214,9 +1204,6 @@ class StreamCloudMusicCore {
     private static final int HISTORY_MAX = 200;
 
     /** The music player opened {@code video}: it goes to the top of Music History. */
-    /** The Music screen refreshes when a song lands in History. */
-    @Nullable
-    static Runnable sHistoryChanged;
     @Nullable
     private static String sLastRemembered;
 
@@ -1252,8 +1239,6 @@ class StreamCloudMusicCore {
                 if (o != null && !videoId.equals(o.optString("v"))) now.put(o);
             }
             prefs(context).edit().putString("history", now.toString()).apply();
-            Runnable changed = sHistoryChanged;
-            if (changed != null) MAIN.post(changed);
         } catch (org.json.JSONException ignored) {
         }
     }
@@ -1347,17 +1332,6 @@ class StreamCloudMusicCore {
         });
     }
 
-    static void openOnReturn(String browseId) {
-        sOpenOnReturn = browseId;
-    }
-
-    @Nullable
-    static String takeOpenOnReturn() {
-        String browseId = sOpenOnReturn;
-        sOpenOnReturn = null;
-        return browseId;
-    }
-
     /** A song picked from the music player's Up next stays in the music look. */
     public static void keep(Video video) {
         if (video != null) {
@@ -1378,51 +1352,6 @@ class StreamCloudMusicCore {
     public static String art(Video video) {
         String art = ART.get(video.videoId);
         return art != null ? art : "https://i.ytimg.com/vi/" + video.videoId + "/maxresdefault.jpg";
-    }
-
-    @Nullable
-    private static java.lang.ref.WeakReference<StreamCloudMusicMiniPillBase> sPill;
-    private static final android.graphics.Rect sPillArt = new android.graphics.Rect();
-    private static final android.graphics.Rect sPillText = new android.graphics.Rect();
-
-    @Nullable
-    private static StreamCloudMusicMiniPillBase pill() {
-        StreamCloudMusicMiniPillBase pill = sPill != null ? sPill.get() : null;
-        // only when the music player minimizes into Music, not a YouTube screen over it
-        return pill != null && com.newtube.mobile.ui.playback.MiniPlayerBridge.getMiniHost() instanceof StreamCloudMusicActivity
-                ? pill : null;
-    }
-
-    /** Where the Music pill shows its cover when the player minimizes into it, else null. */
-    @Nullable
-    public static android.graphics.Rect pillArt() {
-        return pill() != null && !sPillArt.isEmpty() ? sPillArt : null;
-    }
-
-    /** Where the pill's title and artist sit (screen pixels); valid with {@link #pillArt()}. */
-    public static android.graphics.Rect pillText() {
-        return sPillText;
-    }
-
-    static void setPill(@Nullable StreamCloudMusicMiniPillBase pill, @Nullable android.graphics.Rect art, @Nullable android.graphics.Rect text) {
-        sPill = pill != null ? new java.lang.ref.WeakReference<>(pill) : null;
-        if (art != null) sPillArt.set(art); else sPillArt.setEmpty();
-        if (text != null) sPillText.set(text); else sPillText.setEmpty();
-    }
-
-    /**
-     * The music player minimizing at {@code f} (0: back up or handed off, 1: landed). The Music pill
-     * comes up after the finger; {@code carried}: the player flies its own cover and name onto it,
-     * so the pill's own stay hidden until it lands.
-     */
-    /** How far the pill's own cover and name have taken over from the player's at flight fraction {@code f}. */
-    public static float handoff(float f) {
-        return Math.max(0f, Math.min(1f, (f - 0.8f) / 0.2f));
-    }
-
-    public static void flyToPill(float f, @Nullable Video video, boolean playing, boolean carried) {
-        StreamCloudMusicMiniPillBase pill = sPill != null ? sPill.get() : null;
-        if (pill != null && (f <= 0f || pill() != null)) pill.fly(f, video, playing, carried);
     }
 
     // ----------------------------------------------------------------------------- settings

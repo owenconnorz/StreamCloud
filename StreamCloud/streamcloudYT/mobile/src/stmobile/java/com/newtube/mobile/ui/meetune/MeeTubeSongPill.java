@@ -30,6 +30,7 @@ import com.newtube.mobile.ui.common.Haptics;
 import com.newtube.mobile.ui.common.Motion;
 import com.newtube.mobile.ui.common.ThemeMode;
 import com.newtube.mobile.ui.playback.MiniPlayerBridge;
+import com.newtube.mobile.ui.playback.MusicProgressRing;
 
 import java.util.Objects;
 
@@ -60,7 +61,7 @@ final class StreamCloudMusicSongPillCore {
         Video video = MiniPlayerBridge.getVideo();
         Object host = MiniPlayerBridge.getMiniHost();
         if (player == null || video == null || !StreamCloudMusic.isMusic(video) || !(host instanceof Activity)
-                || host instanceof StreamCloudMusicActivity || !(sOn || player.getPlayWhenReady())) {
+                || !(sOn || player.getPlayWhenReady())) {
             hide();
             return false;
         }
@@ -99,7 +100,7 @@ final class StreamCloudMusicSongPillCore {
         private final Pill mPill;
         private final ImageView mPlay;
         private final ImageView mArt;
-        private final StreamCloudMusicMiniPill.ProgressRing mRing;
+        private final MusicProgressRing mRing;
         private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         @Nullable
         private String mArtUrl;
@@ -152,7 +153,7 @@ final class StreamCloudMusicSongPillCore {
                 StreamCloudMusic.open(mActivity);
             });
 
-            mRing = new StreamCloudMusicMiniPill.ProgressRing((int) mDp, GlassDrawable.pageInk(activity));
+            mRing = new MusicProgressRing((int) mDp, GlassDrawable.pageInk(activity));
             mPlay = new ImageView(activity);
             mPlay.setBackground(mRing);
             mPlay.setPadding(dp(13), dp(13), dp(13), dp(13));

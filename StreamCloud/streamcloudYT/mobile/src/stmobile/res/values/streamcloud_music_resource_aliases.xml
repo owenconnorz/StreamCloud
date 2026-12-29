@@ -88,7 +88,6 @@
     <style name="Widget.StreamCloud.Loader.Small" parent="@style/Widget.MeeTube.Loader.Small" />
     <style name="Widget.StreamCloud.Switch" parent="@style/Widget.MeeTube.Switch" />
 
-    <item type="layout" name="activity_streamcloud_music">@layout/activity_meetune</item>
     <item type="layout" name="streamcloud_music_card_big">@layout/meetune_card_big</item>
     <item type="layout" name="streamcloud_music_explicit">@layout/meetune_explicit</item>
     <item type="layout" name="streamcloud_music_game_tile">@layout/meetune_game_tile</item>
