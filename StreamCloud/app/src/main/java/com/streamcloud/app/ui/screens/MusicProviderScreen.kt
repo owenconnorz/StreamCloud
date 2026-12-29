@@ -179,7 +179,11 @@ fun MusicScreen(
                     LaunchedEffect(activeProvider, showProviders, sourcePickerWasOpened) {
                         if (!showProviders && sourcePickerWasOpened) {
                             context.startActivity(
-                                StreamCloudMusicRoute.intent(context, isTv),
+                                StreamCloudMusicRoute.intent(
+                                    context,
+                                    isTv,
+                                    spotifyCookie,
+                                ),
                             )
                             (context as? android.app.Activity)?.finish()
                         }

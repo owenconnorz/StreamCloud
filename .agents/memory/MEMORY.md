@@ -35,6 +35,7 @@
 - [App palette scope](app-palette-scope.md) — Use neutral surfaces and the Appearance accent palette app-wide except Music; keep Music and its mini-player artwork-driven.
 - [Plugin management UI references](plugin-management-ui.md) — Keep CloudStream, Nuvio, and Stremio management screens aligned with the supplied mobile/TV reference pages.
 - [Spotify private library actions](spotify-private-library-actions.md) — Spotube-style regular playlist creation; collaborative creation stays on Spotify REST, with separate cooldowns and verified mutations.
+- [Spotify mobile plugin login](spotify-mobile-plugin-login.md) — Treat the user's separate Spotify plugin as bundled app code and reuse Music settings sign-in, not CloudStream auth.
 - [XNXX login sessions](xnxx-login-session.md) — Keep provider verification intact and scope persistent sign-in cookies to on-device XNXX page requests.
 - [TV display mode safety](tv-display-mode-safety.md) — Avoid app-start mode switches; use Android-reported same-resolution modes capped at 60Hz.
 - [TV cold-start performance](tv-cold-start-performance.md) — User reports 13 seconds on TV and a 45-second Movies-home load; validate first-screen and full-load timings on device.
@@ -48,4 +49,3 @@
 - [Continue Watching source cache](continue-watching-source-cache.md) — Reuse recent local links only for resumes; keep the cache profile-scoped, short-lived, and backed by fresh provider fallback.
 - [MeeTune TV integration](meetune-tv-integration.md) — Bundle MeeTube TV’s MeeTune screen in StreamCloud TV and use its own sign-in when launched from Music.
 - [MeeTune mobile Music](meetune-mobile-music.md) — Route phone Music to MeeTune, keep the “YouTube Music” picker label, and share phone YouTube sign-in.
-- [WebView per process](youtube-process-webview.md) — a second app process needs its own WebView data directory, or sign-in fails at runtime only
