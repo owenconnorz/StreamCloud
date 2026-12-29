@@ -31,6 +31,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
@@ -69,6 +70,7 @@ fun MusicScreen(
     onSpotifyPlaylistClick: (String, String) -> Unit = { _, _ -> },
     openSourcePickerRequest: Int = 0,
     onSourcePickerRequestConsumed: (Int) -> Unit = {},
+    transparentBackground: Boolean = false,
 ) {
     val context = LocalContext.current
     val services = remember(context) { ServiceLocator.get(context) }
@@ -149,7 +151,11 @@ fun MusicScreen(
         }
     }
     Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+        Modifier.fillMaxSize()
+            .background(
+                if (transparentBackground) Color.Transparent
+                else MaterialTheme.colorScheme.background,
+            )
             .statusBarsPadding(),
     ) {
         if (!inlineMusicPicker) {

@@ -43,6 +43,7 @@ class MusicSourcePickerActivity : AppCompatActivity() {
                     if (collectionId == null) {
                         MusicScreen(
                             openSourcePickerRequest = 1,
+                            transparentBackground = true,
                             onSpotifyPlaylistClick = { id, title ->
                                 collectionId = id
                                 collectionTitle = title

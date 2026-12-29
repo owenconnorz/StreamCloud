@@ -73,7 +73,7 @@
             android:name=".ui.MusicSourcePickerActivity"
             android:exported="false"
             android:label="Music sources"
-            android:theme="@style/Theme.StreamCloud"
+            android:theme="@style/Theme.StreamCloud.MusicSourcePicker"
             android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|uiMode" />
 
         <activity
