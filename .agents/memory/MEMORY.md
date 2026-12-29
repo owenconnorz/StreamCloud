@@ -49,3 +49,4 @@
 - [Continue Watching source cache](continue-watching-source-cache.md) — Reuse recent local links only for resumes; keep the cache profile-scoped, short-lived, and backed by fresh provider fallback.
 - [MeeTune TV integration](meetune-tv-integration.md) — Bundle MeeTube TV’s MeeTune screen in StreamCloud TV and use its own sign-in when launched from Music.
 - [MeeTune mobile Music](meetune-mobile-music.md) — Route phone Music to MeeTune, keep the “YouTube Music” picker label, and share phone YouTube sign-in.
+- [StreamCloud Music base sources](streamcloud-music-base-source.md) — Compare review checkouts with GitHub main before lifecycle edits; base Activity and mini-player sources may be missing locally.
