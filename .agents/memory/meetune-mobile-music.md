@@ -7,4 +7,4 @@ On phone builds, use MeeTune as the Music home and route the YouTube Music sourc
 
 **Why:** The user explicitly asked for MeeTune as the mobile Music experience while keeping “YouTube Music” as the source-picker name.
 
-**How to apply:** Use MeeTune's phone layout for mobile routes and preserve the existing TV layout and shared phone account behavior.
+**How to apply:** Route phone Music to the mobile MeeTune activity from the embedded YouTube module; reserve the TV MainActivity for TV builds and preserve the shared phone account behavior.

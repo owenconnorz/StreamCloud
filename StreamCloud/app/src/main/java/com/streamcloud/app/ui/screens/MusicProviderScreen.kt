@@ -46,6 +46,7 @@ import com.streamcloud.app.data.music.MusicProviderCatalogRepository
 import com.streamcloud.app.data.downloads.YtMusicDownloadUtil
 import com.streamcloud.app.ui.theme.LocalUiFormFactor
 import com.streamcloud.app.ui.theme.UiFormFactor
+import com.streamcloud.app.ui.StreamCloudMusicRoute
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -178,10 +179,7 @@ fun MusicScreen(
                     LaunchedEffect(activeProvider, showProviders, sourcePickerWasOpened) {
                         if (!showProviders && sourcePickerWasOpened) {
                             context.startActivity(
-                                android.content.Intent().setClassName(
-                                    context.packageName,
-                                    "com.nuvio.tv.MainActivity",
-                                ).putExtra("streamcloud_mobile_music", !isTv),
+                                StreamCloudMusicRoute.intent(context, isTv),
                             )
                             (context as? android.app.Activity)?.finish()
                         }
