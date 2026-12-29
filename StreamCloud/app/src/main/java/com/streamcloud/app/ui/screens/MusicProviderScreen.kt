@@ -85,6 +85,7 @@ fun MusicScreen(
     val spotifyCookie by services.settings.spotifyCookie.collectAsState(initial = "")
     val scope = rememberCoroutineScope()
     var showProviders by rememberSaveable { mutableStateOf(false) }
+    var sourcePickerWasOpened by rememberSaveable { mutableStateOf(false) }
     var showRepositoryManager by rememberSaveable { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var catalogues by remember { mutableStateOf<Map<String, List<com.streamcloud.app.data.music.MusicProviderManifest>>>(emptyMap()) }
@@ -95,6 +96,7 @@ fun MusicScreen(
     LaunchedEffect(openSourcePickerRequest) {
         if (openSourcePickerRequest > 0) {
             showProviders = true
+            sourcePickerWasOpened = true
             onSourcePickerRequestConsumed(openSourcePickerRequest)
         }
     }
@@ -166,29 +168,19 @@ fun MusicScreen(
         error?.let { Text(it, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error) }
         Box(Modifier.weight(1f)) {
             when (activeProvider) {
-                MusicProvider.YouTubeMusic -> YouTubeMusicHome(
-                    onArtistClick = onArtistClick,
-                    onOpenPlaylist = onOpenPlaylist,
-                    onProfileClick = onProfileClick,
-                    onOpenPlugins = onOpenPlugins,
-                    onSearchClick = onSearchClick,
-                    onSearchWithQuery = onSearchWithQuery,
-                    onOpenLibrary = onOpenLibrary,
-                    onOpenHomeSection = onOpenHomeSection,
-                    providerPickerContent = if (inlineMusicPicker) {
-                        {
-                            MusicProviderPickerButton(
-                                activeProvider = activeProvider,
-                                isTv = false,
-                                tvNavFocusRequester = null,
-                                modifier = Modifier.padding(start = 8.dp),
-                                onClick = { showProviders = true },
+                MusicProvider.YouTubeMusic -> {
+                    LaunchedEffect(activeProvider, showProviders, sourcePickerWasOpened) {
+                        if (!showProviders && sourcePickerWasOpened) {
+                            context.startActivity(
+                                android.content.Intent().setClassName(
+                                    context.packageName,
+                                    "com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity",
+                                ),
                             )
+                            (context as? android.app.Activity)?.finish()
                         }
-                    } else {
-                        null
-                    },
-                )
+                    }
+                }
                 MusicProvider.Offline -> OfflineMusicHome()
                 MusicProvider.Spotify -> {
                     SpotifyTheme {
