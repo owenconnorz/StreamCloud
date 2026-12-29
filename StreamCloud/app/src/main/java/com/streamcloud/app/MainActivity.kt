@@ -31,8 +31,8 @@ import com.streamcloud.app.ui.StartupSplashScreen
 import com.streamcloud.app.ui.theme.StreamCloudTheme
 import com.streamcloud.app.ui.theme.UiFormFactor
 import com.streamcloud.app.ui.theme.detectFormFactor
+import com.streamcloud.app.ui.StreamCloudMusicLaunchExtras
 import com.streamcloud.app.ui.StreamCloudMusicLaunchRequest
-import com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity
 import java.io.File
 import kotlinx.coroutines.delay
 
@@ -121,19 +121,19 @@ class MainActivity : AppCompatActivity() {
 
     private fun musicLaunchRequest(incoming: Intent?): StreamCloudMusicLaunchRequest? {
         incoming ?: return null
-        val videoId = incoming.getStringExtra(StreamCloudMusicActivity.EXTRA_MUSIC_VIDEO_ID)
+        val videoId = incoming.getStringExtra(StreamCloudMusicLaunchExtras.VIDEO_ID)
             ?.takeIf(String::isNotBlank)
-        val browseId = incoming.getStringExtra(StreamCloudMusicActivity.EXTRA_MUSIC_BROWSE_ID)
+        val browseId = incoming.getStringExtra(StreamCloudMusicLaunchExtras.BROWSE_ID)
             ?.takeIf(String::isNotBlank)
         if (videoId == null && browseId == null) return null
         return StreamCloudMusicLaunchRequest(
             videoId = videoId,
-            positionMs = incoming.getLongExtra(StreamCloudMusicActivity.EXTRA_MUSIC_POSITION_MS, 0L),
+            positionMs = incoming.getLongExtra(StreamCloudMusicLaunchExtras.POSITION_MS, 0L),
             browseId = browseId,
-            browseType = incoming.getStringExtra(StreamCloudMusicActivity.EXTRA_MUSIC_BROWSE_TYPE),
-            title = incoming.getStringExtra(StreamCloudMusicActivity.EXTRA_MUSIC_TITLE),
-            subtitle = incoming.getStringExtra(StreamCloudMusicActivity.EXTRA_MUSIC_SUBTITLE),
-            thumbnailUrl = incoming.getStringExtra(StreamCloudMusicActivity.EXTRA_MUSIC_THUMBNAIL),
+            browseType = incoming.getStringExtra(StreamCloudMusicLaunchExtras.BROWSE_TYPE),
+            title = incoming.getStringExtra(StreamCloudMusicLaunchExtras.TITLE),
+            subtitle = incoming.getStringExtra(StreamCloudMusicLaunchExtras.SUBTITLE),
+            thumbnailUrl = incoming.getStringExtra(StreamCloudMusicLaunchExtras.THUMBNAIL),
         )
     }
 

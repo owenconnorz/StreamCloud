@@ -405,13 +405,13 @@ class StreamCloudMusicSongMenuBase {
             launch.putExtra(StreamCloudMusicActivity.EXTRA_MUSIC_VIDEO_ID, playing.videoId)
                     .putExtra(
                             StreamCloudMusicActivity.EXTRA_MUSIC_POSITION_MS,
-                            player == null ? 0L : player.getCurrentPosition(),
+                            player == null ? 0L : player.getCurrentPosition()
                     )
                     .putExtra(StreamCloudMusicActivity.EXTRA_MUSIC_TITLE, playing.getTitle())
                     .putExtra(StreamCloudMusicActivity.EXTRA_MUSIC_SUBTITLE, playing.getAuthor())
                     .putExtra(
                             StreamCloudMusicActivity.EXTRA_MUSIC_THUMBNAIL,
-                            playing.getThumbnailUrl(),
+                            playing.getThumbnailUrl()
                     );
         }
         activity.startActivity(launch);

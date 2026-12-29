@@ -9,8 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.awaitPointerEvent
-import androidx.compose.ui.input.pointer.awaitPointerEventScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -26,11 +24,10 @@ import com.nuvio.tv.music.MusicPlayer
 import com.nuvio.tv.music.MusicScreen
 import com.nuvio.tv.music.MusicViewModel
 import com.nuvio.tv.youtube.YouTubeAccountViewModel
-import com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
-internal data class StreamCloudMusicLaunchRequest(
+data class StreamCloudMusicLaunchRequest(
     val videoId: String?,
     val positionMs: Long,
     val browseId: String?,
@@ -39,6 +36,16 @@ internal data class StreamCloudMusicLaunchRequest(
     val subtitle: String?,
     val thumbnailUrl: String?,
 )
+
+object StreamCloudMusicLaunchExtras {
+    const val VIDEO_ID = "com.streamcloud.app.EXTRA_MUSIC_VIDEO_ID"
+    const val POSITION_MS = "com.streamcloud.app.EXTRA_MUSIC_POSITION_MS"
+    const val BROWSE_ID = "com.streamcloud.app.EXTRA_MUSIC_BROWSE_ID"
+    const val BROWSE_TYPE = "com.streamcloud.app.EXTRA_MUSIC_BROWSE_TYPE"
+    const val TITLE = "com.streamcloud.app.EXTRA_MUSIC_TITLE"
+    const val SUBTITLE = "com.streamcloud.app.EXTRA_MUSIC_SUBTITLE"
+    const val THUMBNAIL = "com.streamcloud.app.EXTRA_MUSIC_THUMBNAIL"
+}
 
 @Composable
 internal fun StreamCloudMusicRoute(
