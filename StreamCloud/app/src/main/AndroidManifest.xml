@@ -62,25 +62,21 @@
             android:name="com.nuvio.tv.music.SpotifyLoginActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|layoutDirection|fontScale|locale"
             android:exported="false"
-            android:process=":youtube"
             android:screenOrientation="landscape"
             android:theme="@style/StreamCloudMusic" />
 
         <service
             android:name="com.nuvio.tv.music.MusicPlaybackService"
             android:exported="false"
-            android:foregroundServiceType="mediaPlayback"
-            android:process=":youtube" />
+            android:foregroundServiceType="mediaPlayback" />
         <service
             android:name="com.nuvio.tv.music.MusicDownloadService"
             android:exported="false"
-            android:foregroundServiceType="dataSync"
-            android:process=":youtube" />
+            android:foregroundServiceType="dataSync" />
         <service
             android:name="com.nuvio.tv.music.MusicPartyService"
             android:exported="false"
-            android:foregroundServiceType="dataSync"
-            android:process=":youtube" />
+            android:foregroundServiceType="dataSync" />
 
         <activity
             android:name=".MainActivity"

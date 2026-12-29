@@ -1,0 +1,143 @@
+package com.streamcloud.app.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.awaitPointerEvent
+import androidx.compose.ui.input.pointer.awaitPointerEventScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.liskovsoft.sharedutils.prefs.GlobalPreferences
+import com.music.bitchord.data.model.BrowseType
+import com.music.bitchord.data.model.Song
+import com.nuvio.tv.music.MusicDim
+import com.nuvio.tv.music.MusicPalette
+import com.nuvio.tv.music.MusicPlayer
+import com.nuvio.tv.music.MusicScreen
+import com.nuvio.tv.music.MusicViewModel
+import com.nuvio.tv.youtube.YouTubeAccountViewModel
+import com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+
+internal data class StreamCloudMusicLaunchRequest(
+    val videoId: String?,
+    val positionMs: Long,
+    val browseId: String?,
+    val browseType: String?,
+    val title: String?,
+    val subtitle: String?,
+    val thumbnailUrl: String?,
+)
+
+@Composable
+internal fun StreamCloudMusicRoute(
+    onExit: () -> Unit,
+    launchRequest: StreamCloudMusicLaunchRequest?,
+    onLaunchRequestConsumed: (StreamCloudMusicLaunchRequest) -> Unit,
+) {
+    val context = LocalContext.current
+    val accountViewModel: YouTubeAccountViewModel = viewModel()
+    val musicViewModel: MusicViewModel = viewModel()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(context, accountViewModel) {
+        GlobalPreferences.instance(context.applicationContext)
+        MusicPalette.use(context, null)
+        MusicDim.use(context, null)
+        if (!accountViewModel.state.value.checked) accountViewModel.useLast()
+    }
+
+    LaunchedEffect(launchRequest) {
+        val request = launchRequest ?: return@LaunchedEffect
+        val browseId = request.browseId?.takeIf(String::isNotBlank)
+        val videoId = request.videoId?.takeIf(String::isNotBlank)
+        val type = request.browseType
+            ?.let { runCatching { BrowseType.valueOf(it) }.getOrNull() }
+            ?: if (browseId?.startsWith("UC") == true) BrowseType.ARTIST else BrowseType.PLAYLIST
+
+        if (browseId != null) {
+            musicViewModel.openDetail(
+                browseId = browseId,
+                title = request.title.orEmpty(),
+                subtitle = request.subtitle.orEmpty(),
+                thumbnailUrl = request.thumbnailUrl,
+                type = type,
+            )
+        }
+
+        if (videoId != null) {
+            val pageSongs = if (browseId != null) {
+                withTimeoutOrNull(20_000L) {
+                    musicViewModel.state.first {
+                        it.detail.browseId == browseId && !it.detail.loading
+                    }.detail.songs
+                }.orEmpty()
+            } else {
+                emptyList()
+            }
+            val songIndex = pageSongs.indexOfFirst { it.videoId == videoId }
+            val songs = if (songIndex >= 0) {
+                pageSongs
+            } else {
+                listOf(
+                    Song(
+                        videoId = videoId,
+                        title = request.title.orEmpty(),
+                        artist = request.subtitle.orEmpty(),
+                        thumbnailUrl = request.thumbnailUrl,
+                    ),
+                )
+            }
+            MusicPlayer.playQueue(
+                songs = songs,
+                startIndex = songIndex.coerceAtLeast(0),
+                startPositionMs = request.positionMs,
+            )
+        }
+        onLaunchRequestConsumed(request)
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) MusicDim.press()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown) MusicDim.press()
+                false
+            }
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent()
+                        MusicDim.press()
+                    }
+                }
+            },
+    ) {
+        MusicScreen(
+            accountViewModel = accountViewModel,
+            viewModel = musicViewModel,
+            onExit = onExit,
+        )
+        MusicDim.Watch()
+        MusicDim.Veil()
+    }
+}

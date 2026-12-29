@@ -70,16 +70,24 @@ class StreamCloudMusicCore {
         String path = uri.getPath() != null ? uri.getPath() : "";
         String list = uri.getQueryParameter("list");
         String videoId = path.startsWith("/watch") ? uri.getQueryParameter("v") : null;
-        if (path.startsWith("/playlist") && list != null) openOnReturn("VL" + list);
-        else if (path.startsWith("/browse/") || path.startsWith("/channel/")) openOnReturn(uri.getLastPathSegment());
-        context.startActivity(new Intent(context, StreamCloudMusicActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        if (videoId != null) {
-            MusicApi.Item song = new MusicApi.Item();
-            song.kind = MusicApi.SONG;
-            song.videoId = videoId;
-            song.playlistId = list;
-            play(context, song);
+        Intent launch = StreamCloudMusicActivity.musicHomeIntent(context);
+        if (path.startsWith("/playlist") && list != null) {
+            launch.putExtra(StreamCloudMusicActivity.EXTRA_MUSIC_BROWSE_ID, "VL" + list)
+                    .putExtra(StreamCloudMusicActivity.EXTRA_MUSIC_BROWSE_TYPE, "PLAYLIST");
+        } else if (path.startsWith("/browse/") || path.startsWith("/channel/")) {
+            String browseId = uri.getLastPathSegment();
+            if (browseId != null) {
+                launch.putExtra(StreamCloudMusicActivity.EXTRA_MUSIC_BROWSE_ID, browseId)
+                        .putExtra(
+                                StreamCloudMusicActivity.EXTRA_MUSIC_BROWSE_TYPE,
+                                path.startsWith("/channel/") || browseId.startsWith("UC") ? "ARTIST" : "PLAYLIST"
+                        );
+            }
         }
+        if (videoId != null) {
+            launch.putExtra(StreamCloudMusicActivity.EXTRA_MUSIC_VIDEO_ID, videoId);
+        }
+        context.startActivity(launch);
         return true;
     }
 
@@ -226,7 +234,7 @@ class StreamCloudMusicCore {
     }
 
     private static Intent musicHomeIntent(Context context) {
-        return new Intent().setClassName(context, "com.nuvio.tv.MainActivity");
+        return StreamCloudMusicActivity.musicHomeIntent(context);
     }
 
     /** StreamCloud Music back to YouTube, with the same blur handoff in reverse. */
@@ -597,7 +605,14 @@ class StreamCloudMusicCore {
                 android.util.Log.w("StreamCloudMusic", "continueAsSong: no song for " + video.videoId + ": " + e);
             }
             long from = at;
-            MAIN.post(() -> play(app, song, from)); // app, not the Activity: it may be gone by now
+            MAIN.post(() -> {
+                Intent launch = StreamCloudMusicActivity.musicHomeIntent(app)
+                        .putExtra(StreamCloudMusicActivity.EXTRA_MUSIC_VIDEO_ID, song.videoId)
+                        .putExtra(StreamCloudMusicActivity.EXTRA_MUSIC_POSITION_MS, from)
+                        .putExtra(StreamCloudMusicActivity.EXTRA_MUSIC_TITLE, song.title)
+                        .putExtra(StreamCloudMusicActivity.EXTRA_MUSIC_SUBTITLE, song.subtitle);
+                app.startActivity(launch);
+            }); // app, not the Activity: it may be gone by now
         });
     }
 

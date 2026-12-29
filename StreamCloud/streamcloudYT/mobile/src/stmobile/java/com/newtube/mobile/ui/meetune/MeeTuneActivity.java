@@ -125,6 +125,11 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     @Override
     protected void onCreate(@Nullable Bundle state) {
         super.onCreate(state);
+        if (getClass() == StreamCloudMusicActivity.class) {
+            StreamCloudMusicActivity.openMusicHome(this);
+            finish();
+            return;
+        }
         StreamCloudMusicSongCache.warmUp(this);
         setContentView(R.layout.activity_streamcloud_music);
         com.newtube.mobile.ui.common.Motion.frostIn(findViewById(android.R.id.content)); // comes in from YouTube's blur

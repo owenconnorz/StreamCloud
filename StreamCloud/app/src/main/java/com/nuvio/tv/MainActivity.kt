@@ -13,6 +13,7 @@ import com.nuvio.tv.music.MusicDim
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.compose.ui.graphics.toArgb
 import com.nuvio.tv.core.util.AppLocale
 import com.nuvio.tv.core.util.withAppLocale
@@ -22,6 +23,8 @@ import com.nuvio.tv.music.MusicScreen
 import com.nuvio.tv.youtube.StreamCloudYouTubeAccount
 import com.nuvio.tv.youtube.YouTubeAccountViewModel
 import com.liskovsoft.sharedutils.prefs.GlobalPreferences
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * StreamCloud Music's TV screen. The signed StreamCloud TV client may hand over the active YouTube account and settings.
@@ -35,7 +38,23 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         GlobalPreferences.instance(applicationContext)
-        val heard = hear(intent)
+        val heard = hear(intent, recreateOnLocaleChange = BuildConfig.STANDALONE)
+        if (!BuildConfig.STANDALONE) {
+            lifecycleScope.launch {
+                if (heard) account.state.first { it.checked }
+                startActivity(
+                    Intent().setClassName(this@MainActivity, "com.streamcloud.app.MainActivity")
+                        .putExtra("com.streamcloud.app.EXTRA_NAVIGATION_ROUTE", "music")
+                        .addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                        ),
+                )
+                finish()
+            }
+            return
+        }
         if (!heard && !account.state.value.checked) {
             account.useLast()
         }
@@ -76,7 +95,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Accepts the current or legacy signed TV-client handoff. */
-    private fun hear(intent: Intent): Boolean {
+    private fun hear(intent: Intent, recreateOnLocaleChange: Boolean): Boolean {
         val caller = callingPackage ?: return false
         if ((!intent.getBooleanExtra("streamcloud", false) && !intent.getBooleanExtra("meetube", false)) ||
             packageManager.checkSignatures(caller, packageName) != PackageManager.SIGNATURE_MATCH
@@ -91,7 +110,7 @@ class MainActivity : ComponentActivity() {
         })
         // (heard once: a screen made again has the account already, and the token is not left lying in the intent)
         listOf("streamcloud", "meetube", "token").forEach(intent::removeExtra)
-        if (other) window.decorView.post(::recreate)
+        if (other && recreateOnLocaleChange) window.decorView.post(::recreate)
         return true
     }
 

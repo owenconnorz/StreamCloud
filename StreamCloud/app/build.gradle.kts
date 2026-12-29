@@ -236,7 +236,7 @@ android {
         applicationId = "com.streamcloud.app"
         minSdk = 24
         targetSdk = 34
-        buildConfigField("boolean", "STANDALONE", "true")
+        buildConfigField("boolean", "STANDALONE", "false")
         listOf(
             "GOOGLE_DRIVE_CLIENT_ID",
             "GOOGLE_DRIVE_CLIENT_SECRET",

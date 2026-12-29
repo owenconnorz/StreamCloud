@@ -13,7 +13,9 @@ public final class MeeTuneActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Intent launch = getIntent() == null ? new Intent() : new Intent(getIntent());
-        launch.setClassName(this, "com.nuvio.tv.MainActivity");
+        launch.setClassName(this, "com.streamcloud.app.MainActivity");
+        launch.putExtra("com.streamcloud.app.EXTRA_NAVIGATION_ROUTE", "music");
+        launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(launch);
         finish();
     }

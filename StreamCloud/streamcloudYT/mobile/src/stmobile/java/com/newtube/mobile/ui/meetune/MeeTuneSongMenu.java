@@ -396,8 +396,25 @@ class StreamCloudMusicSongMenuBase {
      * onResume opens it. Over MeeTune this only reorders the instance already there.
      */
     private static void showStreamCloudMusic(Activity activity) {
-        activity.startActivity(new android.content.Intent(activity, StreamCloudMusicActivity.class)
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+        Intent launch = StreamCloudMusicActivity.musicHomeIntent(activity);
+        Video playing = com.newtube.mobile.ui.playback.MiniPlayerBridge.getVideo();
+        androidx.media3.exoplayer.ExoPlayer player =
+                com.newtube.mobile.ui.playback.MiniPlayerBridge.getPlayer();
+        if (playing != null && StreamCloudMusic.isMusic(playing)) {
+            if (player != null) player.pause();
+            launch.putExtra(StreamCloudMusicActivity.EXTRA_MUSIC_VIDEO_ID, playing.videoId)
+                    .putExtra(
+                            StreamCloudMusicActivity.EXTRA_MUSIC_POSITION_MS,
+                            player == null ? 0L : player.getCurrentPosition(),
+                    )
+                    .putExtra(StreamCloudMusicActivity.EXTRA_MUSIC_TITLE, playing.getTitle())
+                    .putExtra(StreamCloudMusicActivity.EXTRA_MUSIC_SUBTITLE, playing.getAuthor())
+                    .putExtra(
+                            StreamCloudMusicActivity.EXTRA_MUSIC_THUMBNAIL,
+                            playing.getThumbnailUrl(),
+                    );
+        }
+        activity.startActivity(launch);
     }
 
     static void show(Activity activity, View anchor, MusicApi.Item item, Consumer<String> openBrowse, Row... tail) {

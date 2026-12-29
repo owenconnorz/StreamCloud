@@ -236,14 +236,15 @@ object MusicPlayer {
     }
 
     /** Plays [songs] from [startIndex]. The list becomes the up-next queue. */
-    fun playQueue(songs: List<Song>, startIndex: Int = 0) {
+    fun playQueue(songs: List<Song>, startIndex: Int = 0, startPositionMs: Long = 0L) {
         if (player == null) appContext?.let { init(it) }
         val playable = songs.filter { it.videoId.isNotBlank() }
         if (playable.isEmpty()) return
-        resumeVideoId = null
-        resumePositionMs = 0L
         originalQueue = playable
         val safeStart = startIndex.coerceIn(0, playable.lastIndex)
+        val resumeAt = startPositionMs.coerceAtLeast(0L)
+        resumeVideoId = playable[safeStart].videoId.takeIf { resumeAt > 0L }
+        resumePositionMs = resumeAt
         val shuffled = _state.value.shuffle
         val queue = if (shuffled) {
             val picked = playable[safeStart]

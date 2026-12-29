@@ -31,12 +31,15 @@ import com.streamcloud.app.ui.StartupSplashScreen
 import com.streamcloud.app.ui.theme.StreamCloudTheme
 import com.streamcloud.app.ui.theme.UiFormFactor
 import com.streamcloud.app.ui.theme.detectFormFactor
+import com.streamcloud.app.ui.StreamCloudMusicLaunchRequest
+import com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity
 import java.io.File
 import kotlinx.coroutines.delay
 
 class MainActivity : AppCompatActivity() {
 
     private var pendingNavigationRoute by mutableStateOf<String?>(null)
+    private var pendingMusicLaunchRequest by mutableStateOf<StreamCloudMusicLaunchRequest?>(null)
 
     private val requestNotificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {  }
@@ -50,6 +53,7 @@ class MainActivity : AppCompatActivity() {
 
         showPreviousCrashIfAny()
         pendingNavigationRoute = navigationRouteRequest(intent)
+        pendingMusicLaunchRequest = musicLaunchRequest(intent)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -77,9 +81,15 @@ class MainActivity : AppCompatActivity() {
                     StreamCloudApp(
                         onStartupContentReady = { appReady = true },
                         navigationRouteRequest = pendingNavigationRoute,
+                        musicLaunchRequest = pendingMusicLaunchRequest,
                         onNavigationRouteRequestConsumed = { route ->
                             if (pendingNavigationRoute == route) {
                                 pendingNavigationRoute = null
+                            }
+                        },
+                        onMusicLaunchRequestConsumed = { request ->
+                            if (pendingMusicLaunchRequest == request) {
+                                pendingMusicLaunchRequest = null
                             }
                         },
                     )
@@ -102,11 +112,30 @@ class MainActivity : AppCompatActivity() {
         navigationRouteRequest(intent)?.let {
             pendingNavigationRoute = it
         }
+        pendingMusicLaunchRequest = musicLaunchRequest(intent)
     }
 
     private fun navigationRouteRequest(incoming: Intent?): String? =
         incoming?.getStringExtra(EXTRA_NAVIGATION_ROUTE)
             ?.takeIf { it in setOf("music", "movies", "library", "youtube") }
+
+    private fun musicLaunchRequest(incoming: Intent?): StreamCloudMusicLaunchRequest? {
+        incoming ?: return null
+        val videoId = incoming.getStringExtra(StreamCloudMusicActivity.EXTRA_MUSIC_VIDEO_ID)
+            ?.takeIf(String::isNotBlank)
+        val browseId = incoming.getStringExtra(StreamCloudMusicActivity.EXTRA_MUSIC_BROWSE_ID)
+            ?.takeIf(String::isNotBlank)
+        if (videoId == null && browseId == null) return null
+        return StreamCloudMusicLaunchRequest(
+            videoId = videoId,
+            positionMs = incoming.getLongExtra(StreamCloudMusicActivity.EXTRA_MUSIC_POSITION_MS, 0L),
+            browseId = browseId,
+            browseType = incoming.getStringExtra(StreamCloudMusicActivity.EXTRA_MUSIC_BROWSE_TYPE),
+            title = incoming.getStringExtra(StreamCloudMusicActivity.EXTRA_MUSIC_TITLE),
+            subtitle = incoming.getStringExtra(StreamCloudMusicActivity.EXTRA_MUSIC_SUBTITLE),
+            thumbnailUrl = incoming.getStringExtra(StreamCloudMusicActivity.EXTRA_MUSIC_THUMBNAIL),
+        )
+    }
 
     private fun showPreviousCrashIfAny() {
         val crashFile = File(filesDir, StreamCloudApplication.CRASH_FILE)

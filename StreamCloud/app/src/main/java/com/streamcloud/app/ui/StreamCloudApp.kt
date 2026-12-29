@@ -248,6 +248,8 @@ fun StreamCloudApp(
     onStartupContentReady: () -> Unit = {},
     navigationRouteRequest: String? = null,
     onNavigationRouteRequestConsumed: (String) -> Unit = {},
+    musicLaunchRequest: StreamCloudMusicLaunchRequest? = null,
+    onMusicLaunchRequestConsumed: (StreamCloudMusicLaunchRequest) -> Unit = {},
 ) {
     val nav = rememberNavController()
     val hapticView = LocalView.current
@@ -1333,15 +1335,11 @@ fun StreamCloudApp(
                     )
                 }
                 composable(Tab.Music.route) {
-                    val musicContext = androidx.compose.ui.platform.LocalContext.current
-                    LaunchedEffect(Unit) {
-                        selectStreamCloudNavTab(musicContext, nav, Tab.Music.route)
-                        if (nav.previousBackStackEntry != null) {
-                            nav.popBackStack()
-                        } else {
-                            navigateToTab(nav, Tab.Movies.route)
-                        }
-                    }
+                    StreamCloudMusicRoute(
+                        onExit = { navigateToTab(nav, Tab.Movies.route) },
+                        launchRequest = musicLaunchRequest,
+                        onLaunchRequestConsumed = onMusicLaunchRequestConsumed,
+                    )
                 }
                 composable(Tab.YouTube.route) {
                     val youtubeContext = androidx.compose.ui.platform.LocalContext.current
@@ -2292,7 +2290,7 @@ fun StreamCloudApp(
                             showProfilePicker = true
                         },
                         onTabSelected = { route ->
-                            selectStreamCloudNavTab(context, nav, route)
+                            selectStreamCloudNavTab(nav, route)
                         },
                         onSearchClick = { nav.navigate("movie-search") },
                         modifier = Modifier
@@ -2410,7 +2408,7 @@ fun StreamCloudApp(
                                                     navPillVPad = navPillVPad,
                                                     onOpenPlugins = { nav.navigate("plugins") },
                                                     onTabSelected = { route ->
-                                                        selectStreamCloudNavTab(context, nav, route)
+                                                        selectStreamCloudNavTab(nav, route)
                                                     },
                                                 )
                                             }
@@ -4084,27 +4082,9 @@ private fun navJellyWobble(progress: Float): Float =
     }
 
 private fun selectStreamCloudNavTab(
-    context: android.content.Context,
     nav: NavHostController,
     route: String,
 ) {
-    if (route == Tab.Music.route) {
-        try {
-            val intent = android.content.Intent().setClassName(
-                context,
-                "com.nuvio.tv.MainActivity",
-            )
-            context.startActivity(intent)
-        } catch (failure: android.content.ActivityNotFoundException) {
-            android.util.Log.e("StreamCloud", "StreamCloud Music is not available in this app build.", failure)
-            android.widget.Toast.makeText(
-                context,
-                "StreamCloud Music is not available in this build.",
-                android.widget.Toast.LENGTH_LONG,
-            ).show()
-        }
-        return
-    }
     navigateToTab(nav, route)
 }
 
