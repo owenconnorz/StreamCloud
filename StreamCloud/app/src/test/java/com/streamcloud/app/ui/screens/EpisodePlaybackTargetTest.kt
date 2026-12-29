@@ -30,7 +30,7 @@ class EpisodePlaybackTargetTest {
         )
 
         assertEquals(EpisodePlaybackTarget(2, 7, true, "Safety"), target)
-        assertEquals("Continue S2E7", target?.buttonLabel)
+        assertEquals("Resume S2E7", target?.buttonLabel)
     }
 
     @Test
