@@ -39,6 +39,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.streamcloud.app.ui.icons.AppIcons as Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
+import androidx.compose.material.icons.Icons as MaterialIcons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -1402,6 +1403,7 @@ fun NativePlayerScreen(
     var seekPreviewStripFocused by remember { mutableStateOf(false) }
     var seekPreviewDragging by remember { mutableStateOf(false) }
     var seekPreviewExpandedTv by remember { mutableStateOf(false) }
+    var seekPreviewCurrentPage by remember { mutableStateOf(0) }
     var requestSeekBarFocusAfterPreview by remember { mutableStateOf(false) }
     var seekPreviewTab by remember { mutableStateOf(SeekPreviewTab.CHAPTERS) }
     var seekPreviewFrames by remember { mutableStateOf<List<SeekPreviewFrame>>(emptyList()) }
@@ -1445,11 +1447,27 @@ fun NativePlayerScreen(
         .coerceIn(0L, (durationMs - 1L).coerceAtLeast(0L))
     val showSeekPreview = controlsVisible && !playbackEnded && !locked && !needsWebView &&
         !anyDeviceCasting && !showNextEpisodeDialog && durationMs > 0L &&
-        ex?.isCurrentMediaItemSeekable == true &&
+        (ex?.isCurrentMediaItemSeekable == true || seekPreviewExpandedTv) &&
         (isTv || seekPreviewExpandedTv || seekPreviewDragging || seekPreviewActive)
-    val showSeekPreviewPanel = showSeekPreview && isTv
+    val showSeekPreviewPanel = seekPreviewExpandedTv && showSeekPreview
     val showMobileSeekPreview =
         showSeekPreview && !isTv && seekPreviewActive
+    val openSeekPreview = {
+        seekPreviewPositionMs = positionMs.coerceIn(0L, (durationMs - 1L).coerceAtLeast(0L))
+        seekPreviewCurrentPage = seekPreviewPageIndex(durationMs, positionMs)
+        seekPreviewActive = true
+        seekPreviewTab = SeekPreviewTab.CHAPTERS
+        seekPreviewExpandedTv = true
+        controlsVisible = true
+        bumpInteraction()
+    }
+    val closeSeekPreview = {
+        requestSeekBarFocusAfterPreview = isTv
+        seekPreviewExpandedTv = false
+        seekPreviewStripFocused = false
+        bumpInteraction()
+    }
+    val previewPageCount = seekPreviewPageCount(durationMs)
 
     LaunchedEffect(
         seekPreviewPositionMs,
@@ -1484,6 +1502,7 @@ fun NativePlayerScreen(
         showSeekPreview,
         seekPreviewSession,
         seekPreviewExpandedTv,
+        seekPreviewCurrentPage,
         resolvedUrl,
         effectiveHeaders,
         durationMs,
@@ -1547,6 +1566,7 @@ fun NativePlayerScreen(
                 seekPreviewLoading = true
                 val centerPositionMs = requestedPositionMs
                     .coerceIn(0L, (durationMs - 1L).coerceAtLeast(0L))
+                val requestPageIndex = seekPreviewCurrentPage.takeIf { seekPreviewExpandedTv }
                 val requestId = latestSeekPreviewPositionMs.get()
                 val loadGeneration = seekPreviewLoadGeneration + 1
                 seekPreviewLoadGeneration = loadGeneration
@@ -1556,11 +1576,12 @@ fun NativePlayerScreen(
                     headers = effectiveHeaders,
                     durationMs = durationMs,
                     centerPositionMs = centerPositionMs,
+                    pageIndex = requestPageIndex,
                 )
                 seekPreviewUnavailable = false
 
                 try {
-                    val frames = withTimeoutOrNull(20_000L) {
+                    val frames = withTimeoutOrNull(40_000L) {
                         seekPreviewLoader.loadFrames(
                             sourceUrl = sourceUrl,
                             mediaSourceFactory = mediaSourceFactory,
@@ -1568,6 +1589,11 @@ fun NativePlayerScreen(
                             headers = effectiveHeaders,
                             durationMs = durationMs,
                             centerPositionMs = centerPositionMs,
+                            requestedPositions = seekPreviewPositions(
+                                durationMs,
+                                centerPositionMs,
+                                requestPageIndex,
+                            ),
                             onFramesUpdated = { frames ->
                                 if (
                                     loadGeneration == seekPreviewLoadGeneration &&
@@ -1653,8 +1679,8 @@ fun NativePlayerScreen(
         }
     }
 
-    LaunchedEffect(seekPreviewExpandedTv, requestSeekBarFocusAfterPreview) {
-        if (seekPreviewExpandedTv) {
+    LaunchedEffect(isTv, seekPreviewExpandedTv, requestSeekBarFocusAfterPreview) {
+        if (isTv && seekPreviewExpandedTv) {
             repeat(10) {
                 delay(80)
                 if (runCatching { seekPreviewTabsFocusRequester.requestFocus() }.isSuccess) {
@@ -1728,12 +1754,7 @@ fun NativePlayerScreen(
         else -> null
     }
 
-    BackHandler(enabled = isTv && seekPreviewExpandedTv) {
-        requestSeekBarFocusAfterPreview = true
-        seekPreviewExpandedTv = false
-        seekPreviewStripFocused = false
-        bumpInteraction()
-    }
+    BackHandler(enabled = seekPreviewExpandedTv) { closeSeekPreview() }
 
     Box(
         Modifier.fillMaxSize().background(Color.Black)
@@ -2023,7 +2044,10 @@ fun NativePlayerScreen(
 
         if (showNextEpisodeDialog) {
             BackHandler { nextEpisodeDismissed = true }
-        } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O && pipEnabledOn) {
+        } else if (
+            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+            pipEnabledOn && !seekPreviewExpandedTv
+        ) {
             BackHandler {
                 runCatching { activity?.enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().build()) }
                     .onFailure { onBack() }
@@ -2356,14 +2380,38 @@ fun NativePlayerScreen(
                             }
                         }
                         Spacer(Modifier.height(if (isTv) 4.dp else 0.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(if (isTv) 12.dp else 8.dp),
+                            ) {
+                                if (isTv) {
+                                    Text(
+                                        formatTime(visiblePositionMs),
+                                        color = Color.White.copy(alpha = 0.92f),
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                } else {
+                                    TimestampChip(formatTime(visiblePositionMs))
+                                }
+                                if (
+                                    durationMs > 0L &&
+                                    ex?.isCurrentMediaItemSeekable == true &&
+                                    !playbackEnded &&
+                                    !locked &&
+                                    !needsWebView &&
+                                    !anyDeviceCasting &&
+                                    !showNextEpisodeDialog
+                                ) {
+                                    PreviewActionButton(isTv = isTv, onClick = openSeekPreview)
+                                }
+                            }
                             if (isTv) {
-                                Text(
-                                    formatTime(visiblePositionMs),
-                                    color = Color.White.copy(alpha = 0.92f),
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                )
                                 Text(
                                     formatTime(durationMs),
                                     color = Color.White.copy(alpha = 0.92f),
@@ -2371,49 +2419,8 @@ fun NativePlayerScreen(
                                     fontWeight = FontWeight.Medium,
                                 )
                             } else {
-                                TimestampChip(formatTime(visiblePositionMs))
                                 TimestampChip(formatTime((durationMs - visiblePositionMs).coerceAtLeast(0L)))
                             }
-                        }
-                        if (isTv && showSeekPreviewPanel) {
-                            Spacer(Modifier.height(12.dp))
-                            SeekPreviewPanel(
-                                selectedTab = seekPreviewTab,
-                                onTabSelected = { seekPreviewTab = it; bumpInteraction() },
-                                frames = seekPreviewFrames,
-                                centerPositionMs = seekPreviewPosition,
-                                framesLoading = seekPreviewLoading,
-                                framesUnavailable = seekPreviewUnavailable,
-                                recommendations = seekPreviewRecommendations,
-                                recommendationsLoading = seekPreviewRecommendationsLoading,
-                                stats = seekPreviewStats,
-                                onFocusChanged = { focused ->
-                                    seekPreviewStripFocused = focused
-                                    if (focused) bumpInteraction()
-                                },
-                                onSeek = { targetPosition ->
-                                    val boundedPosition = targetPosition.coerceIn(
-                                        0L,
-                                        (durationMs - 1L).coerceAtLeast(0L),
-                                    )
-                                    ex?.seekTo(boundedPosition)
-                                    seekPreviewPositionMs = boundedPosition
-                                    seekPreviewActive = true
-                                    bumpInteraction()
-                                },
-                                onOpenRecommendation = { item ->
-                                    val recommendationType = progressKey?.mediaType
-                                        ?.takeIf { it == "movie" || it == "tv" }
-                                        ?: "movie"
-                                    if (item.id > 0L) {
-                                        onOpenRecommendation?.invoke(recommendationType, item.id)
-                                    }
-                                },
-                                durationMs = durationMs,
-                                initialFocusRequester = seekPreviewTabsFocusRequester,
-                                showTabs = true,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
                         }
                         Spacer(Modifier.height(if (isTv) 16.dp else 14.dp))
                         Row(
@@ -2469,6 +2476,83 @@ fun NativePlayerScreen(
                     }
                 }
             }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = showSeekPreviewPanel,
+            enter = fadeIn(tween(160)) + scaleIn(initialScale = 0.98f, animationSpec = tween(180)),
+            exit = fadeOut(tween(120)) + scaleOut(targetScale = 0.98f, animationSpec = tween(120)),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.76f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                SeekPreviewPanel(
+                    isTv = isTv,
+                    selectedTab = seekPreviewTab,
+                    pageIndex = seekPreviewCurrentPage,
+                    pageCount = previewPageCount,
+                    onTabSelected = { seekPreviewTab = it; bumpInteraction() },
+                    onPageSelected = { page ->
+                        val boundedPage = page.coerceIn(0, (previewPageCount - 1).coerceAtLeast(0))
+                        seekPreviewCurrentPage = boundedPage
+                        val targetPosition = seekPreviewPageCenterPositionMs(durationMs, boundedPage)
+                        seekPreviewFrames = seekPreviewPositions(
+                            durationMs,
+                            targetPosition,
+                            boundedPage,
+                        ).map { framePosition ->
+                            SeekPreviewFrame(framePosition, bitmap = null)
+                        }
+                        seekPreviewLoading = true
+                        latestSeekPreviewPositionMs.set(targetPosition)
+                        seekPreviewPositionMs = targetPosition
+                        seekPreviewUnavailable = false
+                        seekPreviewActive = true
+                        bumpInteraction()
+                    },
+                    frames = seekPreviewFrames,
+                    centerPositionMs = seekPreviewPosition,
+                    framesLoading = seekPreviewLoading,
+                    framesUnavailable = seekPreviewUnavailable,
+                    recommendations = seekPreviewRecommendations,
+                    recommendationsLoading = seekPreviewRecommendationsLoading,
+                    stats = seekPreviewStats,
+                    onFocusChanged = { focused ->
+                        seekPreviewStripFocused = focused
+                        if (focused) bumpInteraction()
+                    },
+                    onSeek = { targetPosition ->
+                        val boundedPosition = targetPosition.coerceIn(
+                            0L,
+                            (durationMs - 1L).coerceAtLeast(0L),
+                        )
+                        ex?.seekTo(boundedPosition)
+                        seekPreviewPositionMs = boundedPosition
+                        seekPreviewActive = true
+                        closeSeekPreview()
+                    },
+                    onOpenRecommendation = { item ->
+                        val recommendationType = progressKey?.mediaType
+                            ?.takeIf { it == "movie" || it == "tv" }
+                            ?: "movie"
+                        if (item.id > 0L) {
+                            onOpenRecommendation?.invoke(recommendationType, item.id)
+                        }
+                    },
+                    onClose = closeSeekPreview,
+                    durationMs = durationMs,
+                    initialFocusRequester = if (isTv) seekPreviewTabsFocusRequester else null,
+                    showTabs = true,
+                    modifier = Modifier
+                        .fillMaxWidth(if (isTv) 0.88f else 0.94f)
+                        .widthIn(max = if (isTv) 920.dp else 680.dp)
+                        .padding(vertical = if (isTv) 24.dp else 12.dp),
+                )
             }
         }
 
@@ -4155,6 +4239,51 @@ private fun TimestampChip(text: String) {
     Box(Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.55f))
         .padding(horizontal = 14.dp, vertical = 6.dp)) {
         Text(text, color = Color.White, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun PreviewActionButton(isTv: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    var focused by remember { mutableStateOf(false) }
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .then(
+                if (isTv) {
+                    Modifier.tvFocusBorder(
+                        shape = shape,
+                        borderWidth = 2.dp,
+                        showFocusFill = false,
+                    )
+                } else {
+                    Modifier
+                },
+            ),
+        shape = shape,
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = if (focused) Color(0xFF554779) else Color(0xFF29243A),
+            contentColor = Color(0xFFF2ECFF),
+        ),
+        contentPadding = PaddingValues(horizontal = 15.dp, vertical = 0.dp),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = MaterialIcons.Default.Movie,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = "Preview",
+                fontSize = if (isTv) 14.sp else 13.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }
 
