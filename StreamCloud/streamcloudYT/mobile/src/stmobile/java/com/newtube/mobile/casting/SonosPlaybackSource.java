@@ -60,6 +60,26 @@ public final class SonosPlaybackSource {
         return player() != null && isStreamCloudMusic(video());
     }
 
+    public static void skipNext() {
+        Activity activity = sActivity != null ? sActivity.get() : null;
+        if (activity instanceof MobilePlaybackActivity) {
+            ((MobilePlaybackActivity) activity).skipStreamCloudMusicNext();
+            return;
+        }
+        ExoPlayer current = player();
+        if (current != null && current.hasNextMediaItem()) current.seekToNextMediaItem();
+    }
+
+    public static void skipPrevious() {
+        Activity activity = sActivity != null ? sActivity.get() : null;
+        if (activity instanceof MobilePlaybackActivity) {
+            ((MobilePlaybackActivity) activity).skipStreamCloudMusicPrevious();
+            return;
+        }
+        ExoPlayer current = player();
+        if (current != null && current.hasPreviousMediaItem()) current.seekToPreviousMediaItem();
+    }
+
     @Nullable
     public static TrackInfo trackInfo() {
         Video current = video();

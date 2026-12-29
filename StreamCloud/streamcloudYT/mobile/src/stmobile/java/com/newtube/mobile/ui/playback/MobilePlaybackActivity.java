@@ -25,6 +25,9 @@ import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.os.Message;
+import android.os.Messenger;
+import android.os.RemoteException;
 import android.text.TextUtils;
 import android.util.Rational;
 import android.util.SparseIntArray;
@@ -703,6 +706,49 @@ public class MobilePlaybackActivity extends MobileActivity
     /** MEETUNE: the music look, made the first time a MeeTune song plays (else never). */
     @Nullable
     private StreamCloudMusicPlayerSkin mStreamCloudMusic;
+    /** Remote transport snapshot supplied by the app-process music cast bridge. */
+    private boolean mMusicRemoteCasting;
+    private boolean mMusicRemotePlaying;
+    private long mMusicRemotePositionMs;
+    private long mMusicRemoteDurationMs;
+    @Nullable private Messenger mMusicCastBridge;
+    private boolean mMusicCastBridgeBound;
+    private final Messenger mMusicCastClient = new Messenger(new android.os.Handler(android.os.Looper.getMainLooper()) {
+        @Override public void handleMessage(Message message) {
+            if (message.what != com.newtube.mobile.casting.MusicCastBridgeProtocol.MSG_STATE
+                    || message.getData() == null) return;
+            Bundle state = message.getData();
+            String status = state.getString(
+                    com.newtube.mobile.casting.MusicCastBridgeProtocol.KEY_STATUS, "idle");
+            String destination = state.getString(
+                    com.newtube.mobile.casting.MusicCastBridgeProtocol.KEY_DESTINATION, "");
+            mMusicRemoteCasting = "casting".equals(status)
+                    && ("sonos".equals(destination) || "google_cast".equals(destination)
+                    || "dlna".equals(destination));
+            mMusicRemotePlaying = state.getBoolean(
+                    com.newtube.mobile.casting.MusicCastBridgeProtocol.KEY_PLAYING, false);
+            mMusicRemotePositionMs = state.getLong(
+                    com.newtube.mobile.casting.MusicCastBridgeProtocol.KEY_POSITION_MS, 0L);
+            mMusicRemoteDurationMs = state.getLong(
+                    com.newtube.mobile.casting.MusicCastBridgeProtocol.KEY_DURATION_MS, 0L);
+            if (mStreamCloudMusic != null) mStreamCloudMusic.refreshTransport();
+        }
+    });
+    private final ServiceConnection mMusicCastBridgeConnection = new ServiceConnection() {
+        @Override public void onServiceConnected(ComponentName name, IBinder binder) {
+            mMusicCastBridge = new Messenger(binder);
+            sendMusicCastBridge(com.newtube.mobile.casting.MusicCastBridgeProtocol.MSG_REGISTER, null);
+            sendMusicCastBridge(com.newtube.mobile.casting.MusicCastBridgeProtocol.MSG_REFRESH_ROUTES, null);
+        }
+
+        @Override public void onServiceDisconnected(ComponentName name) {
+            mMusicCastBridge = null;
+            mMusicRemoteCasting = false;
+            mMusicRemotePlaying = false;
+            mMusicRemotePositionMs = 0L;
+            mMusicRemoteDurationMs = 0L;
+        }
+    };
     /** MEETUNE: sound-only was switched on for a song, so the next plain video turns it back off. */
     private boolean mStreamCloudMusicAudioOnly;
     /** MEETUBE(audio-only): the live session's state, for the mini card's headphones button. */
@@ -3426,6 +3472,20 @@ public class MobilePlaybackActivity extends MobileActivity
             mCastSessionManager.removeListener(mCastListener);
         }
         Utils.removeCallbacks(mCastProgressRunnable);
+        if (mMusicCastBridge != null) {
+            sendMusicCastBridge(
+                    com.newtube.mobile.casting.MusicCastBridgeProtocol.MSG_UNREGISTER, null);
+        }
+        if (mMusicCastBridgeBound) {
+            try {
+                unbindService(mMusicCastBridgeConnection);
+            } catch (IllegalArgumentException ignored) {
+                // The process may have disconnected the bridge while the player was closing.
+            }
+            mMusicCastBridgeBound = false;
+        }
+        mMusicCastBridge = null;
+        com.newtube.mobile.casting.SonosPlaybackSource.clear();
 
         if (mWatchRoot != null) {
             mWatchRoot.removeOnLayoutChangeListener(mWatchRootLayoutListener);
@@ -4938,6 +4998,10 @@ public class MobilePlaybackActivity extends MobileActivity
         boolean music = item != null && com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.isMusic(item)
                 && com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.musicPlayer(this);
         com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicEq.setPlaying(music);
+        if (music) {
+            com.newtube.mobile.casting.SonosPlaybackSource.capture(this);
+            bindMusicCastBridge();
+        }
         if (mExoPlayerController != null) { // MeeTune's Streaming quality: its songs only
             mExoPlayerController.setMaxAudioBitrate(music
                     ? com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.maxAudioBitrate(this) : Integer.MAX_VALUE);
@@ -4987,10 +5051,51 @@ public class MobilePlaybackActivity extends MobileActivity
         mContainer.setDragStartBoundView(musicSwipeAnywhere ? null : mVideoArea);
     }
 
+    private void bindMusicCastBridge() {
+        if (mMusicCastBridgeBound || isFinishing()) return;
+        Intent service = new Intent().setClassName(
+                this, com.newtube.mobile.casting.MusicCastBridgeProtocol.SERVICE_CLASS);
+        try {
+            mMusicCastBridgeBound = bindService(
+                    service, mMusicCastBridgeConnection, Context.BIND_AUTO_CREATE);
+        } catch (RuntimeException failure) {
+            android.util.Log.w("MobilePlaybackActivity", "Could not bind the music cast bridge", failure);
+            mMusicCastBridgeBound = false;
+        }
+    }
+
+    private void sendMusicCastBridge(int what, @Nullable Bundle data) {
+        Messenger service = mMusicCastBridge;
+        if (service == null) {
+            bindMusicCastBridge();
+            return;
+        }
+        Message message = Message.obtain(null, what);
+        message.replyTo = mMusicCastClient;
+        if (data != null) message.setData(new Bundle(data));
+        try {
+            service.send(message);
+        } catch (RemoteException failure) {
+            mMusicCastBridge = null;
+            android.util.Log.w("MobilePlaybackActivity", "Music cast bridge is unavailable", failure);
+        }
+    }
+
+    /** Advances MeeTune's queue so its active remote receiver follows the same song. */
+    public void skipStreamCloudMusicNext() {
+        if (mPresenter != null) mPresenter.onNextClicked();
+    }
+
+    /** Moves MeeTune's queue back so its active remote receiver follows the same song. */
+    public void skipStreamCloudMusicPrevious() {
+        if (mPresenter != null) mPresenter.onPreviousClicked();
+    }
+
     private StreamCloudMusicPlayerSkin.Controls streamCloudMusicControls() {
         return new StreamCloudMusicPlayerSkin.Controls() {
             @Override public long position() {
-                return mExoPlayerController != null ? mExoPlayerController.getPositionMs() : 0;
+                return mMusicRemoteCasting ? mMusicRemotePositionMs
+                        : mExoPlayerController != null ? mExoPlayerController.getPositionMs() : 0;
             }
             @Override public androidx.media3.exoplayer.ExoPlayer player() {
                 return mPlayer;
@@ -4999,31 +5104,48 @@ public class MobilePlaybackActivity extends MobileActivity
                 if (mPlayer != null && mSessionSurface != null) mPlayer.setVideoSurface(mSessionSurface);
             }
             @Override public long duration() {
-                return mExoPlayerController != null ? mExoPlayerController.getDurationMs() : 0;
+                return mMusicRemoteCasting ? mMusicRemoteDurationMs
+                        : mExoPlayerController != null ? mExoPlayerController.getDurationMs() : 0;
             }
             @Override public boolean live() {
                 return mPlayer != null && mPlayer.isCurrentMediaItemLive();
             }
             @Override public boolean playing() {
-                return mExoPlayerController != null && mExoPlayerController.getPlayWhenReady();
+                return mMusicRemoteCasting ? mMusicRemotePlaying
+                        : mExoPlayerController != null && mExoPlayerController.getPlayWhenReady();
             }
             @Override public void playPause() {
-                if (mExoPlayerController != null) {
+                if (mMusicRemoteCasting) {
+                    sendMusicCastBridge(
+                            com.newtube.mobile.casting.MusicCastBridgeProtocol.MSG_TOGGLE_PLAYBACK, null);
+                } else if (mExoPlayerController != null) {
                     mExoPlayerController.setPlayWhenReady(!mExoPlayerController.getPlayWhenReady());
                 }
             }
             @Override public void seek(long positionMs) {
-                if (mExoPlayerController != null) {
+                if (mMusicRemoteCasting) {
+                    Bundle data = new Bundle();
+                    data.putLong(com.newtube.mobile.casting.MusicCastBridgeProtocol.KEY_SEEK_POSITION_MS,
+                            positionMs);
+                    sendMusicCastBridge(
+                            com.newtube.mobile.casting.MusicCastBridgeProtocol.MSG_SEEK_TO, data);
+                } else if (mExoPlayerController != null) {
                     mExoPlayerController.setPositionMs(positionMs);
                 }
             }
             @Override public void previous() {
-                if (mPresenter != null) {
+                if (mMusicRemoteCasting) {
+                    sendMusicCastBridge(
+                            com.newtube.mobile.casting.MusicCastBridgeProtocol.MSG_PREVIOUS, null);
+                } else if (mPresenter != null) {
                     mPresenter.onPreviousClicked();
                 }
             }
             @Override public void next() {
-                if (mPresenter != null) {
+                if (mMusicRemoteCasting) {
+                    sendMusicCastBridge(
+                            com.newtube.mobile.casting.MusicCastBridgeProtocol.MSG_NEXT, null);
+                } else if (mPresenter != null) {
                     mPresenter.onNextClicked();
                 }
             }

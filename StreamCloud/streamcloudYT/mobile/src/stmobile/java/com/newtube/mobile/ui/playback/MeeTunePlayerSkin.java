@@ -4411,6 +4411,10 @@ class StreamCloudMusicPlayerSkinBase {
         return mVideo != null && com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusic.liked(mVideo.videoId);
     }
 
+    void refreshTransport() {
+        if (mRoot != null && mVideo != null) update();
+    }
+
     private void update() {
         long duration = mControls.duration();
         long position = mControls.position();
