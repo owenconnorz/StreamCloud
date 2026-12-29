@@ -357,6 +357,7 @@ fun SettingsHubScreen(
     var gestureVolume          by remember { mutableStateOf(true) }
     var gestureBrightness      by remember { mutableStateOf(true) }
     var resumePlayback         by remember { mutableStateOf(true) }
+    var reuseLastPlaybackSource by remember { mutableStateOf(true) }
     var autoplayBestStream     by remember { mutableStateOf(false) }
     var autoplayFastestFirst   by remember { mutableStateOf(true) }
     var androidAutoVisibleSections by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -471,6 +472,7 @@ fun SettingsHubScreen(
         gestureVolume         = sl.settings.gestureVolumeEnabled.first()
         gestureBrightness     = sl.settings.gestureBrightnessEnabled.first()
         resumePlayback        = sl.settings.resumePlayback.first()
+        reuseLastPlaybackSource = sl.settings.reuseLastPlaybackSource.first()
         autoplayBestStream    = sl.settings.autoplayBestStream.first()
         autoplayFastestFirst  = sl.settings.autoplayFastestFirst.first()
         androidAutoVisibleSections = sl.settings.androidAutoVisibleSections.first()
@@ -668,6 +670,17 @@ fun SettingsHubScreen(
                         title = "Resume from last position",
                         checked = resumePlayback,
                         onChange = { resumePlayback = it; scope.launch { sl.settings.setResumePlayback(it) } },
+                    )
+                    SettingDivider()
+                    SettingToggle(
+                        icon = Icons.Default.Link, tint = ColourPlayer,
+                        title = "Reuse last playback source",
+                        subtitle = "Reuse the last source for this movie or episode for up to 24 hours",
+                        checked = reuseLastPlaybackSource,
+                        onChange = {
+                            reuseLastPlaybackSource = it
+                            scope.launch { sl.settings.setReuseLastPlaybackSource(it) }
+                        },
                     )
                     SettingDivider()
                     SettingToggle(
@@ -1299,6 +1312,17 @@ fun SettingsHubScreen(
                         subtitle = "Continue where you left off when reopening a video",
                         checked = resumePlayback,
                         onChange = { resumePlayback = it; scope.launch { sl.settings.setResumePlayback(it) } },
+                    )
+                    SettingDivider()
+                    SettingToggle(
+                        icon = Icons.Default.Link, tint = ColourPlayer,
+                        title = "Reuse last playback source",
+                        subtitle = "Reuse the last source for this movie or episode for up to 24 hours",
+                        checked = reuseLastPlaybackSource,
+                        onChange = {
+                            reuseLastPlaybackSource = it
+                            scope.launch { sl.settings.setReuseLastPlaybackSource(it) }
+                        },
                     )
                     SettingDivider()
                     SettingToggle(
