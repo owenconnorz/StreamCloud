@@ -2,6 +2,7 @@
 <resources>
     <!-- MeeTube branding: override SmartTube's app_name for the mobile flavor only -->
     <string name="app_name" translatable="false">StreamCloud</string>
+    <string name="mobile_choose_music_source">Choose music source</string>
     <string name="mobile_switch_to_youtube_music">Switch to YouTube Music</string>
     <string name="mobile_player_back">Back</string>
     <string name="mobile_player_minimize">Minimize</string>

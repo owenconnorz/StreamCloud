@@ -1333,15 +1333,7 @@ fun StreamCloudApp(
                     )
                 }
                 composable(Tab.Music.route) {
-                    val musicContext = androidx.compose.ui.platform.LocalContext.current
-                    LaunchedEffect(Unit) {
-                        selectStreamCloudNavTab(musicContext, nav, Tab.Music.route, isTvFormFactor)
-                        if (nav.previousBackStackEntry != null) {
-                            nav.popBackStack()
-                        } else {
-                            navigateToTab(nav, Tab.Movies.route)
-                        }
-                    }
+                    StreamCloudPhoneMusicRoute()
                 }
                 composable(Tab.YouTube.route) {
                     val youtubeContext = androidx.compose.ui.platform.LocalContext.current
@@ -4089,25 +4081,19 @@ private fun selectStreamCloudNavTab(
     route: String,
     isTv: Boolean,
 ) {
-    if (route == Tab.Music.route) {
-          try {
-              val intent = if (isTv) {
-                  android.content.Intent().setClassName(
-                      context.packageName,
-                      "com.nuvio.tv.MainActivity",
-                  )
-              } else {
-                  android.content.Intent().setClassName(
-                      context,
-                      "com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicActivity",
-                  )
-              }
-              context.startActivity(intent)
-            } catch (failure: android.content.ActivityNotFoundException) {
-            android.util.Log.e("StreamCloud", "StreamCloud Music is not available in this app build.", failure)
+    if (route == Tab.Music.route && isTv) {
+        try {
+            context.startActivity(
+                android.content.Intent().setClassName(
+                    context.packageName,
+                    "com.nuvio.tv.MainActivity",
+                ),
+            )
+        } catch (failure: android.content.ActivityNotFoundException) {
+            android.util.Log.e("StreamCloud", "StreamCloud TV Music is not available in this build.", failure)
             android.widget.Toast.makeText(
                 context,
-                "StreamCloud Music is not available in this build.",
+                "StreamCloud TV Music is not available in this build.",
                 android.widget.Toast.LENGTH_LONG,
             ).show()
         }
