@@ -2505,7 +2505,6 @@ private fun MixArtworkTile(
         modifier = modifier,
     )
 }
-
 @Composable
 private fun CommunityPlaylistCard(
     playlist: YtmPlaylist,
