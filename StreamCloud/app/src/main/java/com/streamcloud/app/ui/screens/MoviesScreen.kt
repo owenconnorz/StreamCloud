@@ -717,11 +717,6 @@ fun MoviesScreen(
         hasContinueWatching = visibleContinueWatching.isNotEmpty(),
         hasTopTen = tvTopTenItems.isNotEmpty(),
     )
-    val tvHeroBackdropRowsViewportHeight = if (visibleContinueWatching.isNotEmpty()) {
-        (tvHomeRowsViewportHeight - tvHomeContinueRowHeight).coerceAtLeast(0.dp)
-    } else {
-        tvHomeRowsViewportHeight
-    }
     val hasBrowseContent = state.continueWatching.isNotEmpty() ||
         tvTopTenItems.isNotEmpty() ||
         firstCollectionRowId != null ||
@@ -1300,8 +1295,6 @@ fun MoviesScreen(
             TvHeroBackdrop(
                 items = tvHeroItems,
                 focusedItem = focusedHomeHero,
-                rowsViewportHeight = tvHeroBackdropRowsViewportHeight,
-                dotsBottomInset = tvHomeRowsViewportHeight,
                 actionsBottomInset = tvHomeRowsViewportHeight,
                 navigationFocused = tvHeroNavigationFocused,
                 initialFocusRequester = if (startupFocusTarget == "hero") {
@@ -3105,9 +3098,7 @@ private fun continueWatchingHeroItem(
 private fun TvHeroBackdrop(
     items: List<HeroBannerItem>,
     focusedItem: HeroBannerItem?,
-    rowsViewportHeight: androidx.compose.ui.unit.Dp,
-    dotsBottomInset: androidx.compose.ui.unit.Dp = rowsViewportHeight,
-    actionsBottomInset: androidx.compose.ui.unit.Dp = rowsViewportHeight,
+    actionsBottomInset: androidx.compose.ui.unit.Dp,
     navigationFocused: Boolean = false,
     detailsVisible: Boolean,
     initialFocusRequester: FocusRequester? = null,
@@ -3295,7 +3286,6 @@ private fun TvHeroBackdrop(
                 visible = detailsVisible && focusedItem == null,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .offset(y = 40.dp)
                     .padding(
                         start = 92.dp,
                         end = LocalConfiguration.current.screenWidthDp.dp * 0.42f,
@@ -3346,6 +3336,7 @@ private fun TvHeroBackdrop(
                                     fontSize = 12.sp,
                                     lineHeight = 16.sp,
                                 ),
+                                modifier = Modifier.padding(start = 12.dp, end = 8.dp),
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -3450,34 +3441,6 @@ private fun TvHeroBackdrop(
                 }
             }
 
-        if (items.size > 1 && focusedItem == null) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(
-                        end = LocalConfiguration.current.screenWidthDp.dp * 0.20f,
-                        bottom = dotsBottomInset + 16.dp,
-                    ),
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                items.forEachIndexed { index, _ ->
-                    Box(
-                        Modifier
-                            .width(if (index == currentPage) 16.dp else 6.dp)
-                            .height(6.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (index == currentPage) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    Color.White.copy(alpha = 0.46f)
-                                },
-                            ),
-                    )
-                }
-            }
-        }
     }
 }
 }
