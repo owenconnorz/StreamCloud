@@ -495,6 +495,8 @@ dependencies {
     // download pipeline so downloads get HTTP/2, connection pooling, and socket-level
     // buffer tuning instead of bare HttpURLConnection.
     implementation("androidx.media3:media3-datasource-okhttp:1.10.1")
+    // Render Nuvio's device-link verification URL as a scannable TV sign-in QR.
+    implementation("com.google.zxing:core:3.5.3")
 
     // Nuvio Engine's pinned wrapper sources and verified ABI libraries are
     // prepared by prepareNuvioEngine; the upstream Kotlin 2.3 AAR classes are not linked.

@@ -147,6 +147,7 @@ import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.streamcloud.app.data.nuvio.NuvioAccountService
+import com.streamcloud.app.data.nuvio.NuvioSession
 import com.streamcloud.app.data.nuvio.NuvioPullResult
 import androidx.compose.ui.window.Dialog
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -6169,6 +6170,7 @@ private fun NuvioAccountRow() {
     val signedIn    = accessToken.isNotBlank()
 
     var showDialog   by remember { mutableStateOf(false) }
+    var showQrSignIn by remember { mutableStateOf(false) }
     var emailInput   by remember { mutableStateOf("") }
     var passInput    by remember { mutableStateOf("") }
     var showPass     by remember { mutableStateOf(false) }
@@ -6208,6 +6210,67 @@ private fun NuvioAccountRow() {
                 onFailure = { "Error: ${it.message?.take(90) ?: "Nuvio sync failed"}" },
             )
         }
+    }
+
+    suspend fun syncAfterNuvioSignIn() {
+        val sync = com.streamcloud.app.data.nuvio.NuvioAutoSync
+            .syncNowDetailed(context.applicationContext)
+        syncStatus = sync.fold(
+            onSuccess = { outcome ->
+                val down = outcome.pull
+                val up = outcome.push
+                val warnings = down.warnings.distinct()
+                when {
+                    warnings.isNotEmpty() ->
+                        "Synced with warnings: ${warnings.joinToString("; ").take(150)}"
+                    else -> buildString {
+                        append("Synced ✓  ")
+                        if (down.profiles + up.profiles > 0) {
+                            append("${down.profiles + up.profiles} profiles · ")
+                        }
+                        if (down.watchProgress + up.watchProgress > 0) {
+                            append("${down.watchProgress + up.watchProgress} watching · ")
+                        }
+                        if (down.watchedItems + up.watchedItems > 0) {
+                            append("${down.watchedItems + up.watchedItems} watched · ")
+                        }
+                        if (down.library + up.library > 0) {
+                            append("${down.library + up.library} saved · ")
+                        }
+                        if (down.collections + up.collections > 0) {
+                            append("${down.collections + up.collections} collections · ")
+                        }
+                        if (down.addons + up.addons > 0) {
+                            append("${down.addons + up.addons} addons · ")
+                        }
+                        if (down.plugins + up.plugins > 0) {
+                            append("${down.plugins + up.plugins} plugins · ")
+                        }
+                    }.trimEnd(' ', '·').ifBlank { "Synced ✓" }
+                }
+            },
+            onFailure = {
+                "Signed in ✓  (sync failed: ${it.message?.take(90) ?: "unknown error"})"
+            },
+        )
+    }
+
+    suspend fun acceptNuvioSession(session: NuvioSession, fallbackEmail: String = "") {
+        busy = false
+        didAutoSync = true
+        sl.settings.setNuvioSession(
+            session.access_token,
+            session.refresh_token,
+            session.user?.email ?: fallbackEmail,
+            session.user?.id.orEmpty(),
+        )
+        showDialog = false
+        showQrSignIn = false
+        emailInput = ""
+        passInput = ""
+        errorMsg = ""
+        syncStatus = "Syncing your data…"
+        syncAfterNuvioSignIn()
     }
 
     Row(
@@ -6347,125 +6410,123 @@ private fun NuvioAccountRow() {
 
     if (showDialog) {
         AlertDialog(
-            onDismissRequest = { if (!busy) { showDialog = false; errorMsg = "" } },
+            onDismissRequest = {
+                if (!busy) {
+                    showDialog = false
+                    showQrSignIn = false
+                    errorMsg = ""
+                }
+            },
             title = { Text("Sign in to Nuvio") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        "Enter your Nuvio account credentials to sync profiles, plugins, addons, and watch history across devices.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    OutlinedTextField(
-                        value = emailInput,
-                        onValueChange = { emailInput = it; errorMsg = "" },
-                        label = { Text("Email") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Email,
-                            imeAction = ImeAction.Next,
-                        ),
-                        enabled = !busy,
-                    )
-                    OutlinedTextField(
-                        value = passInput,
-                        onValueChange = { passInput = it; errorMsg = "" },
-                        label = { Text("Password") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
-                            imeAction = ImeAction.Done,
-                        ),
-                        trailingIcon = {
-                            IconButton(onClick = { showPass = !showPass }) {
-                                Icon(
-                                    if (showPass) Icons.Default.Visibility else Icons.Default.VolumeOff,
-                                    contentDescription = if (showPass) "Hide password" else "Show password",
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
+                if (showQrSignIn) {
+                    NuvioQrSignInPanel(
+                        onAuthenticated = { session ->
+                            scope.launch { acceptNuvioSession(session) }
                         },
-                        enabled = !busy,
                     )
-                    if (errorMsg.isNotBlank()) {
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
-                            errorMsg,
+                            "Enter your Nuvio account credentials to sync profiles, plugins, addons, and watch history across devices.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    }
-                    if (busy) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(
+                            value = emailInput,
+                            onValueChange = { emailInput = it; errorMsg = "" },
+                            label = { Text("Email") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = androidx.compose.ui.text.input.KeyboardType.Email,
+                                imeAction = ImeAction.Next,
+                            ),
+                            enabled = !busy,
+                        )
+                        OutlinedTextField(
+                            value = passInput,
+                            onValueChange = { passInput = it; errorMsg = "" },
+                            label = { Text("Password") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            visualTransformation = if (showPass) VisualTransformation.None else PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
+                                imeAction = ImeAction.Done,
+                            ),
+                            trailingIcon = {
+                                IconButton(onClick = { showPass = !showPass }) {
+                                    Icon(
+                                        if (showPass) Icons.Default.Visibility else Icons.Default.VolumeOff,
+                                        contentDescription = if (showPass) "Hide password" else "Show password",
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            },
+                            enabled = !busy,
+                        )
+                        if (errorMsg.isNotBlank()) {
+                            Text(
+                                errorMsg,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        if (busy) {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        }
                     }
                 }
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        if (emailInput.isBlank() || passInput.isBlank()) {
-                            errorMsg = "Email and password are required"
-                            return@TextButton
+                if (showQrSignIn) {
+                    TextButton(onClick = { showQrSignIn = false }) {
+                        Text("Use password")
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (isTv) {
+                            TextButton(
+                                onClick = { showQrSignIn = true },
+                                enabled = !busy,
+                            ) { Text("Use phone QR") }
                         }
-                        busy = true; errorMsg = ""
-                        scope.launch {
-                            val result = nuvioSvc.signIn(emailInput.trim(), passInput)
-                            busy = false
-                            result.fold(
-                                onSuccess = { session ->
-                                    val userEmail = session.user?.email ?: emailInput.trim()
-                                    val userId = session.user?.id ?: ""
-                                    didAutoSync = true
-                                    sl.settings.setNuvioSession(
-                                        session.access_token,
-                                        session.refresh_token,
-                                        userEmail,
-                                        userId,
+                        TextButton(
+                            onClick = {
+                                if (emailInput.isBlank() || passInput.isBlank()) {
+                                    errorMsg = "Email and password are required"
+                                    return@TextButton
+                                }
+                                busy = true
+                                errorMsg = ""
+                                scope.launch {
+                                    val result = nuvioSvc.signIn(emailInput.trim(), passInput)
+                                    result.fold(
+                                        onSuccess = { session ->
+                                            acceptNuvioSession(session, emailInput.trim())
+                                        },
+                                        onFailure = {
+                                            busy = false
+                                            errorMsg = it.message ?: "Sign in failed"
+                                        },
                                     )
-                                    showDialog = false
-                                    emailInput = ""; passInput = ""; errorMsg = ""
-                                    syncStatus = "Syncing your data…"
-                                    // Use the same refresh-aware path as background and manual sync.
-                                    scope.launch {
-                                        val sync = com.streamcloud.app.data.nuvio.NuvioAutoSync
-                                            .syncNowDetailed(context.applicationContext)
-                                        syncStatus = sync.fold(
-                                            onSuccess = { outcome ->
-                                                val down = outcome.pull
-                                                val up = outcome.push
-                                                val warnings = down.warnings.distinct()
-                                                when {
-                                                    warnings.isNotEmpty() ->
-                                                        "Synced with warnings: ${warnings.joinToString("; ").take(150)}"
-                                                    else -> buildString {
-                                                        append("Synced ✓  ")
-                                                        if (down.profiles + up.profiles > 0) append("${down.profiles + up.profiles} profiles · ")
-                                                        if (down.watchProgress + up.watchProgress > 0) append("${down.watchProgress + up.watchProgress} watching · ")
-                                                        if (down.watchedItems + up.watchedItems > 0) append("${down.watchedItems + up.watchedItems} watched · ")
-                                                        if (down.library + up.library > 0) append("${down.library + up.library} saved · ")
-                                                        if (down.collections + up.collections > 0) append("${down.collections + up.collections} collections · ")
-                                                        if (down.addons + up.addons > 0) append("${down.addons + up.addons} addons · ")
-                                                        if (down.plugins + up.plugins > 0) append("${down.plugins + up.plugins} plugins · ")
-                                                    }.trimEnd(' ', '·').ifBlank { "Synced ✓" }
-                                                }
-                                            },
-                                            onFailure = {
-                                                "Signed in ✓  (sync failed: ${it.message?.take(90) ?: "unknown error"})"
-                                            },
-                                        )
-                                    }
-                                },
-                                onFailure = { errorMsg = it.message ?: "Sign in failed" },
-                            )
-                        }
-                    },
-                    enabled = !busy,
-                ) { Text("Sign in") }
+                                }
+                            },
+                            enabled = !busy,
+                        ) { Text("Sign in") }
+                    }
+                }
             },
             dismissButton = {
-                TextButton(onClick = { showDialog = false; errorMsg = "" }, enabled = !busy) {
+                TextButton(
+                    onClick = {
+                        showDialog = false
+                        showQrSignIn = false
+                        errorMsg = ""
+                    },
+                    enabled = !busy,
+                ) {
                     Text("Cancel")
                 }
             },

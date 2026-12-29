@@ -15,6 +15,8 @@ import com.streamcloud.app.data.library.WatchlistEntity
 import com.streamcloud.app.data.library.WatchProgressEntity
 import com.streamcloud.app.data.profiles.UserProfile
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -42,6 +44,7 @@ import java.util.UUID
 private const val TAG = "NuvioAccountService"
 private const val NUVIO_OFFICIAL_SERVER = "https://api.nuvio.tv"
 private const val NUVIO_DISCOVERY_URL = "$NUVIO_OFFICIAL_SERVER/.well-known/nuvio"
+private const val NUVIO_DEVICE_LINK_URL = "https://nuvio.tv/link"
 private val JSON_MT = "application/json; charset=utf-8".toMediaType()
 
 private const val NUVIO_CLOUD_SOURCE = "__nuvio__"
@@ -84,10 +87,31 @@ data class NuvioSession(
     val user: NuvioUser? = null,
 )
 
+class NuvioDeviceLoginSession internal constructor(
+    internal val deviceCode: String,
+    internal val deviceNonce: String,
+    val userCode: String,
+    val verificationUriComplete: String,
+    val pollIntervalSeconds: Int,
+)
+
 @Serializable
 private data class NuvioServerConfiguration(
     @SerialName("backend_url") val backendUrl: String = "",
     @SerialName("publishable_key") val publishableKey: String = "",
+)
+
+@Serializable
+private data class NuvioDeviceLoginStartResponse(
+    @SerialName("device_code") val deviceCode: String = "",
+    @SerialName("user_code") val userCode: String = "",
+    @SerialName("verification_uri_complete") val verificationUriComplete: String = "",
+    @SerialName("poll_interval_seconds") val pollIntervalSeconds: Int = 3,
+)
+
+@Serializable
+private data class NuvioDeviceLoginPollResponse(
+    val status: String = "",
 )
 
 data class NuvioSyncResult(
@@ -460,6 +484,167 @@ class NuvioAccountService(private val context: Context) {
                 json.decodeFromString<NuvioSession>(text)
             }
         }
+
+    suspend fun startDeviceLoginSession(deviceName: String): Result<NuvioDeviceLoginSession> =
+        withContext(Dispatchers.IO) {
+            try {
+                val config = currentServerConfiguration()
+                val nonce = UUID.randomUUID().toString()
+                val body = buildJsonObject {
+                    put("p_device_nonce", nonce)
+                    put("p_redirect_base_url", NUVIO_DEVICE_LINK_URL)
+                    put("p_device_name", deviceName.ifBlank { "StreamCloud TV" })
+                    put("p_device_type", "tv")
+                }.toString()
+                val request = Request.Builder()
+                    .url("${config.backendUrl}/rest/v1/rpc/start_device_login_session")
+                    .post(body.toRequestBody(JSON_MT))
+                    .header("apikey", config.publishableKey)
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .build()
+                val responseText = http.newCall(request).execute().use { response ->
+                    val text = response.body?.string().orEmpty()
+                    if (!response.isSuccessful) {
+                        error("Could not start Nuvio QR sign-in (${response.code})")
+                    }
+                    text
+                }
+                val reply = json.decodeFromString<List<NuvioDeviceLoginStartResponse>>(responseText)
+                    .firstOrNull()
+                    ?: error("Nuvio did not return a device sign-in session")
+                require(
+                    reply.deviceCode.isNotBlank() &&
+                        reply.userCode.isNotBlank() &&
+                        reply.verificationUriComplete.isNotBlank(),
+                ) {
+                    "Nuvio returned an incomplete device sign-in session"
+                }
+                val verificationUri = URI(reply.verificationUriComplete)
+                require(
+                    verificationUri.scheme.equals("https", ignoreCase = true) &&
+                        verificationUri.host.equals("nuvio.tv", ignoreCase = true) &&
+                        verificationUri.path.startsWith("/link"),
+                ) {
+                    "Nuvio returned an unsupported sign-in link"
+                }
+                Result.success(
+                    NuvioDeviceLoginSession(
+                        deviceCode = reply.deviceCode,
+                        deviceNonce = nonce,
+                        userCode = reply.userCode,
+                        verificationUriComplete = reply.verificationUriComplete,
+                        pollIntervalSeconds = reply.pollIntervalSeconds.coerceIn(2, 10),
+                    ),
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                Result.failure(error)
+            }
+        }
+
+    suspend fun finishDeviceLoginSession(
+        session: NuvioDeviceLoginSession,
+    ): Result<NuvioSession> = withContext(Dispatchers.IO) {
+        try {
+            val config = currentServerConfiguration()
+            var consecutiveFailures = 0
+            for (pollAttempt in 0 until 120) {
+                delay(session.pollIntervalSeconds.coerceIn(2, 10) * 1_000L)
+                val pollText = try {
+                    val body = buildJsonObject {
+                        put("p_code", session.deviceCode)
+                        put("p_device_nonce", session.deviceNonce)
+                    }.toString()
+                    val request = Request.Builder()
+                        .url("${config.backendUrl}/rest/v1/rpc/poll_tv_login_session")
+                        .post(body.toRequestBody(JSON_MT))
+                        .header("apikey", config.publishableKey)
+                        .header("Content-Type", "application/json")
+                        .header("Accept", "application/json")
+                        .build()
+                    http.newCall(request).execute().use { response ->
+                        val text = response.body?.string().orEmpty()
+                        if (!response.isSuccessful) {
+                            error("Nuvio sign-in check failed (${response.code})")
+                        }
+                        text
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Throwable) {
+                    consecutiveFailures += 1
+                    if (consecutiveFailures >= 3) throw error
+                    continue
+                }
+                consecutiveFailures = 0
+                val status = json.decodeFromString<List<NuvioDeviceLoginPollResponse>>(pollText)
+                    .firstOrNull()?.status?.trim()?.lowercase()
+                    ?: error("Nuvio returned an invalid sign-in status")
+                when (status) {
+                    "pending" -> Unit
+                    "approved" -> {
+                        return@withContext Result.success(
+                            exchangeDeviceLoginSession(config, session),
+                        )
+                    }
+                    else -> error("Nuvio sign-in code expired or was declined")
+                }
+            }
+            error("Nuvio sign-in code expired. Start again to get a new QR.")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            Result.failure(error)
+        }
+    }
+
+    private fun exchangeDeviceLoginSession(
+        config: NuvioServerConfiguration,
+        session: NuvioDeviceLoginSession,
+    ): NuvioSession {
+        val body = buildJsonObject {
+            put("code", session.deviceCode)
+            put("device_nonce", session.deviceNonce)
+        }.toString()
+        val request = Request.Builder()
+            .url("${config.backendUrl}/functions/v1/tv-logins-exchange")
+            .post(body.toRequestBody(JSON_MT))
+            .header("apikey", config.publishableKey)
+            .header("Content-Type", "application/json")
+            .header("Accept", "application/json")
+            .build()
+        val responseText = http.newCall(request).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                error("Nuvio could not complete this device sign-in (${response.code})")
+            }
+            text
+        }
+        val session = json.decodeFromString<NuvioSession>(responseText).also { result ->
+            require(result.access_token.isNotBlank() && result.refresh_token.isNotBlank()) {
+                "Nuvio returned an incomplete account session"
+            }
+        }
+        if (session.user != null) return session
+
+        val userRequest = Request.Builder()
+            .url("${config.backendUrl}/auth/v1/user")
+            .get()
+            .header("apikey", config.publishableKey)
+            .header("Authorization", "Bearer ${session.access_token}")
+            .header("Accept", "application/json")
+            .build()
+        val userText = http.newCall(userRequest).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                error("Nuvio could not load the signed-in account (${response.code})")
+            }
+            text
+        }
+        return session.copy(user = json.decodeFromString<NuvioUser>(userText))
+    }
 
     suspend fun refreshToken(refreshToken: String): Result<NuvioSession> =
         withContext(Dispatchers.IO) {
