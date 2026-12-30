@@ -73,21 +73,17 @@ class ComposeNotificationRowView(context: Context) : ComposeView(context) {
         }
     }
 
-    internal fun bind(
-        item: MobileNotificationsActivity.Item,
-        showAvatar: Boolean,
-        clickable: Boolean,
-        onClick: Runnable,
-    ) {
+    fun bind(item: Any, showAvatar: Boolean, clickable: Boolean, onClick: Runnable) {
+        val notification = item as MobileNotificationsActivity.Item
         if (!showAvatar) {
             avatarView?.let { Glide.with(it.context.applicationContext).clear(it) }
             avatarView = null
         }
-        if (item.thumb == null) {
+        if (notification.thumb == null) {
             thumbView?.let { Glide.with(it.context.applicationContext).clear(it) }
             thumbView = null
         }
-        state = NotificationRowState(item, showAvatar, clickable, onClick::run)
+        state = NotificationRowState(notification, showAvatar, clickable, onClick::run)
     }
 
     fun thumbnailView(): ImageView? = thumbView

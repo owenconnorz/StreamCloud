@@ -381,6 +381,9 @@ class StreamCloudMusicCore {
 
     /** Home's top chips (Podcasts, Relax, Feel good...), from the last Home loaded. */
     static List<MusicApi.Item> sHomeChips = new ArrayList<>();
+    /** Music screen, handed Home's later shelves as they land. */
+    @Nullable
+    static java.util.function.Consumer<List<StreamCloudMusicAdapter.Row>> sHomeMore;
     /** How many of Home's later pages load: YouTube Music's own Home runs about this long. */
     private static final int HOME_PAGES = 6;
 
@@ -406,6 +409,7 @@ class StreamCloudMusicCore {
                 MAIN.post(() -> {
                     if (sHome != home || rows.isEmpty()) return;
                     home.addAll(rows);
+                    if (sHomeMore != null) sHomeMore.accept(homeRows(app, rows));
                 });
             }
         });
@@ -1205,6 +1209,8 @@ class StreamCloudMusicCore {
 
     /** The music player opened {@code video}: it goes to the top of Music History. */
     @Nullable
+    static Runnable sHistoryChanged;
+    @Nullable
     private static String sLastRemembered;
 
     public static void remember(Context context, Video video) {
@@ -1239,6 +1245,8 @@ class StreamCloudMusicCore {
                 if (o != null && !videoId.equals(o.optString("v"))) now.put(o);
             }
             prefs(context).edit().putString("history", now.toString()).apply();
+            Runnable changed = sHistoryChanged;
+            if (changed != null) MAIN.post(changed);
         } catch (org.json.JSONException ignored) {
         }
     }
@@ -1352,6 +1360,57 @@ class StreamCloudMusicCore {
     public static String art(Video video) {
         String art = ART.get(video.videoId);
         return art != null ? art : "https://i.ytimg.com/vi/" + video.videoId + "/maxresdefault.jpg";
+    }
+
+    @Nullable
+    private static String sOpenOnReturn;
+
+    static void openOnReturn(String browseId) {
+        sOpenOnReturn = browseId;
+    }
+
+    @Nullable
+    static String takeOpenOnReturn() {
+        String browseId = sOpenOnReturn;
+        sOpenOnReturn = null;
+        return browseId;
+    }
+
+    @Nullable
+    private static java.lang.ref.WeakReference<StreamCloudMusicMiniPillBase> sPill;
+    private static final android.graphics.Rect sPillArt = new android.graphics.Rect();
+    private static final android.graphics.Rect sPillText = new android.graphics.Rect();
+
+    @Nullable
+    private static StreamCloudMusicMiniPillBase pill() {
+        StreamCloudMusicMiniPillBase pill = sPill != null ? sPill.get() : null;
+        return pill != null && com.newtube.mobile.ui.playback.MiniPlayerBridge.getMiniHost() instanceof StreamCloudMusicActivity
+                ? pill : null;
+    }
+
+    @Nullable
+    public static android.graphics.Rect pillArt() {
+        return pill() != null && !sPillArt.isEmpty() ? sPillArt : null;
+    }
+
+    public static android.graphics.Rect pillText() {
+        return sPillText;
+    }
+
+    static void setPill(@Nullable StreamCloudMusicMiniPillBase pill, @Nullable android.graphics.Rect art,
+                        @Nullable android.graphics.Rect text) {
+        sPill = pill != null ? new java.lang.ref.WeakReference<>(pill) : null;
+        if (art != null) sPillArt.set(art); else sPillArt.setEmpty();
+        if (text != null) sPillText.set(text); else sPillText.setEmpty();
+    }
+
+    public static float handoff(float fraction) {
+        return Math.max(0f, Math.min(1f, (fraction - 0.8f) / 0.2f));
+    }
+
+    public static void flyToPill(float fraction, @Nullable Video video, boolean playing, boolean carried) {
+        StreamCloudMusicMiniPillBase pill = sPill != null ? sPill.get() : null;
+        if (pill != null && (fraction <= 0f || pill() != null)) pill.fly(fraction, video, playing, carried);
     }
 
     // ----------------------------------------------------------------------------- settings

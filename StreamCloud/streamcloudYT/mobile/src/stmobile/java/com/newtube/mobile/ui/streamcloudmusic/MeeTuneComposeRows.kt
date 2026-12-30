@@ -92,13 +92,11 @@ class MeeTuneComposeRowView(context: Context) : FrameLayout(context) {
         )
     }
 
-    internal fun bind(
-        row: StreamCloudMusicAdapterBase.Row,
-        host: StreamCloudMusicAdapterBase.Host,
-        dynamicAccent: Int,
-    ) {
+    fun bind(row: Any, host: Any, dynamicAccent: Int) {
+        val typedRow = row as StreamCloudMusicAdapterBase.Row
+        val typedHost = host as StreamCloudMusicAdapterBase.Host
         composeView.setContent {
-            MeeTuneComposeRow(row, host, this, dynamicAccent)
+            MeeTuneComposeRow(typedRow, typedHost, this, dynamicAccent)
         }
     }
 }
