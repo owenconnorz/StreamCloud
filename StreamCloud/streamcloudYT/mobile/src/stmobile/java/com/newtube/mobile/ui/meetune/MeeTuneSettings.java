@@ -1386,11 +1386,10 @@ final class StreamCloudMusicSettings {
             note(StreamCloudMusicEq.isFocused(mActivity) ? R.string.streamcloud_music_eq_tone_note_focused : R.string.streamcloud_music_eq_tone_note_broad);
         } else {
             header(R.string.streamcloud_music_eq_preset);
-            GlassChipTrack presets = presets();
+        com.newtube.mobile.ui.streamcloudmusic.MeeTuneEqSelectorView presets = presets();
             header(R.string.streamcloud_music_eq_bands);
             BandSliders sliders = bands(presets);
             mPresetsPicked = index -> {
-                Haptics.click(presets);
                 String[] names = mActivity.getResources().getStringArray(R.array.streamcloud_music_eq_presets);
                 if (index < names.length) {
                     StreamCloudMusicEq.setPreset(mActivity, index);
@@ -1424,49 +1423,45 @@ final class StreamCloudMusicSettings {
 
     /** Dynamic | Manual, a glass segmented control; the page changes once the pill has slid. */
     private void modes() {
-        FrameLayout frame = new FrameLayout(mActivity);
-        frame.setPadding(dp(14), dp(8), dp(14), dp(8));
-        frame.setClipToPadding(false); // the track swells and stretches as the pill runs: never cut flat
-        GlassChipTrack track = new GlassChipTrack(mActivity);
-        track.setGlassSource(null);
-        track.setChips(Arrays.asList(getString(R.string.streamcloud_music_eq_dynamic), getString(R.string.streamcloud_music_eq_manual)));
-        track.setSelected(StreamCloudMusicEq.mode(mActivity));
-        track.setOnPicked(index -> {
+        com.newtube.mobile.ui.streamcloudmusic.MeeTuneEqSelectorView selector =
+                new com.newtube.mobile.ui.streamcloudmusic.MeeTuneEqSelectorView(
+                        mActivity,
+                        Arrays.asList(getString(R.string.streamcloud_music_eq_dynamic),
+                                getString(R.string.streamcloud_music_eq_manual)),
+                        StreamCloudMusicEq.mode(mActivity),
+                        true);
+        selector.setOnPicked(index -> {
             if (index == StreamCloudMusicEq.mode(mActivity)) {
                 return;
             }
-            Haptics.click(track);
             StreamCloudMusicEq.setMode(mActivity, index);
-            track.postDelayed(this::rebuild, 240);
+            selector.postDelayed(this::rebuild, 240);
         });
-        frame.addView(track, new FrameLayout.LayoutParams(dp(240), dp(38), Gravity.CENTER_HORIZONTAL));
-        mRoot.addView(frame);
+        mRoot.addView(selector);
     }
 
     @Nullable
     private GlassChipTrack.Picked mPresetsPicked;
 
     /** The presets as a sideways row of glass pills, Custom last: a tap sets the bands under it at once. */
-    private GlassChipTrack presets() {
+    private com.newtube.mobile.ui.streamcloudmusic.MeeTuneEqSelectorView presets() {
         String[] names = mActivity.getResources().getStringArray(R.array.streamcloud_music_eq_presets);
         java.util.List<String> labels = new java.util.ArrayList<>(Arrays.asList(names));
         labels.add(getString(R.string.streamcloud_music_eq_custom));
-        FrameLayout frame = new FrameLayout(mActivity);
-        frame.setPadding(dp(14), dp(4), dp(14), dp(8));
-        frame.setClipToPadding(false);
-        GlassChipTrack track = new GlassChipTrack(mActivity);
-        track.setGlassSource(null);
-        track.setChips(labels);
         int preset = StreamCloudMusicEq.preset(mActivity);
-        track.setSelected(preset == StreamCloudMusicEq.CUSTOM ? names.length : preset);
-        track.setOnPicked(index -> {
+        com.newtube.mobile.ui.streamcloudmusic.MeeTuneEqSelectorView selector =
+                new com.newtube.mobile.ui.streamcloudmusic.MeeTuneEqSelectorView(
+                        mActivity,
+                        labels,
+                        preset == StreamCloudMusicEq.CUSTOM ? names.length : preset,
+                        false);
+        selector.setOnPicked(index -> {
             if (mPresetsPicked != null) {
                 mPresetsPicked.onPicked(index);
             }
         });
-        frame.addView(track, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)));
-        mRoot.addView(frame);
-        return track;
+        mRoot.addView(selector);
+        return selector;
     }
 
     private void tone() {
@@ -1523,7 +1518,7 @@ final class StreamCloudMusicSettings {
         }
     }
 
-    private BandSliders bands(GlassChipTrack presets) {
+    private BandSliders bands(com.newtube.mobile.ui.streamcloudmusic.MeeTuneEqSelectorView presets) {
         LinearLayout card = card();
         card.setPadding(0, 0, 0, 0);
         BandSliders sliders = new BandSliders(mActivity, StreamCloudMusicEq.bands(mActivity));
