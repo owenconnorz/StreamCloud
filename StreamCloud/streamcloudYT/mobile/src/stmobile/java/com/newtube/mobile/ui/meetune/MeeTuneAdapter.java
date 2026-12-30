@@ -61,6 +61,8 @@ class StreamCloudMusicAdapterBase extends RecyclerView.Adapter<RecyclerView.View
     static final int VIEW = 4;
     /** Search's top result. */
     static final int TOP = 5;
+    /** A Compose-only title row, used only by the mobile Music Home pilot. */
+    private static final int COMPOSE_TITLE = 8;
 
     static final int BIG = 0;
     static final int TILE = 1;
@@ -79,6 +81,7 @@ class StreamCloudMusicAdapterBase extends RecyclerView.Adapter<RecyclerView.View
         MusicApi.Item item;
         List<MusicApi.Item> siblings;
         int style;
+        boolean composeTitle;
         View view;
 
         Row(int type) {
@@ -159,6 +162,11 @@ class StreamCloudMusicAdapterBase extends RecyclerView.Adapter<RecyclerView.View
 
     /** Shelves to rows. {@code vertical}: songs list down the page (album, playlist, search). */
     static List<Row> rows(List<MusicApi.Shelf> shelves, boolean vertical, boolean bigFirst) {
+        return rows(shelves, vertical, bigFirst, false);
+    }
+
+    /** Same row model, with an opt-in Compose heading for the phone Music Home migration pilot. */
+    static List<Row> rows(List<MusicApi.Shelf> shelves, boolean vertical, boolean bigFirst, boolean composeTitles) {
         List<Row> rows = new ArrayList<>();
         List<MusicApi.Item> pageSongs = new ArrayList<>();
         for (MusicApi.Shelf shelf : shelves) {
@@ -201,6 +209,7 @@ class StreamCloudMusicAdapterBase extends RecyclerView.Adapter<RecyclerView.View
             if (shelf.title != null && !shelf.title.isEmpty()) {
                 Row title = new Row(TITLE);
                 title.shelf = shelf;
+                title.composeTitle = composeTitles;
                 rows.add(title);
             }
             if (vertical && shelf.allSongs()) {
@@ -279,7 +288,8 @@ class StreamCloudMusicAdapterBase extends RecyclerView.Adapter<RecyclerView.View
 
     @Override
     public int getItemViewType(int position) {
-        return mRows.get(position).type;
+        Row row = mRows.get(position);
+        return row.composeTitle ? COMPOSE_TITLE : row.type;
     }
 
     @Override
@@ -305,6 +315,11 @@ class StreamCloudMusicAdapterBase extends RecyclerView.Adapter<RecyclerView.View
                 ((TextView) view.findViewById(R.id.streamcloud_music_shelf_more)).setTextColor(title.getCurrentTextColor()); // white too
                 glow(title, 10);
                 glow(view.findViewById(R.id.streamcloud_music_shelf_more), 8);
+                break;
+            case COMPOSE_TITLE:
+                view = new MeeTuneHomeShelfTitleView(parent.getContext());
+                view.setLayoutParams(new RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 break;
             case SONG:
                 view = inflater.inflate(R.layout.streamcloud_music_song_row, parent, false);
@@ -379,23 +394,50 @@ class StreamCloudMusicAdapterBase extends RecyclerView.Adapter<RecyclerView.View
         View view = holder.itemView;
         switch (row.type) {
             case TITLE:
-                TextView shelfTitle = view.findViewById(R.id.streamcloud_music_shelf_title);
-                shelfTitle.setText(row.shelf.title);
                 int titleColor = mDynamicAccent != 0 ? mDynamicAccent
                         : androidx.core.content.ContextCompat.getColor(view.getContext(), R.color.mobile_color_section_title);
-                shelfTitle.setTextColor(titleColor);
-                TextView strapline = view.findViewById(R.id.streamcloud_music_shelf_strapline);
-                strapline.setText(row.shelf.strapline);
-                strapline.setVisibility(row.shelf.strapline != null ? View.VISIBLE : View.GONE);
-                TextView more = view.findViewById(R.id.streamcloud_music_shelf_more);
-                more.setTextColor(titleColor);
-                // A songs shelf with nothing more to show (Quick picks): Play all, then its radio plays on (#329).
-                boolean playAll = row.shelf.moreBrowseId == null && row.shelf.items.size() > 1 && row.shelf.allSongs();
-                more.setVisibility(row.shelf.moreBrowseId != null || playAll ? View.VISIBLE : View.GONE);
-                more.setText(playAll ? R.string.mobile_playlist_play_all : R.string.streamcloud_music_show_all);
-                more.setOnClickListener(v -> {
-                    if (playAll) mHost.playAll(row.shelf.items); else mHost.showAll(row.shelf);
-                });
+                if (row.composeTitle) {
+                    // A songs shelf with nothing more to show (Quick picks): Play all, then its radio plays on (#329).
+                    boolean playAll = row.shelf.moreBrowseId == null && row.shelf.items.size() > 1 && row.shelf.allSongs();
+                    boolean hasAction = row.shelf.moreBrowseId != null || playAll;
+                    String actionLabel = hasAction
+                            ? view.getContext().getString(playAll
+                                    ? R.string.mobile_playlist_play_all
+                                    : R.string.streamcloud_music_show_all)
+                            : null;
+                    int secondaryColor = androidx.core.content.ContextCompat.getColor(
+                            view.getContext(), R.color.mobile_color_on_surface_secondary);
+                    int titleGlowColor = androidx.core.content.ContextCompat.getColor(
+                            view.getContext(), R.color.mobile_color_on_surface);
+                    ((MeeTuneHomeShelfTitleView) view).bind(
+                            row.shelf.title,
+                            row.shelf.strapline,
+                            actionLabel,
+                            titleColor,
+                            secondaryColor,
+                            titleGlowColor,
+                            secondaryColor,
+                            () -> {
+                                if (playAll) mHost.playAll(row.shelf.items);
+                                else mHost.showAll(row.shelf);
+                            });
+                } else {
+                    TextView shelfTitle = view.findViewById(R.id.streamcloud_music_shelf_title);
+                    shelfTitle.setText(row.shelf.title);
+                    shelfTitle.setTextColor(titleColor);
+                    TextView strapline = view.findViewById(R.id.streamcloud_music_shelf_strapline);
+                    strapline.setText(row.shelf.strapline);
+                    strapline.setVisibility(row.shelf.strapline != null ? View.VISIBLE : View.GONE);
+                    TextView more = view.findViewById(R.id.streamcloud_music_shelf_more);
+                    more.setTextColor(titleColor);
+                    // A songs shelf with nothing to show (Quick picks): Play all, then its radio plays on.
+                    boolean playAll = row.shelf.moreBrowseId == null && row.shelf.items.size() > 1 && row.shelf.allSongs();
+                    more.setVisibility(row.shelf.moreBrowseId != null || playAll ? View.VISIBLE : View.GONE);
+                    more.setText(playAll ? R.string.mobile_playlist_play_all : R.string.streamcloud_music_show_all);
+                    more.setOnClickListener(v -> {
+                        if (playAll) mHost.playAll(row.shelf.items); else mHost.showAll(row.shelf);
+                    });
+                }
                 break;
             case SONG:
                 bindItem(view, row.item);
