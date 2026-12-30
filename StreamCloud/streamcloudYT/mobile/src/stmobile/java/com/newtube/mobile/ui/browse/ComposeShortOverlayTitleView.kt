@@ -66,7 +66,7 @@ private fun ShortOverlayTitle(title: String) {
             text = title,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, top = 24.dp, bottom = 10.dp),
+                .padding(start = 10.dp, top = 24.dp, end = 10.dp, bottom = 10.dp),
             color = androidx.compose.ui.graphics.Color.White,
             fontFamily = fontFamily,
             fontSize = 14.sp,

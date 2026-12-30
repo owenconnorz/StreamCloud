@@ -5,6 +5,8 @@ import android.graphics.BlurMaskFilter
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
+import android.os.Handler
+import android.os.Looper
 import android.util.AttributeSet
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -79,6 +81,7 @@ open class MeeTunePlayerSeekBarView @JvmOverloads constructor(
     private var composeEnabled by mutableStateOf(true)
     private var listener: OnValueChangeListener? = null
     private val head = GlowProgressBar.Head()
+    private val drawableHandler = Handler(Looper.getMainLooper())
     private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0x73FFFFFF
         maskFilter = BlurMaskFilter(7 * resources.displayMetrics.density, BlurMaskFilter.Blur.NORMAL)
@@ -89,11 +92,11 @@ open class MeeTunePlayerSeekBarView @JvmOverloads constructor(
         }
 
         override fun scheduleDrawable(who: Drawable, what: Runnable, `when`: Long) {
-            this@MeeTunePlayerSeekBarView.postAtTime(what, `when`)
+            drawableHandler.postAtTime(what, `when`)
         }
 
         override fun unscheduleDrawable(who: Drawable, what: Runnable) {
-            removeCallbacks(what)
+            drawableHandler.removeCallbacks(what)
         }
     }
 
