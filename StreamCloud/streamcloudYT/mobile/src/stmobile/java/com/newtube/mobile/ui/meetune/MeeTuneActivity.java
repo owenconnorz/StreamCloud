@@ -103,7 +103,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     private View mMessage;
     private TextView mMessageText;
     private TextView mMessageAction;
-    private TextView mTitle;
+    private com.newtube.mobile.ui.streamcloudmusic.MeeTuneTitleView mTitle;
     private View mBack;
     private View mSearchGlass;
     private EditText mSearchField;
@@ -142,7 +142,14 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         mMessage = findViewById(R.id.streamcloud_music_message);
         mMessageText = findViewById(R.id.streamcloud_music_message_text);
         mMessageAction = findViewById(R.id.streamcloud_music_message_action);
-        mTitle = findViewById(R.id.streamcloud_music_title);
+        TextView legacyTitle = findViewById(R.id.streamcloud_music_title);
+        ViewGroup titleParent = (ViewGroup) legacyTitle.getParent();
+        int titleIndex = titleParent.indexOfChild(legacyTitle);
+        ViewGroup.LayoutParams titleParams = legacyTitle.getLayoutParams();
+        mTitle = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneTitleView(this);
+        mTitle.setId(R.id.streamcloud_music_title);
+        titleParent.removeViewAt(titleIndex);
+        titleParent.addView(mTitle, titleIndex, titleParams);
         mBack = findViewById(R.id.streamcloud_music_back);
         mSearchGlass = findViewById(R.id.streamcloud_music_search_glass);
         mSearchField = findViewById(R.id.streamcloud_music_search_field);
@@ -253,7 +260,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
             else requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQUEST_HUM);
         });
         mSuggestions = findViewById(R.id.streamcloud_music_suggestions);
-        mTagAdapter = new com.newtube.mobile.ui.search.SearchTagAdapter(tag -> {
+        mTagAdapter = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneSearchTagAdapter(tag -> {
             mSearchField.setText(tag.tag);
             search(tag.tag);
         }, tag -> false, tag -> { // The arrow returns to the search field.
@@ -538,7 +545,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
 
     private com.newtube.mobile.ui.common.HapticSwipeRefreshLayout mSwipe;
     private RecyclerView mSuggestions;
-    private com.newtube.mobile.ui.search.SearchTagAdapter mTagAdapter;
+    private com.newtube.mobile.ui.streamcloudmusic.MeeTuneSearchTagAdapter mTagAdapter;
     private StreamCloudMusicAdapter mSuggestSongs;
     /** Suggestions arrive out of order on a slow network: only the newest request's show. */
     private int mSuggestGeneration;
@@ -1035,7 +1042,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         if (query.isEmpty()) return;
         mQuery = query;
         mFilter = 0;
-        if (mFilters != null) mFilters.setSelected(0);
+        if (mFilters != null) mFilters.setSelectedIndex(0);
         runSearch(query);
     }
 
@@ -1058,7 +1065,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     /** Search's chip: an index of {@link MusicApi#FILTERS}, or the one after them, Add-ons. */
     private int mFilter;
     @Nullable
-    private com.newtube.mobile.ui.common.GlassChipTrack mFilters;
+    private com.newtube.mobile.ui.streamcloudmusic.MeeTuneSearchFiltersView mFilters;
     @Nullable
     private View mFilterRow;
 
@@ -1159,43 +1166,26 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     private View filterRow() {
         Boolean addons = StreamCloudMusicAddons.on(this);
         if (mFilterRow == null || !addons.equals(mFilterRow.getTag())) {
-            android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
-            frame.setPadding(StreamCloudMusicAdapter.dp(this, 14), StreamCloudMusicAdapter.dp(this, 4), StreamCloudMusicAdapter.dp(this, 14),
-                    StreamCloudMusicAdapter.dp(this, 8));
-            frame.setClipToPadding(false); // the track swells as the pill runs: never cut flat
-            mFilters = new com.newtube.mobile.ui.common.GlassChipTrack(this);
-            mFilters.setGlassSource(null);
+            mFilters = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneSearchFiltersView(this);
             List<String> chips = new ArrayList<>(java.util.Arrays.asList(getString(R.string.streamcloud_music_filter_all),
                     getString(R.string.streamcloud_music_filter_songs), getString(R.string.streamcloud_music_filter_videos),
                     getString(R.string.streamcloud_music_filter_albums), getString(R.string.streamcloud_music_filter_artists),
                     getString(R.string.streamcloud_music_filter_playlists)));
             if (addons) chips.add(getString(R.string.streamcloud_music_filter_addons));
-            mFilters.setChips(chips);
-            mFilters.setSelected(mFilter);
+            mFilters.setLabels(chips);
+            mFilters.setSelectedIndex(mFilter);
             mFilters.setAccentColor(MusicDynamicTheme.enabled(this) ? mMusicDynamicAccent : 0);
-            // Each search re-lists the results, taking this row off screen for a moment: the track stops
-            // its pill wherever it was. Back on screen, the pill runs on to the picked chip.
-            mFilters.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-                @Override
-                public void onViewAttachedToWindow(View v) {
-                    mFilters.setSelected(-1);
-                    mFilters.setSelected(mFilter);
-                }
-
-                @Override
-                public void onViewDetachedFromWindow(View v) {
-                }
-            });
             mFilters.setOnPicked(index -> {
                 if (index == mFilter || mQuery == null) return;
                 Haptics.click(mFilters);
                 mFilter = index;
+                mFilters.setSelectedIndex(index);
                 runSearch(mQuery);
             });
-            frame.addView(mFilters, new android.widget.FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, StreamCloudMusicAdapter.dp(this, 44)));
-            frame.setTag(addons);
-            mFilterRow = frame;
+            mFilters.setTag(addons);
+            mFilterRow = mFilters;
+        } else {
+            mFilters.setSelectedIndex(mFilter);
         }
         return mFilterRow;
     }

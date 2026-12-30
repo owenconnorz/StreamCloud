@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -25,9 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.border
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -61,7 +60,7 @@ class MeeTuneHomeChipsView(context: Context) : FrameLayout(context) {
             LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
         composeView.setContent {
-            HomeChips(labels, selected, accent) { index -> listener?.onPicked(index) }
+            MeeTuneChipStrip(labels, selected, accent) { index -> listener?.onPicked(index) }
         }
     }
 
@@ -86,42 +85,31 @@ class MeeTuneHomeChipsView(context: Context) : FrameLayout(context) {
 }
 
 @Composable
-private fun HomeChips(
+internal fun MeeTuneChipStrip(
     labels: List<String>,
     selected: Int,
     accent: Int,
     onPicked: (Int) -> Unit,
 ) {
     val scroll = rememberScrollState()
-    var selectedStart by remember { mutableIntStateOf(0) }
-    var selectedEnd by remember { mutableIntStateOf(0) }
-    var viewportWidth by remember { mutableIntStateOf(0) }
     val selectedTint = if (accent != 0) Color(accent) else colorResource(R.color.mobile_color_on_surface)
-    LaunchedEffect(selected, labels, viewportWidth, selectedStart, selectedEnd) {
-        if (selectedStart < scroll.value) {
-            scroll.animateScrollTo(selectedStart)
-        } else if (selectedEnd > scroll.value + viewportWidth && viewportWidth > 0) {
-            scroll.animateScrollTo(selectedEnd - viewportWidth)
-        }
-    }
     Row(
-        modifier = Modifier.fillMaxHeight().onSizeChanged { viewportWidth = it.width }.horizontalScroll(scroll),
+        modifier = Modifier.fillMaxHeight().horizontalScroll(scroll),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         labels.forEachIndexed { index, label ->
             val active = index == selected
             val shape = RoundedCornerShape(22.dp)
+            val bringIntoView = remember { BringIntoViewRequester() }
+            LaunchedEffect(active) {
+                if (active) bringIntoView.bringIntoView()
+            }
             Text(
                 text = label,
                 modifier = Modifier
                     .height(36.dp)
-                    .onGloballyPositioned { coordinates ->
-                        if (active) {
-                            selectedStart = coordinates.positionInParent().x.toInt()
-                            selectedEnd = selectedStart + coordinates.size.width
-                        }
-                    }
+                    .bringIntoViewRequester(bringIntoView)
                     .clip(shape)
                     .then(
                         if (active) Modifier
