@@ -453,7 +453,8 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         mComposeNav = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneBottomNavView(this);
         mComposeNav.setDestinations(java.util.Arrays.asList(
                 new com.newtube.mobile.ui.streamcloudmusic.MeeTuneBottomNavView.Destination(
-                        HOME, getString(R.string.streamcloud_music_nav_music), R.drawable.ic_nav_home),
+                        HOME, getString(R.string.streamcloud_music_nav_music),
+                        R.drawable.ic_nav_home_outline, R.drawable.ic_nav_home_fill),
                 new com.newtube.mobile.ui.streamcloudmusic.MeeTuneBottomNavView.Destination(
                         EXPLORE, getString(R.string.streamcloud_music_explore_label), R.drawable.ic_streamcloud_music_explore),
                 new com.newtube.mobile.ui.streamcloudmusic.MeeTuneBottomNavView.Destination(

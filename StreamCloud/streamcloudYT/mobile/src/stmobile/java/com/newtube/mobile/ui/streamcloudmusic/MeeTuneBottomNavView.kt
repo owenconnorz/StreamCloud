@@ -39,7 +39,14 @@ class MeeTuneBottomNavView(context: Context) : FrameLayout(context) {
         fun onSelected(id: Int)
     }
 
-    data class Destination(val id: Int, val label: String, val icon: Int)
+    data class Destination(
+        val id: Int,
+        val label: String,
+        val icon: Int,
+        val selectedIcon: Int,
+    ) {
+        constructor(id: Int, label: String, icon: Int) : this(id, label, icon, icon)
+    }
 
     private val composeView = ComposeView(context)
     @get:JvmName("getComposeDestinations")
@@ -106,7 +113,7 @@ private fun BottomNavContent(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Icon(
-                    painter = painterResource(destination.icon),
+                    painter = painterResource(if (selected) destination.selectedIcon else destination.icon),
                     contentDescription = null,
                     tint = tint,
                 )
