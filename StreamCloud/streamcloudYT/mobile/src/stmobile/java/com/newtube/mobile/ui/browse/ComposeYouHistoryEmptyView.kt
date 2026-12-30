@@ -41,7 +41,7 @@ private fun YouHistoryEmptyMessage(message: String) {
         text = message,
         modifier = Modifier
             .alpha(0.45f)
-            .padding(horizontal = 16.dp, bottom = 8.dp),
+            .padding(start = 16.dp, bottom = 8.dp, end = 16.dp),
         color = colorResource(R.color.mobile_color_on_surface),
         fontFamily = FontFamily(AppFont.regular(context)),
         fontSize = 14.sp,
