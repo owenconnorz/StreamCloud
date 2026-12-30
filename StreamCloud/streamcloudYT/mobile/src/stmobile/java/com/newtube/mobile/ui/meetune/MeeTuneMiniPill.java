@@ -10,7 +10,6 @@ import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.ViewTreeObserver;
 import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -47,8 +46,8 @@ class StreamCloudMusicMiniPillBase {
     private final BottomNavigationView mNav;
     private final RecyclerView mList;
     private final ImageView mArt;
-    private final TextView mTitle;
-    private final TextView mArtist;
+    private final MeeTuneMiniTitleView mTitle;
+    private final MeeTuneMiniArtistView mArtist;
     private final KaraokeChip mKaraoke;
     private final ImageView mPlay;
     private final View mNext;
@@ -102,6 +101,8 @@ class StreamCloudMusicMiniPillBase {
     private SwipeSkip mSwipe;
     @Nullable
     private String mVideoId;
+    @Nullable
+    private String mTitleText;
     private Video mVideo; // the heart keeps a signed-out like on the phone, title and cover with it
     /** STREAMCLOUD MUSIC(video song): the song's picture plays over the pill's cover. */
     private final android.view.TextureView mArtVideo;
@@ -412,7 +413,8 @@ class StreamCloudMusicMiniPillBase {
             if (StreamCloudMusic.miniLike(mActivity)) StreamCloudMusic.checkLike(mActivity, mVideoId, this::showLike);
         }
         if (StreamCloudMusic.miniLike(mActivity) == (mNext.getVisibility() == View.GONE)) place();
-        boolean changed = !android.text.TextUtils.equals(mTitle.getText(), video.title);
+        boolean changed = !Objects.equals(mTitleText, video.title);
+        mTitleText = video.title;
         mTitle.setText(video.title);
         if (changed && mSwipe != null) mSwipe.songChanged();
         mArtist.setText(video.author);

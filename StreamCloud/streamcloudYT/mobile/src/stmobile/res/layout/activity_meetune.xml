@@ -585,15 +585,10 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
 
-                <TextView
+                <com.newtube.mobile.ui.streamcloudmusic.MeeTuneMiniTitleView
                     android:id="@+id/streamcloud_music_mini_title"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:fontFamily="?attr/appFontMedium"
-                    android:maxLines="1"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="14sp" />
+                    android:layout_height="wrap_content" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -608,15 +603,11 @@
                         android:layout_height="22dp"
                         android:layout_marginEnd="4dp" />
 
-                    <TextView
+                    <com.newtube.mobile.ui.streamcloudmusic.MeeTuneMiniArtistView
                         android:id="@+id/streamcloud_music_mini_artist"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="12sp" />
+                        android:layout_weight="1" />
 
                 </LinearLayout>
 
