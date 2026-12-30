@@ -114,6 +114,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     private BottomNavigationView mNav;
     private HorizontalScrollView mStreamCloudNavScroll;
     private LinearLayout mStreamCloudNavTabs;
+    private com.newtube.mobile.ui.streamcloudmusic.MeeTuneBottomNavView mComposeNav;
     private MobileMiniPlayerController mMiniPlayer;
     private StreamCloudMusicMiniPill mPill;
     private int mMusicDynamicAccent;
@@ -459,86 +460,47 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
             com.newtube.mobile.ui.common.NavStyle.applyBubble(searchDock);
         }
 
-        addStreamCloudNavTab(HOME, getString(R.string.streamcloud_music_nav_music), R.drawable.ic_nav_home);
-        addStreamCloudNavTab(EXPLORE, getString(R.string.streamcloud_music_explore_label), R.drawable.ic_streamcloud_music_explore);
-        addStreamCloudNavTab(LIBRARY, getString(R.string.streamcloud_music_library_label), R.drawable.ic_streamcloud_music_library);
-        addStreamCloudNavTab(STREAMCLOUD_MOVIES, getString(R.string.streamcloud_music_nav_movies), R.drawable.ic_streamcloud_movies);
-        addStreamCloudNavTab(STREAMCLOUD_YOUTUBE, getString(R.string.streamcloud_music_nav_youtube), R.drawable.ic_streamcloud_youtube);
+        mStreamCloudNavTabs.removeAllViews();
+        mComposeNav = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneBottomNavView(this);
+        mComposeNav.setDestinations(java.util.Arrays.asList(
+                new com.newtube.mobile.ui.streamcloudmusic.MeeTuneBottomNavView.Destination(
+                        HOME, getString(R.string.streamcloud_music_nav_music), R.drawable.ic_nav_home),
+                new com.newtube.mobile.ui.streamcloudmusic.MeeTuneBottomNavView.Destination(
+                        EXPLORE, getString(R.string.streamcloud_music_explore_label), R.drawable.ic_streamcloud_music_explore),
+                new com.newtube.mobile.ui.streamcloudmusic.MeeTuneBottomNavView.Destination(
+                        LIBRARY, getString(R.string.streamcloud_music_library_label), R.drawable.ic_streamcloud_music_library),
+                new com.newtube.mobile.ui.streamcloudmusic.MeeTuneBottomNavView.Destination(
+                        STREAMCLOUD_MOVIES, getString(R.string.streamcloud_music_nav_movies), R.drawable.ic_streamcloud_movies),
+                new com.newtube.mobile.ui.streamcloudmusic.MeeTuneBottomNavView.Destination(
+                        STREAMCLOUD_YOUTUBE, getString(R.string.streamcloud_music_nav_youtube), R.drawable.ic_streamcloud_youtube)));
+        mComposeNav.setOnSelected(this::selectStreamCloudDestination);
+        mStreamCloudNavTabs.addView(mComposeNav, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, StreamCloudMusicAdapter.dp(this, 50)));
         syncStreamCloudNavigation();
     }
 
-    private void addStreamCloudNavTab(int id, String label, int iconResource) {
-        LinearLayout tab = new LinearLayout(this);
-        tab.setOrientation(LinearLayout.VERTICAL);
-        tab.setGravity(android.view.Gravity.CENTER);
-        tab.setMinimumWidth(StreamCloudMusicAdapter.dp(this, 62));
-        tab.setPadding(StreamCloudMusicAdapter.dp(this, 5), StreamCloudMusicAdapter.dp(this, 7),
-                StreamCloudMusicAdapter.dp(this, 5), StreamCloudMusicAdapter.dp(this, 7));
-        tab.setFocusable(true);
-        tab.setClickable(true);
-        tab.setTag(id);
-        tab.setContentDescription(label);
-
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(iconResource);
-        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
-                StreamCloudMusicAdapter.dp(this, 22), StreamCloudMusicAdapter.dp(this, 22));
-        tab.addView(icon, iconParams);
-
-        TextView text = new TextView(this);
-        text.setText(label);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
-        text.setSingleLine(true);
-        text.setGravity(android.view.Gravity.CENTER);
-        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        textParams.topMargin = StreamCloudMusicAdapter.dp(this, 2);
-        tab.addView(text, textParams);
-        mStreamCloudNavTabs.addView(tab, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        tab.setOnClickListener(v -> {
-            Haptics.click(v);
-            if (id == STREAMCLOUD_MOVIES) {
-                openStreamCloudDestination("movies");
-            } else if (id == STREAMCLOUD_YOUTUBE) {
-                openStreamCloudDestination("youtube");
-            } else {
-                mNavBar.select(id);
-                switchTab(id);
-            }
-        });
+    private void selectStreamCloudDestination(int id) {
+        Haptics.click(mComposeNav);
+        if (id == STREAMCLOUD_MOVIES) {
+            openStreamCloudDestination("movies");
+        } else if (id == STREAMCLOUD_YOUTUBE) {
+            openStreamCloudDestination("youtube");
+        } else {
+            mNavBar.select(id);
+            switchTab(id);
+        }
     }
 
     private void syncStreamCloudNavigation() {
-        if (mStreamCloudNavTabs == null) return;
-        int selectedColor = musicDynamicAccent();
-        int inactiveColor = ContextCompat.getColor(this, R.color.mobile_color_on_surface_secondary);
-        for (int index = 0; index < mStreamCloudNavTabs.getChildCount(); index++) {
-            View child = mStreamCloudNavTabs.getChildAt(index);
-            Object tag = child.getTag();
-            if (!(tag instanceof Integer)) continue;
-            int id = (Integer) tag;
-            boolean selected = id >= 0 && id == mTab;
-            child.setSelected(selected);
-            int tint = selected ? selectedColor : inactiveColor;
-            if (child instanceof LinearLayout) {
-                for (int childIndex = 0; childIndex < ((LinearLayout) child).getChildCount(); childIndex++) {
-                    View part = ((LinearLayout) child).getChildAt(childIndex);
-                    if (part instanceof ImageView) {
-                        ((ImageView) part).setColorFilter(tint);
-                    } else if (part instanceof TextView) {
-                        ((TextView) part).setTextColor(tint);
-                    }
-                }
-            }
-            if (selected && mStreamCloudNavScroll != null) {
-                int scrollTo = Math.max(
-                        0,
-                        child.getLeft() - (mStreamCloudNavScroll.getWidth() - child.getWidth()) / 2
-                );
-                mStreamCloudNavScroll.post(() -> mStreamCloudNavScroll.smoothScrollTo(scrollTo, 0));
+        if (mComposeNav == null) return;
+        mComposeNav.setSelectedId(mTab);
+        mComposeNav.setAccentColor(musicDynamicAccent());
+        if (mStreamCloudNavScroll != null) {
+            int index = mTab == HOME ? 0 : mTab == EXPLORE ? 1 : mTab == LIBRARY ? 2 : -1;
+            if (index >= 0) {
+                int itemWidth = StreamCloudMusicAdapter.dp(this, 62);
+                int target = Math.max(0, itemWidth * index - (mStreamCloudNavScroll.getWidth() - itemWidth) / 2);
+                mStreamCloudNavScroll.post(() -> mStreamCloudNavScroll.smoothScrollTo(target, 0));
             }
         }
     }
@@ -1103,7 +1065,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     /** Home's picked top chip: 0 is All (YouTube Music's own Home), then {@link StreamCloudMusic#sHomeChips} + 1. */
     private int mHomeChip;
     @Nullable
-    private com.newtube.mobile.ui.common.GlassChipTrack mHomeChips;
+    private com.newtube.mobile.ui.streamcloudmusic.MeeTuneHomeChipsView mHomeChips;
     @Nullable
     private View mHomeChipRow;
 
@@ -1138,34 +1100,14 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         labels.add(getString(R.string.streamcloud_music_filter_all));
         for (MusicApi.Item chip : StreamCloudMusic.sHomeChips) labels.add(chip.title);
         if (mHomeChipRow == null) {
-            android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
-            frame.setPadding(StreamCloudMusicAdapter.dp(this, 14), StreamCloudMusicAdapter.dp(this, 4), StreamCloudMusicAdapter.dp(this, 14),
-                    StreamCloudMusicAdapter.dp(this, 8));
-            frame.setClipToPadding(false);
-            mHomeChips = new com.newtube.mobile.ui.common.GlassChipTrack(this);
-            // frosted from the page itself (as Search's chips), not see-through over the shelves
-            View page = findViewById(R.id.streamcloud_music_blur);
-            mHomeChips.setGlassSource(page instanceof com.newtube.mobile.ui.common.GlassSource
-                    ? (com.newtube.mobile.ui.common.GlassSource) page : null);
-            mHomeChips.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-                @Override
-                public void onViewAttachedToWindow(View v) { // as Search's: the pill runs on to the picked chip
-                    mHomeChips.setSelected(-1);
-                    mHomeChips.setSelected(mHomeChip);
-                }
-
-                @Override
-                public void onViewDetachedFromWindow(View v) {
-                }
-            });
+            mHomeChips = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneHomeChipsView(this);
             mHomeChips.setOnPicked(this::pickHomeChip);
-            frame.addView(mHomeChips, new android.widget.FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, StreamCloudMusicAdapter.dp(this, 44)));
-            mHomeChipRow = frame;
-            mTopChips.addView(frame);
+            mHomeChipRow = mHomeChips;
+            mTopChips.addView(mHomeChips, new android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, StreamCloudMusicAdapter.dp(this, CHIPS_DP)));
         }
-        mHomeChips.setChips(labels);
-        mHomeChips.setSelected(mHomeChip);
+        mHomeChips.setLabels(labels);
+        mHomeChips.setSelectedIndex(mHomeChip);
         mHomeChips.setAccentColor(MusicDynamicTheme.enabled(this) ? mMusicDynamicAccent : 0);
         return mHomeChipRow;
     }

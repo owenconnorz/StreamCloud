@@ -231,6 +231,14 @@ class StreamCloudMusicAdapterBase extends RecyclerView.Adapter<RecyclerView.View
         return rows;
     }
 
+    /**
+     * Kept for callers from older mobile source branches; all rows now use Compose, so the old
+     * per-Home title opt-in no longer changes the generated row model.
+     */
+    static List<Row> rows(List<MusicApi.Shelf> shelves, boolean vertical, boolean bigFirst, boolean ignoredComposeTitles) {
+        return rows(shelves, vertical, bigFirst);
+    }
+
     static List<Row> searchRows(List<MusicApi.Shelf> shelves) {
         List<Row> rows = new ArrayList<>();
         for (MusicApi.Shelf shelf : shelves) {

@@ -1,6 +1,8 @@
 package com.newtube.mobile.ui.streamcloudmusic
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.view.View
 import android.widget.ImageView
 import android.widget.FrameLayout
@@ -36,6 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,6 +73,7 @@ import androidx.compose.material3.MaterialTheme
 import com.bumptech.glide.Glide
 import com.liskovsoft.smartyoutubetv2.tv.R
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Compose presentation for all data-backed phone Music rows. The Activity remains the owner of
@@ -559,14 +563,46 @@ private fun MeeTuneMoodCard(
 ) {
     val fallback = listOf(Color(0xFF1DB954), Color(0xFF2D9CDB), Color(0xFF3F51B5), Color(0xFFE91E63), Color(0xFFFF9800))
     val color = if (item.color != 0) Color(item.color or 0xFF000000.toInt()) else fallback[index % fallback.size]
+    val key = "${item.browseId}|${item.params}"
+    var covers by remember(key) { mutableStateOf(MeeTuneMoodCovers.cached[key]) }
+    val context = LocalContext.current
+    LaunchedEffect(key) {
+        val activity = context.findActivity()
+        if (covers == null && activity != null && item.browseId != null
+            && MeeTuneMoodCovers.loading.putIfAbsent(key, true) == null
+        ) {
+            StreamCloudMusic.run(
+                activity,
+                {
+                    val found = ArrayList<String>()
+                    for (shelf in MusicApi.browse(activity, item.browseId, item.params)) {
+                        if (shelf.header) continue
+                        for (song in shelf.items) {
+                            if (song.art != null && found.size < 3 && !found.contains(song.art)) found.add(song.art)
+                        }
+                    }
+                    found
+                },
+                { found, _ ->
+                    MeeTuneMoodCovers.loading.remove(key)
+                    if (found != null) {
+                        MeeTuneMoodCovers.cached[key] = found
+                        covers = found
+                    }
+                },
+            )
+        }
+    }
+    val artBehind = item.withArt(covers?.getOrNull(1) ?: item.art)
+    val artMiddle = item.withArt(covers?.getOrNull(2) ?: item.art)
     Box(
         Modifier.width(152.dp).height(172.dp).combinedClickable(
             onClick = onClick,
             onLongClick = { host.cardMenu(anchor, item) },
         ),
     ) {
-        MeeTuneArtwork(item, Modifier.size(140.dp).align(Alignment.TopEnd).offset(x = (-8).dp, y = 8.dp), 18.dp, 140.dp, color)
-        MeeTuneArtwork(item, Modifier.size(142.dp).align(Alignment.TopCenter).offset(y = 4.dp), 18.dp, 142.dp, color)
+        MeeTuneArtwork(artBehind, Modifier.size(140.dp).align(Alignment.TopEnd).offset(x = (-8).dp, y = 8.dp), 18.dp, 140.dp, color)
+        MeeTuneArtwork(artMiddle, Modifier.size(142.dp).align(Alignment.TopCenter).offset(y = 4.dp), 18.dp, 142.dp, color)
         MeeTuneArtwork(item, Modifier.size(144.dp).align(Alignment.TopStart), 18.dp, 144.dp, color)
         Text(
             item.title.orEmpty(),
@@ -577,6 +613,26 @@ private fun MeeTuneMoodCard(
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+private object MeeTuneMoodCovers {
+    val cached = ConcurrentHashMap<String, List<String>>()
+    val loading = ConcurrentHashMap<String, Boolean>()
+}
+
+private fun MusicApi.Item.withArt(art: String?): MusicApi.Item = MusicApi.Item().also {
+    it.title = title
+    it.art = art
+    it.color = color
+}
+
+private fun Context.findActivity(): Activity? {
+    var context = this
+    while (context is ContextWrapper) {
+        if (context is Activity) return context
+        context = context.baseContext
+    }
+    return context as? Activity
 }
 
 @OptIn(ExperimentalFoundationApi::class)
