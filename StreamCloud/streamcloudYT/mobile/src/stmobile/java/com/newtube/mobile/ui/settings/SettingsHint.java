@@ -36,6 +36,18 @@ final class SettingsHint {
     private SettingsHint() {
     }
 
+    static boolean isOpen(@NonNull String key) {
+        return sOpen.contains(key);
+    }
+
+    static boolean toggleOpenState(@NonNull String key) {
+        if (sOpen.remove(key)) {
+            return false;
+        }
+        sOpen.add(key);
+        return true;
+    }
+
     /** Puts {@code title} in a line with an i after it (hidden until {@link #bind}); the title only shrinks when too long. */
     static ImageView attach(@NonNull TextView title) {
         Context c = title.getContext();

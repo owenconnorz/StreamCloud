@@ -40,37 +40,18 @@
         app:glassLiquid="false"
         app:glassTint="@color/meetube_glass_tint">
 
-        <LinearLayout
+        <com.newtube.mobile.ui.channel.ComposeChannelPostsToolbarView
+            android:id="@+id/mobile_posts_toolbar"
             android:layout_width="match_parent"
             android:layout_height="@dimen/mobile_title_bar_height"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageButton
-                android:id="@+id/mobile_posts_back"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="4dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/mobile_back"
-                android:padding="12dp"
-                android:src="@drawable/ic_mobile_back_arrow" />
-
-            <TextView
-                android:id="@+id/mobile_posts_title"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:paddingEnd="16dp"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+            />
     </com.newtube.mobile.ui.common.GlassView>
 
-    <include layout="@layout/mobile_page_load_state" />
+    <com.newtube.mobile.ui.channel.ComposePageLoadStateView
+        android:id="@+id/mobile_page_load_state"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
 
     <ProgressBar
         android:id="@+id/mobile_posts_progress"

@@ -1,8 +1,6 @@
 package com.newtube.mobile.ui.channel;
 
 import android.view.View;
-import android.widget.TextView;
-
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadFailure;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
@@ -16,26 +14,27 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
  * wording stays neutral but the way out stays on screen.</p>
  */
 final class PageLoadState {
-    private final View mContainer;
-    private final TextView mMessage;
+    private final ComposePageLoadStateView mView;
 
     PageLoadState(View container, Runnable onRetry) {
-        mContainer = container;
-        mMessage = container.findViewById(R.id.mobile_page_load_state_message);
-        container.findViewById(R.id.mobile_page_load_state_action).setOnClickListener(v -> onRetry.run());
+        mView = (ComposePageLoadStateView) container;
+        mView.setOnRetry(onRetry);
     }
 
     void show(int state) {
-        mMessage.setText(messageFor(state));
-        mContainer.setVisibility(View.VISIBLE);
+        show(state, mView.getContext().getString(messageFor(state)));
+    }
+
+    void show(int state, CharSequence message) {
+        mView.show(message, true);
     }
 
     void hide() {
-        mContainer.setVisibility(View.GONE);
+        mView.hide();
     }
 
     boolean isShowing() {
-        return mContainer.getVisibility() == View.VISIBLE;
+        return mView.isShowing();
     }
 
     /** First-page wording; also the snackbar wording when a refresh fails over kept rows. */

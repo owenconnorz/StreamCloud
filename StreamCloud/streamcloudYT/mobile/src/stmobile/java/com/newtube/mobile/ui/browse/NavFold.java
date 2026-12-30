@@ -2,11 +2,9 @@ package com.newtube.mobile.ui.browse;
 
 import android.animation.ValueAnimator;
 import android.graphics.Rect;
-import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 
 import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
@@ -70,6 +68,9 @@ public final class NavFold implements NavHider.Morph {
             }
         });
         for (View fab : new View[] {searchFab, tabFab}) {
+            View icon = ((ViewGroup) fab).getChildAt(0);
+            icon.setClickable(false);
+            icon.setFocusable(false);
             // A layout pass anywhere (a list row, the mini card) lays a bubble out in its corner
             // again: for a frame a stray circle showed there mid-morph. Put it back where the morph has it.
             fab.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -255,12 +256,11 @@ public final class NavFold implements NavHider.Morph {
 
     /** Home's bubble always wears Home's icon, filled as the bar shows a lit tab, whatever page is open. */
     private void showTabIcon() {
-        ImageView icon = (ImageView) ((ViewGroup) mTabFab).getChildAt(0);
-        if (icon.getDrawable() == null) {
-            Drawable home = androidx.core.content.ContextCompat.getDrawable(mBar.getContext(), R.drawable.ic_nav_home);
-            if (home != null) {
-                home.setState(new int[] {android.R.attr.state_checked});
-                icon.setImageDrawable(home.getCurrent());
+        View child = ((ViewGroup) mTabFab).getChildAt(0);
+        if (child instanceof ComposeBrowseActionIconView) {
+            ComposeBrowseActionIconView icon = (ComposeBrowseActionIconView) child;
+            if (icon.getIconResource() != R.drawable.ic_nav_home_fill) {
+                icon.setIconResource(R.drawable.ic_nav_home_fill);
             }
             mTabFab.setContentDescription(mBar.getContext().getString(R.string.streamcloud_music_home));
         }

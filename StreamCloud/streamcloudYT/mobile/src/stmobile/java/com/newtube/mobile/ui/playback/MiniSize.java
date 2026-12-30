@@ -303,15 +303,24 @@ public final class MiniSize {
                 params.setMarginEnd(0);
                 text.setLayoutParams(params);
                 for (int id : new int[] {R.id.mobile_mini_title, R.id.mobile_mini_channel}) {
-                    TextView line = activity.findViewById(id);
+                    View line = activity.findViewById(id);
                     if (line != null) { // readable over a bright frame
-                        line.setShadowLayer(over ? 4 * dp : 0, 0, over ? dp : 0, 0xCC000000);
                         boolean title = id == R.id.mobile_mini_title;
-                        // the pill's glass is light in the white theme; the other bars are always dark
-                        line.setTextColor(pill ? androidx.core.content.ContextCompat.getColor(activity,
+                        int color = pill ? androidx.core.content.ContextCompat.getColor(activity,
                                 title ? R.color.mobile_color_on_surface : R.color.mobile_color_on_surface_secondary)
-                                : title ? Color.WHITE : 0xB3FFFFFF);
-                        line.setMaxLines(title && !pill ? 2 : 1);
+                                : title ? Color.WHITE : 0xB3FFFFFF;
+                        int maxLines = title && !pill ? 2 : 1;
+                        float shadowRadius = over ? 4 * dp : 0;
+                        float shadowOffsetY = over ? dp : 0;
+                        if (line instanceof ComposeMiniPlayerLabelView) {
+                            ((ComposeMiniPlayerLabelView) line).setDisplayStyle(
+                                    color, maxLines, shadowRadius, shadowOffsetY, 0xCC000000);
+                        } else if (line instanceof TextView) {
+                            TextView text = (TextView) line;
+                            text.setShadowLayer(shadowRadius, 0, shadowOffsetY, 0xCC000000);
+                            text.setTextColor(color);
+                            text.setMaxLines(maxLines);
+                        }
                     }
                 }
             }
@@ -488,8 +497,8 @@ public final class MiniSize {
         if (!isBar(activity)) {
             return;
         }
-        TextView title = activity.findViewById(R.id.mobile_mini_title);
-        TextView channel = activity.findViewById(R.id.mobile_mini_channel);
+        View title = activity.findViewById(R.id.mobile_mini_title);
+        View channel = activity.findViewById(R.id.mobile_mini_channel);
         Video video = MiniPlayerBridge.getVideo();
         if (title == null || channel == null || video == null) {
             return;
@@ -519,9 +528,14 @@ public final class MiniSize {
                 .setLevel(progress.getProgress() / 1000f, player.getPlayWhenReady());
     }
 
-    private static void set(TextView view, CharSequence text) {
-        if (!String.valueOf(view.getText()).equals(String.valueOf(text))) {
-            view.setText(text);
+    private static void set(View view, CharSequence text) {
+        if (view instanceof ComposeMiniPlayerLabelView) {
+            ((ComposeMiniPlayerLabelView) view).setText(text);
+        } else if (view instanceof TextView) {
+            TextView textView = (TextView) view;
+            if (!String.valueOf(textView.getText()).equals(String.valueOf(text))) {
+                textView.setText(text);
+            }
         }
     }
 }

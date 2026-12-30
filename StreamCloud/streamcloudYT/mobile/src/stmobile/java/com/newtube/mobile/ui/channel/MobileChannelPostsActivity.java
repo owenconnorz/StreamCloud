@@ -112,6 +112,7 @@ public class MobileChannelPostsActivity extends MobileActivity implements MiniPl
     /** The post a notification asked for, until it is on screen (or 10 pages went by without it). */
     @Nullable
     private String mTargetPost;
+    private ComposeChannelPostsToolbarView mToolbar;
     private int mTargetPages;
 
     private void showTarget(List<CommunityPost> posts) {
@@ -165,9 +166,10 @@ public class MobileChannelPostsActivity extends MobileActivity implements MiniPl
         mChannelId = getIntent().getStringExtra(CHANNEL_ID);
         mTargetPost = getIntent().getStringExtra(POST_ID);
         String name = getIntent().getStringExtra(CHANNEL_NAME);
-        ((TextView) findViewById(R.id.mobile_posts_title)).setText(getString(R.string.mobile_posts_title,
+        mToolbar = findViewById(R.id.mobile_posts_toolbar);
+        mToolbar.setTitle(getString(R.string.mobile_posts_title,
                 name != null ? name : getString(R.string.header_channels)));
-        findViewById(R.id.mobile_posts_back).setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
+        mToolbar.setOnBack(() -> getOnBackPressedDispatcher().onBackPressed());
         mService = YouTubeServiceManager.instance().getCommunityService();
         mList = findViewById(R.id.mobile_posts_list);
         mSwipe = findViewById(R.id.mobile_posts_swipe);
@@ -254,8 +256,9 @@ public class MobileChannelPostsActivity extends MobileActivity implements MiniPl
         if (first && !page.posts.isEmpty() && (name == null || name.startsWith("@")
                 || name.equals(getString(R.string.header_channels)))) {
             String author = page.posts.get(0).author;
-            if (author != null) ((TextView) findViewById(R.id.mobile_posts_title))
-                    .setText(getString(R.string.mobile_posts_title, author));
+            if (author != null) {
+                mToolbar.setTitle(getString(R.string.mobile_posts_title, author));
+            }
         }
         if (first) mLoadedTokens.clear();
         if (token != null) mLoadedTokens.add(token);
@@ -291,7 +294,7 @@ public class MobileChannelPostsActivity extends MobileActivity implements MiniPl
         mList.setVisibility(View.GONE);
         mState.show(state);
         if (state == LoadFailure.EMPTY) {
-            ((TextView) findViewById(R.id.mobile_page_load_state_message)).setText(R.string.mobile_posts_empty);
+            mState.show(state, getString(R.string.mobile_posts_empty));
         }
     }
 

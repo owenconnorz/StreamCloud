@@ -113,9 +113,9 @@ public class MobileSearchActivity extends MobileActivity
         }
         return added;
     }
-    private ImageButton mBackButton;
-    private ImageButton mClearButton;
-    private ImageButton mMicButton;
+    private ComposeSearchBackButtonView mBackButton;
+    private ComposeSearchFilterButtonView mFilterButton;
+    private ComposeSearchFieldView mSearchField;
     private RecyclerView mSuggestions;
     private SearchTagAdapter mTagAdapter;
     private RecyclerView mGrid;
@@ -180,11 +180,20 @@ public class MobileSearchActivity extends MobileActivity
         setupGrid();
         setupSearchInput();
 
-        mBackButton.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
-        mMicButton.setOnClickListener(v -> startVoiceRecognition());
+        mBackButton.setOnClickAction(() -> getOnBackPressedDispatcher().onBackPressed());
+        mSearchField.setActions(
+                () -> {
+                    sKeptQuery = null; // cleared by hand: the next Search opens empty
+                    setQueryText("");
+                    showKeyboard();
+                    loadSearchTags("");
+                },
+                this::startHumSearchOrRequestPermission,
+                this::startVoiceRecognition
+        );
         setupHumButton();
         // MEETUBE(search filters, #11): YouTube's own filter dialog.
-        findViewById(R.id.mobile_search_filters).setOnClickListener(v -> SearchFiltersDialog.show(this,
+        mFilterButton.setOnClickAction(() -> SearchFiltersDialog.show(this,
                 mPresenter.getSearchOptions(), options -> {
                     mPresenter.setSearchOptions(options);
                     syncChips();
@@ -194,23 +203,16 @@ public class MobileSearchActivity extends MobileActivity
             getWindow().getDecorView().post(() -> SiriGlow.play(this)); // MEETUBE(search glow)
         }
         // Clear the query, keep editing: focus stays, history rows replace the suggestions.
-        mClearButton.setOnClickListener(v -> {
-            sKeptQuery = null; // cleared by hand: the next Search opens empty
-            setQueryText("");
-            showKeyboard();
-            loadSearchTags("");
-        });
-
         mPresenter = SearchPresenter.instance(this);
         mPresenter.setView(this);
         mPresenter.onViewInitialized();
     }
 
     private void bindViews() {
-        mSearchInput = findViewById(R.id.mobile_search_input);
+        mSearchField = findViewById(R.id.mobile_search_field);
+        mSearchInput = mSearchField.searchInput();
         mBackButton = findViewById(R.id.mobile_search_back);
-        mClearButton = findViewById(R.id.mobile_search_clear);
-        mMicButton = findViewById(R.id.mobile_search_mic);
+        mFilterButton = findViewById(R.id.mobile_search_filters);
         mSuggestions = findViewById(R.id.mobile_search_suggestions);
         mGrid = findViewById(R.id.mobile_search_grid);
         setupNavPill(); // before the mini inset, which keeps the grid's bottom padding as its base
@@ -691,8 +693,8 @@ public class MobileSearchActivity extends MobileActivity
     }
 
     private void syncClearButton() {
-        if (mClearButton != null) {
-            mClearButton.setVisibility(TextUtils.isEmpty(mSearchInput.getText()) ? View.GONE : View.VISIBLE);
+        if (mSearchField != null) {
+            mSearchField.setClearVisible(!TextUtils.isEmpty(mSearchInput.getText()));
         }
     }
 
@@ -1571,18 +1573,15 @@ public class MobileSearchActivity extends MobileActivity
 
     /** Issue #637: hum to search, in app (HumSearch). The mic is asked for on the first tap only. */
     private void setupHumButton() {
-        View hum = findViewById(R.id.mobile_search_hum);
-        if (!HumSearch.isEnabled(this)) {
-            hum.setVisibility(View.GONE); // Settings > General > Hum to search
-            return;
+        mSearchField.setHumVisible(HumSearch.isEnabled(this));
+    }
+
+    private void startHumSearchOrRequestPermission() {
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            startHumSearch();
+        } else {
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQUEST_HUM);
         }
-        hum.setOnClickListener(v -> {
-            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                startHumSearch();
-            } else {
-                requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQUEST_HUM);
-            }
-        });
     }
 
     private void startHumSearch() {

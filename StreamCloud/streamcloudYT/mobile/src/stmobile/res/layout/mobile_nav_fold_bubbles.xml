@@ -19,13 +19,11 @@
         app:glassCornerRadius="999dp"
         app:glassTint="@color/meetube_glass_tint">
 
-        <ImageView
+        <com.newtube.mobile.ui.browse.ComposeBrowseActionIconView
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:layout_gravity="center"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_mobile_search"
-            android:tint="@color/mobile_color_on_surface" />
+            android:contentDescription="@null" />
 
     </com.newtube.mobile.ui.common.GlassView>
 
@@ -43,12 +41,11 @@
         app:glassCornerRadius="999dp"
         app:glassTint="@color/meetube_glass_tint">
 
-        <ImageView
+        <com.newtube.mobile.ui.browse.ComposeBrowseActionIconView
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:layout_gravity="center"
-            android:contentDescription="@null"
-            android:tint="@color/mobile_color_on_surface" />
+            android:contentDescription="@null" />
 
     </com.newtube.mobile.ui.common.GlassView>
 

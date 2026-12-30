@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -25,6 +26,7 @@ class ComposeBrowseActionIconView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
 ) : MobileComposeView(context, attrs) {
     private var iconResource by mutableIntStateOf(R.drawable.ic_mobile_search)
+    private var iconSizeDp by mutableFloatStateOf(22f)
 
     init {
         isClickable = true
@@ -32,16 +34,22 @@ class ComposeBrowseActionIconView @JvmOverloads constructor(
         setViewCompositionStrategy(
             ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool,
         )
-        setContent { ActionIcon(iconResource) }
+        setContent { ActionIcon(iconResource, iconSizeDp) }
     }
 
     fun setIconResource(resource: Int) {
         iconResource = resource
     }
+
+    fun getIconResource(): Int = iconResource
+
+    fun setIconSizeDp(size: Float) {
+        iconSizeDp = size.coerceAtLeast(1f)
+    }
 }
 
 @Composable
-private fun ActionIcon(iconResource: Int) {
+private fun ActionIcon(iconResource: Int, iconSizeDp: Float) {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -50,7 +58,7 @@ private fun ActionIcon(iconResource: Int) {
             painter = painterResource(iconResource),
             contentDescription = null,
             tint = colorResource(R.color.mobile_color_on_surface),
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(iconSizeDp.dp),
         )
     }
 }

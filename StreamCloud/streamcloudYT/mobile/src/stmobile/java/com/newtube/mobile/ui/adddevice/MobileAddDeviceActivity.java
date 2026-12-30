@@ -2,16 +2,11 @@ package com.newtube.mobile.ui.adddevice;
 
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.view.View;
-import android.widget.ProgressBar;
-import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
-import com.google.android.material.button.MaterialButton;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AddDevicePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.AddDeviceView;
-import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.ui.common.MobileActivity;
 
 /**
@@ -37,25 +32,15 @@ import com.newtube.mobile.ui.common.MobileActivity;
  */
 public class MobileAddDeviceActivity extends MobileActivity implements AddDeviceView {
     private AddDevicePresenter mPresenter;
-
-    private ProgressBar mProgress;
-    private View mContent;
-    private TextView mCodeView;
-    private MaterialButton mDoneButton;
+    private ComposeAddDeviceView mComposeScreen;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        setContentView(R.layout.activity_mobile_adddevice);
-
-        mProgress = findViewById(R.id.mobile_add_device_progress);
-        mContent = findViewById(R.id.mobile_add_device_content);
-        mCodeView = findViewById(R.id.mobile_add_device_code);
-        mDoneButton = findViewById(R.id.mobile_add_device_done);
-
-        findViewById(R.id.mobile_add_device_back).setOnClickListener(v -> onDone());
-        mDoneButton.setOnClickListener(v -> onDone());
+        mComposeScreen = new ComposeAddDeviceView(this);
+        mComposeScreen.setOnDone(this::onDone);
+        setContentView(mComposeScreen);
 
         mPresenter = AddDevicePresenter.instance(this);
         mPresenter.setView(this);
@@ -78,6 +63,7 @@ public class MobileAddDeviceActivity extends MobileActivity implements AddDevice
     /** NEWTUBE(theme): re-coloured in place, so the pairing code and its poll survive. */
     @Override
     protected boolean onThemeChanged(int night) {
+        if (mComposeScreen != null) mComposeScreen.refreshTheme();
         return recolourInPlace(night) || super.onThemeChanged(night);
     }
 
@@ -101,9 +87,7 @@ public class MobileAddDeviceActivity extends MobileActivity implements AddDevice
                 return;
             }
 
-            mProgress.setVisibility(View.GONE);
-            mContent.setVisibility(View.VISIBLE);
-            mCodeView.setText(userCode);
+            mComposeScreen.showCode(userCode);
         });
     }
 

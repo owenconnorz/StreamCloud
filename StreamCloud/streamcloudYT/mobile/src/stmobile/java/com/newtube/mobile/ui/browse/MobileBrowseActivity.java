@@ -463,6 +463,7 @@ public class MobileBrowseActivity extends MobileActivity
         sLive = new java.lang.ref.WeakReference<>(this);
 
         bindViews();
+        setupBrowseHintContent();
         if (savedInstanceState == null) {
             beatBrandMark();
         }
@@ -619,6 +620,28 @@ public class MobileBrowseActivity extends MobileActivity
                 findViewById(R.id.mobile_mini_audio));
         // NEWTUBE(mini-inset): the last card can scroll clear of the docked mini-player.
         com.newtube.mobile.ui.playback.MiniPlayerListInset.attach(mMiniPlayerBar, mContentGrid);
+    }
+
+    private void setupBrowseHintContent() {
+        ComposeBrowseHintContentView musicHint = findViewById(R.id.mobile_streamcloud_music_hint_content);
+        musicHint.setIconResource(R.drawable.ic_streamcloud_music);
+        musicHint.setTitle(getString(R.string.streamcloud_music_home_hint));
+
+        ComposeBrowseHintContentView effectsHint = findViewById(R.id.mobile_effects_hint_content);
+        effectsHint.setIconResource(R.drawable.ic_effects_sparkle);
+        effectsHint.setIconTint(androidx.core.content.ContextCompat.getColor(
+                this, R.color.mobile_color_on_surface));
+        effectsHint.setTitle(getString(R.string.mobile_effects_hint));
+
+        ComposeBrowseActionIconView musicHintClose =
+                findViewById(R.id.mobile_streamcloud_music_hint_close);
+        musicHintClose.setIconResource(R.drawable.ic_sheet_close);
+        musicHintClose.setIconSizeDp(18f);
+
+        ComposeBrowseActionIconView effectsHintClose =
+                findViewById(R.id.mobile_effects_hint_close);
+        effectsHintClose.setIconResource(R.drawable.ic_sheet_close);
+        effectsHintClose.setIconSizeDp(18f);
     }
 
     /** MEETUBE(glass): everything on the page starts below the frosted top bar but scrolls under it. */
@@ -2181,8 +2204,7 @@ public class MobileBrowseActivity extends MobileActivity
         if (hint == null || bar == null) {
             return false;
         }
-        TextView name = hint.findViewById(R.id.mobile_nav_hint_name);
-        View change = hint.findViewById(R.id.mobile_nav_hint_change);
+        ComposeBrowseHintContentView content = hint.findViewById(R.id.mobile_nav_hint_content);
         boolean labels = NavTabs.showLabels(this);
         boolean swappable = false;
         for (int section : NavTabs.CHOICES) {
@@ -2192,14 +2214,16 @@ public class MobileBrowseActivity extends MobileActivity
         int glow = NavBloom.colorOf(this, labels ? lit : itemId);
         int plain = androidx.core.content.ContextCompat.getColor(this, R.color.mobile_color_on_surface);
         if (labels) {
-            name.setText(R.string.mobile_nav_hint_tabs);
-            name.setTextColor(glow != 0 ? glow : plain);
+            content.setTitle(getString(R.string.mobile_nav_hint_tabs));
+            content.setTitleColor(glow != 0 ? glow : plain);
         } else {
             android.view.MenuItem item = mBottomNav.getMenu().findItem(itemId);
-            name.setText(item != null ? item.getTitle() : null);
-            name.setTextColor(itemId == lit && glow != 0 ? glow : plain);
+            content.setTitle(item != null ? item.getTitle() : null);
+            content.setTitleColor(itemId == lit && glow != 0 ? glow : plain);
         }
-        change.setVisibility(!labels && swappable ? View.VISIBLE : View.GONE);
+        content.setSecondaryTitle(!labels && swappable
+                ? getString(R.string.mobile_nav_hint_change)
+                : null);
         boolean opens = labels || swappable;
         hint.setOnClickListener(v -> {
             hideNavHint();

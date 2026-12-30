@@ -1,8 +1,8 @@
 package com.newtube.mobile.ui.search;
 
 import android.view.View;
-import android.widget.TextView;
 
+import com.newtube.mobile.ui.channel.ComposePageLoadStateView;
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadFailure;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
@@ -17,34 +17,30 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
  * error also classifies as EMPTY - see LoadFailure - and keeps the retry).
  */
 final class SearchLoadState {
-    private final View mContainer;
-    private final TextView mMessage;
-    private final View mAction;
+    private final ComposePageLoadStateView mView;
 
     SearchLoadState(View container, Runnable onRetry) {
-        mContainer = container;
-        mMessage = container.findViewById(R.id.mobile_page_load_state_message);
-        mAction = container.findViewById(R.id.mobile_page_load_state_action);
-        mAction.setOnClickListener(v -> onRetry.run());
+        mView = (ComposePageLoadStateView) container;
+        mView.setOnRetry(onRetry);
     }
 
     void show(int state, String query, boolean positivelyEmpty) {
+        CharSequence message;
+        boolean showAction = true;
         switch (state) {
             case LoadFailure.NO_CONNECTION:
-                mMessage.setText(R.string.mobile_empty_no_connection);
-                mAction.setVisibility(View.VISIBLE);
+                message = mView.getContext().getText(R.string.mobile_empty_no_connection);
                 break;
             case LoadFailure.ERROR:
-                mMessage.setText(R.string.mobile_search_error);
-                mAction.setVisibility(View.VISIBLE);
+                message = mView.getContext().getText(R.string.mobile_search_error);
                 break;
             case LoadFailure.EMPTY:
             default:
-                mMessage.setText(mMessage.getContext().getString(R.string.mobile_search_no_results,
+                message = mView.getContext().getString(R.string.mobile_search_no_results,
                         query != null ? query : ""));
-                mAction.setVisibility(positivelyEmpty ? View.GONE : View.VISIBLE);
+                showAction = !positivelyEmpty;
                 break;
         }
-        mContainer.setVisibility(View.VISIBLE);
+        mView.show(message, showAction);
     }
 }

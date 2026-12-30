@@ -670,24 +670,15 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <TextView
+                <com.newtube.mobile.ui.playback.ComposeMiniPlayerTitleView
                     android:id="@+id/mobile_mini_title"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="2"
-                    android:textColor="@android:color/white"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:layout_height="wrap_content" />
 
-                <TextView
+                <com.newtube.mobile.ui.playback.ComposeMiniPlayerChannelView
                     android:id="@+id/mobile_mini_channel"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="#B3FFFFFF"
-                    android:textSize="12sp" />
+                    android:layout_height="wrap_content" />
             </LinearLayout>
 
             <com.newtube.mobile.ui.common.GlowProgressBar
@@ -837,12 +828,11 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <ImageView
+        <com.newtube.mobile.ui.browse.ComposeBrowseActionIconView
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:layout_gravity="center"
-            android:contentDescription="@null"
-            android:tint="@color/mobile_color_on_surface" />
+            android:contentDescription="@null" />
 
     </com.newtube.mobile.ui.common.GlassView>
 
@@ -881,24 +871,10 @@
             android:orientation="horizontal"
             android:paddingHorizontal="18dp">
 
-            <TextView
-                android:id="@+id/mobile_nav_hint_name"
+            <com.newtube.mobile.ui.browse.ComposeBrowseHintContentView
+                android:id="@+id/mobile_nav_hint_content"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="15sp"
-                tools:text="Downloads" />
-
-            <TextView
-                android:id="@+id/mobile_nav_hint_change"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="20dp"
-                android:maxLines="1"
-                android:text="@string/mobile_nav_hint_change"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="13sp" />
+                android:layout_height="wrap_content" />
 
         </LinearLayout>
 
@@ -928,30 +904,19 @@
             android:paddingStart="14dp"
             android:paddingEnd="4dp">
 
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_streamcloud_music" />
-
-            <TextView
+            <com.newtube.mobile.ui.browse.ComposeBrowseHintContentView
+                android:id="@+id/mobile_streamcloud_music_hint_content"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:maxLines="1"
-                android:text="@string/streamcloud_music_home_hint"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="15sp" />
+                android:layout_height="wrap_content" />
 
-            <ImageView
+            <com.newtube.mobile.ui.browse.ComposeBrowseActionIconView
                 android:id="@+id/mobile_streamcloud_music_hint_close"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:layout_marginStart="4dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@android:string/cancel"
-                android:padding="11dp"
-                android:src="@drawable/ic_sheet_close" />
+                android:padding="11dp" />
 
         </LinearLayout>
 
@@ -981,31 +946,19 @@
             android:paddingStart="14dp"
             android:paddingEnd="4dp">
 
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_effects_sparkle"
-                android:tint="@color/mobile_color_on_surface" />
-
-            <TextView
+            <com.newtube.mobile.ui.browse.ComposeBrowseHintContentView
+                android:id="@+id/mobile_effects_hint_content"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:maxLines="1"
-                android:text="@string/mobile_effects_hint"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="15sp" />
+                android:layout_height="wrap_content" />
 
-            <ImageView
+            <com.newtube.mobile.ui.browse.ComposeBrowseActionIconView
                 android:id="@+id/mobile_effects_hint_close"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:layout_marginStart="4dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@android:string/cancel"
-                android:padding="11dp"
-                android:src="@drawable/ic_sheet_close" />
+                android:padding="11dp" />
 
         </LinearLayout>
 

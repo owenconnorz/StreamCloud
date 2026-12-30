@@ -90,9 +90,7 @@ public class MobileChannelUploadsActivity extends MobileActivity
     private GridLayoutManager mLayoutManager;
     private VideoCardAdapter mAdapter;
     private ProgressBar mProgressBar;
-    private TextView mTitleView;
-    private ImageButton mBackButton;
-    private MaterialButton mPlayAllButton;
+    private ComposeChannelUploadsToolbarView mToolbar;
     private PlaylistBackdrop mBackdrop;
 
     /** Playlist header row (absent for plain channel uploads) - see {@link PlaylistHeaderAdapter}. */
@@ -159,8 +157,10 @@ public class MobileChannelUploadsActivity extends MobileActivity
         setupGrid();
         setupSwipeRefresh();
 
-        mBackButton.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
-        mPlayAllButton.setOnClickListener(v -> playAll());
+        mToolbar.setActions(
+                () -> getOnBackPressedDispatcher().onBackPressed(),
+                this::playAll
+        );
 
         mPresenter = ChannelUploadsPresenter.instance(this);
 
@@ -193,7 +193,7 @@ public class MobileChannelUploadsActivity extends MobileActivity
         Video channel = mPresenter != null ? mPresenter.getChannel() : null;
 
         if (channel != null && channel.getTitle() != null) {
-            mTitleView.setText(channel.getTitle());
+            mToolbar.setTitle(channel.getTitle());
         }
 
         applyHeader(channel);
@@ -236,7 +236,7 @@ public class MobileChannelUploadsActivity extends MobileActivity
         // No header in view - none at all, or the grid (header included) gave way to the
         // failure state: the toolbar is the only place the name shows.
         if (!mHeaderAdapter.hasHeader() || mGrid.getVisibility() != View.VISIBLE) {
-            mTitleView.setAlpha(1f);
+            mToolbar.setTitleAlpha(1f);
             mBackdrop.follow(null, mGrid.getPaddingTop(), dy, false);
             return;
         }
@@ -254,7 +254,7 @@ public class MobileChannelUploadsActivity extends MobileActivity
 
         // Hold at 0 until the header is mostly gone, then fade in over the last quarter.
         float alpha = Math.max(0f, (collapsed - 0.75f) * 4f);
-        mTitleView.setAlpha(alpha);
+        mToolbar.setTitleAlpha(alpha);
         mBackdrop.follow(header, mGrid.getPaddingTop(), dy, true);
     }
 
@@ -268,14 +268,12 @@ public class MobileChannelUploadsActivity extends MobileActivity
         // NEWTUBE(mini-inset): the last row can scroll clear of the docked mini-player card.
         com.newtube.mobile.ui.playback.MiniPlayerListInset.attach(findViewById(R.id.mobile_mini_player), mGrid);
         mProgressBar = findViewById(R.id.mobile_channel_uploads_progress);
-        mTitleView = findViewById(R.id.mobile_channel_uploads_title);
-        mBackButton = findViewById(R.id.mobile_channel_uploads_back);
+        mToolbar = findViewById(R.id.mobile_channel_uploads_toolbar);
         // MEETUBE(glass): the top bar frosts the cover and cards scrolling under it, like Settings'.
         com.newtube.mobile.ui.common.Glass.blur(findViewById(R.id.mobile_channel_uploads_bar),
                 findViewById(R.id.mobile_channel_uploads_glass));
         mBackdrop = new PlaylistBackdrop(findViewById(R.id.mobile_channel_uploads_ambient),
                 findViewById(R.id.mobile_channel_uploads_backdrop));
-        mPlayAllButton = findViewById(R.id.mobile_channel_uploads_play_all);
         mSwipe = findViewById(R.id.mobile_channel_uploads_swipe);
         // MEETUBE(playlist page): the list runs under the toolbar now; the refresh spinner starts below it.
         int bar = getResources().getDimensionPixelSize(R.dimen.mobile_title_bar_height);
@@ -321,7 +319,7 @@ public class MobileChannelUploadsActivity extends MobileActivity
                 String playlistId = openerPlaylistId();
                 if (playlistId != null) {
                     com.newtube.mobile.ui.search.MobileSearchActivity.startAddingTo(playlistId,
-                            mTitleView.getText().toString());
+                            mToolbar.titleText());
                     com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter
                             .instance(MobileChannelUploadsActivity.this).startSearch(null);
                 }
@@ -750,7 +748,7 @@ public class MobileChannelUploadsActivity extends MobileActivity
                 && (hasPlaylistItem() || (opener != null && opener.getPlaylistId() != null));
         boolean hasHeader = mHeaderAdapter.hasHeader();
 
-        mPlayAllButton.setVisibility(hasContext && !hasHeader ? View.VISIBLE : View.GONE);
+        mToolbar.setPlayAllVisible(hasContext && !hasHeader);
         mHeaderAdapter.setActionsEnabled(hasContext);
     }
 
@@ -1217,7 +1215,7 @@ public class MobileChannelUploadsActivity extends MobileActivity
                 return;
             }
             if (group.getTitle() != null && !group.getTitle().isEmpty()) {
-                mTitleView.setText(group.getTitle());
+                mToolbar.setTitle(group.getTitle());
             }
 
             updatePlaylistVideos(group);

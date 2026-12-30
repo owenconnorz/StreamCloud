@@ -42,79 +42,11 @@
         app:glassLiquid="false"
         app:glassTint="@color/meetube_glass_tint">
 
-        <LinearLayout
+        <com.newtube.mobile.ui.notifications.ComposeNotificationsToolbarView
+            android:id="@+id/mobile_notif_toolbar"
             android:layout_width="match_parent"
             android:layout_height="@dimen/mobile_title_bar_height"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageButton
-                android:id="@+id/mobile_notif_back"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="4dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/mobile_back"
-                android:padding="12dp"
-                android:src="@drawable/ic_mobile_back_arrow" />
-
-            <TextView
-                android:id="@+id/mobile_notif_title"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:paddingEnd="8dp"
-                android:text="@string/mobile_notifications_title"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-
-            <!-- Notification history: MeeTube's own new-upload alerts of the last day. -->
-            <TextView
-                android:id="@+id/mobile_notif_history"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginEnd="4dp"
-                android:background="@drawable/mobile_watch_pill_bg"
-                android:contentDescription="@string/mobile_notifications_history"
-                android:drawableStart="@drawable/ic_nav_subscriptions_outline"
-                android:drawablePadding="6dp"
-                android:drawableTint="@color/mobile_color_on_surface"
-                android:foreground="?attr/selectableItemBackgroundBorderless"
-                android:gravity="center_vertical"
-                android:maxLines="1"
-                android:paddingStart="10dp"
-                android:paddingEnd="14dp"
-                android:text="@string/mobile_notifications_new_videos"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <!-- History page: delete all. -->
-            <ImageButton
-                android:id="@+id/mobile_notif_clear"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginEnd="4dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/mobile_notifications_history_clear"
-                android:padding="12dp"
-                android:src="@drawable/ic_menu_delete"
-                android:tint="@color/mobile_color_on_surface"
-                android:visibility="gone" />
-
-            <!-- The web account the inbox is read with. -->
-            <ImageView
-                android:id="@+id/mobile_notif_account"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginEnd="4dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/mobile_web_signin_choose"
-                android:padding="10dp" />
-        </LinearLayout>
+            />
     </com.newtube.mobile.ui.common.GlassView>
 
     <!-- Chips style setting: a glass segment, or glass pills. -->

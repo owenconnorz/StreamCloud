@@ -6,15 +6,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.view.View;
-import android.widget.ImageButton;
-import android.widget.ProgressBar;
-import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
-import com.google.android.material.button.MaterialButton;
-import com.google.android.material.card.MaterialCardView;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SignInView;
@@ -67,22 +61,7 @@ public class MobileSignInActivity extends MobileActivity implements SignInView {
     private static final long SUCCESS_LINGER_MS = 1_400;
 
     private YTSignInPresenter mSignInPresenter;
-
-    private ProgressBar mProgress;
-    private View mErrorContainer;
-    private TextView mErrorView;
-    private TextView mErrorDetailView;
-    private MaterialButton mRetryButton;
-    private View mContent;
-    private MaterialCardView mCodeCard;
-    private TextView mCodeView;
-    private TextView mUrlView;
-    private MaterialButton mOpenButton;
-    private View mWaitingContainer;
-    private TextView mWaitingCodeView;
-    private MaterialButton mReopenButton;
-    private View mSuccessContainer;
-    private ImageButton mBackButton;
+    private ComposeDeviceCodeSignInView mComposeScreen;
 
     private State mState = State.LOADING;
     private boolean mResumed;
@@ -93,46 +72,27 @@ public class MobileSignInActivity extends MobileActivity implements SignInView {
     private String mSignInUrl;
     /** The QR/full URL (code pre-filled); falls back to {@link #mSignInUrl} when absent. */
     private String mFullSignInUrl;
+    private String mErrorDetail;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        setContentView(R.layout.activity_mobile_signin);
-
-        bindViews();
-
-        mBackButton.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
-        mCodeCard.setOnClickListener(v -> copyCodeToClipboard());
-        mWaitingCodeView.setOnClickListener(v -> copyCodeToClipboard());
+        mComposeScreen = new ComposeDeviceCodeSignInView(this);
+        mComposeScreen.setActions(
+                () -> getOnBackPressedDispatcher().onBackPressed(),
+                this::copyCodeToClipboard,
+                this::openInApp,
+                this::openSignInUrl,
+                this::restartSignIn
+        );
+        setContentView(mComposeScreen);
         // MEETUBE(one sign-in): the button signs in on the web and approves this code in the same
         // page; the yt.be link stays the TV-only route, in a browser tab.
-        mUrlView.setOnClickListener(v -> openSignInUrl());
-        mOpenButton.setOnClickListener(v -> openInApp());
-        mReopenButton.setOnClickListener(v -> openInApp());
-        mRetryButton.setOnClickListener(v -> restartSignIn());
 
         mSignInPresenter = YTSignInPresenter.instance(this);
         mSignInPresenter.setView(this);
         mSignInPresenter.onViewInitialized();
-    }
-
-    private void bindViews() {
-        mProgress = findViewById(R.id.mobile_signin_progress);
-        mErrorContainer = findViewById(R.id.mobile_signin_error_container);
-        mErrorView = findViewById(R.id.mobile_signin_error);
-        mErrorDetailView = findViewById(R.id.mobile_signin_error_detail);
-        mRetryButton = findViewById(R.id.mobile_signin_retry_button);
-        mContent = findViewById(R.id.mobile_signin_content);
-        mCodeCard = findViewById(R.id.mobile_signin_code_card);
-        mCodeView = findViewById(R.id.mobile_signin_code);
-        mUrlView = findViewById(R.id.mobile_signin_url);
-        mOpenButton = findViewById(R.id.mobile_signin_open_button);
-        mWaitingContainer = findViewById(R.id.mobile_signin_waiting_container);
-        mWaitingCodeView = findViewById(R.id.mobile_signin_waiting_code);
-        mReopenButton = findViewById(R.id.mobile_signin_reopen_button);
-        mSuccessContainer = findViewById(R.id.mobile_signin_success_container);
-        mBackButton = findViewById(R.id.mobile_signin_back);
     }
 
     @Override
@@ -171,6 +131,9 @@ public class MobileSignInActivity extends MobileActivity implements SignInView {
      */
     @Override
     protected boolean onThemeChanged(int night) {
+        if (mComposeScreen != null) {
+            mComposeScreen.refreshTheme();
+        }
         return recolourInPlace(night) || super.onThemeChanged(night);
     }
 
@@ -212,10 +175,6 @@ public class MobileSignInActivity extends MobileActivity implements SignInView {
             mUserCode = userCode;
             mSignInUrl = signInUrl;
             mFullSignInUrl = !TextUtils.isEmpty(fullSignInUrl) ? fullSignInUrl : signInUrl;
-
-            mCodeView.setText(userCode);
-            mWaitingCodeView.setText(userCode);
-            mUrlView.setText(signInUrl);
 
             // MEETUBE(one sign-in): straight to Google's page, once, the spinner kept until then so the
             // code never flashes; this screen stays under it as the fallback (shown in onResume).
@@ -269,20 +228,15 @@ public class MobileSignInActivity extends MobileActivity implements SignInView {
 
     private void applyState(State state) {
         mState = state;
-
-        mProgress.setVisibility(state == State.LOADING ? View.VISIBLE : View.GONE);
-        mContent.setVisibility(state == State.READY ? View.VISIBLE : View.GONE);
-        mWaitingContainer.setVisibility(state == State.WAITING ? View.VISIBLE : View.GONE);
-        mSuccessContainer.setVisibility(state == State.SUCCESS ? View.VISIBLE : View.GONE);
-        mErrorContainer.setVisibility(state == State.ERROR ? View.VISIBLE : View.GONE);
+        if (mComposeScreen != null) {
+            mComposeScreen.render(state.name(), mUserCode, mSignInUrl, mErrorDetail);
+        }
     }
 
     private void showError(String message) {
         MobileSignInKeepaliveService.stop(this);
+        mErrorDetail = message;
         applyState(State.ERROR);
-        mErrorView.setText(R.string.mobile_signin_error);
-        mErrorDetailView.setText(message);
-        mErrorDetailView.setVisibility(!TextUtils.isEmpty(message) ? View.VISIBLE : View.GONE);
     }
 
     private void scheduleFinish() {
@@ -300,6 +254,7 @@ public class MobileSignInActivity extends MobileActivity implements SignInView {
      * sign-in is never resumed - simpler and the old code may be expired anyway).
      */
     private void restartSignIn() {
+        mErrorDetail = null;
         applyState(State.LOADING);
 
         mUserCode = null;

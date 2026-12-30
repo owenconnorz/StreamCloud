@@ -129,7 +129,7 @@ final class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             case SettingsRow.KIND_HEADER:
                 return new TextHolder(inflater.inflate(R.layout.item_mobile_settings_header, parent, false));
             case SettingsRow.KIND_NOTE:
-                return new NoteHolder(inflater.inflate(R.layout.item_mobile_settings_note, parent, false), parent);
+                return new NoteHolder(new ComposeSettingsNoteView(parent.getContext()));
             case SettingsRow.KIND_CUSTOM:
             case SettingsRow.KIND_CUSTOM_CARDED:
                 return new RecyclerView.ViewHolder(new android.widget.FrameLayout(parent.getContext()) {
@@ -141,7 +141,7 @@ final class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             case SettingsRow.KIND_DIVIDER:
                 return new RecyclerView.ViewHolder(inflater.inflate(R.layout.item_mobile_settings_divider, parent, false)) {};
             default:
-                return new RowHolder(inflater.inflate(R.layout.item_mobile_settings_row, parent, false));
+                return new RowHolder(new ComposeSettingsRowView(parent.getContext()));
         }
     }
 
@@ -150,7 +150,9 @@ final class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         SettingsRow row = mRows.get(position);
         if (holder instanceof NoteHolder) {
             NoteHolder note = (NoteHolder) holder;
-            SettingsHint.bind(note.info, note.text, row.title, true, String.valueOf(row.title));
+            String key = String.valueOf(row.title);
+            note.view.bind(row.title, SettingsHint.isOpen(key), () ->
+                    note.view.setExpanded(SettingsHint.toggleOpenState(key)));
         } else if (holder instanceof TextHolder) {
             ComposeSettingsHeaderView text = ((TextHolder) holder).text;
             text.setText(row.title);
@@ -194,90 +196,49 @@ final class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     /** A note: its paragraph waits behind a small i, like a setting's explanation. */
     private static final class NoteHolder extends RecyclerView.ViewHolder {
-        final TextView text;
-        final ImageView info;
+        final ComposeSettingsNoteView view;
 
-        NoteHolder(@NonNull View note, @NonNull ViewGroup parent) {
-            super(new android.widget.LinearLayout(parent.getContext()));
-            android.widget.LinearLayout column = (android.widget.LinearLayout) itemView;
-            column.setOrientation(android.widget.LinearLayout.VERTICAL);
-            column.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
-            info = SettingsHint.icon(parent.getContext());
-            android.widget.LinearLayout.LayoutParams lp = (android.widget.LinearLayout.LayoutParams) info.getLayoutParams();
-            lp.setMarginStart(note.getPaddingStart() - info.getPaddingStart());
-            lp.topMargin = lp.bottomMargin = Math.round(2 * parent.getResources().getDisplayMetrics().density);
-            column.addView(info);
-            text = (TextView) note;
-            column.addView(text, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+        NoteHolder(@NonNull ComposeSettingsNoteView view) {
+            super(view);
+            this.view = view;
+            itemView.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
         }
     }
 
     private static final class RowHolder extends RecyclerView.ViewHolder {
-        private final ImageView icon;
-        private android.content.res.ColorStateList mIconTint;
-        private final TextView title;
-        private final TextView summary;
-        private final SwitchMaterial toggle;
-        private final View chevron;
-        private final ImageView info;
+        private final ComposeSettingsRowView rowView;
 
-        RowHolder(@NonNull View itemView) {
-            super(itemView);
-            icon = itemView.findViewById(R.id.settings_row_icon);
-            title = itemView.findViewById(R.id.settings_row_title);
-            summary = itemView.findViewById(R.id.settings_row_summary);
-            toggle = itemView.findViewById(R.id.settings_row_switch);
-            chevron = itemView.findViewById(R.id.settings_row_chevron);
-            info = SettingsHint.attach(title);
+        RowHolder(@NonNull ComposeSettingsRowView rowView) {
+            super(rowView);
+            this.rowView = rowView;
+            itemView.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
         void bind(SettingsRow row, Listener listener) {
-            if (row.icon != 0) {
-                icon.setImageResource(row.icon);
-                // The coffee badge keeps its own colours; every other icon takes the row tint.
-                if (mIconTint == null) {
-                    mIconTint = icon.getImageTintList();
-                }
-                icon.setImageTintList(row.icon == R.drawable.ic_settings_coffee ? null : mIconTint);
-                icon.setVisibility(View.VISIBLE);
-            } else {
-                icon.setVisibility(View.GONE);
-            }
-
-            title.setText(row.title);
-            title.setTextColor(ContextCompat.getColor(itemView.getContext(),
-                    row.destructive ? R.color.mobile_color_primary : R.color.mobile_color_on_surface));
-
             CharSequence text = row.summaryText();
-            SettingsHint.bind(info, summary, text, row.hint, String.valueOf(row.title));
-
+            String key = String.valueOf(row.title);
             boolean isSwitch = row.kind == SettingsRow.KIND_SWITCH;
-            toggle.setVisibility(isSwitch ? View.VISIBLE : View.GONE);
-            chevron.setVisibility(row.kind == SettingsRow.KIND_LINK && row.page != null ? View.VISIBLE : View.GONE);
-            if (isSwitch && row.checked != null) {
-                boolean on = row.checked.getAsBoolean();
-                if (toggle.isChecked() != on) {
-                    toggle.setChecked(on);
-                }
-                itemView.setContentDescription(row.title + (text != null ? ", " + text : ""));
-            } else {
-                itemView.setContentDescription(null);
-            }
-            itemView.setAccessibilityDelegate(isSwitch ? SwitchRole.INSTANCE : null);
-
             boolean enabled = row.isEnabled();
-            itemView.setEnabled(enabled);
-            itemView.setAlpha(enabled ? 1f : 0.38f);
-            toggle.setEnabled(enabled);
-            itemView.setOnClickListener(enabled ? v -> listener.onRowClicked(row) : null);
-            itemView.setOnLongClickListener(enabled && row.longPress != null ? v -> {
-                com.newtube.mobile.ui.common.Haptics.longPress(v);
-                listener.onRowClicked(row.longPress);
-                return true;
-            } : null);
-            itemView.setClickable(enabled);
+            boolean checked = isSwitch && row.checked != null && row.checked.getAsBoolean();
+            boolean showChevron = row.kind == SettingsRow.KIND_LINK && row.page != null;
+            rowView.bind(
+                    row.icon,
+                    row.title,
+                    text,
+                    isSwitch,
+                    checked,
+                    enabled,
+                    row.destructive,
+                    row.hint,
+                    SettingsHint.isOpen(key),
+                    showChevron,
+                    () -> listener.onRowClicked(row),
+                    enabled && row.longPress != null ? () -> listener.onRowClicked(row.longPress) : null,
+                    row.hint && text != null && text.length() > 0
+                            ? () -> rowView.setHintOpen(SettingsHint.toggleOpenState(key)) : null
+            );
         }
     }
 

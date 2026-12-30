@@ -3,7 +3,6 @@ package com.newtube.mobile.ui.signin;
 import android.annotation.SuppressLint;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.View;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.WebResourceError;
@@ -13,7 +12,6 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
-import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.Nullable;
@@ -46,10 +44,8 @@ public class MobileWebSignInActivity extends MobileActivity {
 
     private final ExecutorService mWorker = Executors.newSingleThreadExecutor();
     private WebView mWeb;
-    private View mStatus;
-    private View mProgress;
-    private View mRetry;
-    private TextView mMessage;
+    private ComposeWebSignInView mComposeScreen;
+    private boolean mStatusVisible;
     private boolean mChecking;
     private boolean mCheckAgain;
     private boolean mFinishingSignIn;
@@ -63,17 +59,12 @@ public class MobileWebSignInActivity extends MobileActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        setContentView(R.layout.activity_mobile_web_signin);
-        mStatus = findViewById(R.id.web_signin_status);
-        mProgress = findViewById(R.id.web_signin_progress);
-        mRetry = findViewById(R.id.web_signin_retry);
-        mMessage = findViewById(R.id.web_signin_message);
-        findViewById(R.id.web_signin_close).setOnClickListener(v -> finish());
-        findViewById(R.id.web_signin_error_close).setOnClickListener(v -> finish());
-        mRetry.setOnClickListener(v -> startSignIn());
+        mComposeScreen = new ComposeWebSignInView(this);
+        mComposeScreen.setActions(this::finish, this::startSignIn);
+        setContentView(mComposeScreen);
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
-                if (mStatus.getVisibility() != View.VISIBLE && mWeb != null && mWeb.canGoBack()) mWeb.goBack();
+                if (!mStatusVisible && mWeb != null && mWeb.canGoBack()) mWeb.goBack();
                 else finish();
             }
         });
@@ -87,6 +78,7 @@ public class MobileWebSignInActivity extends MobileActivity {
     @Override protected boolean isBackStackScreen() { return false; }
 
     @Override protected boolean onThemeChanged(int night) {
+        if (mComposeScreen != null) mComposeScreen.refreshTheme();
         return recolourInPlace(night);
     }
 
@@ -144,11 +136,11 @@ public class MobileWebSignInActivity extends MobileActivity {
                     return !"https".equals(request.getUrl().getScheme());
                 }
             });
-            ((FrameLayout) findViewById(R.id.web_signin_page)).addView(web,
+            mComposeScreen.pageContainer().addView(web,
                     new FrameLayout.LayoutParams(-1, -1));
             // A WebView method: main thread only (the library is loaded by now, so it is cheap).
             CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
-            mStatus.setVisibility(View.GONE);
+            hideStatus();
             web.loadUrl(mWebDone ? mThenUrl : isAdding() ? ADD_URL : SIGN_IN_URL);
         } catch (Exception e) {
             showFailure(reason(e));
@@ -220,7 +212,7 @@ public class MobileWebSignInActivity extends MobileActivity {
                         if (mThenUrl != null && mWeb != null) {
                             mWebDone = true;
                             mFinishingSignIn = false;
-                            mStatus.setVisibility(View.GONE);
+                            hideStatus();
                             mWeb.loadUrl(mThenUrl);
                         } else {
                             // MEETUBE(one sign-in): signed in on the web from live chat, comments or
@@ -240,7 +232,7 @@ public class MobileWebSignInActivity extends MobileActivity {
                         // countries), the sign-in for videos still goes through, in the same session.
                         mWebDone = true;
                         mFinishingSignIn = false;
-                        mStatus.setVisibility(View.GONE);
+                        hideStatus();
                         mWeb.loadUrl(mThenUrl);
                     } else {
                         showFailure(reason(e));
@@ -304,21 +296,28 @@ public class MobileWebSignInActivity extends MobileActivity {
         // No further history callback may finish this failed attempt; Retry starts a fresh one.
         mChecking = true;
         if (mWeb != null) mWeb.stopLoading();
-        showStatus(R.string.mobile_web_signin_failed, true);
-        mMessage.append("\n\n(" + reason + ")");
+        showStatus(getString(R.string.mobile_web_signin_failed) + "\n\n(" + reason + ")", true);
     }
 
     private void showStatus(int message, boolean failed) {
-        mStatus.setVisibility(View.VISIBLE);
-        mMessage.setText(message);
-        mProgress.setVisibility(failed ? View.GONE : View.VISIBLE);
-        mRetry.setVisibility(failed ? View.VISIBLE : View.GONE);
-        findViewById(R.id.web_signin_error_close).setVisibility(failed ? View.VISIBLE : View.GONE);
+        showStatus(getString(message), failed);
+    }
+
+    private void showStatus(String message, boolean failed) {
+        mStatusVisible = true;
+        mComposeScreen.showStatus(message, failed);
+    }
+
+    private void hideStatus() {
+        mStatusVisible = false;
+        mComposeScreen.hideStatus();
     }
 
     private void destroyWebView() {
         if (mWeb != null) {
-            ((FrameLayout) findViewById(R.id.web_signin_page)).removeView(mWeb);
+            if (mComposeScreen != null) {
+                mComposeScreen.pageContainer().removeView(mWeb);
+            }
             mWeb.stopLoading();
             mWeb.destroy();
             mWeb = null;

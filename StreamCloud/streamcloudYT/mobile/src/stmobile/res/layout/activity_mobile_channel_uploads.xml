@@ -81,7 +81,11 @@
 
         <!-- First page failed / came back empty: message + Try again (PageLoadState). The grid
              (and with it the playlist header row) is GONE while this shows. -->
-        <include layout="@layout/mobile_page_load_state" />
+        <com.newtube.mobile.ui.channel.ComposePageLoadStateView
+            android:id="@+id/mobile_page_load_state"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
 
         <ProgressBar
             style="@style/Widget.MeeTube.GlassSpinner"
@@ -104,63 +108,10 @@
         app:glassLiquid="false"
         app:glassTint="@color/meetube_glass_tint">
 
-    <LinearLayout
+    <com.newtube.mobile.ui.channel.ComposeChannelUploadsToolbarView
         android:id="@+id/mobile_channel_uploads_toolbar"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/mobile_title_bar_height"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <ImageButton
-            android:id="@+id/mobile_channel_uploads_back"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="12dp"
-            android:background="@drawable/bg_glass_circle"
-            android:contentDescription="@string/mobile_back"
-            android:padding="8dp"
-            android:src="@drawable/ic_mobile_back_arrow"
-            android:stateListAnimator="@animator/press_3d" />
-
-        <TextView
-            android:id="@+id/mobile_channel_uploads_title"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:paddingEnd="16dp"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            tools:text="Daily Top Music Videos" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/mobile_channel_uploads_play_all"
-            style="@style/Widget.MaterialComponents.Button"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:layout_marginEnd="12dp"
-            android:backgroundTint="@color/mobile_color_inverse_surface"
-            android:fontFamily="?attr/appFontMedium"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:minHeight="40dp"
-            android:paddingHorizontal="14dp"
-            android:text="@string/mobile_playlist_play_all"
-            android:textAllCaps="false"
-            android:textColor="@color/mobile_color_on_inverse_surface"
-            android:textSize="14sp"
-            android:visibility="gone"
-            app:cornerRadius="20dp"
-            app:icon="@drawable/ic_player_play"
-            app:iconGravity="textStart"
-            app:iconSize="18dp"
-            app:iconTint="@color/mobile_color_on_inverse_surface"
-            tools:visibility="visible" />
-
-    </LinearLayout>
+        android:layout_height="@dimen/mobile_title_bar_height" />
 
     </com.newtube.mobile.ui.common.GlassView>
 

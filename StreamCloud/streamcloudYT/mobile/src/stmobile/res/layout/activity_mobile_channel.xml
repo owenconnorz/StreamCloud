@@ -75,7 +75,11 @@
             android:visibility="gone" />
 
         <!-- First page failed / came back empty: message + Try again (PageLoadState). -->
-        <include layout="@layout/mobile_page_load_state" />
+        <com.newtube.mobile.ui.channel.ComposePageLoadStateView
+            android:id="@+id/mobile_page_load_state"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
 
         <ProgressBar
             style="@style/Widget.MeeTube.GlassSpinner"

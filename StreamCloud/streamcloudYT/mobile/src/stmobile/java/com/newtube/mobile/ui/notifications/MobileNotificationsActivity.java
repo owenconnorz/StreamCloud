@@ -84,6 +84,7 @@ public class MobileNotificationsActivity extends MobileActivity implements MiniP
     private final ExecutorService mWorker = Executors.newSingleThreadExecutor();
     private final List<Item> mItems = new ArrayList<>();
     private final Adapter mAdapter = new Adapter();
+    private ComposeNotificationsToolbarView mToolbar;
     private LinearLayout mChips;
     private RecyclerView mList;
     private SwipeRefreshLayout mSwipe;
@@ -118,7 +119,12 @@ public class MobileNotificationsActivity extends MobileActivity implements MiniP
         ViewManager.instance(this).register(MobileNotificationsActivity.class, MobileNotificationsActivity.class,
                 com.newtube.mobile.ui.browse.MobileBrowseActivity.class);
         registerBackHandler(this::finish, () -> true);
-        findViewById(R.id.mobile_notif_back).setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
+        mToolbar = findViewById(R.id.mobile_notif_toolbar);
+        mToolbar.setActions(
+                () -> getOnBackPressedDispatcher().onBackPressed(),
+                this::pickAccount,
+                this::confirmClearHistory
+        );
         mChips = findViewById(R.id.mobile_notif_chips);
         mList = findViewById(R.id.mobile_notif_list);
         mSwipe = findViewById(R.id.mobile_notif_swipe);
@@ -151,8 +157,7 @@ public class MobileNotificationsActivity extends MobileActivity implements MiniP
             setupChips();
             // New-upload notifications sit in All now (merged by time), so no New Videos pill; the
             // page itself stays, for the new-uploads summary notification.
-            findViewById(R.id.mobile_notif_history).setVisibility(View.GONE);
-            findViewById(R.id.mobile_notif_account).setOnClickListener(v -> pickAccount());
+            mToolbar.setHistoryVisible(false);
             showAccount();
         }
         // MEETUBE(glass): the top bar frosts the list under it, as Settings'; edge to edge, the
@@ -204,7 +209,7 @@ public class MobileNotificationsActivity extends MobileActivity implements MiniP
 
     /** The account's avatar (the person glyph signed out); its picker says the inbox is read with it. */
     private void showAccount() {
-        WebSignInSheet.loadAvatar(this, findViewById(R.id.mobile_notif_account),
+        WebSignInSheet.loadAvatar(this, mToolbar.accountImage(),
                 WebSignInState.isSignedIn(this) ? WebSignInState.accountPhoto(this) : null);
     }
 
@@ -220,22 +225,10 @@ public class MobileNotificationsActivity extends MobileActivity implements MiniP
     }
 
     private void setupHistory() {
-        ((TextView) findViewById(R.id.mobile_notif_title)).setText(R.string.mobile_notifications_history);
-        findViewById(R.id.mobile_notif_history).setVisibility(View.GONE);
-        findViewById(R.id.mobile_notif_account).setVisibility(View.GONE);
-        View clear = findViewById(R.id.mobile_notif_clear);
-        clear.setVisibility(View.VISIBLE);
-        clear.setOnClickListener(v -> {
-            if (mItems.isEmpty()) return;
-            Haptics.watch(new MaterialAlertDialogBuilder(this, R.style.MobileAlertDialog)
-                    .setMessage(R.string.mobile_notifications_history_clear_confirm)
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(R.string.mobile_notifications_history_clear, (dialog, which) -> {
-                        NotifyHistory.clear(this);
-                        load(true);
-                    })
-                    .show());
-        });
+        mToolbar.setTitleResource(R.string.mobile_notifications_history);
+        mToolbar.setHistoryVisible(false);
+        mToolbar.setAccountVisible(false);
+        mToolbar.setClearVisible(true);
         // No chips here: the bar is the title alone, and the list starts right under it.
         float density = getResources().getDisplayMetrics().density;
         findViewById(R.id.mobile_notif_bar).getLayoutParams().height = Math.round(76 * density);
@@ -262,6 +255,18 @@ public class MobileNotificationsActivity extends MobileActivity implements MiniP
                 MobileSnackbar.show(MobileNotificationsActivity.this, R.string.mobile_notifications_history_deleted);
             }
         }).attachToRecyclerView(mList);
+    }
+
+    private void confirmClearHistory() {
+        if (mItems.isEmpty()) return;
+        Haptics.watch(new MaterialAlertDialogBuilder(this, R.style.MobileAlertDialog)
+                .setMessage(R.string.mobile_notifications_history_clear_confirm)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.mobile_notifications_history_clear, (dialog, which) -> {
+                    NotifyHistory.clear(this);
+                    load(true);
+                })
+                .show());
     }
 
     private void loadHistory() {

@@ -43,6 +43,7 @@ import com.liskovsoft.youtubeapi.community.CommentReport;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 import com.liskovsoft.youtubeapi.service.YouTubeSignInService;
 import com.liskovsoft.youtubeapi.web.WebSessionException;
+import com.newtube.mobile.ui.channel.ComposePageLoadStateView;
 import com.newtube.mobile.ui.common.MobileSnackbar;
 
 import java.util.ArrayList;
@@ -213,8 +214,7 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
     private final ImageView mComposeAvatar;
     private final CommentsAdapter mListAdapter;
     private final CommentsAdapter mRepliesAdapter;
-    private final View mLoadState;
-    private final TextView mLoadStateMessage;
+    private final ComposePageLoadStateView mLoadState;
     private final float mDensity;
     private final OnBackPressedCallback mBackCallback;
     @Nullable
@@ -366,13 +366,9 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
         mList = layout.findViewById(R.id.comments_list);
         mReplies = layout.findViewById(R.id.comments_replies);
         mLoadState = layout.findViewById(R.id.mobile_page_load_state);
-        mLoadStateMessage = mLoadState.findViewById(R.id.mobile_page_load_state_message);
-        mLoadState.findViewById(R.id.mobile_page_load_state_action).setOnClickListener(v -> onRetryFirstPage());
         // A comments panel is a quieter place than a whole page: a smaller picture over the message.
-        View stateIcon = mLoadState.findViewById(R.id.mobile_page_load_state_icon);
-        ViewGroup.LayoutParams iconParams = stateIcon.getLayoutParams();
-        iconParams.width = iconParams.height = Math.round(64 * mDensity);
-        stateIcon.setLayoutParams(iconParams);
+        mLoadState.setOnRetry(this::onRetryFirstPage);
+        mLoadState.setIconSizeDp(64f);
 
         mListAdapter = new CommentsAdapter(this);
         mRepliesAdapter = new CommentsAdapter(this);
@@ -1154,7 +1150,7 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
                 ? String.format(java.util.Locale.ROOT, "%d:%02d:%02d", next / 3600, next / 60 % 60, next % 60)
                 : String.format(java.util.Locale.ROOT, "%d:%02d", next / 60, next % 60);
         showState(R.string.mobile_comments_timed_welcome, false);
-        mLoadStateMessage.setText(mActivity.getString(R.string.mobile_comments_timed_welcome, time));
+        mLoadState.setMessage(mActivity.getString(R.string.mobile_comments_timed_welcome, time));
     }
 
     /** Timed's clock: every half second while the panel is open, the list catches up with the video. */
@@ -1296,14 +1292,11 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
     }
 
     private void showState(int message, boolean retry) {
-        mLoadStateMessage.setText(message);
-        mLoadState.findViewById(R.id.mobile_page_load_state_action).setVisibility(retry ? View.VISIBLE : View.GONE);
-        mLoadState.findViewById(R.id.mobile_page_load_state_icon).setVisibility(retry ? View.VISIBLE : View.GONE);
-        mLoadState.setVisibility(View.VISIBLE);
+        mLoadState.show(mActivity.getString(message), retry, retry);
     }
 
     private void hideState() {
-        mLoadState.setVisibility(View.GONE);
+        mLoadState.hide();
     }
 
     // ---------------------------------------------------------------------------------
