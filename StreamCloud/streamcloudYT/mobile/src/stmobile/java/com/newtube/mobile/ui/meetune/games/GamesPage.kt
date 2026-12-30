@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.streamcloudmusic.games
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.util.AttributeSet
 import android.view.View
@@ -72,6 +73,8 @@ class GamesPage @JvmOverloads constructor(
 ) : ComposeView(context, attrs) {
     private val surface = MaterialColors.getColor(this, R.attr.colorSurface)
     private val ink = MaterialColors.getColor(this, R.attr.colorOnSurface)
+    @get:JvmName("getComposeAccent")
+    @set:JvmName("setComposeAccent")
     private var accent by mutableIntStateOf(ink)
     private var activeGame by mutableStateOf<GameView?>(null)
     private var titleRes by mutableIntStateOf(R.string.streamcloud_music_games)

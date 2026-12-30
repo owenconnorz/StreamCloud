@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.streamcloudmusic
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.util.AttributeSet
 import androidx.compose.animation.core.Animatable
@@ -43,6 +44,8 @@ class MeeTuneMiniPlayButtonView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
 ) : ComposeView(context, attrs) {
     private var playing by mutableStateOf(false)
+    @get:JvmName("getComposeLevel")
+    @set:JvmName("setComposeLevel")
     private var level by mutableFloatStateOf(0f)
     private var accent by mutableIntStateOf(0)
     private var iconTransition by mutableIntStateOf(0)
@@ -99,6 +102,8 @@ class MeeTuneMiniLikeButtonView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
 ) : ComposeView(context, attrs) {
+    @get:JvmName("getComposeLiked")
+    @set:JvmName("setComposeLiked")
     private var liked by mutableStateOf(false)
 
     init {

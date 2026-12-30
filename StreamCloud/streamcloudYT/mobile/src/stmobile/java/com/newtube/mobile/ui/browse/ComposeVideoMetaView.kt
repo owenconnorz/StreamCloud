@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.browse
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.util.AttributeSet
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -47,6 +48,8 @@ class ComposeVideoMetaView(
         VideoMetaState("", 0, {}, {}, {}),
     )
     private var sizeSp by mutableStateOf(13f)
+    @get:JvmName("getComposeMaxLines")
+    @set:JvmName("setComposeMaxLines")
     private var maxLines by mutableIntStateOf(1)
 
     init {

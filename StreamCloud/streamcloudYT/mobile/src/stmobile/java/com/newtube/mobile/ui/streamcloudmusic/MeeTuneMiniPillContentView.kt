@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.streamcloudmusic
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.graphics.Outline
 import android.util.AttributeSet
@@ -44,7 +45,11 @@ class MeeTuneMiniPillContentView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
 ) : ComposeView(context, attrs) {
     private var fold by mutableFloatStateOf(0f)
+    @get:JvmName("getComposeTextAlpha")
+    @set:JvmName("setComposeTextAlpha")
     private var textAlpha by mutableFloatStateOf(1f)
+    @get:JvmName("getComposeLikeEnabled")
+    @set:JvmName("setComposeLikeEnabled")
     private var likeEnabled by mutableStateOf(true)
     private var karaokeWidthPx by mutableIntStateOf(0)
 

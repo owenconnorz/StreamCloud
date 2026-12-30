@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.streamcloudmusic
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -47,9 +48,15 @@ class MeeTuneSungLineView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
 ) : ComposeView(context, attrs) {
     private var lyric by mutableStateOf<CharSequence?>(null)
+    @get:JvmName("getComposeTypeface")
+    @set:JvmName("setComposeTypeface")
     private var typeface by mutableStateOf(Typeface.DEFAULT_BOLD)
+    @get:JvmName("getComposeTextColor")
+    @set:JvmName("setComposeTextColor")
     private var textColor by mutableIntStateOf(0xA6FFFFFF.toInt())
     private var sizePx by mutableFloatStateOf(14f * resources.displayMetrics.scaledDensity)
+    @get:JvmName("getComposeMaxLines")
+    @set:JvmName("setComposeMaxLines")
     private var maxLines by mutableIntStateOf(2)
     private var centered by mutableStateOf(false)
 

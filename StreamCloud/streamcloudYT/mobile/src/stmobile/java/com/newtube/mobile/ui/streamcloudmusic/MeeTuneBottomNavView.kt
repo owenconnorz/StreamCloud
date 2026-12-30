@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.streamcloudmusic
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -41,7 +42,11 @@ class MeeTuneBottomNavView(context: Context) : FrameLayout(context) {
     data class Destination(val id: Int, val label: String, val icon: Int)
 
     private val composeView = ComposeView(context)
+    @get:JvmName("getComposeDestinations")
+    @set:JvmName("setComposeDestinations")
     private var destinations by mutableStateOf(emptyList<Destination>())
+    @get:JvmName("getComposeSelectedId")
+    @set:JvmName("setComposeSelectedId")
     private var selectedId by mutableIntStateOf(-1)
     private var accent by mutableIntStateOf(0)
     private var listener: OnSelected? = null

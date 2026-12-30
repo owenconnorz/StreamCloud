@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.streamcloudmusic
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.util.AttributeSet
 import androidx.compose.foundation.Image
@@ -33,6 +34,8 @@ class MeeTuneQueueLabelView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
 ) : ComposeView(context, attrs) {
+    @get:JvmName("getComposeLabelResource")
+    @set:JvmName("setComposeLabelResource")
     private var labelResource by mutableIntStateOf(0)
 
     init {

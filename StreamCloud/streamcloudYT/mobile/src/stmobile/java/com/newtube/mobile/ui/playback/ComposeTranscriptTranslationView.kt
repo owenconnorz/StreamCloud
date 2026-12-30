@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.playback
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.util.AttributeSet
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,8 @@ class ComposeTranscriptTranslationView(
     attrs: AttributeSet?,
 ) : ComposeView(context, attrs) {
     private var translation by mutableStateOf("")
+    @get:JvmName("getComposeTextColor")
+    @set:JvmName("setComposeTextColor")
     private var textColor by mutableIntStateOf(0)
 
     init {

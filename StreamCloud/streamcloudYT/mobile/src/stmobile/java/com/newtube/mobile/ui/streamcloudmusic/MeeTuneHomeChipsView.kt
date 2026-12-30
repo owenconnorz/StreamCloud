@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.streamcloudmusic
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -44,6 +45,8 @@ class MeeTuneHomeChipsView(context: Context) : FrameLayout(context) {
     }
 
     private val composeView = ComposeView(context)
+    @get:JvmName("getComposeLabels")
+    @set:JvmName("setComposeLabels")
     private var labels by mutableStateOf(emptyList<String>())
     private var selected by mutableIntStateOf(0)
     private var accent by mutableIntStateOf(0)

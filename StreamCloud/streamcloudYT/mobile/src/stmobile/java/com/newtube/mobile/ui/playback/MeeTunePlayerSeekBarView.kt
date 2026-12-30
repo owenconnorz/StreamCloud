@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.playback
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.graphics.BlurMaskFilter
 import android.graphics.Paint
@@ -65,11 +66,19 @@ open class MeeTunePlayerSeekBarView @JvmOverloads constructor(
         fun onStopTrackingTouch(bar: MeeTunePlayerSeekBarView) {}
     }
 
+    @get:JvmName("getComposeProgress")
+    @set:JvmName("setComposeProgress")
     private var progress by mutableIntStateOf(0)
     private var maximum by mutableIntStateOf(100)
     private var barMode by mutableIntStateOf(0)
+    @get:JvmName("getComposeWavy")
+    @set:JvmName("setComposeWavy")
     private var wavy by mutableStateOf(false)
+    @get:JvmName("getComposeWaveColor")
+    @set:JvmName("setComposeWaveColor")
     private var waveColor by mutableIntStateOf(0xFFF2F2F2.toInt())
+    @get:JvmName("getComposeMoving")
+    @set:JvmName("setComposeMoving")
     private var moving by mutableStateOf(false)
     private var windowFocused by mutableStateOf(true)
     private var thumbEnabled by mutableStateOf(false)

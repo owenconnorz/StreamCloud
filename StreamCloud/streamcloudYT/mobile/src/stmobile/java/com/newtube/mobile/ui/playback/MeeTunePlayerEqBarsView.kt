@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.playback
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.graphics.Paint
 import android.graphics.RectF
@@ -35,6 +36,8 @@ class MeeTunePlayerEqBarsView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
 ) : ComposeView(context, attrs) {
+    @get:JvmName("getComposePlayingState")
+    @set:JvmName("setComposePlayingState")
     private var playing by mutableStateOf(false)
     private var accent by mutableStateOf(0xFF5BE38A.toInt())
     private var windowFocused by mutableStateOf(true)

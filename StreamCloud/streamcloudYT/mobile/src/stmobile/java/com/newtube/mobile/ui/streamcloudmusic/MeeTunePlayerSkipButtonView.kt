@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.streamcloudmusic
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.content.res.ColorStateList
 import android.util.AttributeSet
@@ -44,6 +45,8 @@ open class MeeTunePlayerSkipButtonView(
         if (forward) R.drawable.ic_streamcloud_music_forward else R.drawable.ic_streamcloud_music_rewind,
     )
     private var tint by mutableIntStateOf(android.graphics.Color.WHITE)
+    @get:JvmName("getComposePlain")
+    @set:JvmName("setComposePlain")
     private var plain by mutableStateOf(false)
     private var padLeft by mutableIntStateOf((16 * resources.displayMetrics.density).toInt())
     private var padTop by mutableIntStateOf((16 * resources.displayMetrics.density).toInt())

@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.browse
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.util.AttributeSet
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,8 @@ class ComposeYouRowLabelView(
     private var label by mutableStateOf("")
     private var tile by mutableStateOf(false)
     private var action by mutableStateOf(false)
+    @get:JvmName("getComposeMaxLines")
+    @set:JvmName("setComposeMaxLines")
     private var maxLines by mutableIntStateOf(1)
 
     init {

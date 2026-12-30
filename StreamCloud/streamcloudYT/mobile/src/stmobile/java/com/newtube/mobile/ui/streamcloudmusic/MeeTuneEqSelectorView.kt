@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.streamcloudmusic
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -58,6 +59,8 @@ class MeeTuneEqSelectorView(
         fun onPicked(index: Int)
     }
 
+    @get:JvmName("getComposeSelectedIndex")
+    @set:JvmName("setComposeSelectedIndex")
     private var selected by mutableIntStateOf(
         initialSelection.coerceIn(0, (labels.size - 1).coerceAtLeast(0)),
     )

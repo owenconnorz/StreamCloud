@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.streamcloudmusic
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
@@ -67,6 +68,8 @@ class MeeTuneSearchFieldView(context: Context) : ComposeView(context) {
 
     private var fieldValue by mutableStateOf(TextFieldValue(""))
     private var accent by mutableIntStateOf(0)
+    @get:JvmName("getComposeHumVisible")
+    @set:JvmName("setComposeHumVisible")
     private var humVisible by mutableStateOf(false)
     private var focused by mutableStateOf(false)
     private var focusRequested by mutableStateOf(false)

@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.browse
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.util.AttributeSet
 import android.view.View
@@ -44,6 +45,8 @@ class ComposeVideoBadgeView(
     attrs: AttributeSet?,
 ) : ComposeView(context, attrs) {
     private var state by mutableStateOf(VideoBadgeState())
+    @get:JvmName("getComposeCompactState")
+    @set:JvmName("setComposeCompactState")
     private var compact by mutableStateOf(false)
 
     init {

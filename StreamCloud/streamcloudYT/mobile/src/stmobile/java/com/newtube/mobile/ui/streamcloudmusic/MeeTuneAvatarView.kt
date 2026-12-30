@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.streamcloudmusic
 
+import kotlin.jvm.JvmName
 import android.app.Activity
 import android.widget.ImageView
 import androidx.compose.foundation.layout.size
@@ -16,6 +17,8 @@ import com.newtube.mobile.ui.signin.WebSignInSheet
 
 /** Compose-hosted account avatar, retaining the app's Glide loading and placeholder behavior. */
 class MeeTuneAvatarView(private val activity: Activity) : ComposeView(activity) {
+    @get:JvmName("getComposePhoto")
+    @set:JvmName("setComposePhoto")
     private var photo by mutableStateOf<String?>(null)
 
     init {

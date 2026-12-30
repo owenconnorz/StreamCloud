@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.browse
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.util.AttributeSet
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,8 @@ class ComposeVideoTitleView(
 ) : ComposeView(context, attrs) {
     private var title by mutableStateOf("")
     private var sizeSp by mutableFloatStateOf(16f)
+    @get:JvmName("getComposeMaxLines")
+    @set:JvmName("setComposeMaxLines")
     private var maxLines by mutableIntStateOf(2)
     private var lineExtraSp by mutableFloatStateOf(2f)
     private var lineMultiplier by mutableFloatStateOf(1f)

@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.streamcloudmusic
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.util.AttributeSet
 import android.view.MotionEvent
@@ -56,6 +57,8 @@ class MeeTuneQueueSongRowView @JvmOverloads constructor(
     private var gripVisible by mutableStateOf(false)
     private var gripSpace by mutableStateOf(true)
     private var removeVisible by mutableStateOf(false)
+    @get:JvmName("getComposePlayingState")
+    @set:JvmName("setComposePlayingState")
     private var playing by mutableStateOf(false)
     private var accent by mutableIntStateOf(0xFF5BE38A.toInt())
     private var onTrackClick by mutableStateOf<(() -> Unit)?>(null)

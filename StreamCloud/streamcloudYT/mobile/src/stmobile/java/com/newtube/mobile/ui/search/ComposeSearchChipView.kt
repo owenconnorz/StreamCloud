@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.search
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.util.AttributeSet
 import androidx.compose.foundation.layout.heightIn
@@ -35,6 +36,8 @@ class ComposeSearchChipView(
 ) : ComposeView(context, attrs) {
     private var label by mutableStateOf("")
     private var ink by mutableIntStateOf(android.graphics.Color.WHITE)
+    @get:JvmName("getComposeSelectedState")
+    @set:JvmName("setComposeSelectedState")
     private var selected by mutableStateOf(false)
 
     init {

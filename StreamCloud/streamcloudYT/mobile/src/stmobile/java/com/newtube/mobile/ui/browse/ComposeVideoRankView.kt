@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.browse
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.util.AttributeSet
 import android.view.View
@@ -35,7 +36,11 @@ class ComposeVideoRankView(
     context: Context,
     attrs: AttributeSet?,
 ) : ComposeView(context, attrs) {
+    @get:JvmName("getComposeRank")
+    @set:JvmName("setComposeRank")
     private var rank by mutableIntStateOf(0)
+    @get:JvmName("getComposeCompactState")
+    @set:JvmName("setComposeCompactState")
     private var compact by mutableStateOf(false)
 
     init {

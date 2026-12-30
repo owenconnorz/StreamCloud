@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.browse
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.util.AttributeSet
 import android.view.View
@@ -34,6 +35,8 @@ class ComposeDownloadProgressView(
 ) : ComposeView(context, attrs) {
     private var head by mutableStateOf("")
     private var speed by mutableStateOf<String?>(null)
+    @get:JvmName("getComposeCompactState")
+    @set:JvmName("setComposeCompactState")
     private var compact by mutableStateOf(false)
 
     init {

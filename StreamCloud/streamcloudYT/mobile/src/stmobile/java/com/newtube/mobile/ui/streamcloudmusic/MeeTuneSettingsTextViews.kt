@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.streamcloudmusic
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.util.TypedValue
 import androidx.compose.foundation.clickable
@@ -38,6 +39,8 @@ class MeeTuneSettingsHeaderView(
     context: Context,
     title: String,
 ) : ComposeView(context) {
+    @get:JvmName("getComposeHint")
+    @set:JvmName("setComposeHint")
     private var hint by mutableStateOf<String?>(null)
     private val accentColor: Int = TypedValue().let {
         context.theme.resolveAttribute(android.R.attr.colorAccent, it, true)

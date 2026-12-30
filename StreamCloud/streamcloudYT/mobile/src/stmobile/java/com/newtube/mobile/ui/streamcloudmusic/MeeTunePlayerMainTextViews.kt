@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.streamcloudmusic
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.graphics.Typeface
 import android.util.AttributeSet
@@ -37,9 +38,13 @@ abstract class MeeTunePlayerMainTextView(
     private val title: Boolean,
 ) : ComposeView(context, attrs) {
     private var text by mutableStateOf("")
+    @get:JvmName("getComposeTypeface")
+    @set:JvmName("setComposeTypeface")
     private var typeface by mutableStateOf(
         if (title) AppFont.medium(context) else Typeface.DEFAULT,
     )
+    @get:JvmName("getComposeTextColor")
+    @set:JvmName("setComposeTextColor")
     private var textColor by mutableIntStateOf(if (title) 0xFFFFFFFF.toInt() else 0xB3FFFFFF.toInt())
     private var sizeSp by mutableFloatStateOf(if (title) 22f else 16f)
     private var marqueeSelected by mutableStateOf(false)

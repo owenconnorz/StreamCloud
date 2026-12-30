@@ -1,5 +1,6 @@
 package com.newtube.mobile.ui.streamcloudmusic
 
+import kotlin.jvm.JvmName
 import android.content.Context
 import android.content.res.ColorStateList
 import android.util.AttributeSet
@@ -36,6 +37,8 @@ class MeeTunePlayButtonView @JvmOverloads constructor(
 ) : ComposeView(context, attrs) {
     private var iconResource by mutableIntStateOf(R.drawable.ic_streamcloud_music_pause)
     private var tint by mutableIntStateOf(android.graphics.Color.WHITE)
+    @get:JvmName("getComposePlain")
+    @set:JvmName("setComposePlain")
     private var plain by mutableStateOf(false)
     private var padLeft by mutableIntStateOf((20 * resources.displayMetrics.density).toInt())
     private var padTop by mutableIntStateOf((20 * resources.displayMetrics.density).toInt())
