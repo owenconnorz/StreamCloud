@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.ComposeView
+import com.newtube.mobile.ui.common.MobileComposeView as ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -82,7 +82,7 @@ abstract class MeeTunePlayerMainTextView(
 
     fun getTypeface(): Typeface = typeface
 
-    fun setFadingEdgeLength(length: Int) {
+    override fun setFadingEdgeLength(length: Int) {
         fadingEdgePx = length.toFloat()
     }
 

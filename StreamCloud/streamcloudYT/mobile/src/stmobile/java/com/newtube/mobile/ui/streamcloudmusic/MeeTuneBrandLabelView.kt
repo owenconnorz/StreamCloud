@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
+import com.newtube.mobile.ui.common.MobileComposeView as ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -20,7 +20,7 @@ class MeeTuneBrandLabelView(context: Context) : ComposeView(context) {
     private var label by mutableStateOf("")
     private var size by mutableFloatStateOf(15f)
     private var ink by mutableStateOf(Color.White)
-    private var font by mutableStateOf(FontFamily.Default)
+    private var font by mutableStateOf<FontFamily>(FontFamily.Default)
     private var spacing by mutableFloatStateOf(0f)
 
     init {

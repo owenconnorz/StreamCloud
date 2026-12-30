@@ -28,10 +28,8 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.liskovsoft.smartyoutubetv2.tv.R
 import com.newtube.mobile.ui.common.BatterySaver
@@ -83,8 +81,11 @@ internal fun MeeTuneGlassSlider(
             .height(52.dp)
             .semantics {
                 contentDescription = description
-                role = Role.Slider
-                progressBarRangeInfo = ProgressBarRangeInfo(progress.toFloat(), 0f, max.toFloat(), max - 1)
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    progress.toFloat(),
+                    0f..max.coerceAtLeast(1).toFloat(),
+                    (max - 1).coerceAtLeast(0),
+                )
                 setProgress { requested ->
                     var next = requested.roundToInt().coerceIn(0, max)
                     if (snapTo != null && next != snapTo && abs(next - snapTo) <= 3) next = snapTo

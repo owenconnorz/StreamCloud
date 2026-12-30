@@ -92,7 +92,7 @@ class MeeTuneComposeRowView(context: Context) : FrameLayout(context) {
         )
     }
 
-    fun bind(
+    internal fun bind(
         row: StreamCloudMusicAdapterBase.Row,
         host: StreamCloudMusicAdapterBase.Host,
         dynamicAccent: Int,
@@ -131,9 +131,13 @@ private fun MeeTuneComposeRow(
             )
         }
         StreamCloudMusicAdapterBase.SONG -> row.item?.let { item ->
-            MeeTuneSongRow(item, item.number, host, anchor) {
-                host.open(item, row.siblings.orEmpty())
-            }
+            MeeTuneSongRow(
+                item = item,
+                number = item.number,
+                host = host,
+                anchor = anchor,
+                onClick = { host.open(item, row.siblings.orEmpty()) },
+            )
         }
         StreamCloudMusicAdapterBase.TOP -> row.item?.let { item ->
             MeeTuneTopResult(item, host, anchor) {
@@ -431,7 +435,13 @@ private fun MeeTuneCarousel(
                 itemsIndexed(songs.chunked(4)) { _, page ->
                     Column(Modifier.width(pageWidth)) {
                         page.forEach { item ->
-                            MeeTuneSongRow(item, item.number, host, anchor) { host.open(item, songs) }
+                             MeeTuneSongRow(
+                                 item = item,
+                                 number = item.number,
+                                 host = host,
+                                 anchor = anchor,
+                                 onClick = { host.open(item, songs) },
+                             )
                         }
                     }
                 }
@@ -703,7 +713,7 @@ private fun MeeTuneArtwork(
         if (item.downloadPercent >= 0) {
             Box(Modifier.fillMaxSize().background(Color(0x59000000)), contentAlignment = Alignment.Center) {
                 Text(
-                    item.downloadSpeed?.let { \"${item.downloadPercent}%\\n$it\" } ?: \"${item.downloadPercent}%\",
+                    item.downloadSpeed?.let { "${item.downloadPercent}%\n$it" } ?: "${item.downloadPercent}%",
                     color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,

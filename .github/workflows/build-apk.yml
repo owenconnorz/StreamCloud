@@ -19,6 +19,11 @@ on:
         required: true
         type: boolean
         default: false
+      installable_test_apk:
+        description: Build a separate-install mobile debug APK without publishing a release
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -30,7 +35,7 @@ defaults:
 
 jobs:
   find-build:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true && inputs.installable_test_apk != true }}
     runs-on: ubuntu-latest
     outputs:
       run_id: ${{ steps.find.outputs.run_id }}
@@ -107,6 +112,10 @@ jobs:
       matrix:
         include: >-
           ${{ fromJSON(
+            github.event_name == 'workflow_dispatch' &&
+            inputs.installable_test_apk == true &&
+            '[{"flavor":"mobile","assemble_task":"assembleMobileDebug","test_task":"testMobileDebugUnitTest"}]'
+            ||
             github.event_name == 'workflow_dispatch' &&
             inputs.publish_release == true &&
             inputs.wear_only_release == true &&
@@ -188,7 +197,7 @@ jobs:
           fi
           exit 0
 
-      - name: Build mobile release APK + unit tests
+      - name: Build mobile APK + unit tests
         if: matrix.flavor == 'mobile'
         run: >-
           bash ../.github/scripts/gradle-retry.sh
@@ -241,10 +250,17 @@ jobs:
         run: |
           mkdir -p artifacts
           if [[ "${{ matrix.flavor }}" == "mobile" ]]; then
-            apk_dir="app/build/outputs/apk/mobile/release"
-            universal="$(find "$apk_dir" -type f \( -name '*universal*release.apk' -o -name 'app-mobile-release.apk' \) -print -quit)"
-            test -n "$universal" || { echo "::error::Mobile universal APK was not produced"; find "$apk_dir" -type f -print; exit 1; }
-            cp "$universal" artifacts/StreamCloud-mobile-release.apk
+            if [[ "${{ inputs.installable_test_apk }}" == "true" ]]; then
+              apk_dir="app/build/outputs/apk/mobile/debug"
+              installable="$(find "$apk_dir" -type f \( -name '*universal*debug.apk' -o -name 'app-mobile-debug.apk' \) -print -quit)"
+              test -n "$installable" || { echo "::error::Installable mobile debug APK was not produced"; find "$apk_dir" -type f -print; exit 1; }
+              cp "$installable" artifacts/StreamCloud-mobile-debug-test.apk
+            else
+              apk_dir="app/build/outputs/apk/mobile/release"
+              universal="$(find "$apk_dir" -type f \( -name '*universal*release.apk' -o -name 'app-mobile-release.apk' \) -print -quit)"
+              test -n "$universal" || { echo "::error::Mobile universal APK was not produced"; find "$apk_dir" -type f -print; exit 1; }
+              cp "$universal" artifacts/StreamCloud-mobile-release.apk
+            fi
           elif [[ "${{ matrix.flavor }}" == "tv" ]]; then
             apk_dir="app/build/outputs/apk/tv/release"
             universal="$(find "$apk_dir" -type f \( -name '*universal*release.apk' -o -name 'app-tv-release.apk' \) -print -quit)"
@@ -267,7 +283,7 @@ jobs:
       - name: Upload APK Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: StreamCloud-${{ matrix.flavor }}-apk
+          name: ${{ inputs.installable_test_apk == true && 'StreamCloud-mobile-debug-test-apk' || format('StreamCloud-{0}-apk', matrix.flavor) }}
           path: StreamCloud/artifacts/*.apk
           retention-days: 30
 
@@ -278,6 +294,7 @@ jobs:
         always() &&
         github.event_name == 'workflow_dispatch' &&
         inputs.publish_release == true &&
+          inputs.installable_test_apk != true &&
         (
           needs.build.result == 'success' ||
           needs.find-build.outputs.run_id != ''

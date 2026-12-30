@@ -32,16 +32,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.ComposeView
+import com.newtube.mobile.ui.common.MobileComposeView as ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
@@ -90,7 +89,7 @@ open class MeeTunePlayerSeekBarView @JvmOverloads constructor(
         }
 
         override fun scheduleDrawable(who: Drawable, what: Runnable, `when`: Long) {
-            postAtTime(what, `when`)
+            this@MeeTunePlayerSeekBarView.postAtTime(what, `when`)
         }
 
         override fun unscheduleDrawable(who: Drawable, what: Runnable) {
@@ -329,7 +328,6 @@ private fun SeekBarContent(
                 }
             }
             .semantics {
-                role = Role.Slider
                 progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), 0f..maximum.coerceAtLeast(1).toFloat())
                 setProgress { requested ->
                     if (!enabled) return@setProgress false

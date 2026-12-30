@@ -1,7 +1,8 @@
 package com.newtube.mobile.ui.streamcloudmusic
 
 import android.content.Context
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -23,7 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.ComposeView
+import com.newtube.mobile.ui.common.MobileComposeView as ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.colorResource
@@ -33,8 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.liskovsoft.smartyoutubetv2.tv.R
 import com.newtube.mobile.ui.common.Haptics
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /** Dynamic equalizer tone pad, drawn and controlled by Compose. */
@@ -85,10 +85,20 @@ private fun TonePad(
     val latestOnChanged by rememberUpdatedState(onChanged)
     val latestToneX by rememberUpdatedState(toneX)
     val latestToneY by rememberUpdatedState(toneY)
-    val puckX = remember { Animatable(0f) }
-    val puckY = remember { Animatable(0f) }
     var dragging by remember { mutableStateOf(false) }
     var settling by remember { mutableStateOf(false) }
+    var targetX by remember { mutableFloatStateOf(0f) }
+    var targetY by remember { mutableFloatStateOf(0f) }
+    val puckX by animateFloatAsState(
+        targetValue = targetX,
+        animationSpec = if (settling) tween(durationMillis = 180) else snap(),
+        label = "eq_tone_puck_x",
+    )
+    val puckY by animateFloatAsState(
+        targetValue = targetY,
+        animationSpec = if (settling) tween(durationMillis = 180) else snap(),
+        label = "eq_tone_puck_y",
+    )
     val lift by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (dragging) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.68f, stiffness = 250f),
@@ -114,10 +124,8 @@ private fun TonePad(
                     val down = awaitFirstDown(requireUnconsumed = false)
                     dragging = true
                     settling = false
-                    puckX.stop()
-                    puckY.stop()
-                    puckX.snapTo(down.position.x)
-                    puckY.snapTo(down.position.y)
+                    targetX = down.position.x
+                    targetY = down.position.y
                     down.consume()
                     fun update(position: Offset) {
                         val px = position.x.coerceIn(inset, size.width - inset)
@@ -137,8 +145,8 @@ private fun TonePad(
                         val event = awaitPointerEvent()
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         if (change.pressed) {
-                            puckX.snapTo(change.position.x)
-                            puckY.snapTo(change.position.y)
+                            targetX = change.position.x
+                            targetY = change.position.y
                             update(change.position)
                             change.consume()
                         } else {
@@ -150,11 +158,8 @@ private fun TonePad(
                     if (size.width > 0 && size.height > 0) {
                         settling = true
                         val target = pointFor(latestToneX, latestToneY, size.toSize(), inset, steps)
-                        coroutineScope {
-                            launch { puckX.animateTo(target.x, animationSpec = tween(durationMillis = 180)) }
-                            launch { puckY.animateTo(target.y, animationSpec = tween(durationMillis = 180)) }
-                        }
-                        settling = false
+                        targetX = target.x
+                        targetY = target.y
                     }
                 }
             },
@@ -171,7 +176,7 @@ private fun TonePad(
             }
         }
         val target = pointFor(toneX, toneY, size, inset, steps)
-        val center = if (dragging || settling) Offset(puckX.value, puckY.value) else target
+        val center = if (dragging || settling) Offset(puckX, puckY) else target
         val radius = with(density) { (16f + 6f * lift).dp.toPx() }
         drawCircle(
             color = Color.Black.copy(alpha = 0.18f + 0.08f * lift),
