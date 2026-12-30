@@ -2,6 +2,8 @@ package com.newtube.mobile.ui.streamcloudmusic
 
 import android.content.Context
 import android.util.AttributeSet
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,10 +35,18 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 class MeeTuneHomeShelfTitleView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-) : ComposeView(context, attrs) {
+) : FrameLayout(context, attrs) {
+
+    private val composeView = ComposeView(context)
 
     init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
+        composeView.setViewCompositionStrategy(
+            ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool,
+        )
+        addView(
+            composeView,
+            LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+        )
     }
 
     fun bind(
@@ -49,7 +59,7 @@ class MeeTuneHomeShelfTitleView @JvmOverloads constructor(
         actionGlowColor: Int,
         action: Runnable?,
     ) {
-        setContent {
+        composeView.setContent {
             ShelfTitle(
                 title = title,
                 strapline = strapline,
