@@ -100,11 +100,13 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     private RecyclerView mList;
     private StreamCloudMusicAdapter mAdapter;
     private View mProgress;
-    private View mMessage;
-    private TextView mMessageText;
-    private TextView mMessageAction;
+    private com.newtube.mobile.ui.streamcloudmusic.MeeTuneMessageView mMessage;
     private com.newtube.mobile.ui.streamcloudmusic.MeeTuneTitleView mTitle;
     private View mBack;
+    private TextView mBrandLabelStyle;
+    private com.newtube.mobile.ui.streamcloudmusic.MeeTuneBrandLabelView mBrandLabelCompose;
+    private com.newtube.mobile.ui.streamcloudmusic.MeeTuneOfflineBadgeView mOfflineBadgeCompose;
+    private com.newtube.mobile.ui.streamcloudmusic.MeeTuneAvatarView mAvatarCompose;
     private View mSearchGlass;
     private EditText mSearchField;
     private View mSettings;
@@ -139,9 +141,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         // Music settings pages tick at their ends.
         com.newtube.mobile.ui.common.BounceOverscroll.edgeHaptics(mList, () -> current().settings != 0);
         mProgress = findViewById(R.id.streamcloud_music_progress);
-        mMessage = findViewById(R.id.streamcloud_music_message);
-        mMessageText = findViewById(R.id.streamcloud_music_message_text);
-        mMessageAction = findViewById(R.id.streamcloud_music_message_action);
+        mMessage = installMessageCompose();
         TextView legacyTitle = findViewById(R.id.streamcloud_music_title);
         ViewGroup titleParent = (ViewGroup) legacyTitle.getParent();
         int titleIndex = titleParent.indexOfChild(legacyTitle);
@@ -157,10 +157,14 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         mSort = findViewById(R.id.streamcloud_music_sort);
         mTitleSpace = findViewById(R.id.streamcloud_music_title_space);
         mNav = findViewById(R.id.streamcloud_music_nav);
+        installBrandLabelCompose();
+        installOfflineBadgeCompose();
+        installAvatarCompose();
 
         View source = findViewById(R.id.streamcloud_music_blur);
         mTopFrost = findViewById(R.id.streamcloud_music_top_frost);
         mTopChips = findViewById(R.id.streamcloud_music_top_chips);
+        installHeaderIcons();
         mChipBar = new com.newtube.mobile.ui.browse.ChipBar(mTopChips, findViewById(R.id.streamcloud_music_chip_expand));
         mYouTubeBar = com.newtube.mobile.ui.common.YouTubeMode.isOn(this);
         if (mYouTubeBar) setUpYouTubeTopBar(); // before the glass gets its source
@@ -1294,10 +1298,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         if (mHomeChips != null) mHomeChips.setAccentColor(active ? accent : 0);
         if (mFilters != null) mFilters.setAccentColor(active ? accent : 0);
         if (mAdapter != null) mAdapter.setDynamicAccent(active ? accent : 0);
-        if (mMessageAction != null) {
-            mMessageAction.setBackgroundTintList(android.content.res.ColorStateList.valueOf(active ? accent
-                    : ContextCompat.getColor(this, R.color.streamcloud_music_accent)));
-        }
+        if (mMessage != null) mMessage.setActionAccent(active ? accent : 0);
         if (mProgress instanceof android.widget.ProgressBar) {
             ((android.widget.ProgressBar) mProgress).setIndeterminateTintList(
                     android.content.res.ColorStateList.valueOf(active ? accent
@@ -1953,10 +1954,23 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     private void message(String text, @Nullable String action, @Nullable Runnable onAction) {
         mProgress.setVisibility(View.GONE);
         mMessage.setVisibility(View.VISIBLE);
-        mMessageText.setText(text);
-        mMessageAction.setVisibility(action != null ? View.VISIBLE : View.GONE);
-        mMessageAction.setText(action);
-        mMessageAction.setOnClickListener(onAction != null ? v -> onAction.run() : null);
+        mMessage.setMessage(text, action, onAction);
+    }
+
+    private com.newtube.mobile.ui.streamcloudmusic.MeeTuneMessageView installMessageCompose() {
+        View legacy = findViewById(R.id.streamcloud_music_message);
+        ViewGroup parent = (ViewGroup) legacy.getParent();
+        int index = parent.indexOfChild(legacy);
+        ViewGroup.LayoutParams params = legacy.getLayoutParams();
+        int visibility = legacy.getVisibility();
+        legacy.setId(View.NO_ID);
+        parent.removeViewAt(index);
+        com.newtube.mobile.ui.streamcloudmusic.MeeTuneMessageView compose =
+                new com.newtube.mobile.ui.streamcloudmusic.MeeTuneMessageView(this);
+        compose.setId(R.id.streamcloud_music_message);
+        compose.setVisibility(visibility);
+        parent.addView(compose, index, params);
+        return compose;
     }
 
     private void hideKeyboard() {
@@ -1967,8 +1981,9 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     // ----------------------------------------------------------------------------- account
 
     private void showAvatar() {
-        com.newtube.mobile.ui.signin.WebSignInSheet.loadAvatar(this, findViewById(R.id.streamcloud_music_account_avatar),
-                StreamCloudMusic.signedIn(this) ? StreamCloudMusic.photo(this) : null);
+        if (mAvatarCompose != null) {
+            mAvatarCompose.setPhoto(StreamCloudMusic.signedIn(this) ? StreamCloudMusic.photo(this) : null);
+        }
     }
 
     /**
@@ -2088,11 +2103,17 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     /** Home's brand pill: the heart and "StreamCloud", or the heart alone on a round glass (Customization). */
     private void showBrand() {
         boolean name = StreamCloudMusic.brandName(this);
-        TextView label = findViewById(R.id.streamcloud_music_brand_name);
-        com.newtube.mobile.ui.common.BrandLabel.fit(label, StreamCloudMusic.brandLabel(this), "streamcloud_music");
-        label.setVisibility(name ? View.VISIBLE : View.GONE);
-        findViewById(R.id.streamcloud_music_offline_badge).setVisibility(mOffline ? View.VISIBLE : View.GONE);
-        android.widget.LinearLayout row = (android.widget.LinearLayout) label.getParent();
+        String value = StreamCloudMusic.brandLabel(this);
+        com.newtube.mobile.ui.common.BrandLabel.fit(mBrandLabelStyle, value, "streamcloud_music");
+        mBrandLabelCompose.update(
+                value,
+                mBrandLabelStyle.getTextSize() / getResources().getDisplayMetrics().scaledDensity,
+                mBrandLabelStyle.getTypeface(),
+                mBrandLabelStyle.getCurrentTextColor(),
+                mBrandLabelStyle.getLetterSpacing());
+        mBrandLabelCompose.setVisibility(name ? View.VISIBLE : View.GONE);
+        mOfflineBadgeCompose.setVisibility(mOffline ? View.VISIBLE : View.GONE);
+        android.widget.LinearLayout row = (android.widget.LinearLayout) mBrandLabelCompose.getParent();
         View heart = row.getChildAt(0);
         ViewGroup.MarginLayoutParams heartLp = (ViewGroup.MarginLayoutParams) heart.getLayoutParams();
         heartLp.setMarginEnd(name ? StreamCloudMusicAdapter.dp(this, 8) : 0);
@@ -2106,6 +2127,78 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         View brand = findViewById(R.id.streamcloud_music_brand);
         brand.getLayoutParams().width = pill ? ViewGroup.LayoutParams.WRAP_CONTENT : StreamCloudMusicAdapter.dp(this, 44);
         brand.requestLayout();
+    }
+
+    private void installBrandLabelCompose() {
+        mBrandLabelStyle = findViewById(R.id.streamcloud_music_brand_name);
+        ViewGroup row = (ViewGroup) mBrandLabelStyle.getParent();
+        int index = row.indexOfChild(mBrandLabelStyle);
+        ViewGroup.LayoutParams params = mBrandLabelStyle.getLayoutParams();
+        mBrandLabelStyle.setVisibility(View.GONE);
+        mBrandLabelStyle.setId(View.NO_ID);
+        mBrandLabelCompose = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneBrandLabelView(this);
+        mBrandLabelCompose.setId(R.id.streamcloud_music_brand_name);
+        row.addView(mBrandLabelCompose, index, params);
+    }
+
+    private void installOfflineBadgeCompose() {
+        View legacy = findViewById(R.id.streamcloud_music_offline_badge);
+        ViewGroup parent = (ViewGroup) legacy.getParent();
+        int index = parent.indexOfChild(legacy);
+        ViewGroup.LayoutParams params = legacy.getLayoutParams();
+        int visibility = legacy.getVisibility();
+        legacy.setId(View.NO_ID);
+        parent.removeViewAt(index);
+        mOfflineBadgeCompose = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneOfflineBadgeView(this);
+        mOfflineBadgeCompose.setId(R.id.streamcloud_music_offline_badge);
+        mOfflineBadgeCompose.setVisibility(visibility);
+        parent.addView(mOfflineBadgeCompose, index, params);
+    }
+
+    private void installAvatarCompose() {
+        View legacy = findViewById(R.id.streamcloud_music_account_avatar);
+        ViewGroup parent = (ViewGroup) legacy.getParent();
+        int index = parent.indexOfChild(legacy);
+        ViewGroup.LayoutParams params = legacy.getLayoutParams();
+        legacy.setId(View.NO_ID);
+        parent.removeViewAt(index);
+        mAvatarCompose = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneAvatarView(this);
+        mAvatarCompose.setId(R.id.streamcloud_music_account_avatar);
+        parent.addView(mAvatarCompose, index, params);
+    }
+
+    private void installHeaderIcons() {
+        replaceIcon(R.id.streamcloud_music_back, R.drawable.ic_mobile_back_arrow, 22, 22, null);
+        replaceIcon(R.id.streamcloud_music_sort, R.drawable.ic_streamcloud_music_sort, 22, 22, null);
+        replaceWholeIcon(R.id.streamcloud_music_chip_expand, R.drawable.ic_chips_expand, 44, 24,
+                getString(R.string.mobile_feed_show_filters));
+    }
+
+    private void replaceIcon(int parentId, int iconResource, int boxDp, int iconDp, String description) {
+        View parent = findViewById(parentId);
+        if (!(parent instanceof ViewGroup) || ((ViewGroup) parent).getChildCount() == 0) return;
+        replaceIconView((ViewGroup) parent, ((ViewGroup) parent).getChildAt(0), iconResource, boxDp, iconDp, description);
+    }
+
+    private void replaceWholeIcon(int viewId, int iconResource, int boxDp, int iconDp, String description) {
+        View legacy = findViewById(viewId);
+        ViewGroup parent = (ViewGroup) legacy.getParent();
+        replaceIconView(parent, legacy, iconResource, boxDp, iconDp, description);
+    }
+
+    private void replaceIconView(
+            ViewGroup parent, View legacy, int iconResource, int boxDp, int iconDp, @Nullable String description) {
+        int index = parent.indexOfChild(legacy);
+        ViewGroup.LayoutParams params = legacy.getLayoutParams();
+        int id = legacy.getId();
+        int visibility = legacy.getVisibility();
+        legacy.setId(View.NO_ID);
+        parent.removeViewAt(index);
+        com.newtube.mobile.ui.streamcloudmusic.MeeTuneIconView compose =
+                new com.newtube.mobile.ui.streamcloudmusic.MeeTuneIconView(this, iconResource, boxDp, iconDp, description);
+        compose.setId(id);
+        compose.setVisibility(visibility);
+        parent.addView(compose, index, params);
     }
 
     /** The Phone music card tapped while the storage permission was asked. */
@@ -2406,8 +2499,8 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         mTopFrost.setTint(tint.data);
         ((com.newtube.mobile.ui.common.GlassView) findViewById(R.id.streamcloud_music_brand)).setPlain();
         ((com.newtube.mobile.ui.common.GlassView) findViewById(R.id.streamcloud_music_settings)).setPlain();
-        TextView name = findViewById(R.id.streamcloud_music_brand_name);
-        View heart = ((ViewGroup) name.getParent()).getChildAt(0);
+        TextView name = mBrandLabelStyle;
+        View heart = ((ViewGroup) mBrandLabelCompose.getParent()).getChildAt(0);
         heart.getLayoutParams().width = heart.getLayoutParams().height = StreamCloudMusicAdapter.dp(this, 28);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21);
         name.setTypeface(com.newtube.mobile.ui.common.AppFont.system("sans-serif-condensed", android.graphics.Typeface.BOLD));
