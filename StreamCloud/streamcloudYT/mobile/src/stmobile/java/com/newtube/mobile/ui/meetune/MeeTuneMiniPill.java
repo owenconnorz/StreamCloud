@@ -314,7 +314,9 @@ class StreamCloudMusicMiniPillBase {
 
     private void clearThemeTarget() {
         if (mThemeTarget != null) {
-            Glide.with(mArt).clear(mThemeTarget);
+            // onDestroy can call release() after Glide has marked the Activity destroyed.
+            // Clear through the application manager so cleanup never resolves that dead Activity.
+            Glide.with(mActivity.getApplicationContext()).clear(mThemeTarget);
             mThemeTarget = null;
         }
     }
