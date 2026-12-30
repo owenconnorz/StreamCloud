@@ -13,22 +13,17 @@
     android:paddingHorizontal="20dp"
     android:paddingVertical="13dp">
 
-    <ImageView
+    <com.newtube.mobile.ui.common.ComposeSelectionCheckView
         android:id="@+id/quality_row_check"
         android:layout_width="22dp"
         android:layout_height="22dp"
         android:layout_marginEnd="20dp"
-        android:contentDescription="@null"
-        android:src="@drawable/ic_mobile_check"
         android:visibility="invisible" />
 
-    <TextView
+    <com.newtube.mobile.ui.playback.ComposeQualityLabelView
         android:id="@+id/quality_row_label"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:textColor="@color/mobile_color_on_surface"
-        android:textSize="15sp"
-        tools:text="1080p" />
+        android:layout_weight="1" />
 
 </LinearLayout>

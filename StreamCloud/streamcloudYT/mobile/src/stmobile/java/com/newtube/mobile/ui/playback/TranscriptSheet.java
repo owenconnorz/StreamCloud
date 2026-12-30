@@ -949,9 +949,9 @@ final class TranscriptSheet {
         }
 
         static final class Holder extends RecyclerView.ViewHolder {
-            final TextView time;
+            final ComposeTranscriptTimeView time;
             final TextView text;
-            final TextView translation;
+            final ComposeTranscriptTranslationView translation;
             final View replay;
             @Nullable
             Line line;

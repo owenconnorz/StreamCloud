@@ -32,15 +32,11 @@
 
     </com.newtube.mobile.ui.common.GlassView>
 
-    <TextView
+    <com.newtube.mobile.ui.browse.ComposeYouRowLabelView
         android:id="@+id/mobile_you_row_label"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
-        android:layout_weight="1"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textColor="@color/mobile_color_on_surface"
-        android:textSize="15sp" />
+        android:layout_weight="1" />
 
 </LinearLayout>

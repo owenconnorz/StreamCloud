@@ -134,7 +134,6 @@ public final class HomePreview implements HomePreviewPlayer.Callback {
     private final Rect mRect = new Rect();
     @Nullable private VideoCardAdapter.VideoViewHolder mHolder;
     private boolean mMuted;
-    @Nullable private android.graphics.drawable.Drawable mBadgeBg;
     @Nullable private CharSequence mBadgeText; // the badge as bound, put back when the preview ends
     private boolean mCaptions;
 
@@ -147,7 +146,7 @@ public final class HomePreview implements HomePreviewPlayer.Callback {
                     showProgress(mPlayer.progress());
                 }
                 long left = mPlayer.remainingMs();
-                TextView badge = mHolder.badge();
+                ComposeVideoBadgeView badge = mHolder.badge();
                 // the duration counts down, as on YouTube; a mix's or playlist's badge ("Mix", "24 videos") stays
                 if (left >= 0 && badge.getVisibility() == View.VISIBLE
                         && mBadgeText != null && mBadgeText.toString().trim().matches("[\\d:]+")) {
@@ -414,14 +413,11 @@ public final class HomePreview implements HomePreviewPlayer.Callback {
         mPlayer.play(card.video().videoId);
     }
 
-    /** Puts the preview's overlay on {@code card}'s thumbnail, under its duration badge. */
+    /** Puts the preview overlay inside the thumbnail layer and under the duration badge. */
     private void attach(VideoCardAdapter.VideoViewHolder card) {
         mHolder = card;
         mBadgeText = card.badge().getText();
-        mBadgeBg = card.badge().getBackground();
-        // Inside what the badge's glass frosts, over the thumbnail: the pill keeps its glass and frosts
-        // the video. (It used to sit outside and swap the pill for a flat grey one, so the hidden
-        // thumbnail's colours would not show through, and that swap blinked on every start.)
+        // Keep it inside the thumbnail glass layer so the duration badge stays above the preview.
         ViewGroup frame = card.thumbnailFrame().findViewById(R.id.video_thumbnail_glass);
         if (frame == null) frame = (ViewGroup) card.thumbnailFrame();
         frame.addView(mOverlay, 1, new FrameLayout.LayoutParams(-1, -1));
@@ -431,7 +427,6 @@ public final class HomePreview implements HomePreviewPlayer.Callback {
         if (mHolder != null) {
             if (mBadgeText != null) {
                 mHolder.badge().setText(mBadgeText);
-                mHolder.badge().setBackground(mBadgeBg);
                 mBadgeText = null;
             }
             ViewGroup parent = (ViewGroup) mOverlay.getParent();

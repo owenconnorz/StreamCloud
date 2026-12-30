@@ -190,27 +190,6 @@
                 android:textCursorDrawable="@drawable/meetube_search_cursor"
                 android:textSize="16sp" />
 
-            <ImageButton
-                android:id="@+id/streamcloud_music_search_clear"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/streamcloud_music_clear"
-                android:padding="10dp"
-                android:src="@drawable/ic_sheet_close"
-                android:visibility="gone" />
-
-            <!-- Hum a song (#637): MeeTube's HumSearch, MeeTune's results. -->
-            <ImageButton
-                android:id="@+id/streamcloud_music_search_hum"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginEnd="4dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/mobile_search_hum"
-                android:padding="9dp"
-                android:src="@drawable/ic_mobile_hum" />
-
             </LinearLayout>
 
         </com.newtube.mobile.ui.common.GlassView>

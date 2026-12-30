@@ -152,7 +152,7 @@ final class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             NoteHolder note = (NoteHolder) holder;
             SettingsHint.bind(note.info, note.text, row.title, true, String.valueOf(row.title));
         } else if (holder instanceof TextHolder) {
-            TextView text = ((TextHolder) holder).text;
+            ComposeSettingsHeaderView text = ((TextHolder) holder).text;
             text.setText(row.title);
             // The gap sets it off the group above; right under the top bar there is none.
             int gap = position == 0 ? 0 : Math.round(24 * text.getResources().getDisplayMetrics().density);
@@ -184,11 +184,11 @@ final class SettingsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
 
     private static final class TextHolder extends RecyclerView.ViewHolder {
-        final TextView text;
+        final ComposeSettingsHeaderView text;
 
         TextHolder(@NonNull View itemView) {
             super(itemView);
-            text = (TextView) itemView;
+            text = (ComposeSettingsHeaderView) itemView;
         }
     }
 

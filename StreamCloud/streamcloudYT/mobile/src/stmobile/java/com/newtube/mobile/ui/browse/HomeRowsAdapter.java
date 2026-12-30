@@ -2,18 +2,14 @@ package com.newtube.mobile.ui.browse;
 
 import android.content.Context;
 import android.text.TextUtils;
-import android.util.TypedValue;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
-import com.liskovsoft.smartyoutubetv2.tv.R;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -109,7 +105,7 @@ final class HomeRowsAdapter extends RecyclerView.Adapter<HomeRowsAdapter.RowHold
     }
 
     final class RowHolder extends RecyclerView.ViewHolder {
-        final TextView title;
+        final ComposeHomeRowTitleView title;
         final VideoCardAdapter cards;
 
         RowHolder(Context context) {
@@ -121,12 +117,7 @@ final class HomeRowsAdapter extends RecyclerView.Adapter<HomeRowsAdapter.RowHold
                     ViewGroup.LayoutParams.WRAP_CONTENT));
             root.setPadding(0, Math.round(8 * density), 0, Math.round(4 * density));
 
-            title = new TextView(context);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-            title.setTextColor(ContextCompat.getColor(context, R.color.mobile_color_on_surface));
-            title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
-            title.setSingleLine();
-            title.setEllipsize(TextUtils.TruncateAt.END);
+            title = new ComposeHomeRowTitleView(context, null);
             int side = Math.round(16 * density);
             title.setPadding(side, 0, side, Math.round(4 * density));
             root.addView(title);

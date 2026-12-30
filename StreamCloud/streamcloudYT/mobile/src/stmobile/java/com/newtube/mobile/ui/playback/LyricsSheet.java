@@ -435,7 +435,7 @@ final class LyricsSheet {
             label.setSpan(new RelativeSizeSpan(0.87f), start, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             label.setSpan(new ForegroundColorSpan(secondary), start, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             View row = LayoutInflater.from(mActivity).inflate(R.layout.item_mobile_quality_row, mRows, false);
-            ((TextView) row.findViewById(R.id.quality_row_label)).setText(label);
+            ((ComposeQualityLabelView) row.findViewById(R.id.quality_row_label)).setText(label);
             row.findViewById(R.id.quality_row_check).setVisibility(current ? View.VISIBLE : View.INVISIBLE);
             return row;
         }

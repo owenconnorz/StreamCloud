@@ -146,7 +146,8 @@ final class BarEditor extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         int item = mItems.get(position);
         View view = holder.itemView;
         if (item == TOP_HEADER || item == BOTTOM_HEADER) {
-            ((TextView) view).setText(item == TOP_HEADER ? R.string.mobile_settings_bar_top : R.string.mobile_settings_tabs_bottom_bar);
+            ((ComposeSettingsHeaderView) view).setTextResource(
+                    item == TOP_HEADER ? R.string.mobile_settings_bar_top : R.string.mobile_settings_tabs_bottom_bar);
             return;
         }
         boolean fixed = item == MediaGroup.TYPE_HOME || item == YOU;

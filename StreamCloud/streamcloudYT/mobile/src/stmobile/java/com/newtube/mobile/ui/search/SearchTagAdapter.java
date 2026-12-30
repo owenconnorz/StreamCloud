@@ -3,8 +3,6 @@ package com.newtube.mobile.ui.search;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -112,21 +110,17 @@ public class SearchTagAdapter extends RecyclerView.Adapter<SearchTagAdapter.TagV
     }
 
     static class TagViewHolder extends RecyclerView.ViewHolder {
-        private final ImageView mIcon;
-        private final TextView mText;
-        private final View mInsert;
+        private final ComposeSearchSuggestionView mContent;
 
         TagViewHolder(@NonNull View itemView) {
             super(itemView);
-            mIcon = itemView.findViewById(R.id.suggestion_icon);
-            mText = itemView.findViewById(R.id.suggestion_text);
-            mInsert = itemView.findViewById(R.id.suggestion_insert);
+            mContent = (ComposeSearchSuggestionView) itemView;
         }
 
         void bind(Tag tag, boolean historyMode, OnTagClickListener clickListener,
                 OnTagLongClickListener longClickListener, OnTagInsertListener insertListener) {
-            mIcon.setImageResource(historyMode ? R.drawable.ic_mobile_history : R.drawable.ic_mobile_search);
-            mText.setText(tag.tag);
+            mContent.bind(tag.tag, historyMode,
+                    insertListener == null ? null : () -> insertListener.onTagInsert(tag));
 
             itemView.setOnClickListener(v -> {
                 if (clickListener != null) {
@@ -135,11 +129,6 @@ public class SearchTagAdapter extends RecyclerView.Adapter<SearchTagAdapter.TagV
             });
             itemView.setOnLongClickListener(v ->
                     longClickListener != null && longClickListener.onTagLongClick(tag));
-            mInsert.setOnClickListener(v -> {
-                if (insertListener != null) {
-                    insertListener.onTagInsert(tag);
-                }
-            });
         }
     }
 }

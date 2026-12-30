@@ -50,34 +50,24 @@
 
             </com.newtube.mobile.ui.common.GlassSource>
 
-            <TextView
+            <com.newtube.mobile.ui.browse.ComposeShortOverlayTitleView
                 android:id="@+id/video_short_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:visibility="gone" />
 
             <!-- MEETUBE(hyped): the card's place in a chart. -->
-            <TextView
+            <com.newtube.mobile.ui.browse.ComposeVideoRankView
                 android:id="@+id/video_rank"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|start"
                 android:layout_margin="4dp"
-                android:background="@drawable/bg_video_rank"
-                android:fontFamily="?attr/appFontBlack"
-                android:fontFeatureSettings="tnum"
-                android:gravity="center"
-                android:minWidth="22dp"
-                android:paddingHorizontal="5dp"
-                android:paddingVertical="1dp"
-                android:textColor="@android:color/white"
-                android:textSize="12sp"
-                android:visibility="gone"
-                tools:text="1" />
+                android:visibility="gone" />
 
             <!-- MEETUBE(downloads): a download still coming: how far and how fast, frosted over its blurred thumbnail. -->
 
-            <TextView
+            <com.newtube.mobile.ui.browse.ComposeDownloadProgressView
 
                 android:id="@+id/video_download_progress"
 
@@ -85,33 +75,16 @@
 
                 android:layout_height="match_parent"
 
-                android:background="#59000000"
-
-                android:gravity="center"
-
-                android:textColor="@android:color/white"
-
-                android:textSize="14sp"
-
-                android:textStyle="bold"
-
                 android:visibility="gone" />
 
 
-            <TextView
+            <com.newtube.mobile.ui.browse.ComposeVideoBadgeView
                 android:id="@+id/video_badge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|end"
                 android:layout_margin="4dp"
-                android:background="@drawable/bg_video_badge"
-                android:paddingHorizontal="4dp"
-                android:paddingVertical="1dp"
-                android:textColor="@android:color/white"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:visibility="gone"
-                tools:text="12:34" />
+                android:visibility="gone" />
 
             <com.newtube.mobile.ui.common.GlowProgressBar
                 android:id="@+id/video_watch_progress"
@@ -128,50 +101,32 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-        <TextView
+        <com.newtube.mobile.ui.browse.ComposeVideoTitleView
             android:id="@+id/video_title"
-            android:textAlignment="viewStart"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
-            android:ellipsize="end"
-            android:fontFamily="?attr/appFontMedium"
-            android:lineSpacingExtra="1sp"
-            android:maxLines="3"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="15sp"
             app:layout_constraintEnd_toStartOf="@+id/video_overflow"
             app:layout_constraintStart_toEndOf="@id/video_thumbnail_frame"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:text="A great video title that may wrap to two or three lines" />
+            app:layout_constraintTop_toTopOf="parent" />
 
-        <ImageButton
+        <com.newtube.mobile.ui.browse.ComposeOverflowButtonView
             android:id="@+id/video_overflow"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_marginEnd="-10dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/mobile_player_more"
-            android:padding="10dp"
-            android:src="@drawable/ic_mobile_more_vert"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <TextView
+        <com.newtube.mobile.ui.browse.ComposeVideoMetaView
             android:id="@+id/video_meta"
-            android:textAlignment="viewStart"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:layout_marginTop="2dp"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="12sp"
             app:layout_constraintEnd_toStartOf="@id/video_overflow"
             app:layout_constraintStart_toEndOf="@id/video_thumbnail_frame"
-            app:layout_constraintTop_toBottomOf="@id/video_title"
-            tools:text="Channel name · 1.2M views · 3 weeks ago" />
+            app:layout_constraintTop_toBottomOf="@id/video_title" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

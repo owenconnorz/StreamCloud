@@ -13049,8 +13049,8 @@ public class MobilePlaybackActivity extends MobileActivity
         Runnable refresh = () -> {
             status.setText(mVoiceOver.status());
             boolean on = mVoiceOver.isOn();
-            ((TextView) toggle.findViewById(R.id.quality_row_label))
-                    .setText(on ? R.string.mobile_voice_stop : R.string.mobile_voice_translate);
+            ((ComposeQualityLabelView) toggle.findViewById(R.id.quality_row_label))
+                    .setTextResource(on ? R.string.mobile_voice_stop : R.string.mobile_voice_translate);
             toggle.findViewById(R.id.quality_row_check).setVisibility(on ? View.VISIBLE : View.INVISIBLE);
         };
         refresh.run();
@@ -13113,7 +13113,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
     private void addQualityRow(LinearLayout parent, CharSequence label, boolean selected, Runnable onClick) {
         View row = getLayoutInflater().inflate(R.layout.item_mobile_quality_row, parent, false);
-        TextView labelView = row.findViewById(R.id.quality_row_label);
+        ComposeQualityLabelView labelView = row.findViewById(R.id.quality_row_label);
         labelView.setText(label);
         if (selected) {
             // YouTube-style: the leading check alone marks the active choice (no bold).

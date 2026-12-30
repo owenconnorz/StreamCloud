@@ -10,6 +10,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.newtube.mobile.ui.search.ComposeSearchChipView;
 import com.newtube.mobile.ui.common.Glass;
 import com.newtube.mobile.ui.common.GlassChipTrack;
 import com.newtube.mobile.ui.common.GlassDrawable;
@@ -151,7 +152,7 @@ class ShortsSegment extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         if (viewType % 1000 / 2 == Glass.CHIPS_PILLS) {
             LinearLayout row = new LinearLayout(parent.getContext());
             for (int i = 0; i < labels.length; i++) {
-                TextView chip = (TextView) LayoutInflater.from(parent.getContext())
+                ComposeSearchChipView chip = (ComposeSearchChipView) LayoutInflater.from(parent.getContext())
                         .inflate(R.layout.mobile_search_chip, row, false);
                 chip.setText(labels[i]);
                 GlassDrawable.applyPage(chip, null, 0);
@@ -203,8 +204,9 @@ class ShortsSegment extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         android.content.Context context = row.getContext();
         for (int i = 0; i < row.getChildCount(); i++) {
             // The picked chip is the solid pill (as Search's), the rest glass.
-            TextView chip = (TextView) row.getChildAt(i);
+            ComposeSearchChipView chip = (ComposeSearchChipView) row.getChildAt(i);
             boolean picked = i == indexOf(mFilter);
+            chip.setSelectedState(picked);
             if (picked) {
                 android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
                 bg.setCornerRadius(18 * context.getResources().getDisplayMetrics().density);

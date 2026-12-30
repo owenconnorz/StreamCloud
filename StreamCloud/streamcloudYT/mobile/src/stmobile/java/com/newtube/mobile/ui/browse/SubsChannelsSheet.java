@@ -49,23 +49,27 @@ final class SubsChannelsSheet {
         collator.setStrength(Collator.PRIMARY); // "aceu" sits with "Aakash", as on YouTube
         sorted.sort((a, b) -> collator.compare(String.valueOf(a.getTitle()), String.valueOf(b.getTitle())));
 
-        // Rows whatever shape the items have (VideoCardAdapter drew a channel without its
-        // channel flags as a video card): avatar, name, ring when it is live.
+        // Reuse the same Compose channel row as channel results: avatar, name, and live ring.
         VideoCardAdapter.OnVideoClickListener open = channel -> {
             sheet.dismiss();
             MediaServiceManager.chooseChannelPresenter(activity, channel);
         };
-        RecyclerView.Adapter<VideoCardAdapter.ChannelViewHolder> adapter =
-                new RecyclerView.Adapter<VideoCardAdapter.ChannelViewHolder>() {
+        RecyclerView.Adapter<VideoCardAdapter.ChannelCardViewHolder> adapter =
+                new RecyclerView.Adapter<VideoCardAdapter.ChannelCardViewHolder>() {
             @Override
-            public VideoCardAdapter.ChannelViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
-                return new VideoCardAdapter.ChannelViewHolder(android.view.LayoutInflater.from(activity)
-                        .inflate(R.layout.item_mobile_channel_card, parent, false), open);
+            public VideoCardAdapter.ChannelCardViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
+                return new VideoCardAdapter.ChannelCardViewHolder(parent.getContext(), open, null);
             }
 
             @Override
-            public void onBindViewHolder(VideoCardAdapter.ChannelViewHolder holder, int position) {
-                holder.bind(sorted.get(position), null);
+            public void onBindViewHolder(VideoCardAdapter.ChannelCardViewHolder holder, int position) {
+                holder.bind(sorted.get(position));
+            }
+
+            @Override
+            public void onViewRecycled(VideoCardAdapter.ChannelCardViewHolder holder) {
+                super.onViewRecycled(holder);
+                holder.unbind();
             }
 
             @Override

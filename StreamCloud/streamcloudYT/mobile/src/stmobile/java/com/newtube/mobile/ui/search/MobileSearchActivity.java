@@ -469,7 +469,8 @@ public class MobileSearchActivity extends MobileActivity
         mChipTrack.setChips(labels);
         mChipTrack.setOnPicked(index -> pickChip(mChipSet[index][1]));
         for (int[] entry : mChipSet) {
-            TextView chip = (TextView) getLayoutInflater().inflate(R.layout.mobile_search_chip, mChips, false);
+            ComposeSearchChipView chip = (ComposeSearchChipView)
+                    getLayoutInflater().inflate(R.layout.mobile_search_chip, mChips, false);
             chip.setText(entry[0]);
             // MEETUBE(glass): frosted results under each chip, as the Home feed strip's pills.
             com.newtube.mobile.ui.common.GlassDrawable.applyPage(chip, results, 0);
@@ -497,8 +498,9 @@ public class MobileSearchActivity extends MobileActivity
         }
         for (int i = 0; i < mChipSet.length; i++) {
             // The picked chip is a solid light pill (FeedStrip's), the rest are glass.
-            TextView chip = (TextView) mChips.getChildAt(i);
+            ComposeSearchChipView chip = (ComposeSearchChipView) mChips.getChildAt(i);
             boolean selected = mChipSet[i][1] == picked;
+            chip.setSelectedState(selected);
             if (selected) {
                 android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
                 bg.setCornerRadius(18 * getResources().getDisplayMetrics().density);

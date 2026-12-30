@@ -27,34 +27,23 @@
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <TextView
+        <com.newtube.mobile.ui.browse.ComposeAccountRowTextView
             android:id="@+id/mobile_account_row_name"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="15sp" />
+            android:layout_height="wrap_content" />
 
-        <TextView
+        <com.newtube.mobile.ui.browse.ComposeAccountRowTextView
             android:id="@+id/mobile_account_row_email"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="12sp" />
+            android:layout_height="wrap_content" />
 
     </LinearLayout>
 
-    <ImageView
+    <com.newtube.mobile.ui.common.ComposeSelectionCheckView
         android:id="@+id/mobile_account_row_check"
         android:layout_width="22dp"
         android:layout_height="22dp"
         android:layout_marginStart="12dp"
-        android:contentDescription="@null"
-        android:src="@drawable/ic_mobile_check"
-        android:visibility="invisible"
-        app:tint="@color/mobile_color_on_surface" />
+        android:visibility="invisible" />
 
 </LinearLayout>

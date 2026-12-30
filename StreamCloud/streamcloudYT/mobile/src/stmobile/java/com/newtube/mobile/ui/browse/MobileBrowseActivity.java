@@ -344,7 +344,7 @@ public class MobileBrowseActivity extends MobileActivity
     private BrowseTopBar mTopBar;
     private View mErrorContainer;
     private ImageView mErrorIcon;
-    private TextView mErrorMessage;
+    private ComposeBrowseErrorMessageView mErrorMessage;
     private MaterialButton mErrorAction;
     private ImageButton mSearchButton;
     private ImageButton mCastButton;
@@ -3161,7 +3161,7 @@ public class MobileBrowseActivity extends MobileActivity
         for (BrowseSection section : sections) {
             View row = youSectionRow(section, perLine > 1);
             if (perLine == 2) {
-                ((TextView) row.findViewById(R.id.mobile_you_row_label)).setMaxLines(2);
+                ((ComposeYouRowLabelView) row.findViewById(R.id.mobile_you_row_label)).setMaxLines(2);
                 Video channel = pinnedChannel(section);
                 String avatar = channel == null ? null : com.newtube.mobile.ui.common.ChannelAvatars.get(this, channel.channelId, channel.getAuthor());
                 if (channel != null && avatar == null) {
@@ -3344,27 +3344,28 @@ public class MobileBrowseActivity extends MobileActivity
 
     private void bindYouUpdateRow(View row) {
         AppUpdates updates = AppUpdates.instance(this);
-        TextView title = row.findViewById(R.id.mobile_you_update_title);
-        TextView subtitle = row.findViewById(R.id.mobile_you_update_subtitle);
+        String title;
+        String subtitle;
         String version = updates.getUpdateVersionName();
         String appVersion = getString(R.string.mobile_update_app_version, version);
 
         switch (updates.getPhase()) {
             case DOWNLOADING:
                 long total = updates.getDownloadTotal();
-                title.setText(R.string.mobile_update_row_downloading);
-                subtitle.setText(total > 0 ? getString(R.string.mobile_update_row_downloading_percent, version,
-                        (int) Math.min(100, updates.getDownloadedBytes() * 100 / total)) : appVersion);
+                title = getString(R.string.mobile_update_row_downloading);
+                subtitle = total > 0 ? getString(R.string.mobile_update_row_downloading_percent, version,
+                        (int) Math.min(100, updates.getDownloadedBytes() * 100 / total)) : appVersion;
                 break;
             case READY:
-                title.setText(R.string.mobile_update_row_ready);
-                subtitle.setText(appVersion);
+                title = getString(R.string.mobile_update_row_ready);
+                subtitle = appVersion;
                 break;
             default:
-                title.setText(R.string.mobile_update_row_available);
-                subtitle.setText(appVersion);
+                title = getString(R.string.mobile_update_row_available);
+                subtitle = appVersion;
                 break;
         }
+        ((ComposeYouUpdateTextView) row.findViewById(R.id.mobile_you_update_text)).bind(title, subtitle);
     }
 
     /** First launch after an update this app installed: confirm it, with the notes one tap away. */
@@ -3415,7 +3416,8 @@ public class MobileBrowseActivity extends MobileActivity
             icon.setImageResource(iconRes);
         }
         com.newtube.mobile.ui.common.Glass.blur(row.findViewById(R.id.mobile_you_row_glass), findViewById(R.id.mobile_you_glow_source));
-        TextView label = row.findViewById(R.id.mobile_you_row_label);
+        ComposeYouRowLabelView label = row.findViewById(R.id.mobile_you_row_label);
+        label.setTileStyle(layoutRes == R.layout.item_mobile_you_tile);
         label.setText(title);
 
         row.setOnClickListener(v -> action.run());

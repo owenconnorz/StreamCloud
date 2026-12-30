@@ -194,9 +194,9 @@ final class ButtonsPreview extends View {
 
     /** A settings group title (the page's own header row), over one of the order lists. */
     private static View header(Context context, android.view.ViewGroup parent, int title) {
-        android.widget.TextView header = (android.widget.TextView) android.view.LayoutInflater.from(context)
+        ComposeSettingsHeaderView header = (ComposeSettingsHeaderView) android.view.LayoutInflater.from(context)
                 .inflate(R.layout.item_mobile_settings_header, parent, false);
-        header.setText(title);
+        header.setTextResource(title);
         return header;
     }
 

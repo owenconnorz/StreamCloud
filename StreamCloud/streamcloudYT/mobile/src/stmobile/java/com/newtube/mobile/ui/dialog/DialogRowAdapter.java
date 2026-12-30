@@ -349,7 +349,7 @@ class DialogRowAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     private static class HeaderViewHolder extends RecyclerView.ViewHolder {
-        private final TextView title;
+        private final ComposeDialogHeaderView title;
 
         HeaderViewHolder(@NonNull View itemView) {
             super(itemView);

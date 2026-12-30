@@ -21,6 +21,7 @@ import com.newtube.mobile.player.AudioPreferences;
 import com.newtube.mobile.player.HeadphoneEq;
 import com.newtube.mobile.ui.common.FocusRing;
 import com.newtube.mobile.ui.common.GlassDrawable;
+import com.newtube.mobile.ui.search.ComposeSearchChipView;
 import com.newtube.mobile.ui.common.GlassSlider;
 import com.newtube.mobile.ui.common.GlassSwitch;
 import com.newtube.mobile.ui.common.MobileSheets;
@@ -125,7 +126,8 @@ public final class EqualizerSheet {
     }
 
     private void addPreset(String label, int preset) {
-        TextView chip = (TextView) mInflater.inflate(R.layout.mobile_search_chip, mPresets, false);
+        ComposeSearchChipView chip = (ComposeSearchChipView)
+                mInflater.inflate(R.layout.mobile_search_chip, mPresets, false);
         ((ViewGroup.MarginLayoutParams) chip.getLayoutParams()).setMarginEnd(0); // the group spaces them
         chip.setElevation(0); // on the sheet's glass, not over a page
         chip.setTag(preset);
@@ -149,9 +151,9 @@ public final class EqualizerSheet {
             preset = AudioPreferences.CUSTOM;
         }
         for (int i = 0; i < mPresets.getChildCount(); i++) {
-            TextView chip = (TextView) mPresets.getChildAt(i);
+            ComposeSearchChipView chip = (ComposeSearchChipView) mPresets.getChildAt(i);
             boolean picked = (int) chip.getTag() == preset;
-            chip.setSelected(picked);
+            chip.setSelectedState(picked);
             if (picked) {
                 android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
                 bg.setCornerRadius(18 * mContext.getResources().getDisplayMetrics().density);

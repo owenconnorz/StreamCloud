@@ -1,6 +1,8 @@
 package com.newtube.mobile.ui.streamcloudmusic
 
 import android.content.Context
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -25,6 +27,7 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalFocusManager
@@ -43,6 +46,10 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import com.liskovsoft.smartyoutubetv2.tv.R
 
 /** Compose search input with the same callbacks and focus contract used by MeeTune's Activity. */
@@ -61,11 +68,14 @@ class MeeTuneSearchFieldView(context: Context) : ComposeView(context) {
 
     private var fieldValue by mutableStateOf(TextFieldValue(""))
     private var accent by mutableIntStateOf(0)
+    private var humVisible by mutableStateOf(false)
     private var focused by mutableStateOf(false)
     private var focusRequested by mutableStateOf(false)
     private var textListener: OnTextChanged? = null
     private var focusListener: OnFocusChanged? = null
     private var searchListener: OnSearch? = null
+    private var clearListener: Runnable? = null
+    private var humListener: Runnable? = null
     private var focusManager: FocusManager? = null
 
     init {
@@ -87,6 +97,7 @@ class MeeTuneSearchFieldView(context: Context) : ComposeView(context) {
             SearchField(
                 value = fieldValue,
                 accent = accent,
+                humVisible = humVisible,
                 focusRequester = focusRequester,
                 onFocusChanged = { isFocused ->
                     focused = isFocused
@@ -98,6 +109,8 @@ class MeeTuneSearchFieldView(context: Context) : ComposeView(context) {
                     if (changed) textListener?.onTextChanged(next.text)
                 },
                 onSearch = { searchListener?.onSearch(it) },
+                onClear = { clearListener?.run() },
+                onHum = { humListener?.run() },
             )
         }
     }
@@ -112,6 +125,18 @@ class MeeTuneSearchFieldView(context: Context) : ComposeView(context) {
 
     fun setOnSearch(listener: OnSearch?) {
         searchListener = listener
+    }
+
+    fun setOnClear(listener: Runnable?) {
+        clearListener = listener
+    }
+
+    fun setOnHum(listener: Runnable?) {
+        humListener = listener
+    }
+
+    fun setHumVisible(visible: Boolean) {
+        humVisible = visible
     }
 
     fun setText(value: String?) {
@@ -147,10 +172,13 @@ class MeeTuneSearchFieldView(context: Context) : ComposeView(context) {
 private fun SearchField(
     value: TextFieldValue,
     accent: Int,
+    humVisible: Boolean,
     focusRequester: FocusRequester,
     onFocusChanged: (Boolean) -> Unit,
     onValueChanged: (TextFieldValue) -> Unit,
     onSearch: (String) -> Unit,
+    onClear: () -> Unit,
+    onHum: () -> Unit,
 ) {
     val hintColor = colorResource(R.color.mobile_color_on_surface_secondary)
     val foreground = colorResource(R.color.mobile_color_on_surface)
@@ -159,7 +187,7 @@ private fun SearchField(
         modifier = Modifier
             .fillMaxWidth()
             .fillMaxHeight()
-            .padding(horizontal = 16.dp),
+            .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -198,6 +226,49 @@ private fun SearchField(
                     innerTextField()
                 }
             },
+        )
+        if (value.text.isNotEmpty()) {
+            SearchAction(
+                icon = R.drawable.ic_sheet_close,
+                description = androidx.compose.ui.res.stringResource(R.string.streamcloud_music_clear),
+                tint = if (accent != 0) Color(accent) else foreground,
+                onClick = onClear,
+            )
+        }
+        if (humVisible) {
+            SearchAction(
+                icon = R.drawable.ic_mobile_hum,
+                description = androidx.compose.ui.res.stringResource(R.string.mobile_search_hum),
+                tint = if (accent != 0) Color(accent) else foreground,
+                onClick = onHum,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchAction(
+    icon: Int,
+    description: String,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .semantics {
+                contentDescription = description
+                role = Role.Button
+            }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(20.dp),
         )
     }
 }

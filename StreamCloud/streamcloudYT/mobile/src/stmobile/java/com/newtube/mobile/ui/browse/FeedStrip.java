@@ -2,13 +2,11 @@ package com.newtube.mobile.ui.browse;
 
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -249,31 +247,13 @@ final class FeedStrip extends RecyclerView.Adapter<FeedStrip.Holder> {
                 ring.setVisibility(View.GONE);
                 avatarBox.addView(ring, new android.widget.FrameLayout.LayoutParams(dp(context, 56), dp(context, 56)));
                 // MEETUBE(issue #582): how many new uploads the channel has.
-                TextView badge = new TextView(context);
+                ComposeFeedStripUploadBadgeView badge = new ComposeFeedStripUploadBadgeView(context, null);
                 badge.setId(android.R.id.text2);
-                badge.setGravity(Gravity.CENTER);
-                badge.setIncludeFontPadding(false);
-                badge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11); // the badge doesn't grow with the font
-                badge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-                int accent = ContextCompat.getColor(context, R.color.meetube_accent);
-                badge.setTextColor(androidx.core.graphics.ColorUtils.calculateContrast(0xFFFFFFFF, accent | 0xFF000000) >= 3
-                        ? 0xFFFFFFFF : 0xFF000000); // light accents (Honey, Pearl) take a dark number
-                badge.setMinWidth(dp(context, 20));
-                badge.setPadding(dp(context, 5), 0, dp(context, 5), 0);
-                GradientDrawable pill = new GradientDrawable();
-                pill.setCornerRadius(dp(context, 10));
-                pill.setColor(accent);
-                pill.setStroke(dp(context, 2), ContextCompat.getColor(context, R.color.mobile_color_background));
-                badge.setBackground(pill);
                 avatarBox.addView(badge, new android.widget.FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 20), Gravity.TOP | Gravity.END));
                 cell.addView(avatarBox, new LinearLayout.LayoutParams(dp(context, 56), dp(context, 56)));
-                TextView name = new TextView(context);
+                ComposeFeedStripAvatarNameView name = new ComposeFeedStripAvatarNameView(context, null);
                 name.setId(android.R.id.text1);
-                name.setSingleLine();
-                name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                name.setGravity(Gravity.CENTER_HORIZONTAL);
-                name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
                 LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 nameLp.topMargin = dp(context, 6);
@@ -281,12 +261,7 @@ final class FeedStrip extends RecyclerView.Adapter<FeedStrip.Holder> {
                 cell.addView(name, nameLp);
                 view = cell;
             } else {
-                TextView chip = new TextView(context);
-                chip.setId(android.R.id.text1);
-                chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-                chip.setGravity(Gravity.CENTER);
-                chip.setMinHeight(dp(context, 34));
-                chip.setPadding(dp(context, 14), 0, dp(context, 14), 0);
+                ComposeFeedStripChipView chip = new ComposeFeedStripChipView(context, null);
                 RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, dp(context, 36));
                 lp.rightMargin = dp(context, 8);
@@ -308,9 +283,9 @@ final class FeedStrip extends RecyclerView.Adapter<FeedStrip.Holder> {
             Item item = mList.get(position);
             Context context = holder.itemView.getContext();
             boolean selected = item.id == mSelected;
-            TextView label = holder.itemView.findViewById(android.R.id.text1);
-            label.setText(item.label);
             if (mMode == MODE_AVATARS) {
+                ComposeFeedStripAvatarNameView label = holder.itemView.findViewById(android.R.id.text1);
+                label.setText(item.label);
                 // YouTube: picking one channel fades the others; "All" keeps every avatar lit.
                 boolean dim = channelPicked() && !selected;
                 holder.itemView.setAlpha(dim ? 0.45f : 1f);
@@ -351,11 +326,14 @@ final class FeedStrip extends RecyclerView.Adapter<FeedStrip.Holder> {
                 }
                 com.newtube.mobile.ui.common.LiveRingView.bind(holder.itemView.findViewById(android.R.id.icon2), avatar,
                         live, fresh != 0 ? dp(context, 4) : 0);
-                TextView badge = holder.itemView.findViewById(android.R.id.text2);
-                badge.setVisibility(fresh > 0 ? View.VISIBLE : View.GONE);
-                badge.setText(fresh > 9 ? "9+" : String.valueOf(fresh));
-                badge.setContentDescription(context.getString(R.string.mobile_feed_new_uploads, fresh));
+                ComposeFeedStripUploadBadgeView badge = holder.itemView.findViewById(android.R.id.text2);
+                int accent = ContextCompat.getColor(context, R.color.meetube_accent);
+                int badgeInk = androidx.core.graphics.ColorUtils.calculateContrast(0xFFFFFFFF, accent | 0xFF000000) >= 3
+                        ? 0xFFFFFFFF : 0xFF000000;
+                badge.bind(fresh, accent, badgeInk,
+                        ContextCompat.getColor(context, R.color.mobile_color_background));
             } else {
+                ComposeFeedStripChipView label = (ComposeFeedStripChipView) holder.itemView;
                 // The picked chip is a solid light pill on the glass row, the rest are glass.
                 if (selected) {
                     GradientDrawable bg = new GradientDrawable();
@@ -365,7 +343,8 @@ final class FeedStrip extends RecyclerView.Adapter<FeedStrip.Holder> {
                 } else {
                     label.setBackground((android.graphics.drawable.Drawable) label.getTag(R.id.mobile_feed_strip));
                 }
-                label.setTextColor(selected ? GlassDrawable.pickedInk(context) : GlassDrawable.pageInk(context));
+                label.bind(item.label, selected,
+                        selected ? GlassDrawable.pickedInk(context) : GlassDrawable.pageInk(context));
             }
             holder.itemView.setOnClickListener(v -> {
                 // MEETUBE(issue #87): a picked avatar can widen the feed to All.

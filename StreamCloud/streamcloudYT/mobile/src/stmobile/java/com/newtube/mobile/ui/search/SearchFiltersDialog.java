@@ -6,7 +6,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.ListPopupWindow;
-import android.widget.TextView;
 
 
 import com.google.android.material.chip.ChipGroup;
@@ -84,17 +83,18 @@ final class SearchFiltersDialog {
             }
             int[][] row = all;
             int index = r;
-            View rowView = inflater.inflate(R.layout.mobile_search_filter_row, rows, false);
-            ((TextView) rowView.findViewById(R.id.mobile_search_filter_label)).setText(row[0][0]);
-            TextView value = rowView.findViewById(R.id.mobile_search_filter_value);
+            ComposeSearchFilterRowView rowView = (ComposeSearchFilterRowView)
+                    inflater.inflate(R.layout.mobile_search_filter_row, rows, false);
+            rowView.setLabel(row[0][0]);
             for (int i = row.length - 1; i >= 1; i--) {
                 if (i == 1 || (options & row[i][1]) != 0) {
                     chosen[r] = row[i][1];
-                    value.setText(row[i][0]);
+                    rowView.setValue(row[i][0]);
                     break;
                 }
             }
-            rowView.setOnClickListener(v -> showChoices(activity, value, row, flag -> chosen[index] = flag));
+            rowView.setOnClickListener(v ->
+                    showChoices(activity, rowView, row, flag -> chosen[index] = flag));
             rows.addView(rowView, r);
         }
 
@@ -104,7 +104,8 @@ final class SearchFiltersDialog {
         features.setChipSpacingVertical(gap);
         for (int[] feature : FEATURES) {
             // MEETUBE(glass): frosted pills as Search's chips; a picked one is the solid pill.
-            TextView chip = (TextView) inflater.inflate(R.layout.mobile_search_chip, features, false);
+            ComposeSearchChipView chip = (ComposeSearchChipView)
+                    inflater.inflate(R.layout.mobile_search_chip, features, false);
             ((ViewGroup.MarginLayoutParams) chip.getLayoutParams()).setMarginEnd(0); // the group spaces them
             chip.setElevation(0); // on the dialog's glass, not over a page
             chip.setText(feature[0]);
@@ -165,8 +166,8 @@ final class SearchFiltersDialog {
     }
 
     /** A feature pill on or off: solid when picked, the frosted glass when not. */
-    private static void pick(TextView chip, boolean picked) {
-        chip.setSelected(picked);
+    private static void pick(ComposeSearchChipView chip, boolean picked) {
+        chip.setSelectedState(picked);
         if (picked) {
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
             bg.setCornerRadius(18 * chip.getResources().getDisplayMetrics().density);
@@ -179,7 +180,7 @@ final class SearchFiltersDialog {
                 : com.newtube.mobile.ui.common.GlassDrawable.pageInk(chip.getContext()));
     }
 
-    private static void showChoices(Activity activity, TextView value, int[][] row, IntConsumer onPick) {
+    private static void showChoices(Activity activity, ComposeSearchFilterRowView value, int[][] row, IntConsumer onPick) {
         String[] labels = new String[row.length - 1];
         for (int i = 1; i < row.length; i++) {
             labels[i - 1] = activity.getString(row[i][0]);
@@ -190,10 +191,11 @@ final class SearchFiltersDialog {
         popup.setModal(true);
         popup.setBackgroundDrawable(com.newtube.mobile.ui.common.SheetGlass.menuSurface(activity));
         popup.setOnItemClickListener((parent, view, position, id) -> {
-            value.setText(row[position + 1][0]);
+            value.setValue(row[position + 1][0]);
             onPick.accept(row[position + 1][1]);
             popup.dismiss();
         });
         popup.show();
     }
+
 }

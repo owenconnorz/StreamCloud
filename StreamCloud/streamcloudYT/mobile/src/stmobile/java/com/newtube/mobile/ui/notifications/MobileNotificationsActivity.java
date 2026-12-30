@@ -17,9 +17,6 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.resource.bitmap.CenterCrop;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadFailure;
@@ -29,6 +26,7 @@ import com.liskovsoft.youtubeapi.web.WebSessionException;
 import com.newtube.mobile.ui.common.Glass;
 import com.newtube.mobile.ui.common.GlassChipTrack;
 import com.newtube.mobile.ui.common.GlassDrawable;
+import com.newtube.mobile.ui.search.ComposeSearchChipView;
 import com.newtube.mobile.ui.common.GlassSource;
 import com.newtube.mobile.ui.common.MobileActivity;
 import com.newtube.mobile.ui.common.MobileSnackbar;
@@ -191,7 +189,8 @@ public class MobileNotificationsActivity extends MobileActivity implements MiniP
             return;
         }
         for (int i = 0; i < CHIPS.length; i++) {
-            TextView chip = (TextView) getLayoutInflater().inflate(R.layout.mobile_search_chip, mChips, false);
+            ComposeSearchChipView chip = (ComposeSearchChipView)
+                    getLayoutInflater().inflate(R.layout.mobile_search_chip, mChips, false);
             chip.setText(CHIPS[i]);
             GlassDrawable.applyPage(chip, source, 0);
             chip.setTag(R.id.mobile_notif_chips, chip.getBackground());
@@ -393,8 +392,9 @@ public class MobileNotificationsActivity extends MobileActivity implements MiniP
     /** The picked pill is the solid light pill, the rest glass (Search's pills). */
     private void paintPills() {
         for (int i = 0; i < mChips.getChildCount(); i++) {
-            TextView chip = (TextView) mChips.getChildAt(i);
+            ComposeSearchChipView chip = (ComposeSearchChipView) mChips.getChildAt(i);
             boolean picked = i == mFilter;
+            chip.setSelectedState(picked);
             if (picked) {
                 GradientDrawable bg = new GradientDrawable();
                 bg.setCornerRadius(18 * getResources().getDisplayMetrics().density);
@@ -656,52 +656,49 @@ public class MobileNotificationsActivity extends MobileActivity implements MiniP
         @NonNull
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
-            View view;
             if (type == 1) {
-                view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_mobile_notification, parent, false);
-            } else {
-                TextView header = new TextView(parent.getContext());
-                float density = parent.getResources().getDisplayMetrics().density;
-                header.setPadding((int) (16 * density), (int) (14 * density), (int) (16 * density), (int) (6 * density));
-                header.setTextSize(17);
-                header.setTypeface(header.getTypeface(), android.graphics.Typeface.BOLD);
-                header.setTextColor(ContextCompat.getColor(parent.getContext(), R.color.mobile_color_on_surface));
-                view = header;
+                return new RecyclerView.ViewHolder(new ComposeNotificationRowView(parent.getContext())) { };
             }
-            return new RecyclerView.ViewHolder(view) { };
+            return new RecyclerView.ViewHolder(new ComposeNotificationHeaderView(parent.getContext())) { };
         }
 
         @Override
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
             Object row = mRows.get(position);
             if (!(row instanceof Item)) {
-                ((TextView) holder.itemView).setText((Integer) row);
+                ((ComposeNotificationHeaderView) holder.itemView).bind((Integer) row);
                 return;
             }
             Item item = (Item) row;
-            View view = holder.itemView;
-            ((TextView) view.findViewById(R.id.notif_text)).setText(item.text);
-            ((TextView) view.findViewById(R.id.notif_time)).setText(item.time);
-            view.findViewById(R.id.notif_dot).setVisibility(item.unread ? View.VISIBLE : View.INVISIBLE);
-            ImageView avatar = view.findViewById(R.id.notif_avatar);
-            avatar.setVisibility((mHistory || item.at > 0) && item.avatar == null ? View.GONE : View.VISIBLE);
-            Glide.with(avatar).load(item.avatar).circleCrop().placeholder(R.drawable.bg_notification_avatar).into(avatar);
-            ImageView thumb = view.findViewById(R.id.notif_thumb);
-            thumb.setVisibility(item.thumb != null ? View.VISIBLE : View.GONE);
-            int corner = Math.round(10 * view.getResources().getDisplayMetrics().density);
-            if (item.thumb != null) Glide.with(thumb).load(item.thumb).transform(new CenterCrop(), new RoundedCorners(corner)).into(thumb);
-            view.setOnClickListener(item.videoId == null && item.postChannelId == null ? null : v -> {
+            ComposeNotificationRowView view = (ComposeNotificationRowView) holder.itemView;
+            boolean showAvatar = !((mHistory || item.at > 0) && item.avatar == null);
+            boolean clickable = item.videoId != null || item.postChannelId != null;
+            view.bind(item, showAvatar, clickable, () -> {
                 item.unread = false;
-                notifyItemChanged(holder.getBindingAdapterPosition());
+                int positionNow = holder.getBindingAdapterPosition();
+                if (positionNow != RecyclerView.NO_POSITION) notifyItemChanged(positionNow);
                 if (item.videoId != null) {
                     // The thumbnail grows into the player, as a feed card's does.
-                    com.newtube.mobile.ui.playback.PlayerTransitionBridge.prepare(thumb);
+                    ImageView thumb = view.thumbnailView();
+                    if (thumb != null) {
+                        com.newtube.mobile.ui.playback.PlayerTransitionBridge.prepare(thumb);
+                    } else {
+                        com.newtube.mobile.ui.playback.PlayerTransitionBridge.clear();
+                    }
                     PlaybackPresenter.instance(MobileNotificationsActivity.this).openVideo(item.videoId);
                 } else {
                     com.newtube.mobile.ui.channel.MobileChannelPostsActivity.open(MobileNotificationsActivity.this,
                             item.postChannelId, null, item.postId);
                 }
             });
+        }
+
+        @Override
+        public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
+            super.onViewRecycled(holder);
+            if (holder.itemView instanceof ComposeNotificationRowView) {
+                ((ComposeNotificationRowView) holder.itemView).unbind();
+            }
         }
     }
 

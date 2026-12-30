@@ -38,7 +38,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
     private static final int VIEW_TYPE_VIDEO = 0;
     /** Channel result row (round avatar + name + subs) — e.g. channels in search results. */
     private static final int VIEW_TYPE_CHANNEL = 1;
-    /** MEETUBE(shorts): a channel Shorts tab's tile (item_mobile_shorts_tile), see {@link #shortsTiles}. */
+    /** MEETUBE(shorts): a channel Shorts tab's Compose tile, see {@link #shortsTiles}. */
     private static final int VIEW_TYPE_SHORT_TILE = 2;
     /** MEETUBE(list layout, issue #82): a video as a compact row (item_video_row), see {@link #setListRows}. */
     private static final int VIEW_TYPE_VIDEO_ROW = 3;
@@ -148,6 +148,66 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         }
     }
 
+    /** Compose title equivalent used by mobile feed cards; keep the TextView overload for related rows. */
+    public static void compactForGrid(ComposeVideoTitleView title, TextView meta,
+            @Nullable View avatar, @Nullable View overflow) {
+        float d = title.getResources().getDisplayMetrics().density;
+        title.setTextSizeSp(12);
+        title.setMaxLines(3);
+        title.setLineSpacing(0, 1f);
+        meta.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+        meta.setMaxLines(2);
+        for (View text : new View[] {title, meta}) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) text.getLayoutParams();
+            if (lp.getMarginStart() > 0) {
+                lp.setMarginStart(Math.round(6 * d));
+            }
+        }
+        if (avatar != null) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) avatar.getLayoutParams();
+            lp.width = lp.height = Math.round(24 * d);
+            if (lp.getMarginEnd() > 0) {
+                lp.setMarginEnd(Math.round(6 * d));
+            }
+            avatar.setLayoutParams(lp);
+        }
+        if (overflow != null) {
+            ViewGroup.LayoutParams lp = overflow.getLayoutParams();
+            lp.width = lp.height = Math.round(28 * d);
+            int pad = Math.round(4 * d);
+            overflow.setPadding(pad, pad, pad, pad);
+            overflow.setLayoutParams(lp);
+        }
+    }
+
+    /** Compose metadata equivalent for mobile feed cards; keep the TextView overload for related rows. */
+    public static void compactForGrid(ComposeVideoTitleView title, ComposeVideoMetaView meta,
+            @Nullable View avatar, @Nullable View overflow) {
+        float d = title.getResources().getDisplayMetrics().density;
+        title.setTextSizeSp(12);
+        title.setMaxLines(3);
+        title.setLineSpacing(0, 1f);
+        meta.setTextSizeSp(11);
+        meta.setMaxLines(2);
+        for (View text : new View[] {title, meta}) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) text.getLayoutParams();
+            if (lp.getMarginStart() > 0) lp.setMarginStart(Math.round(6 * d));
+        }
+        if (avatar != null) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) avatar.getLayoutParams();
+            lp.width = lp.height = Math.round(24 * d);
+            if (lp.getMarginEnd() > 0) lp.setMarginEnd(Math.round(6 * d));
+            avatar.setLayoutParams(lp);
+        }
+        if (overflow != null) {
+            ViewGroup.LayoutParams lp = overflow.getLayoutParams();
+            lp.width = lp.height = Math.round(28 * d);
+            int pad = Math.round(4 * d);
+            overflow.setPadding(pad, pad, pad, pad);
+            overflow.setLayoutParams(lp);
+        }
+    }
+
     public VideoCardAdapter(OnVideoClickListener clickListener) {
         this(clickListener, null);
     }
@@ -234,11 +294,10 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
         if (viewType == VIEW_TYPE_CHANNEL) {
-            return new ChannelViewHolder(inflater.inflate(R.layout.item_mobile_channel_card, parent, false), mClickListener);
+            return new ChannelCardViewHolder(parent.getContext(), mClickListener, mLongClickListener);
         }
         if (viewType == VIEW_TYPE_SHORT_TILE) {
-            return new ShortTileHolder(inflater.inflate(R.layout.item_mobile_shorts_tile, parent, false),
-                    mClickListener, mLongClickListener);
+            return new ShortTileViewHolder(parent.getContext(), mClickListener, mLongClickListener);
         }
         if (viewType == VIEW_TYPE_SHORTS_SHELF) {
             return new ShortsShelfHolder(parent.getContext(), mClickListener, mLongClickListener, shelfTilePool());
@@ -248,16 +307,18 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         holder.mShowAvatar = mShowAvatars;
         if (viewType == VIEW_TYPE_VIDEO_GRID) {
             holder.compactForGrid();
+        } else if (viewType == VIEW_TYPE_VIDEO_ROW) {
+            holder.compactForRow();
         }
         return holder;
     }
 
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
-        if (holder instanceof ChannelViewHolder) {
-            ((ChannelViewHolder) holder).bind(getItem(position), mLongClickListener);
-        } else if (holder instanceof ShortTileHolder) {
-            ((ShortTileHolder) holder).bind(getItem(position));
+        if (holder instanceof ChannelCardViewHolder) {
+            ((ChannelCardViewHolder) holder).bind(getItem(position));
+        } else if (holder instanceof ShortTileViewHolder) {
+            ((ShortTileViewHolder) holder).bind(getItem(position));
         } else if (holder instanceof ShortsShelfHolder) {
             ((ShortsShelfHolder) holder).bind(getItem(position));
         } else {
@@ -272,10 +333,10 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         super.onViewRecycled(holder);
         if (holder instanceof VideoViewHolder) {
             ((VideoViewHolder) holder).unbind();
-        } else if (holder instanceof ChannelViewHolder) {
-            ((ChannelViewHolder) holder).unbind();
-        } else if (holder instanceof ShortTileHolder) {
-            ((ShortTileHolder) holder).unbind();
+        } else if (holder instanceof ChannelCardViewHolder) {
+            ((ChannelCardViewHolder) holder).unbind();
+        } else if (holder instanceof ShortTileViewHolder) {
+            ((ShortTileViewHolder) holder).unbind();
         }
     }
 
@@ -395,81 +456,32 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         }
     }
 
-    /** MEETUBE(shorts): see item_mobile_shorts_tile. Tap plays, the corner menu is the long-press menu. */
-    static class ShortTileHolder extends RecyclerView.ViewHolder {
-        private final ImageView mThumbnail;
-        private final TextView mViews;
-        private Video mVideo;
+    /** Compose tile for the mobile channel Shorts grid; playback and menu routing stay in the Activity. */
+    static class ShortTileViewHolder extends RecyclerView.ViewHolder {
+        private final ComposeShortTileView content;
 
-        ShortTileHolder(@NonNull View itemView, OnVideoClickListener clickListener,
+        ShortTileViewHolder(Context context, OnVideoClickListener clickListener,
                 @Nullable OnVideoLongClickListener longClickListener) {
-            super(itemView);
-            itemView.setClipToOutline(true); // the rounded background (the XML attribute is API 31+)
-            // MEETUBE(issue #477): Customization's Shorts corners, when picked.
-            if (com.newtube.mobile.ui.common.YouTubeMode.corner(itemView.getContext(), true) >= 0
-                    && itemView.getBackground() instanceof android.graphics.drawable.GradientDrawable) {
-                android.graphics.drawable.GradientDrawable block =
-                        (android.graphics.drawable.GradientDrawable) itemView.getBackground().mutate();
-                block.setCornerRadius(com.newtube.mobile.ui.common.YouTubeMode.cornerPx(itemView.getContext(), true, 0));
-            }
-            mThumbnail = itemView.findViewById(R.id.shorts_tile_thumbnail);
-            mViews = itemView.findViewById(R.id.shorts_tile_views);
-            itemView.setOnClickListener(v -> {
-                if (mVideo != null && clickListener != null) {
-                    PlayerTransitionBridge.clear();
-                    clickListener.onVideoClick(mVideo);
-                }
-            });
-            View more = itemView.findViewById(R.id.shorts_tile_more);
-            more.setVisibility(longClickListener == null ? View.GONE : View.VISIBLE);
-            View.OnLongClickListener menu = v -> mVideo != null && longClickListener != null
-                    && longClickListener.onVideoLongClick(mVideo);
-            itemView.setOnLongClickListener(menu);
-            more.setOnClickListener(menu::onLongClick);
+            this(new ComposeShortTileView(context, clickListener, longClickListener));
+        }
+
+        private ShortTileViewHolder(ComposeShortTileView content) {
+            super(content);
+            this.content = content;
+            int margin = Math.round(2 * content.getResources().getDisplayMetrics().density);
+            RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.setMargins(margin, margin, margin, margin);
+            content.setLayoutParams(params);
         }
 
         void bind(Video video) {
-            mVideo = video;
-            itemView.setContentDescription(video.getTitle());
-            mViews.setText(viewsOf(video.getSecondTitle()));
-            Context context = itemView.getContext();
-            // The creator's portrait thumbnail, decoded at tile size, then shortsFallback.
-            com.bumptech.glide.RequestBuilder<android.graphics.drawable.Drawable> fallback =
-                    VideoViewHolder.shortsFallback(context, video.videoId, TILE_W, TILE_H);
-            Glide.with(context)
-                    .load(VideoViewHolder.thumbnailUrl(context, video))
-                    .diskCacheStrategy(DiskCacheStrategy.ALL)
-                    .format(DecodeFormat.PREFER_RGB_565)
-                    .override(TILE_W, TILE_H)
-                    .centerCrop()
-                    .transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions.withCrossFade(150))
-                    .error(fallback)
-                    .into(mThumbnail);
+            content.bind(video);
         }
 
         void unbind() {
-            mVideo = null;
-            Glide.with(itemView.getContext().getApplicationContext()).clear(mThumbnail);
-        }
-
-        private static final int TILE_W = 360;
-        private static final int TILE_H = 640;
-
-        /**
-         * "1.2M views" out of the info line ("Channel · 1.2M views · 3 days ago"): its first part
-         * with a digit that isn't the @handle (the TV Shorts tile's whole line), else nothing.
-         */
-        static CharSequence viewsOf(@Nullable CharSequence info) {
-            if (info == null) {
-                return null;
-            }
-            for (String part : info.toString().split("[•·]")) {
-                String trimmed = part.trim();
-                if (!trimmed.startsWith("@") && trimmed.matches(".*\\d.*")) {
-                    return trimmed;
-                }
-            }
-            return null;
+            content.unbind();
         }
     }
 
@@ -542,27 +554,23 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         private final ImageView mThumbnail;
         private final View mThumbnailFrame;
         private final float mCardRadius; // the layout's own corner, until one is picked in Customization (#477)
-        private final TextView mBadge;
-        @Nullable private final TextView mRank;
-        @Nullable private final TextView mDownloadProgress;
-        private final android.graphics.drawable.Drawable mBadgeGlass;
+        private final ComposeVideoBadgeView mBadge;
+        @Nullable private final ComposeVideoRankView mRank;
+        @Nullable private final ComposeDownloadProgressView mDownloadProgress;
         private final ProgressBar mWatchProgress;
-        private final TextView mTitle;
-        private final TextView mMeta;
-        private final View mOverflow;
+        private final ComposeVideoTitleView mTitle;
+        private final ComposeVideoMetaView mMeta;
+        private final ComposeOverflowButtonView mOverflow;
         private final ImageView mAvatar;
         private final ImageView mAvatar2;
-        private final TextView mShortTitle;
+        private final ComposeShortOverlayTitleView mShortTitle;
         @Nullable private final com.newtube.mobile.ui.common.LiveRingView mLiveRing;
         private Video mVideo;
         private String mBoundThumbUrl;
         boolean mShowAvatar;
-        /** Where the last touch landed in the meta line: on the channel name or not. */
-        private boolean mMetaTouchOnChannel;
-
         Video video() { return mVideo; }
         View thumbnailFrame() { return mThumbnailFrame; }
-        TextView badge() { return mBadge; }
+        ComposeVideoBadgeView badge() { return mBadge; }
 
         void compactForGrid() {
             VideoCardAdapter.compactForGrid(mTitle, mMeta, mAvatar, mOverflow);
@@ -580,6 +588,17 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
                 mAvatar2.setLayoutParams(lp);
             }
         }
+
+        void compactForRow() {
+            mTitle.setTextSizeSp(15);
+            mTitle.setMaxLines(3);
+            mTitle.setLineSpacing(1, 1f);
+            mMeta.setTextSizeSp(12);
+            mMeta.setMaxLines(2);
+            mBadge.setCompact(true);
+            if (mDownloadProgress != null) mDownloadProgress.setCompact(true);
+            if (mRank != null) mRank.setCompact(true);
+        }
         public VideoViewHolder(@NonNull View itemView, OnVideoClickListener clickListener) {
             super(itemView);
 
@@ -589,10 +608,6 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             mBadge = itemView.findViewById(R.id.video_badge);
             mRank = itemView.findViewById(R.id.video_rank);
             mDownloadProgress = itemView.findViewById(R.id.video_download_progress);
-            // MEETUBE(nav smooth): the plain dark chip (bg_video_badge), no frost. Each frosted pill
-            // re-blurred its thumbnail on every frame the window drew; dropping it cut the janky frames
-            // of tab switches and Home scrolls by ~30% on a Snapdragon 7 Gen 3.
-            mBadgeGlass = mBadge.getBackground();
             mWatchProgress = itemView.findViewById(R.id.video_watch_progress);
             mTitle = itemView.findViewById(R.id.video_title);
             mMeta = itemView.findViewById(R.id.video_meta);
@@ -605,24 +620,6 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             if (mAvatar != null) {
                 mAvatar.setOnClickListener(v -> openChannel());
             }
-            // MEETUBE(issue #6): the channel name at the start of the meta line opens the channel;
-            // the rest of the line (views, age) still opens the video.
-            mMeta.setOnTouchListener((v, event) -> {
-                if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
-                    int offset = mMeta.getOffsetForPosition(event.getX(), event.getY());
-                    mMetaTouchOnChannel = mShowAvatar && offset >= 0 && offset < channelNameLength();
-                }
-                return false;
-            });
-            mMeta.setOnClickListener(v -> {
-                if (mMetaTouchOnChannel) {
-                    openChannel();
-                } else {
-                    itemView.performClick();
-                }
-            });
-            mMeta.setOnLongClickListener(v -> itemView.performLongClick());
-
             itemView.setOnClickListener(v -> {
                 if (mVideo != null && clickListener != null) {
                     if (mVideo.videoId != null) {
@@ -635,20 +632,27 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             });
         }
 
-        /** Length of the channel name that leads the meta line, or 0 when it doesn't lead it. */
-        private int channelNameLength() {
-            CharSequence text = mMeta.getText();
-            String author = mVideo != null ? mVideo.getAuthor() : null;
-            return author != null && !author.isEmpty() && text != null
-                    && text.toString().startsWith(author) ? author.length() : 0;
-        }
-
         private void openChannel() {
             if (mVideo != null && com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelPresenter.canOpenChannel(mVideo)) {
                 PlayerTransitionBridge.clear();
                 com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.chooseChannelPresenter(
                         itemView.getContext(), mVideo);
             }
+        }
+
+        private void bindMeta(Video video) {
+            CharSequence source = video.getSecondTitle();
+            CharSequence text = source == null || source.length() == 0 ? video.getAuthor() : source;
+            String author = video.getAuthor();
+            int authorLength = mShowAvatar && author != null && !author.isEmpty()
+                    && text != null && text.toString().startsWith(author) ? author.length() : 0;
+            mMeta.bind(
+                    text,
+                    authorLength,
+                    () -> { if (mVideo == video) openChannel(); },
+                    () -> { if (mVideo == video) itemView.performClick(); },
+                    () -> { if (mVideo == video) itemView.performLongClick(); }
+            );
         }
 
         private void bindAvatar(Context context, Video video) {
@@ -801,8 +805,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         /** MEETUBE(hyped): the card's place in a chart; 0 = none. */
         void bindRank(int rank) {
             if (mRank != null) {
-                mRank.setVisibility(rank > 0 ? View.VISIBLE : View.GONE);
-                mRank.setText(rank > 0 ? String.valueOf(rank) : null);
+                mRank.setRank(rank);
             }
         }
 
@@ -833,7 +836,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
                     }
                 });
                 // NEWTUBE(a11y): one of 40 identical "More options" otherwise.
-                mOverflow.setContentDescription(video.getTitle() != null
+                mOverflow.setLabel(video.getTitle() != null
                         ? context.getString(R.string.mobile_more_options_for, video.getTitle())
                         : context.getString(R.string.mobile_player_more));
             }
@@ -842,8 +845,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
 
             // "Channel · 1.2M views · 3 weeks ago" like YouTube; author-only when the
             // service didn't build the info line (e.g. some playlist rows).
-            CharSequence meta = video.getSecondTitle();
-            mMeta.setText(meta == null || meta.length() == 0 ? video.getAuthor() : meta);
+            bindMeta(video);
 
             bindBadge(context, video);
             bindProgress(video);
@@ -918,8 +920,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             Context context = itemView.getContext();
 
             mTitle.setText(video.getTitle());
-            CharSequence meta = video.getSecondTitle();
-            mMeta.setText(meta == null || meta.length() == 0 ? video.getAuthor() : meta);
+            bindMeta(video);
 
             bindBadge(context, video);
             bindProgress(video);
@@ -953,20 +954,15 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             }
 
             if (badgeText == null || badgeText.isEmpty()) {
-                mBadge.setVisibility(View.GONE);
+                mBadge.bind(null, 0, false);
             } else {
-                mBadge.setText(badgeText);
-                badgeIcon(mBadge, badgeText.equals(video.badge) ? video : null);
-                // a live / upcoming badge stays a solid red pill; everything else is the glass
-                if (video.isLive || video.isUpcoming) {
-                    android.graphics.drawable.GradientDrawable live = (android.graphics.drawable.GradientDrawable)
-                            ContextCompat.getDrawable(context, R.drawable.bg_video_badge).mutate();
-                    live.setColor(ContextCompat.getColor(context, R.color.mobile_color_badge_live_bg));
-                    mBadge.setBackground(live);
-                } else if (mBadge.getBackground() != mBadgeGlass) {
-                    mBadge.setBackground(mBadgeGlass);
+                int icon = 0;
+                if (badgeText.equals(video.badge) && !video.isLive
+                        && com.newtube.mobile.ui.common.BadgeIcons.isShown(context)) {
+                    icon = video.isMix() ? R.drawable.ic_badge_mix
+                            : video.isMusic ? R.drawable.ic_badge_music : 0;
                 }
-                mBadge.setVisibility(View.VISIBLE);
+                mBadge.bind(badgeText, icon, video.isLive || video.isUpcoming);
             }
         }
 
@@ -989,8 +985,10 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
                         android.graphics.Shader.TileMode.CLAMP) : null);
             }
             if (mDownloadProgress == null) return;
-            mDownloadProgress.setVisibility(coming ? View.VISIBLE : View.GONE);
-            if (!coming) return;
+            if (!coming) {
+                mDownloadProgress.bind(false, "", null);
+                return;
+            }
             mBadge.setVisibility(View.GONE); // its % is the big one now
             int percent = Math.max(0, item.progressPercent());
             String head = item.isPaused() ? itemView.getContext().getString(R.string.mobile_download_badge_paused)
@@ -998,11 +996,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
             float rate = item.bytesPerSec;
             String speed = item.state == com.newtube.mobile.downloads.DownloadItem.STATE_DOWNLOADING && rate >= 1f
                     ? com.newtube.mobile.downloads.DownloadOptions.formatBytes(Math.round(rate)) + "/s" : null;
-            android.text.SpannableString text = new android.text.SpannableString(speed == null ? head : head + "\n" + speed);
-            if (speed != null) {
-                text.setSpan(new android.text.style.RelativeSizeSpan(0.6f), head.length(), text.length(), 0);
-            }
-            mDownloadProgress.setText(text);
+            mDownloadProgress.bind(true, head, speed);
         }
 
         private void bindProgress(Video video) {
@@ -1205,74 +1199,33 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         }
     }
 
-    /**
-     * Channel result row: round avatar (the channel item's cardImageUrl IS the avatar) +
-     * name + "subscribers · N videos". Tap routes through the same click listener — the
-     * presenters' onVideoItemClicked already opens the mobile channel screen for
-     * {@code Video.isChannel()} items; long-press/⋮-less row keeps the context menu too.
-     */
-    static class ChannelViewHolder extends RecyclerView.ViewHolder {
-        private final ImageView mAvatar;
-        private final TextView mName;
-        private final TextView mMeta;
-        @Nullable private final com.newtube.mobile.ui.common.LiveRingView mLiveRing;
-        private Video mVideo;
+    /** Compose channel row; click/menu actions still route through Browse's existing listeners. */
+    static class ChannelCardViewHolder extends RecyclerView.ViewHolder {
+        private final ComposeChannelCardView content;
 
-        ChannelViewHolder(@NonNull View itemView, OnVideoClickListener clickListener) {
-            super(itemView);
-
-            mAvatar = itemView.findViewById(R.id.channel_avatar);
-            mName = itemView.findViewById(R.id.channel_name);
-            mMeta = itemView.findViewById(R.id.channel_meta);
-            mLiveRing = itemView.findViewById(R.id.channel_avatar_live);
-
-            itemView.setOnClickListener(v -> {
-                if (mVideo != null && clickListener != null) {
-                    PlayerTransitionBridge.clear();
-                    clickListener.onVideoClick(mVideo);
-                }
-            });
+        ChannelCardViewHolder(Context context, OnVideoClickListener clickListener,
+                @Nullable OnVideoLongClickListener longClickListener) {
+            this(new ComposeChannelCardView(context, clickListener, longClickListener));
         }
 
-        void bind(Video video, OnVideoLongClickListener longClickListener) {
-            mVideo = video;
+        private ChannelCardViewHolder(ComposeChannelCardView content) {
+            super(content);
+            this.content = content;
+            int horizontal = Math.round(8 * content.getResources().getDisplayMetrics().density);
+            int vertical = Math.round(5 * content.getResources().getDisplayMetrics().density);
+            RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.setMargins(horizontal, vertical, horizontal, vertical);
+            content.setLayoutParams(params);
+        }
 
-            itemView.setOnLongClickListener(v ->
-                    mVideo != null && longClickListener != null && longClickListener.onVideoLongClick(mVideo));
-
-            mName.setText(video.getTitle());
-
-            // secondTitle = subscriber count, badge = "N videos" (see MediaItemImpl mapping).
-            CharSequence subs = video.getSecondTitle();
-            String videosCount = video.badge;
-            StringBuilder meta = new StringBuilder();
-            if (subs != null && subs.length() > 0) {
-                meta.append(subs);
-            }
-            if (videosCount != null && !videosCount.isEmpty()) {
-                if (meta.length() > 0) {
-                    meta.append(com.newtube.mobile.ui.common.MetaSeparator.DOT);
-                }
-                meta.append(videosCount);
-            }
-            mMeta.setText(meta);
-            mMeta.setVisibility(meta.length() == 0 ? View.GONE : View.VISIBLE);
-
-            com.newtube.mobile.ui.common.ChannelAvatars.put(itemView.getContext(), video.channelId,
-                    video.getTitle(), video.getCardImageUrl()); // MEETUBE(card avatars)
-            Glide.with(itemView.getContext())
-                    .load(video.getCardImageUrl())
-                    .circleCrop()
-                    .placeholder(R.drawable.ic_watch_channel_placeholder)
-                    .error(R.drawable.ic_watch_channel_placeholder)
-                    .into(mAvatar);
-            com.newtube.mobile.ui.common.LiveRingView.bind(mLiveRing, mAvatar,
-                    com.newtube.mobile.ui.common.LiveRingView.isLive(video.channelId), 0); // MEETUBE(issue #73)
+        void bind(Video video) {
+            content.bind(video);
         }
 
         void unbind() {
-            mVideo = null;
-            Glide.with(itemView.getContext().getApplicationContext()).clear(mAvatar);
+            content.unbind();
         }
     }
 }

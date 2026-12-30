@@ -250,14 +250,12 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
             com.newtube.mobile.ui.common.Motion.pop(v);
             showAccountMenu();
         });
-        View clear = findViewById(R.id.streamcloud_music_search_clear);
-        clear.setOnClickListener(v -> { // Clear the query and keep typing.
+        mSearchField.setOnClear(() -> { // Clear the query and keep typing.
             mSearchField.setText(null);
             typeSearch();
         });
-        View hum = findViewById(R.id.streamcloud_music_search_hum); // Search sound toggle.
-        hum.setVisibility(com.newtube.mobile.ui.search.HumSearch.isEnabled(this) ? View.VISIBLE : View.GONE);
-        hum.setOnClickListener(v -> {
+        mSearchField.setHumVisible(com.newtube.mobile.ui.search.HumSearch.isEnabled(this));
+        mSearchField.setOnHum(() -> {
             if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) humSearch();
             else requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQUEST_HUM);
         });
@@ -276,7 +274,6 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
             if (focused) loadSuggestions();
         });
         mSearchField.setOnTextChanged(value -> {
-            clear.setVisibility(value.length() > 0 ? View.VISIBLE : View.GONE);
             // One suggest call per burst of keys; an emptied field shows recent searches at once.
             mSearchField.removeCallbacks(mSuggestReload);
             if (value.isEmpty()) {
@@ -1282,12 +1279,6 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
                             : ContextCompat.getColor(this, R.color.mobile_color_primary)));
         }
         if (mSearchField != null) mSearchField.setAccentColor(active ? accent : 0);
-        ImageView clear = findViewById(R.id.streamcloud_music_search_clear);
-        ImageView hum = findViewById(R.id.streamcloud_music_search_hum);
-        if (clear != null) clear.setImageTintList(android.content.res.ColorStateList.valueOf(
-                active ? accent : ContextCompat.getColor(this, R.color.mobile_color_on_surface)));
-        if (hum != null) hum.setImageTintList(android.content.res.ColorStateList.valueOf(
-                active ? accent : ContextCompat.getColor(this, R.color.mobile_color_on_surface)));
         syncStreamCloudNavigation();
     }
 

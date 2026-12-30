@@ -8,7 +8,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -305,7 +304,7 @@ public final class SettingsSearchFragment extends Fragment {
         public void onBindViewHolder(@NonNull Holder holder, int position) {
             Object item = mItems.get(position);
             if (item instanceof Integer) {
-                ((TextView) holder.itemView).setText((Integer) item);
+                ((ComposeSettingsHeaderView) holder.itemView).setTextResource((Integer) item);
                 return;
             }
             if (item instanceof String) {
@@ -320,7 +319,7 @@ public final class SettingsSearchFragment extends Fragment {
                 holder.icon.setImageResource(entry.icon);
                 holder.icon.setVisibility(View.VISIBLE);
             } else {
-                holder.icon.setImageDrawable(null);
+                holder.icon.clearIcon();
                 holder.icon.setVisibility(View.INVISIBLE); // keep the titles in one column
             }
             holder.title.setText(SettingsSearch.highlight(entry.title, mQuery));
@@ -329,10 +328,10 @@ public final class SettingsSearchFragment extends Fragment {
         }
 
         static final class Holder extends RecyclerView.ViewHolder {
-            final ImageView icon;
-            final TextView title;
-            final TextView path;
-            final View forget;
+            final ComposeSettingsSearchIconView icon;
+            final ComposeSettingsSearchTitleView title;
+            final ComposeSettingsSearchPathView path;
+            final ComposeSettingsSearchForgetView forget;
 
             Holder(@NonNull View itemView) {
                 super(itemView);

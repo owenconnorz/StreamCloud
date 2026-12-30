@@ -5,7 +5,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 
@@ -118,15 +117,16 @@ public final class AccountsSheet {
         String email = account.getEmail();
         boolean showEmail = email != null && !email.equals(name);
 
-        TextView nameView = row.findViewById(R.id.mobile_account_row_name);
-        TextView emailView = row.findViewById(R.id.mobile_account_row_email);
+        ComposeAccountRowTextView nameView = row.findViewById(R.id.mobile_account_row_name);
+        ComposeAccountRowTextView emailView = row.findViewById(R.id.mobile_account_row_email);
         ImageView avatarView = row.findViewById(R.id.mobile_account_row_avatar);
 
         nameView.setText(name);
+        emailView.setSecondaryStyle(true);
         emailView.setText(showEmail ? email : null);
         emailView.setVisibility(showEmail ? View.VISIBLE : View.GONE);
         if (signInAgain) {
-            emailView.setText(R.string.mobile_accounts_sign_in_again);
+            emailView.setTextResource(R.string.mobile_accounts_sign_in_again);
             emailView.setTextColor(com.google.android.material.color.MaterialColors.getColor(
                     emailView, androidx.appcompat.R.attr.colorPrimary));
             emailView.setVisibility(View.VISIBLE);
@@ -154,8 +154,8 @@ public final class AccountsSheet {
         avatarView.setImageResource(R.drawable.ic_mobile_account);
         tintLikeIcon(activity, avatarView);
 
-        TextView nameView = row.findViewById(R.id.mobile_account_row_name);
-        nameView.setText(R.string.mobile_accounts_signed_out);
+        ComposeAccountRowTextView nameView = row.findViewById(R.id.mobile_account_row_name);
+        nameView.setTextResource(R.string.mobile_accounts_signed_out);
         row.findViewById(R.id.mobile_account_row_email).setVisibility(View.GONE);
 
         row.findViewById(R.id.mobile_account_row_check)
@@ -167,7 +167,9 @@ public final class AccountsSheet {
         View row = LayoutInflater.from(activity).inflate(R.layout.item_mobile_you_row, parent, false);
         ((ImageView) row.findViewById(R.id.mobile_you_row_icon)).setImageResource(iconRes);
         row.findViewById(R.id.mobile_you_row_glass).setWillNotDraw(true); // the You page's bubble, not the sheet's
-        ((TextView) row.findViewById(R.id.mobile_you_row_label)).setText(labelRes);
+        ComposeYouRowLabelView label = row.findViewById(R.id.mobile_you_row_label);
+        label.setActionStyle(true);
+        label.setText(activity.getText(labelRes));
         row.setOnClickListener(v -> onClick.run());
         parent.addView(row);
     }

@@ -22,31 +22,11 @@
         android:src="@drawable/ic_mobile_update"
         app:tint="@color/mobile_color_on_surface" />
 
-    <LinearLayout
+    <com.newtube.mobile.ui.browse.ComposeYouUpdateTextView
+        android:id="@+id/mobile_you_update_text"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="20dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/mobile_you_update_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="15sp" />
-
-        <TextView
-            android:id="@+id/mobile_you_update_subtitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="13sp" />
-
-    </LinearLayout>
+        android:layout_weight="1" />
 
 </LinearLayout>
