@@ -49,7 +49,7 @@ class ComposeStreamCloudNavTabsView @JvmOverloads constructor(
     }
 
     private var destinations by mutableStateOf<List<Destination>>(emptyList())
-    private var tabScale by mutableFloatStateOf(1f)
+    private var tabScaleState by mutableFloatStateOf(1f)
     private var onDestinationClick: OnDestinationClick? = null
 
     init {
@@ -59,7 +59,7 @@ class ComposeStreamCloudNavTabsView @JvmOverloads constructor(
         setContent {
             StreamCloudNavTabs(
                 destinations = destinations,
-                scale = tabScale,
+                scale = tabScaleState,
                 onClick = { route -> onDestinationClick?.onClick(route) },
             )
         }
@@ -74,7 +74,7 @@ class ComposeStreamCloudNavTabsView @JvmOverloads constructor(
     }
 
     fun setTabScale(scale: Float) {
-        tabScale = scale.coerceAtLeast(0.5f)
+        tabScaleState = scale.coerceAtLeast(0.5f)
     }
 }
 

@@ -46,12 +46,12 @@ class ComposeYouSectionRowContentView @JvmOverloads constructor(
 ) : MobileComposeView(context, attrs) {
     private var label by mutableStateOf("")
     private var tile by mutableStateOf(false)
-    private var iconResource by mutableIntStateOf(0)
+    private var iconResourceState by mutableIntStateOf(0)
     private var avatarUrl by mutableStateOf<String?>(null)
     private var avatar by mutableStateOf(false)
     private var iconBitmap by mutableStateOf<ImageBitmap?>(null)
     private var iconSizeDp by mutableIntStateOf(26)
-    private var maxLines by mutableIntStateOf(1)
+    private var maxLinesState by mutableIntStateOf(1)
     private var fallbackBitmap: ImageBitmap? = null
     private var request: CustomTarget<Bitmap>? = null
 
@@ -67,7 +67,7 @@ class ComposeYouSectionRowContentView @JvmOverloads constructor(
                 iconBitmap = iconBitmap,
                 avatar = avatar,
                 iconSizeDp = iconSizeDp,
-                maxLines = maxLines,
+                maxLines = maxLinesState,
             )
         }
     }
@@ -82,7 +82,7 @@ class ComposeYouSectionRowContentView @JvmOverloads constructor(
         val nextSize = if (value) 24 else 26
         if (iconSizeDp != nextSize) {
             iconSizeDp = nextSize
-            fallbackBitmap = drawableBitmap(iconResource, tint = avatarUrl == null)
+            fallbackBitmap = drawableBitmap(iconResourceState, tint = avatarUrl == null)
             iconBitmap = fallbackBitmap
             if (avatarUrl != null) {
                 clearRequest()
@@ -95,14 +95,14 @@ class ComposeYouSectionRowContentView @JvmOverloads constructor(
         avatarUrl = null
         avatar = false
         clearRequest()
-        iconResource = resourceId
+        iconResourceState = resourceId
         fallbackBitmap = drawableBitmap(resourceId, tint = true)
         iconBitmap = fallbackBitmap
     }
 
     fun setAvatar(url: String, placeholderResource: Int, sizeDp: Int) {
         clearRequest()
-        iconResource = placeholderResource
+        iconResourceState = placeholderResource
         avatarUrl = url
         avatar = true
         iconSizeDp = sizeDp
@@ -112,7 +112,7 @@ class ComposeYouSectionRowContentView @JvmOverloads constructor(
     }
 
     fun setMaxLines(value: Int) {
-        maxLines = value.coerceAtLeast(1)
+        maxLinesState = value.coerceAtLeast(1)
     }
 
     override fun onAttachedToWindow() {

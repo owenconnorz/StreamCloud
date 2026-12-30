@@ -33,7 +33,7 @@ class ComposeBrowseHintContentView @JvmOverloads constructor(
 ) : MobileComposeView(context, attrs) {
     private var title by mutableStateOf("")
     private var secondaryTitle by mutableStateOf("")
-    private var iconResource by mutableIntStateOf(0)
+    private var iconResourceState by mutableIntStateOf(0)
     private var titleColor by mutableStateOf<Color?>(null)
     private var iconTint by mutableStateOf<Color?>(null)
 
@@ -45,7 +45,7 @@ class ComposeBrowseHintContentView @JvmOverloads constructor(
             BrowseHintContent(
                 title = title,
                 secondaryTitle = secondaryTitle,
-                iconResource = iconResource,
+                iconResource = iconResourceState,
                 titleColor = titleColor,
                 iconTint = iconTint,
             )
@@ -61,7 +61,7 @@ class ComposeBrowseHintContentView @JvmOverloads constructor(
     }
 
     fun setIconResource(resource: Int) {
-        iconResource = resource
+        iconResourceState = resource
     }
 
     fun setTitleColor(color: Int?) {

@@ -51,7 +51,7 @@ class ComposeChannelUploadsToolbarView @JvmOverloads constructor(
     defStyleAttr: Int = 0,
 ) : MobileComposeView(context, attrs, defStyleAttr) {
     private var state by mutableStateOf(ChannelUploadsToolbarState())
-    private var titleAlpha by mutableFloatStateOf(1f)
+    private var titleAlphaState by mutableFloatStateOf(1f)
     private var onBack: Runnable? = null
     private var onPlayAll: Runnable? = null
 
@@ -60,7 +60,7 @@ class ComposeChannelUploadsToolbarView @JvmOverloads constructor(
         setContent {
             ChannelUploadsToolbar(
                 state = state,
-                titleAlpha = titleAlpha,
+                titleAlpha = titleAlphaState,
                 onBack = {
                     Haptics.click(this)
                     onBack?.run()
@@ -80,7 +80,7 @@ class ComposeChannelUploadsToolbarView @JvmOverloads constructor(
     fun titleText(): String = state.title
 
     fun setTitleAlpha(value: Float) {
-        titleAlpha = value.coerceIn(0f, 1f)
+        titleAlphaState = value.coerceIn(0f, 1f)
     }
 
     fun setPlayAllVisible(visible: Boolean) {

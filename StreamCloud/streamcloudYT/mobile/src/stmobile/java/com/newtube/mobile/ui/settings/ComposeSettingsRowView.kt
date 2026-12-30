@@ -277,7 +277,7 @@ private fun SettingsRowContent(
 /** Compose note block used by Settings pages. */
 class ComposeSettingsNoteView(context: Context) : MobileComposeView(context) {
     private var text by mutableStateOf("")
-    private var expanded by mutableStateOf(false)
+    private var expandedState by mutableStateOf(false)
     private var onToggle: Runnable? = null
 
     init {
@@ -285,7 +285,7 @@ class ComposeSettingsNoteView(context: Context) : MobileComposeView(context) {
         setContent {
             SettingsNoteContent(
                 text = text,
-                expanded = expanded,
+                expanded = expandedState,
                 onToggle = {
                     Haptics.click(this)
                     onToggle?.run()
@@ -296,12 +296,12 @@ class ComposeSettingsNoteView(context: Context) : MobileComposeView(context) {
 
     fun bind(value: CharSequence?, isExpanded: Boolean, toggle: Runnable) {
         text = value?.toString().orEmpty()
-        expanded = isExpanded
+        expandedState = isExpanded
         onToggle = toggle
     }
 
     fun setExpanded(value: Boolean) {
-        expanded = value
+        expandedState = value
     }
 }
 

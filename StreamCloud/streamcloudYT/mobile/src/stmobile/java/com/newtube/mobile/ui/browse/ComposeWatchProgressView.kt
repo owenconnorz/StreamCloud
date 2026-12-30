@@ -26,7 +26,7 @@ class ComposeWatchProgressView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
 ) : MobileComposeView(context, attrs) {
-    private var progress by mutableIntStateOf(0)
+    private var progressState by mutableIntStateOf(0)
     private val glowHead = GlowProgressBar.Head()
 
     init {
@@ -35,14 +35,14 @@ class ComposeWatchProgressView @JvmOverloads constructor(
         )
         setContent {
             WatchProgress(
-                progress = progress,
+                progress = progressState,
                 glowHead = glowHead,
             )
         }
     }
 
     fun setProgress(value: Int) {
-        progress = value.coerceIn(0, 100)
+        progressState = value.coerceIn(0, 100)
     }
 }
 

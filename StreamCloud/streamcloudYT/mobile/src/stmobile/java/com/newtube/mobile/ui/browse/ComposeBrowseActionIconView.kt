@@ -25,8 +25,8 @@ class ComposeBrowseActionIconView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
 ) : MobileComposeView(context, attrs) {
-    private var iconResource by mutableIntStateOf(R.drawable.ic_mobile_search)
-    private var iconSizeDp by mutableFloatStateOf(22f)
+    private var iconResourceState by mutableIntStateOf(R.drawable.ic_mobile_search)
+    private var iconSizeDpState by mutableFloatStateOf(22f)
 
     init {
         isClickable = true
@@ -34,17 +34,17 @@ class ComposeBrowseActionIconView @JvmOverloads constructor(
         setViewCompositionStrategy(
             ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool,
         )
-        setContent { ActionIcon(iconResource, iconSizeDp) }
+        setContent { ActionIcon(iconResourceState, iconSizeDpState) }
     }
 
     fun setIconResource(resource: Int) {
-        iconResource = resource
+        iconResourceState = resource
     }
 
-    fun getIconResource(): Int = iconResource
+    fun getIconResource(): Int = iconResourceState
 
     fun setIconSizeDp(size: Float) {
-        iconSizeDp = size.coerceAtLeast(1f)
+        iconSizeDpState = size.coerceAtLeast(1f)
     }
 }
 
