@@ -1491,28 +1491,12 @@ final class StreamCloudMusicSettings {
         for (int i = 0; i < 2; i++) {
             card.addView(divider());
             boolean value = i == 1;
-            LinearLayout option = new LinearLayout(mActivity);
-            option.setGravity(Gravity.CENTER_VERTICAL);
-            option.setMinimumHeight(dp(54));
-            option.setPadding(dp(20), 0, dp(20), 0);
-            option.setBackgroundResource(selectable());
-            TextView label = text(16, R.color.mobile_color_on_surface);
-            label.setText(labels[i]);
-            option.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            ImageView check = new ImageView(mActivity);
-            check.setImageResource(R.drawable.ic_mobile_check);
-            check.setImageTintList(ContextCompat.getColorStateList(mActivity, R.color.mobile_color_on_surface));
-            check.setVisibility(value == focused ? View.VISIBLE : View.INVISIBLE);
-            option.addView(check, new LinearLayout.LayoutParams(dp(22), dp(22)));
-            option.setOnClickListener(v -> {
-                if (StreamCloudMusicEq.isFocused(mActivity) == value) {
-                    return;
-                }
-                Haptics.click(v);
+            card.addView(new com.newtube.mobile.ui.streamcloudmusic.MeeTuneEqChoiceRowView(
+                    mActivity, getString(labels[i]), value == focused, () -> {
+                if (StreamCloudMusicEq.isFocused(mActivity) == value) return;
                 StreamCloudMusicEq.setFocused(mActivity, value);
-                rebuild(); // the ticks, and the note under the card says what it does
-            });
-            card.addView(option);
+                rebuild(); // the tick and the note under the card follow the choice
+            }));
         }
     }
 
@@ -1553,50 +1537,12 @@ final class StreamCloudMusicSettings {
     private void crossfade() {
         LinearLayout card = card();
         card.setPadding(dp(16), dp(16), dp(16), dp(16));
-        LinearLayout top = new LinearLayout(mActivity);
-        top.setPadding(dp(8), 0, dp(8), 0);
-        TextView title = text(17, R.color.mobile_color_on_surface);
-        title.setText(R.string.streamcloud_music_crossfade);
-        top.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView value = text(17, R.color.mobile_color_on_surface_secondary);
-        top.addView(value);
-        card.addView(top);
-        CrossfadeFace face = new CrossfadeFace(mActivity);
-        LinearLayout.LayoutParams faceParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        faceParams.setMargins(dp(8), dp(12), dp(8), 0);
-        card.addView(face, faceParams);
-        GlassSlider slider = new GlassSlider(mActivity);
-        slider.setMax(12);
-        slider.setProgress(StreamCloudMusic.crossfadeSeconds(mActivity));
-        slider.setContentDescription(getString(R.string.streamcloud_music_crossfade));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(6);
-        card.addView(slider, params);
-        Runnable show = () -> value.setText(slider.getProgress() == 0 ? getString(R.string.streamcloud_music_crossfade_off)
-                : mActivity.getString(R.string.streamcloud_music_crossfade_seconds, slider.getProgress()));
-        show.run();
-        face.set(slider.getProgress(), false);
-        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
-                if (!fromUser) return;
-                Haptics.tick(s);
-                show.run();
-                face.set(progress, true);
-                StreamCloudMusic.setCrossfadeSeconds(mActivity, progress);
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar s) {
-            }
-
-            @Override
-            public void onStopTrackingTouch(SeekBar s) {
-                face.release();
-            }
-        });
+        com.newtube.mobile.ui.streamcloudmusic.MeeTuneCrossfadeControlView control =
+                new com.newtube.mobile.ui.streamcloudmusic.MeeTuneCrossfadeControlView(
+                        mActivity, StreamCloudMusic.crossfadeSeconds(mActivity));
+        control.setOnProgressChanged(seconds -> StreamCloudMusic.setCrossfadeSeconds(mActivity, seconds));
+        card.addView(control, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         note(R.string.streamcloud_music_crossfade_note);
         LinearLayout mix = card();
         tip(mix, R.drawable.ic_badge_mix, getString(R.string.streamcloud_music_automix), getString(R.string.streamcloud_music_automix_summary),
@@ -1606,51 +1552,12 @@ final class StreamCloudMusicSettings {
     private void balance() {
         LinearLayout card = card();
         card.setPadding(dp(16), dp(16), dp(16), dp(16));
-        LinearLayout labels = new LinearLayout(mActivity);
-        labels.setPadding(dp(8), 0, dp(8), 0);
-        TextView left = text(17, R.color.mobile_color_on_surface);
-        left.setText(R.string.streamcloud_music_eq_left);
-        TextView value = text(17, R.color.mobile_color_on_surface_secondary);
-        value.setGravity(Gravity.CENTER);
-        TextView right = text(17, R.color.mobile_color_on_surface);
-        right.setText(R.string.streamcloud_music_eq_right);
-        labels.addView(left);
-        labels.addView(value, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        labels.addView(right);
-        card.addView(labels);
-
-        GlassSlider slider = new GlassSlider(mActivity);
-        slider.setMax(200);
-        slider.setProgress(Math.round((StreamCloudMusicEq.balance(mActivity) + 1) * 100));
-        slider.setContentDescription(getString(R.string.streamcloud_music_eq_balance));
-        LinearLayout.LayoutParams sliderParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        sliderParams.topMargin = dp(6);
-        card.addView(slider, sliderParams);
-        Runnable show = () -> value.setText(String.format(Locale.US, "%.2f", (slider.getProgress() - 100) / 100f));
-        show.run();
-        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
-                if (!fromUser) {
-                    return;
-                }
-                if (progress != 100 && Math.abs(progress - 100) <= 3) { // the centre holds the thumb a little
-                    s.setProgress(100);
-                    Haptics.tick(s);
-                }
-                show.run();
-                StreamCloudMusicEq.setBalance(mActivity, (s.getProgress() - 100) / 100f);
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar s) {
-            }
-
-            @Override
-            public void onStopTrackingTouch(SeekBar s) {
-            }
-        });
+        int progress = Math.round((StreamCloudMusicEq.balance(mActivity) + 1) * 100);
+        com.newtube.mobile.ui.streamcloudmusic.MeeTuneBalanceControlView control =
+                new com.newtube.mobile.ui.streamcloudmusic.MeeTuneBalanceControlView(mActivity, progress);
+        control.setOnProgressChanged(value -> StreamCloudMusicEq.setBalance(mActivity, (value - 100) / 100f));
+        card.addView(control, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     // ------------------------------------------------------------------------------ StreamCloud Music settings look
