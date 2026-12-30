@@ -1388,7 +1388,7 @@ final class StreamCloudMusicSettings {
             header(R.string.streamcloud_music_eq_preset);
         com.newtube.mobile.ui.streamcloudmusic.MeeTuneEqSelectorView presets = presets();
             header(R.string.streamcloud_music_eq_bands);
-            BandSliders sliders = bands(presets);
+            com.newtube.mobile.ui.streamcloudmusic.MeeTuneBandSlidersView sliders = bands(presets);
             mPresetsPicked = index -> {
                 String[] names = mActivity.getResources().getStringArray(R.array.streamcloud_music_eq_presets);
                 if (index < names.length) {
@@ -1467,7 +1467,10 @@ final class StreamCloudMusicSettings {
     private void tone() {
         LinearLayout card = card();
         card.setPadding(0, 0, 0, 0);
-        TonePad pad = new TonePad(mActivity);
+        int toneX = StreamCloudMusicEq.toneX(mActivity);
+        int toneY = StreamCloudMusicEq.toneY(mActivity);
+        com.newtube.mobile.ui.streamcloudmusic.MeeTuneTonePadView pad =
+                new com.newtube.mobile.ui.streamcloudmusic.MeeTuneTonePadView(mActivity, toneX, toneY);
         LinearLayout.LayoutParams padParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(270));
         padParams.setMargins(dp(16), dp(16), dp(16), 0);
         card.addView(pad, padParams);
@@ -1476,16 +1479,11 @@ final class StreamCloudMusicSettings {
         readout.setGravity(Gravity.CENTER);
         readout.setPadding(0, dp(6), 0, dp(14));
         card.addView(readout);
-        Runnable show = () -> {
-            readout.setText(mActivity.getString(R.string.streamcloud_music_eq_tone_readout, signed(pad.mX), signed(pad.mY)));
-            pad.setContentDescription(mActivity.getString(R.string.streamcloud_music_eq_tone_desc, signed(pad.mX), signed(pad.mY)));
-        };
-        pad.set(StreamCloudMusicEq.toneX(mActivity), StreamCloudMusicEq.toneY(mActivity));
-        show.run();
-        pad.mMoved = () -> {
-            StreamCloudMusicEq.setTone(mActivity, pad.mX, pad.mY);
-            show.run();
-        };
+        readout.setText(mActivity.getString(R.string.streamcloud_music_eq_tone_readout, signed(toneX), signed(toneY)));
+        pad.setOnChanged((x, y) -> {
+            StreamCloudMusicEq.setTone(mActivity, x, y);
+            readout.setText(mActivity.getString(R.string.streamcloud_music_eq_tone_readout, signed(x), signed(y)));
+        });
 
         // Broad / Focused, ticked like a choice dialog's rows, inside the pad's card.
         boolean focused = StreamCloudMusicEq.isFocused(mActivity);
@@ -1518,19 +1516,22 @@ final class StreamCloudMusicSettings {
         }
     }
 
-    private BandSliders bands(com.newtube.mobile.ui.streamcloudmusic.MeeTuneEqSelectorView presets) {
+    private com.newtube.mobile.ui.streamcloudmusic.MeeTuneBandSlidersView bands(
+            com.newtube.mobile.ui.streamcloudmusic.MeeTuneEqSelectorView presets) {
         LinearLayout card = card();
         card.setPadding(0, 0, 0, 0);
-        BandSliders sliders = new BandSliders(mActivity, StreamCloudMusicEq.bands(mActivity));
+        com.newtube.mobile.ui.streamcloudmusic.MeeTuneBandSlidersView sliders =
+                new com.newtube.mobile.ui.streamcloudmusic.MeeTuneBandSlidersView(
+                        mActivity, StreamCloudMusicEq.bands(mActivity));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(270));
         params.setMargins(dp(8), dp(12), dp(8), dp(8));
         card.addView(sliders, params);
-        sliders.mChanged = done -> {
-            StreamCloudMusicEq.setBands(mActivity, sliders.mGains);
+        sliders.setOnChanged((gains, done) -> {
+            StreamCloudMusicEq.setBands(mActivity, gains);
             if (done) {
                 presets.setSelected(StreamCloudMusicEq.PRESETS.length);
             }
-        };
+        });
 
         card.addView(divider());
         TextView reset = text(16, R.color.mobile_color_on_surface);
