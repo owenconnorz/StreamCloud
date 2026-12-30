@@ -364,7 +364,7 @@ class StreamCloudMusicCore {
             List<StreamCloudMusicAdapter.Row> rows = null;
             MusicApi.HomePage[] first = {null};
             try {
-                rows = StreamCloudMusicAdapter.rows(home(app, first), false, true);
+                rows = StreamCloudMusicAdapter.rows(home(app, first), false, true, true);
             } catch (Exception ignored) {
                 // the page shows its retry
             }
@@ -406,7 +406,7 @@ class StreamCloudMusicCore {
                 try {
                     MusicApi.HomePage page = MusicApi.home(app, null, next);
                     shuffle(page.shelves);
-                    rows = StreamCloudMusicAdapter.rows(page.shelves, false, false);
+                    rows = StreamCloudMusicAdapter.rows(page.shelves, false, false, true);
                     next = page.next;
                 } catch (Exception e) {
                     return; // Home keeps what it has
@@ -546,7 +546,7 @@ class StreamCloudMusicCore {
             shelves.addAll(page.shelves);
         }
         shuffle(shelves);
-        return StreamCloudMusicAdapter.rows(shelves, false, true);
+        return StreamCloudMusicAdapter.rows(shelves, false, true, true);
     }
 
     static <T> void run(Activity owner, Task<T> task, Result<T> result) {
