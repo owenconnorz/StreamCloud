@@ -2372,7 +2372,9 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
                 if (inner != null) return inner;
             }
         }
-        return view.hasOnClickListeners() && view.findViewById(R.id.streamcloud_music_art) != null ? view : null;
+        boolean composeCard = view instanceof com.newtube.mobile.ui.streamcloudmusic.MeeTuneComposeRowView;
+        return (view.hasOnClickListeners() || composeCard)
+                && view.findViewById(R.id.streamcloud_music_art) != null ? view : null;
     }
 
     @Override
