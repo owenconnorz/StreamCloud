@@ -9,9 +9,7 @@ import android.view.ViewGroup;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.content.ContextCompat;
-import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -108,7 +106,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     private com.newtube.mobile.ui.streamcloudmusic.MeeTuneOfflineBadgeView mOfflineBadgeCompose;
     private com.newtube.mobile.ui.streamcloudmusic.MeeTuneAvatarView mAvatarCompose;
     private View mSearchGlass;
-    private EditText mSearchField;
+    private com.newtube.mobile.ui.streamcloudmusic.MeeTuneSearchFieldView mSearchField;
     private View mSettings;
     private View mSort;
     private View mTitleSpace;
@@ -152,7 +150,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         titleParent.addView(mTitle, titleIndex, titleParams);
         mBack = findViewById(R.id.streamcloud_music_back);
         mSearchGlass = findViewById(R.id.streamcloud_music_search_glass);
-        mSearchField = findViewById(R.id.streamcloud_music_search_field);
+        mSearchField = installSearchFieldCompose();
         mSettings = findViewById(R.id.streamcloud_music_settings);
         mSort = findViewById(R.id.streamcloud_music_sort);
         mTitleSpace = findViewById(R.id.streamcloud_music_title_space);
@@ -274,36 +272,19 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         mSuggestSongs = new StreamCloudMusicAdapter(this); // the songs, albums and artists YouTube Music suggests, under the words
         mSuggestions.setAdapter(new androidx.recyclerview.widget.ConcatAdapter(mTagAdapter, mSuggestSongs));
         // Tapping back into the field restores suggestions.
-        mSearchField.setOnFocusChangeListener((v, focused) -> {
+        mSearchField.setOnFocusChanged(focused -> {
             if (focused) loadSuggestions();
         });
-        mSearchField.addTextChangedListener(new android.text.TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(android.text.Editable s) {
-                clear.setVisibility(s.length() > 0 ? View.VISIBLE : View.GONE);
-                // One suggest call per burst of keys; an emptied field shows recent searches at once.
-                mSearchField.removeCallbacks(mSuggestReload);
-                if (s.length() == 0) {
-                    clearResults();
-                    loadSuggestions();
-                } else mSearchField.postDelayed(mSuggestReload, 200);
-            }
+        mSearchField.setOnTextChanged(value -> {
+            clear.setVisibility(value.length() > 0 ? View.VISIBLE : View.GONE);
+            // One suggest call per burst of keys; an emptied field shows recent searches at once.
+            mSearchField.removeCallbacks(mSuggestReload);
+            if (value.isEmpty()) {
+                clearResults();
+                loadSuggestions();
+            } else mSearchField.postDelayed(mSuggestReload, 200);
         });
-        mSearchField.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                search(v.getText().toString().trim());
-                return true;
-            }
-            return false;
-        });
+        mSearchField.setOnSearch(this::search);
 
         Menu menu = mNav.getMenu();
         menu.add(Menu.NONE, HOME, 0, R.string.streamcloud_music_home).setIcon(R.drawable.ic_nav_home);
@@ -540,11 +521,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
 
     /** The search field focused with the keyboard up; its focus brings up the suggestions. */
     private void typeSearch() {
-        mSearchField.requestFocus();
-        mSearchField.post(() -> { // once the field shows (it was gone off Search)
-            InputMethodManager input = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-            if (input != null) input.showSoftInput(mSearchField, InputMethodManager.SHOW_IMPLICIT);
-        });
+        mSearchField.requestInputFocus();
     }
 
     private com.newtube.mobile.ui.common.HapticSwipeRefreshLayout mSwipe;
@@ -556,7 +533,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     private final Runnable mSuggestReload = this::loadSuggestions;
 
     private void loadSuggestions() {
-        String query = mSearchField.getText().toString().trim();
+        String query = mSearchField.text().trim();
         int generation = ++mSuggestGeneration;
         StreamCloudMusic.run(this, () -> MusicApi.suggestions(this, query), (found, error) -> {
             if (generation != mSuggestGeneration) return;
@@ -571,7 +548,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
             mSuggestSongs.setRows(StreamCloudMusicAdapter.searchRows(songs));
             // Only while the field is typed in: a late answer never covers results searched since.
             boolean show = (!tags.isEmpty() || mSuggestSongs.getItemCount() > 0)
-                    && mSearchField.hasFocus() && mSearchGlass.getVisibility() == View.VISIBLE;
+                    && mSearchField.hasInputFocus() && mSearchGlass.getVisibility() == View.VISIBLE;
             mSuggestions.setVisibility(show ? View.VISIBLE : View.GONE);
         });
     }
@@ -582,7 +559,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         mSuggestGeneration++; // an answer on its way is moot now
         mSuggestions.setVisibility(View.GONE);
         hideKeyboard();
-        mSearchField.clearFocus();
+        mSearchField.clearInputFocus();
     }
 
     private void push(Page page) {
@@ -1304,10 +1281,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
                     android.content.res.ColorStateList.valueOf(active ? accent
                             : ContextCompat.getColor(this, R.color.mobile_color_primary)));
         }
-        if (mSearchField != null) {
-            mSearchField.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(
-                    active ? accent : ContextCompat.getColor(this, R.color.mobile_color_on_surface)));
-        }
+        if (mSearchField != null) mSearchField.setAccentColor(active ? accent : 0);
         ImageView clear = findViewById(R.id.streamcloud_music_search_clear);
         ImageView hum = findViewById(R.id.streamcloud_music_search_hum);
         if (clear != null) clear.setImageTintList(android.content.res.ColorStateList.valueOf(
@@ -1932,22 +1906,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     }
 
     private void popupRow(ViewGroup parent, String label, boolean checked, Runnable onClick) {
-        TextView row = new TextView(this);
-        row.setText(label);
-        row.setTextSize(16);
-        row.setTextColor(getColor(R.color.mobile_color_on_surface));
-        int h = StreamCloudMusicAdapter.dp(this, 20);
-        int v = StreamCloudMusicAdapter.dp(this, 14);
-        row.setPadding(h, v, h, v);
-        android.util.TypedValue ripple = new android.util.TypedValue();
-        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
-        row.setBackgroundResource(ripple.resourceId);
-        if (checked) {
-            android.graphics.drawable.Drawable tick = getDrawable(R.drawable.ic_mobile_check).mutate();
-            tick.setTint(getColor(R.color.mobile_color_on_surface));
-            row.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, tick, null);
-        }
-        row.setOnClickListener(x -> onClick.run());
+        View row = new com.newtube.mobile.ui.streamcloudmusic.MeeTunePopupRowView(this, label, checked, onClick);
         parent.addView(row, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
@@ -1998,19 +1957,14 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         for (com.liskovsoft.mediaserviceinterfaces.oauth.Account account : com.newtube.mobile.ui.signin.OneAccount.accounts()) {
             com.newtube.mobile.ui.signin.WebSignInState.Account web =
                     com.newtube.mobile.ui.signin.OneAccount.webFor(this, account);
-            View row = getLayoutInflater().inflate(R.layout.item_mobile_account_row, content, false);
-            ((TextView) row.findViewById(R.id.mobile_account_row_name)).setText(
-                    account.getName() != null ? account.getName() : account.getEmail());
-            TextView again = row.findViewById(R.id.mobile_account_row_email);
-            again.setText(R.string.mobile_accounts_sign_in_again); // signed in before one sign-in
-            again.setTextColor(com.google.android.material.color.MaterialColors.getColor(
-                    again, androidx.appcompat.R.attr.colorPrimary));
-            again.setVisibility(web == null ? View.VISIBLE : View.GONE);
+            String name = account.getName() != null ? account.getName() : account.getEmail();
+            String again = web == null ? getString(R.string.mobile_accounts_sign_in_again) : null;
+            int againColor = web == null ? com.google.android.material.color.MaterialColors.getColor(
+                    mSettings, androidx.appcompat.R.attr.colorPrimary) : 0;
             boolean ticked = web != null && web.slot == selected;
-            row.findViewById(R.id.mobile_account_row_check).setVisibility(ticked ? View.VISIBLE : View.INVISIBLE);
-            com.newtube.mobile.ui.signin.WebSignInSheet.loadAvatar(this,
-                    row.findViewById(R.id.mobile_account_row_avatar), account.getAvatarImageUrl());
-            row.setOnClickListener(v -> {
+            View row = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneAccountRowView(
+                    this, name, account.getAvatarImageUrl(), R.drawable.ic_mobile_account,
+                    again, againColor, ticked, () -> {
                 popup.dismiss();
                 if (web == null) { // signed in before one sign-in: sign in first
                     com.newtube.mobile.ui.signin.OneAccount.signInFirst(this, account);
@@ -2051,14 +2005,8 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     }
 
     private void accountMenuRow(ViewGroup parent, int icon, String label, Runnable onClick) {
-        View row = getLayoutInflater().inflate(R.layout.item_mobile_account_row, parent, false);
-        ImageView glyph = row.findViewById(R.id.mobile_account_row_avatar);
-        glyph.setImageResource(icon);
-        glyph.setScaleType(ImageView.ScaleType.CENTER);
-        glyph.setColorFilter(getColor(R.color.mobile_color_on_surface));
-        ((TextView) row.findViewById(R.id.mobile_account_row_name)).setText(label);
-        row.findViewById(R.id.mobile_account_row_email).setVisibility(View.GONE);
-        row.setOnClickListener(v -> onClick.run());
+        View row = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneAccountRowView(
+                this, label, null, icon, null, 0, false, onClick);
         parent.addView(row);
     }
 
@@ -2165,6 +2113,22 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         mAvatarCompose = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneAvatarView(this);
         mAvatarCompose.setId(R.id.streamcloud_music_account_avatar);
         parent.addView(mAvatarCompose, index, params);
+    }
+
+    private com.newtube.mobile.ui.streamcloudmusic.MeeTuneSearchFieldView installSearchFieldCompose() {
+        View legacy = findViewById(R.id.streamcloud_music_search_field);
+        ViewGroup parent = (ViewGroup) legacy.getParent();
+        int index = parent.indexOfChild(legacy);
+        ViewGroup.LayoutParams params = legacy.getLayoutParams();
+        int visibility = legacy.getVisibility();
+        legacy.setId(View.NO_ID);
+        parent.removeViewAt(index);
+        com.newtube.mobile.ui.streamcloudmusic.MeeTuneSearchFieldView compose =
+                new com.newtube.mobile.ui.streamcloudmusic.MeeTuneSearchFieldView(this);
+        compose.setId(R.id.streamcloud_music_search_field);
+        compose.setVisibility(visibility);
+        parent.addView(compose, index, params);
+        return compose;
     }
 
     private void installHeaderIcons() {
