@@ -1,3 +1,28 @@
+## Release update — Changes since V2881
+
+### Movies and TV playback
+- **Resume saved progress** — Continue Watching offers Resume when a movie or episode has saved progress, and playback returns to that position.
+- **Reuse the last source** — remember the most recently selected movie or episode source for the next playback.
+- **Visible buffering progress** — show buffering status and progress without covering the player with the “You’re watching” poster.
+- **Updated Preview screen** — redesigned the in-player Preview view and aligned mobile preview cards with TV; mobile seek previews also match the TV presentation.
+
+### Nuvio
+- **QR sign-in on TV** — a phone already signed in to Nuvio can scan the TV's generated QR code to approve sign-in.
+- **Profile-based playback progress** — save movie and cast playback progress to the active profile for later resumption.
+
+### Music
+- **MeeTune mobile Music** — route phone Music to the bundled mobile experience and keep **YT Music** as the source-picker label for that mobile source.
+- **Shared Spotify login** — let the bundled Spotify plugin use the account connected from Music settings.
+- **Shared YouTube sign-in** — keep the phone's Google account consistent between embedded YouTube and Music.
+- **Updated Music playback and casting** — add the TV Music experience and improve remote controls, Sonos playback, and phone/watch handoff.
+- **Compose Music Home pilot** — move the mobile Music Home screen into a Compose-hosted screen while retaining the current playback flow.
+
+### Android TV
+- **Clearer hero and navigation layout** — centre the profile and navigation controls while keeping the clock visible, and move featured-title details clear of the top bar.
+
+### Validation
+- The release is published only after the mobile build and unit tests, Android TV build, and Wear OS build succeed.
+
 ## Release update — Changes since V2878
 
 ### Android TV
