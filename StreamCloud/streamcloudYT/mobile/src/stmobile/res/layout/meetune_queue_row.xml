@@ -68,14 +68,12 @@
 
     </LinearLayout>
 
-    <view
-        class="com.newtube.mobile.ui.playback.StreamCloudMusicPlayerSkinBase$EqBars"
+    <com.newtube.mobile.ui.playback.MeeTunePlayerEqBarsView
         android:id="@+id/streamcloud_music_queue_bars"
         android:layout_width="30dp"
         android:layout_height="32dp"
         android:layout_marginStart="4dp"
         android:layout_marginEnd="-6dp"
-        android:padding="6dp"
         android:visibility="gone" />
 
     <ImageView

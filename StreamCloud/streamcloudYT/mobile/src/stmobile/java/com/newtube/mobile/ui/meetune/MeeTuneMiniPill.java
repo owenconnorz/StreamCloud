@@ -3,13 +3,10 @@ package com.newtube.mobile.ui.streamcloudmusic;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.graphics.Bitmap;
-import android.graphics.Outline;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
 import android.view.ViewTreeObserver;
-import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -45,20 +42,18 @@ class StreamCloudMusicMiniPillBase {
     private final View mNavGlass;
     private final BottomNavigationView mNav;
     private final RecyclerView mList;
-    private final ImageView mArt;
+    private final MeeTuneMiniPillContentView mPillContent;
+    private final MeeTuneMiniArtView mArt;
     private final MeeTuneMiniTitleView mTitle;
     private final MeeTuneMiniArtistView mArtist;
     private final KaraokeChip mKaraoke;
-    private final ImageView mPlay;
-    private final View mNext;
+    private final MeeTuneMiniPlayButtonView mPlay;
+    private final MeeTuneMiniLikeButtonView mNext;
     private final View mTabIcon;
     private final View mSearchIcon;
     private final int mListPad;
     private final int mDp;
-    private final ProgressRing mRing;
     private Boolean mShownPlaying;
-    @Nullable
-    private android.animation.ValueAnimator mMorph;
     /** The ring follows the song four times a second while the pill shows. */
     private final Runnable mTick = new Runnable() {
         @Override
@@ -68,7 +63,7 @@ class StreamCloudMusicMiniPillBase {
             long duration = player.getDuration();
             // Live: a full ring, as the player's bar (its window grows each refresh: a ring crept and snapped back).
             float level = player.isCurrentMediaItemLive() ? 1f : duration > 0 ? player.getCurrentPosition() / (float) duration : 0f;
-            mRing.setLevel(level, player.getPlayWhenReady());
+            mPlay.setLevel(level);
             mPill.postDelayed(this, 250);
         }
     };
@@ -114,14 +109,16 @@ class StreamCloudMusicMiniPillBase {
         mNav = nav;
         mList = list;
         mPill = activity.findViewById(R.id.streamcloud_music_mini);
+        mPillContent = activity.findViewById(R.id.streamcloud_music_mini_content);
         mTab = activity.findViewById(R.id.streamcloud_music_mini_tab);
         mSearch = activity.findViewById(R.id.streamcloud_music_search_dock);
-        mArt = activity.findViewById(R.id.streamcloud_music_mini_art);
-        mTitle = activity.findViewById(R.id.streamcloud_music_mini_title);
-        mArtist = activity.findViewById(R.id.streamcloud_music_mini_artist);
-        mKaraoke = activity.findViewById(R.id.streamcloud_music_mini_karaoke);
-        mPlay = activity.findViewById(R.id.streamcloud_music_mini_play);
-        mNext = activity.findViewById(R.id.streamcloud_music_mini_next);
+        mArt = mPillContent.artView();
+        mArt.setOnImageLoadedListener(this::syncArtAccent);
+        mTitle = mPillContent.titleView();
+        mArtist = mPillContent.artistView();
+        mKaraoke = mPillContent.karaokeView();
+        mPlay = mPillContent.playView();
+        mNext = mPillContent.likeView();
         mTabIcon = activity.findViewById(R.id.streamcloud_music_mini_tab_icon);
         mSearchIcon = activity.findViewById(R.id.streamcloud_music_search_dock_icon);
         // The heart: likes the song on YouTube Music, as the player's own (mNext's place, once Next).
@@ -135,32 +132,9 @@ class StreamCloudMusicMiniPillBase {
         mKaraoke.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (mFoldTo > 0f && !chipFitsFolded()) fold(false);
         });
-        mRing = new ProgressRing(mDp, androidx.core.content.ContextCompat.getColor(activity, R.color.mobile_color_on_surface));
-        // The ring is the background (a foreground is cut to the padding and clipped the glow). No press
-        // ripple: as a foreground it was a grey box; a tap blooms the ring's glow instead (pulse()).
-        mPlay.setBackground(mRing);
-        mArt.setOutlineProvider(new ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), 8 * mDp);
-            }
-        });
-        mArt.setClipToOutline(true);
-        // The cover and, for a video song, its picture over it, in one rounded holder in the cover's place.
-        android.widget.FrameLayout holder = new android.widget.FrameLayout(activity);
-        android.view.ViewGroup row = (android.view.ViewGroup) mArt.getParent();
-        int at = row.indexOfChild(mArt);
-        android.view.ViewGroup.LayoutParams params = mArt.getLayoutParams();
-        row.removeView(mArt);
-        holder.addView(mArt, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        mArtVideo = new android.view.TextureView(activity);
-        mArtVideo.setVisibility(View.GONE);
-        holder.addView(mArtVideo, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        holder.setOutlineProvider(mArt.getOutlineProvider());
-        holder.setClipToOutline(true);
-        row.addView(holder, at, params);
+        mArtVideo = mPillContent.videoView();
 
-        mSwipe = new SwipeSkip(((ViewGroup) mPill).getChildAt(0));
+        mSwipe = new SwipeSkip(mPillContent);
         mPill.setOnTouchListener(mSwipe);
         mPlay.setOnTouchListener(mSwipe); // a swipe that starts on the buttons skips too
         mNext.setOnTouchListener(mSwipe);
@@ -265,6 +239,7 @@ class StreamCloudMusicMiniPillBase {
         StreamCloudMusic.setPill(null, null, null);
         if (mPlayer != null) mPlayer.removeListener(mListener);
         mPlayer = null;
+        mArt.setOnImageLoadedListener(null);
         clearThemeTarget();
     }
 
@@ -386,7 +361,7 @@ class StreamCloudMusicMiniPillBase {
         // The Music and video pills differ slightly in size, so a hard swap used to jump.
         float own = carried ? StreamCloudMusic.handoff(shown) : 1f;
         mArt.setAlpha(own);
-        ((View) mTitle.getParent()).setAlpha(own);
+        mPillContent.setTextAlpha(own);
     }
 
     /** The flight is over: the pill's own cover and name take over from the player's. */
@@ -396,23 +371,22 @@ class StreamCloudMusicMiniPillBase {
         mPill.setAlpha(1f);
         mPill.setTranslationY(0f);
         mArt.setAlpha(1f);
-        ((View) mTitle.getParent()).setAlpha(1f);
+        mPillContent.setTextAlpha(1f);
     }
 
     private void showLike() {
-        ((ImageView) mNext).setImageResource(StreamCloudMusic.liked(mVideoId)
-                ? R.drawable.ic_streamcloud_music_heart_filled : R.drawable.ic_streamcloud_music_heart);
+        mNext.setLiked(StreamCloudMusic.liked(mVideoId));
     }
 
     private void fill(Video video, boolean playing) {
         if (!Objects.equals(video.videoId, mVideoId)) {
-            if (mVideoId != null && mPill.isShown()) mRing.lap();
+            if (mVideoId != null && mPill.isShown()) mPlay.lap();
             mVideoId = video.videoId;
             mVideo = video;
             showLike();
             if (StreamCloudMusic.miniLike(mActivity)) StreamCloudMusic.checkLike(mActivity, mVideoId, this::showLike);
         }
-        if (StreamCloudMusic.miniLike(mActivity) == (mNext.getVisibility() == View.GONE)) place();
+        if (StreamCloudMusic.miniLike(mActivity) != mPillContent.isLikeEnabled()) place();
         boolean changed = !Objects.equals(mTitleText, video.title);
         mTitleText = video.title;
         mTitle.setText(video.title);
@@ -421,7 +395,9 @@ class StreamCloudMusicMiniPillBase {
         String art = StreamCloudMusic.art(video);
         if (!Objects.equals(art, mArtUrl)) {
             mArtUrl = art;
-            Glide.with(mArt).load(art).into(mArt);
+            mRingArt = null;
+            mPlay.setColor(0);
+            mArt.setImageUrl(art);
         }
         syncDynamicTheme(art, false);
         if (mShownPlaying == null || mShownPlaying == playing || !mPill.isShown()) {
@@ -430,14 +406,18 @@ class StreamCloudMusicMiniPillBase {
             morph(playing);
         }
         mShownPlaying = playing;
+        syncArtAccent();
+        mPill.removeCallbacks(mTick);
+        mPill.post(mTick);
+    }
+
+    private void syncArtAccent() {
         android.graphics.drawable.Drawable cover = mArt.getDrawable();
         if (cover != null && cover != mRingArt && cover.getIntrinsicWidth() > 0) { // the ring glows in the cover's colour
             mRingArt = cover;
             int accent = com.newtube.mobile.ui.playback.StreamCloudMusicPlayerSkin.accent(cover);
-            mRing.setColor(accent == 0xFFF2F2F2 ? 0 : accent); // a grey cover: the theme's own ink
+            mPlay.setColor(accent == 0xFFF2F2F2 ? 0 : accent); // a grey cover: the theme's own ink
         }
-        mPill.removeCallbacks(mTick);
-        mPill.post(mTick);
     }
 
     /**
@@ -446,202 +426,12 @@ class StreamCloudMusicMiniPillBase {
      */
     /** The play/pause icon on a ScaleDrawable, so a morph can shrink the icon and leave the ring be. */
     private void setIcon(boolean playing) {
-        mPlay.setImageDrawable(new android.graphics.drawable.ScaleDrawable(
-                androidx.core.content.ContextCompat.getDrawable(mActivity,
-                        playing ? R.drawable.ic_streamcloud_music_pause : R.drawable.ic_streamcloud_music_play),
-                android.view.Gravity.CENTER, 1f, 1f));
-        mPlay.setImageLevel(10000);
-        mPlay.setImageAlpha(255);
+        mPlay.setPlaying(playing, false);
     }
 
     /** Play/pause: the icon fades down small, swaps, and grows back while the ring's glow blooms. */
     private void morph(boolean playing) {
-        if (mMorph != null) mMorph.cancel();
-        mRing.pulse(playing);
-        boolean[] swapped = {false};
-        mMorph = android.animation.ValueAnimator.ofFloat(0f, 1f);
-        mMorph.setDuration(380);
-        mMorph.addUpdateListener(a -> {
-            float t = (float) a.getAnimatedValue();
-            float size;
-            float alpha;
-            if (t < 0.3f) {
-                float d = t / 0.3f;
-                size = 1f - 0.45f * d;
-                alpha = 1f - d;
-            } else {
-                if (!swapped[0]) {
-                    swapped[0] = true;
-                    setIcon(playing);
-                }
-                float u = (t - 0.3f) / 0.7f;
-                u = 1f - (1f - u) * (1f - u) * (1f - u); // ease out
-                size = 0.55f + 0.45f * u;
-                alpha = u;
-            }
-            mPlay.setImageLevel(Math.round(10000 * size));
-            mPlay.setImageAlpha(Math.round(255 * alpha));
-        });
-        mMorph.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationCancel(android.animation.Animator animation) {
-                setIcon(playing);
-            }
-        });
-        mMorph.start();
-    }
-
-    public static final class ProgressRing extends android.graphics.drawable.Drawable {
-        private final android.graphics.Paint mPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.RectF mOval = new android.graphics.RectF();
-        private final int mDp;
-        private final int mInk;
-        private int mColor;
-        private float mLevel;
-        private boolean mPlaying;
-        /** Paused dims the glow; it eases between the two on a tap. */
-        private float mGlow = 1f;
-        /** A tap's bloom, 0..1 while it runs. */
-        private float mPulse;
-        private android.animation.ValueAnimator mPulseAnim;
-        /** A song change's lap, 0..1 while it runs, -1 when none: see {@link #lap}. */
-        private float mLap = -1f;
-        private float mLapFrom;
-        @Nullable
-        private android.animation.ValueAnimator mLapAnim;
-
-        public ProgressRing(int dp, int ink) {
-            mDp = dp;
-            mInk = ink;
-            mColor = ink;
-            mPaint.setStyle(android.graphics.Paint.Style.STROKE);
-            mPaint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
-        }
-
-        public void setColor(int accent) {
-            mColor = accent == 0 ? mInk : accent;
-            invalidateSelf();
-        }
-
-        public void setLevel(float level, boolean playing) {
-            level = Math.max(0f, Math.min(1f, level));
-            if (Math.abs(level - mLevel) < 0.0005f && playing == mPlaying) return;
-            mLevel = level;
-            mPlaying = playing;
-            if (mPulseAnim == null || !mPulseAnim.isRunning()) mGlow = playing ? 1f : 0.55f;
-            invalidateSelf();
-        }
-
-        /**
-         * The song changed: the arc runs on round the rest of the circle while its tail chases it,
-         * and they meet at the top; the new song's progress grows from there.
-         */
-        void lap() {
-            if (mLapAnim != null) mLapAnim.cancel();
-            mLapFrom = mLap >= 0f ? 0f : 360f * mLevel;
-            mLapAnim = android.animation.ValueAnimator.ofFloat(0f, 1f);
-            mLapAnim.setDuration(700);
-            mLapAnim.setInterpolator(new android.view.animation.LinearInterpolator());
-            mLapAnim.addUpdateListener(a -> {
-                mLap = (float) a.getAnimatedValue();
-                invalidateSelf();
-            });
-            mLapAnim.addListener(new android.animation.AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(android.animation.Animator animation) {
-                    mLap = -1f;
-                    invalidateSelf();
-                }
-            });
-            mLapAnim.start();
-        }
-
-        /** A soft glow in the cover's colour swells out of the ring and fades, with a ring of light. */
-        void pulse(boolean playing) {
-            if (mPulseAnim != null) mPulseAnim.cancel();
-            float from = mGlow;
-            float to = playing ? 1f : 0.55f;
-            mPulseAnim = android.animation.ValueAnimator.ofFloat(0f, 1f);
-            mPulseAnim.setDuration(560);
-            mPulseAnim.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
-            mPulseAnim.addUpdateListener(a -> {
-                mPulse = (float) a.getAnimatedValue();
-                mGlow = from + (to - from) * mPulse;
-                invalidateSelf();
-            });
-            mPulseAnim.addListener(new android.animation.AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(android.animation.Animator animation) {
-                    mPulse = 0f;
-                    invalidateSelf();
-                }
-            });
-            mPulseAnim.start();
-        }
-
-        @Override
-        public void draw(@androidx.annotation.NonNull android.graphics.Canvas canvas) {
-            android.graphics.Rect b = getBounds();
-            float r = Math.min(b.width(), b.height()) / 2f - 5.5f * mDp; // the glow and the head's halo stay inside
-            float cx = b.exactCenterX(), cy = b.exactCenterY();
-            mOval.set(cx - r, cy - r, cx + r, cy + r);
-            int rgb = mColor & 0x00FFFFFF;
-            if (mPulse > 0f && mPulse < 1f) {
-                float fade = (1f - mPulse) * (1f - mPulse);
-                float edge = Math.min(b.width(), b.height()) / 2f;
-                float bloom = Math.min(edge, r * (0.55f + 0.75f * mPulse));
-                int core = Math.round(0x80 * fade);
-                mPaint.setStyle(android.graphics.Paint.Style.FILL);
-                mPaint.setShader(new android.graphics.RadialGradient(cx, cy, bloom,
-                        new int[] {rgb | (core << 24), rgb | ((core * 2 / 5) << 24), rgb},
-                        new float[] {0f, 0.55f, 1f}, android.graphics.Shader.TileMode.CLAMP));
-                mPaint.setColor(0xFFFFFFFF);
-                canvas.drawCircle(cx, cy, bloom, mPaint);
-                mPaint.setShader(null);
-                mPaint.setStyle(android.graphics.Paint.Style.STROKE);
-                mPaint.setStrokeWidth(3f * mDp * (1f - mPulse));
-                mPaint.setColor(rgb | (Math.round(0xCC * (1f - mPulse)) << 24));
-                canvas.drawCircle(cx, cy, Math.min(edge - 2f * mDp, r * (1f + 0.22f * mPulse)), mPaint);
-            }
-            mPaint.setStyle(android.graphics.Paint.Style.STROKE);
-            mPaint.setStrokeWidth(2f * mDp);
-            mPaint.setColor((mInk & 0x00FFFFFF) | 0x1F000000);
-            canvas.drawOval(mOval, mPaint);
-            float tail = 0f, head = 360f * mLevel, glow = mGlow; // paused: the glow dims, the progress stays
-            if (mLap >= 0f) {
-                float t = mLap;
-                head = mLapFrom + (360f - mLapFrom) * (1f - (1f - t) * (1f - t) * (1f - t));
-                tail = 360f * t * t * t;
-                glow = 1f;
-            }
-            if (head - tail <= 0.5f) return;
-            mPaint.setStrokeWidth(6f * mDp);
-            mPaint.setColor(rgb | (Math.round(0x38 * glow) << 24));
-            canvas.drawArc(mOval, tail - 90f, head - tail, false, mPaint);
-            mPaint.setStrokeWidth(2f * mDp);
-            mPaint.setColor(rgb | (Math.round(0xF2 * glow) << 24));
-            canvas.drawArc(mOval, tail - 90f, head - tail, false, mPaint);
-            double a = Math.toRadians(head - 90f);
-            float hx = cx + (float) (r * Math.cos(a)), hy = cy + (float) (r * Math.sin(a));
-            mPaint.setStyle(android.graphics.Paint.Style.FILL);
-            mPaint.setColor(rgb | (Math.round(0x40 * glow) << 24));
-            canvas.drawCircle(hx, hy, 4.5f * mDp, mPaint);
-            mPaint.setColor(rgb | (Math.round(0xFF * glow) << 24));
-            canvas.drawCircle(hx, hy, 2.2f * mDp, mPaint);
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-        }
-
-        @Override
-        public void setColorFilter(@Nullable android.graphics.ColorFilter filter) {
-        }
-
-        @Override
-        public int getOpacity() {
-            return android.graphics.PixelFormat.TRANSLUCENT;
-        }
+        mPlay.setPlaying(playing, true);
     }
 
     private boolean refresh() {
@@ -655,7 +445,7 @@ class StreamCloudMusicMiniPillBase {
                 mResuming = true;
                 fill(StreamCloudMusic.resumeVideo(saved), false);
                 long duration = saved.optLong("dur");
-                mRing.setLevel(duration > 0 ? saved.optLong("pos") / (float) duration : 0f, false);
+                mPlay.setLevel(duration > 0 ? saved.optLong("pos") / (float) duration : 0f);
                 if (mPill.getVisibility() != View.VISIBLE) {
                     mPill.setTranslationX(0f);
                     mPill.setVisibility(View.VISIBLE);
@@ -737,6 +527,9 @@ class StreamCloudMusicMiniPillBase {
         View parent = (View) mNavGlass.getParent();
         if (mNavGlass.getHeight() == 0 || parent.getWidth() == 0) return;
         float f = mFold;
+        mPillContent.setFoldProgress(f);
+        boolean showLike = StreamCloudMusic.miniLike(mActivity);
+        mPillContent.setLikeEnabled(showLike);
         int size = 56 * mDp;
         int gap = 8 * mDp;
         int left = mNavGlass.getLeft();
@@ -792,15 +585,7 @@ class StreamCloudMusicMiniPillBase {
             mNext.setRenderEffect(blur < 0.5f ? null
                     : android.graphics.RenderEffect.createBlurEffect(blur, blur, android.graphics.Shader.TileMode.DECAL));
         }
-        android.view.ViewGroup.MarginLayoutParams next = (android.view.ViewGroup.MarginLayoutParams) mNext.getLayoutParams();
-        // Its real width: mDp is a dp rounded to whole pixels (3 on a 2.5 or 2.75 screen), and 44 of
-        // those pulled pause past the pill's padding, its ring against the rounded end (#516).
-        int room = -Math.round(StreamCloudMusicAdapter.dp(mActivity, 44) * f);
-        if (next.getMarginStart() != room) {
-            next.setMarginStart(room);
-            mNext.setLayoutParams(next);
-        }
-        mNext.setVisibility(!StreamCloudMusic.miniLike(mActivity) ? View.GONE
+        mNext.setVisibility(!showLike ? View.GONE
                 : gone >= 1f ? View.INVISIBLE : View.VISIBLE); // its taps stop once it has faded
     }
 

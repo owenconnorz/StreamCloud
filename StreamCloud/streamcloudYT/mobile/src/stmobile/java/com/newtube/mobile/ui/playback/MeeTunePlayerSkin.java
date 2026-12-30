@@ -20,7 +20,6 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
@@ -112,14 +111,14 @@ class StreamCloudMusicPlayerSkinBase {
     private final StreamCloudMusicPulse mPulse;
     private final ImageView mArt;
     private final TextView mFormat;
-    private final TextView mTitle;
-    private final TextView mArtist;
+    private final com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayerMainTitleView mTitle;
+    private final com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayerMainArtistView mArtist;
     private final ImageView mLike;
-    private final SeekBar mSeek;
-    private final TextView mElapsed;
-    private final TextView mRemaining;
-    private final ImageView mPlay;
-    private final SeekBar mVolume;
+    private final MeeTunePlayerSeekBarView mSeek;
+    private final com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayerTimeView mElapsed;
+    private final com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayerRemainingTimeView mRemaining;
+    private final com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayButtonView mPlay;
+    private final MeeTunePlayerVolumeBarView mVolume;
     private final AudioManager mAudio;
     private boolean mSeeking;
     private static final int NORMAL = 0;
@@ -140,11 +139,12 @@ class StreamCloudMusicPlayerSkinBase {
     private final View mControlsColumn;
     private final View mTitleRow;
     private final View mLineRow;
-    private final TextView mLine;
-    private final ScrollView mLyricsScroll;
-    private final LinearLayout mLyricLines;
-    private final ImageView mHeadLike;
-    private final ImageView mHeadMore;
+    private final com.newtube.mobile.ui.streamcloudmusic.MeeTuneSungLineView mLine;
+    private final MeeTuneLyricsView mLyricsScroll;
+    private final com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayerHeaderTitleView mHeadTitle;
+    private final com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayerHeaderArtistView mHeadArtist;
+    private final com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayerHeaderIconView mHeadLike;
+    private final com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayerHeaderIconView mHeadMore;
     private final ImageView mLyricsButton;
     private android.graphics.drawable.Drawable mLyricsButtonBg;
     /** Customize's Glacier player style: the same page restyled once, at build (applyGlacier). */
@@ -268,7 +268,7 @@ class StreamCloudMusicPlayerSkinBase {
         mArtist = mRoot.findViewById(R.id.streamcloud_music_player_artist);
         mLike = mRoot.findViewById(R.id.streamcloud_music_player_like);
         mSeek = mRoot.findViewById(R.id.streamcloud_music_player_seek);
-        ((GlowSeek) mSeek).setPictureThumb(true); // MeeTune's own seek bar picture, when one is picked
+        mSeek.setPictureThumb(true); // MeeTune's own seek bar picture, when one is picked
         mElapsed = mRoot.findViewById(R.id.streamcloud_music_player_elapsed);
         mRemaining = mRoot.findViewById(R.id.streamcloud_music_player_remaining);
         mPlay = mRoot.findViewById(R.id.streamcloud_music_player_play);
@@ -281,7 +281,8 @@ class StreamCloudMusicPlayerSkinBase {
         mLineRipple = mLineRow.getBackground();
         mLine = mRoot.findViewById(R.id.streamcloud_music_player_line);
         mLyricsScroll = mRoot.findViewById(R.id.streamcloud_music_player_lyrics_scroll);
-        mLyricLines = mRoot.findViewById(R.id.streamcloud_music_player_lyrics_lines);
+        mHeadTitle = mRoot.findViewById(R.id.streamcloud_music_player_head_title);
+        mHeadArtist = mRoot.findViewById(R.id.streamcloud_music_player_head_artist);
         mHeadLike = mRoot.findViewById(R.id.streamcloud_music_player_head_like);
         mHeadMore = mRoot.findViewById(R.id.streamcloud_music_player_head_more);
         mLyricsButton = mRoot.findViewById(R.id.streamcloud_music_player_lyrics);
@@ -298,15 +299,7 @@ class StreamCloudMusicPlayerSkinBase {
             if (mMode == GAMES) backFromGames();
             else setMode(NORMAL);
         });
-        mQueueSearch.addTextChangedListener(new android.text.TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
-
-            @Override public void afterTextChanged(android.text.Editable s) {
-                refreshQueue();
-            }
-        });
+        mQueueSearch.setOnQueryChangeListener(query -> refreshQueue());
 
         mBg.setScaleX(1.3f);
         mBg.setScaleY(1.3f);
@@ -432,7 +425,6 @@ class StreamCloudMusicPlayerSkinBase {
         });
         bounce(mRoot.findViewById(R.id.streamcloud_music_player_previous), this::playPrevious);
         bounce(mRoot.findViewById(R.id.streamcloud_music_player_next), this::playNext);
-        glassPress(mPlay);
         for (int id : new int[] {R.id.streamcloud_music_player_previous, R.id.streamcloud_music_player_next}) {
             mRoot.findViewById(id).setBackground(null); // no splash: their arrows' slide is the feedback
         }
@@ -463,11 +455,9 @@ class StreamCloudMusicPlayerSkinBase {
             if (host instanceof ComponentActivity) openGames((ComponentActivity) host);
         });
         mRoot.findViewById(R.id.streamcloud_music_player_focus).setOnClickListener(v -> setFocus(!mFocus));
-        mLyricLines.setOnClickListener(v -> setMode(mMode == FULL ? LYRICS : FULL)); // a tap: the whole page, and back
-        mLyricsScroll.setOnTouchListener((v, event) -> {
-            mTouchedAt = android.os.SystemClock.uptimeMillis(); // reading ahead: the sung line waits
-            return false;
-        });
+        mLyricsScroll.setOnBackgroundClickListener(() -> setMode(mMode == FULL ? LYRICS : FULL));
+        mLyricsScroll.setOnUserTouchListener(() ->
+                mTouchedAt = android.os.SystemClock.uptimeMillis()); // reading ahead: the sung line waits
         bounce(mRoot.findViewById(R.id.streamcloud_music_player_cast), mControls::cast);
         bounce(mRoot.findViewById(R.id.streamcloud_music_player_comments), mControls::comments);
         bounce(mRoot.findViewById(R.id.streamcloud_music_player_queue), () -> setMode(mMode == QUEUE ? NORMAL : QUEUE));
@@ -489,25 +479,25 @@ class StreamCloudMusicPlayerSkinBase {
                     }).start();
         });
 
-        mRemaining.setOnClickListener(v -> { // the song's whole length for 10 s; a tap while it shows: the countdown
+        mRemaining.setOnTimeClickListener(() -> { // the song's whole length for 10 s; a tap while it shows: the countdown
             long now = android.os.SystemClock.uptimeMillis();
             mShowTotalUntil = now < mShowTotalUntil ? 0 : now + 10_000;
             showTimes(mControls.position(), mControls.duration());
         });
         mSeek.setMax(1000);
-        mSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        mSeek.setOnValueChangeListener(new MeeTunePlayerSeekBarView.OnValueChangeListener() {
             @Override
-            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+            public void onProgressChanged(MeeTunePlayerSeekBarView bar, int progress, boolean fromUser) {
                 if (fromUser) showTimes(progress * mControls.duration() / 1000, mControls.duration());
             }
 
             @Override
-            public void onStartTrackingTouch(SeekBar bar) {
+            public void onStartTrackingTouch(MeeTunePlayerSeekBarView bar) {
                 mSeeking = true;
             }
 
             @Override
-            public void onStopTrackingTouch(SeekBar bar) {
+            public void onStopTrackingTouch(MeeTunePlayerSeekBarView bar) {
                 mSeeking = false;
                 long duration = mControls.duration();
                 if (duration > 0) mControls.seek(bar.getProgress() * duration / 1000);
@@ -516,9 +506,9 @@ class StreamCloudMusicPlayerSkinBase {
         if (mAudio != null) {
             // Fine-grained under the finger; the phone's volume only moves when a whole step is crossed.
             mVolume.setMax(mAudio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * VOLUME_FINE);
-            mVolume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            mVolume.setOnValueChangeListener(new MeeTunePlayerSeekBarView.OnValueChangeListener() {
                 @Override
-                public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                public void onProgressChanged(MeeTunePlayerSeekBarView bar, int progress, boolean fromUser) {
                     int step = Math.round((float) progress / VOLUME_FINE);
                     if (fromUser && step != mAudio.getStreamVolume(AudioManager.STREAM_MUSIC)) {
                         mAudio.setStreamVolume(AudioManager.STREAM_MUSIC, step, 0);
@@ -528,9 +518,9 @@ class StreamCloudMusicPlayerSkinBase {
                     mFeltVolume = step;
                 }
 
-                @Override public void onStartTrackingTouch(SeekBar bar) { }
+                @Override public void onStartTrackingTouch(MeeTunePlayerSeekBarView bar) { }
 
-                @Override public void onStopTrackingTouch(SeekBar bar) { }
+                @Override public void onStopTrackingTouch(MeeTunePlayerSeekBarView bar) { }
             });
         }
         initCanvas();
@@ -1234,79 +1224,6 @@ class StreamCloudMusicPlayerSkinBase {
     /** How much of a cover one hue must colour (in votes per pixel) to be its accent. */
     static final float MIN_COLOUR_SHARE = 0.06f;
 
-    /** Five bars glowing in the cover's colour, moving to the song's own sound, resting low while it is paused. */
-    public static final class EqBars extends View {
-        private final com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicBars mBars = new com.newtube.mobile.ui.streamcloudmusic.StreamCloudMusicBars(5);
-        private static final float[] REST = {0.3f, 0.55f, 0.8f, 0.55f, 0.3f};
-        private final Paint mBar = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.RectF mRect = new android.graphics.RectF();
-        private boolean mPlaying;
-        private float mMotion; // 0 resting .. 1 dancing, eased between
-
-        public EqBars(Context context, AttributeSet attrs) {
-            super(context, attrs);
-            mBar.setColor(0xFF5BE38A);
-            mBar.setShadowLayer(6 * getResources().getDisplayMetrics().density, 0, 0, 0xCC5BE38A); // the glow
-            // A shadow on shapes needs software before Android 9; after, a software layer redrawn every
-            // frame cost the whole player a frame's worth of GPU, menu pop-ins included.
-            if (Build.VERSION.SDK_INT < 28) setLayerType(LAYER_TYPE_SOFTWARE, null);
-        }
-
-        @Override
-        public void onWindowFocusChanged(boolean hasFocus) {
-            super.onWindowFocusChanged(hasFocus);
-            invalidate(); // a menu took the focus (the bars rest under it) or gave it back
-        }
-
-        /** The bars and their glow take {@code color}, easing over from the old one. */
-        void setColor(int color) {
-            int from = mBar.getColor();
-            if (from == color) return;
-            if (!isAttachedToWindow()) { // not shown yet: nothing to ease from
-                mBar.setColor(color);
-                mBar.setShadowLayer(6 * getResources().getDisplayMetrics().density, 0, 0, (color & 0x00FFFFFF) | 0xCC000000);
-                return;
-            }
-            android.animation.ValueAnimator shift = android.animation.ValueAnimator.ofArgb(from, color).setDuration(600);
-            shift.addUpdateListener(a -> {
-                int c = (int) a.getAnimatedValue();
-                mBar.setColor(c);
-                mBar.setShadowLayer(6 * getResources().getDisplayMetrics().density, 0, 0, (c & 0x00FFFFFF) | 0xCC000000);
-                invalidate();
-            });
-            shift.start();
-        }
-
-        void setPlaying(boolean playing) {
-            if (playing == mPlaying) return;
-            mPlaying = playing;
-            invalidate();
-        }
-
-        @Override
-        protected void onDraw(android.graphics.Canvas canvas) {
-            // Under a menu or sheet the bars rest, so the player stops redrawing while it pops in.
-            boolean moving = mPlaying && hasWindowFocus();
-            mMotion = Math.max(0f, Math.min(1f, mMotion + (moving ? 0.08f : -0.06f)));
-            // MEETUNE: drawn inside the padding, which holds the glow; at the edge it was cut square.
-            canvas.save();
-            canvas.translate(getPaddingLeft(), getPaddingTop());
-            float w = getWidth() - getPaddingLeft() - getPaddingRight(), h = getHeight() - getPaddingTop() - getPaddingBottom();
-            float bar = w / 9f, gap = (w - 5 * bar) / 4f;
-            if (moving) mBars.update();
-            for (int i = 0; i < 5; i++) {
-                float dance = 0.15f + 0.85f * mBars.level[i];
-                float level = REST[i] + (dance - REST[i]) * mMotion;
-                float tall = Math.max(bar, h * 0.8f * level);
-                float left = i * (bar + gap);
-                mRect.set(left, (h - tall) / 2, left + bar, (h + tall) / 2);
-                canvas.drawRoundRect(mRect, bar / 2, bar / 2, mBar);
-            }
-            canvas.restore();
-            if (moving || mMotion > 0f) postInvalidateOnAnimation();
-        }
-    }
-
     /** The output media plays on, if it is not the phone's own speaker; null for the phone. */
     @Nullable
     private android.media.AudioDeviceInfo output() {
@@ -1939,9 +1856,9 @@ class StreamCloudMusicPlayerSkinBase {
         ambient(art);
         int accent = accent(art);
         dimForCover(art);
-        ((EqBars) mRoot.findViewById(R.id.streamcloud_music_player_eq)).setColor(accent);
+        ((MeeTunePlayerEqBarsView) mRoot.findViewById(R.id.streamcloud_music_player_eq)).setColor(accent);
         mAccent = accent;
-        if (mQueueBars != null) mQueueBars.setColor(accent);
+        if (mQueueActiveRow != null) mQueueActiveRow.setAccentColor(accent);
         if (mGamesPage != null) mGamesPage.setAccent(accent);
         tintInfoPill(accent);
         if (mGlacier) tintGlacier(accent);
@@ -2214,7 +2131,8 @@ class StreamCloudMusicPlayerSkinBase {
     private void showLyrics() {
         Context context = mRoot.getContext();
         float density = context.getResources().getDisplayMetrics().density;
-        mLyricLines.removeAllViews();
+        java.util.ArrayList<com.newtube.mobile.ui.streamcloudmusic.MeeTuneLyricLineView> lyricRows =
+                new java.util.ArrayList<>();
         mSung = -2;
         mInBreak = false;
         mWordLyrics = StreamCloudMusic.wordLyrics(context);
@@ -2223,32 +2141,36 @@ class StreamCloudMusicPlayerSkinBase {
         mLyricsMotion = StreamCloudMusic.lyricsMotion(context);
         mRomanized = StreamCloudMusic.romanizedLyrics(context);
         if (mLyrics == null || mLyrics.lines.isEmpty()) {
-            mLyricLines.addView(lyricLine(context.getString(mLyricsAsked
+            lyricRows.add(lyricLine(context.getString(mLyricsAsked
                     ? R.string.streamcloud_music_lyrics_none : R.string.streamcloud_music_lyrics_finding), 22, 0x99FFFFFF));
         } else if (mLyrics.times == null) {
-            TextView text = lyricLine(mLyrics.text(mRomanized), 22, 0xE6FFFFFF);
+            com.newtube.mobile.ui.streamcloudmusic.MeeTuneLyricLineView text =
+                    lyricLine(mLyrics.text(mRomanized), 22, 0xE6FFFFFF);
             text.setLineSpacing(0, 1.25f);
-            mLyricLines.addView(text);
+            lyricRows.add(text);
         } else {
             for (int i = 0; i < mLyrics.lines.size(); i++) {
-                TextView line = lyricLine(mLyrics.text(i, mRomanized), 30, 0x59FFFFFF);
-                line.setPadding(0, 0, 0, Math.round(20 * density));
+                com.newtube.mobile.ui.streamcloudmusic.MeeTuneLyricLineView line =
+                        lyricLine(mLyrics.text(i, mRomanized), 30, 0x59FFFFFF);
+                line.setLinePadding(0, 0, 0, Math.round(20 * density));
                 long at = Math.max(0, mLyrics.times[i] - mLyricsOffset);
-                line.setOnClickListener(v -> { // like Spotify: a tapped line plays from there
+                line.setOnLineClickListener(() -> { // like Spotify: a tapped line plays from there
                     mControls.seek(at);
                     if (!mControls.playing()) mControls.playPause();
                     mTouchedAt = -HANDS_OFF_MS; // the tapped line is the sung one now: no reading-ahead wait
                     followLyrics(at);
                 });
-                mLyricLines.addView(line);
+                lyricRows.add(line);
             }
         }
         if (mLyrics != null && mLyrics.source != null && !mLyrics.source.isEmpty()) {
-            TextView source = lyricLine(context.getString(R.string.mobile_lyrics_source, mLyrics.source), 14, 0x99FFFFFF);
+            com.newtube.mobile.ui.streamcloudmusic.MeeTuneLyricLineView source =
+                    lyricLine(context.getString(R.string.mobile_lyrics_source, mLyrics.source), 14, 0x99FFFFFF);
             source.setTypeface(com.newtube.mobile.ui.common.AppFont.regular(source.getContext()));
-            source.setPadding(0, Math.round(12 * density), 0, 0);
-            mLyricLines.addView(source);
+            source.setLinePadding(0, Math.round(12 * density), 0, 0);
+            lyricRows.add(source);
         }
+        mLyricsScroll.setLines(lyricRows);
         mLineRow.setVisibility(lineRowVisibility(mMode));
         // While they load, the line over the bar says so; then the sung line takes over (or it goes).
         if (lyricsLoading()) showLine(context.getString(R.string.streamcloud_music_lyrics_coming));
@@ -2298,7 +2220,8 @@ class StreamCloudMusicPlayerSkinBase {
         params.height = big ? ViewGroup.LayoutParams.MATCH_PARENT
                 : mLine.getLineHeight() * 2 + mLine.getPaddingTop() + mLine.getPaddingBottom();
         mPlainScroll.setLayoutParams(params);
-        ((TextView) mPlainScroll.getChildAt(0)).setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, mLine.getTextSize());
+        ((com.newtube.mobile.ui.streamcloudmusic.MeeTuneLyricLineView) mPlainScroll.getChildAt(0))
+                .setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, mLine.getTextSize());
     }
 
     /** The hint tapped: the words themselves, scrolling in the sung line's room (a tap on them: the lyrics page). */
@@ -2307,13 +2230,14 @@ class StreamCloudMusicPlayerSkinBase {
         android.content.Context context = mRoot.getContext();
         View hint = mRoot.findViewById(R.id.streamcloud_music_player_plain_hint);
         hint.setVisibility(View.GONE);
-        TextView words = new TextView(context);
+        com.newtube.mobile.ui.streamcloudmusic.MeeTuneLyricLineView words =
+                new com.newtube.mobile.ui.streamcloudmusic.MeeTuneLyricLineView(context);
         words.setText(mLyrics.text(StreamCloudMusic.romanizedLyrics(context)));
         words.setTextColor(0xD9FFFFFF);
         words.setTypeface(mLine.getTypeface());
         words.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, mLine.getTextSize());
         words.setLineSpacing(0f, 1.15f);
-        words.setOnClickListener(v -> {
+        words.setOnLineClickListener(() -> {
             endPlainHint();
             setMode(LYRICS);
         });
@@ -2386,13 +2310,15 @@ class StreamCloudMusicPlayerSkinBase {
         return mode != NORMAL ? View.GONE : timed() || lyricsLoading() || mPlainHint ? View.VISIBLE : View.INVISIBLE;
     }
 
-    private TextView lyricLine(CharSequence text, int sp, int color) {
-        TextView line = new TextView(mRoot.getContext());
+    private com.newtube.mobile.ui.streamcloudmusic.MeeTuneLyricLineView lyricLine(CharSequence text, int sp, int color) {
+        com.newtube.mobile.ui.streamcloudmusic.MeeTuneLyricLineView line =
+                new com.newtube.mobile.ui.streamcloudmusic.MeeTuneLyricLineView(mRoot.getContext());
         line.setText(text);
         line.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp);
         line.setTextColor(color);
         line.setTypeface(StreamCloudMusic.lyricsTypeface(line.getContext()));
-        LyricsLayout.matchParentWidth(line);
+        line.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return line;
     }
 
@@ -2407,15 +2333,17 @@ class StreamCloudMusicPlayerSkinBase {
         Context context = mRoot.getContext();
         int motion = StreamCloudMusic.lyricsMotion(context);
         if (motion != mLyricsMotion) {
-            for (int i = 0; i < mLyricLines.getChildCount(); i++) {
+            for (int i = 0; i < mLyricsScroll.lineCount(); i++) {
                 if (i != mSung) dimLine(i);
-                mLyricLines.getChildAt(i).setAlpha(1f);
+                mLyricsScroll.lineAt(i).setAlpha(1f);
             }
             mLyricsMotion = motion;
         }
         if (mRomanized != StreamCloudMusic.romanizedLyrics(context)) {
             mRomanized = !mRomanized;
-            for (int i = 0; i < mLyrics.lines.size(); i++) ((TextView) mLyricLines.getChildAt(i)).setText(mLyrics.text(i, mRomanized));
+            for (int i = 0; i < mLyrics.lines.size(); i++) {
+                mLyricsScroll.lineAt(i).setText(mLyrics.text(i, mRomanized));
+            }
         }
         int font = StreamCloudMusic.lyricsFont(context);
         if (font == mLyricsFont) return;
@@ -2423,35 +2351,37 @@ class StreamCloudMusicPlayerSkinBase {
         android.graphics.Typeface face = StreamCloudMusic.lyricsTypeface(context);
         mLine.setTypeface(face);
         int lines = mLyrics != null ? mLyrics.lines.size() : 0; // not the source line under them
-        for (int i = 0; i < Math.min(lines, mLyricLines.getChildCount()); i++) ((TextView) mLyricLines.getChildAt(i)).setTypeface(face);
+        for (int i = 0; i < Math.min(lines, mLyricsScroll.lineCount()); i++) {
+            mLyricsScroll.lineAt(i).setTypeface(face);
+        }
     }
 
     /** Line {@code index} is being sung: lit the way the Lyrics animation says. */
     private void lightLine(int index, boolean color) {
-        TextView line = (TextView) mLyricLines.getChildAt(index);
+        com.newtube.mobile.ui.streamcloudmusic.MeeTuneLyricLineView line = mLyricsScroll.lineAt(index);
         float dp = mRoot.getResources().getDisplayMetrics().density;
         if (mLyricsMotion == StreamCloudMusic.LYRICS_FADE && color) fadeLine(line, 0xFFFFFFFF);
         else if (color) line.setTextColor(0xFFFFFFFF);
         if (mLyricsMotion == StreamCloudMusic.LYRICS_GROW) {
             line.setPivotX(0f);
-            line.setPivotY((line.getHeight() - line.getPaddingBottom()) / 2f);
+            line.setPivotY((line.getHeight() - line.getLinePaddingBottom()) / 2f);
             line.animate().scaleX(1.07f).scaleY(1.07f).setDuration(320)
                     .setInterpolator(com.newtube.mobile.ui.common.Motion.STANDARD).start();
         } else if (mLyricsMotion == StreamCloudMusic.LYRICS_GLOW) {
             line.setShadowLayer(16 * dp, 0f, 0f, (mAccent & 0x00FFFFFF) | 0xE6000000);
         }
         if (mLyricsMotion == StreamCloudMusic.LYRICS_FOCUS) {
-            int lines = mLyrics != null ? Math.min(mLyrics.lines.size(), mLyricLines.getChildCount()) : 0;
+            int lines = mLyrics != null ? Math.min(mLyrics.lines.size(), mLyricsScroll.lineCount()) : 0;
             for (int i = 0; i < lines; i++) {
                 float alpha = Math.max(0.25f, 1f - 0.3f * Math.abs(i - index));
-                View other = mLyricLines.getChildAt(i);
+                View other = mLyricsScroll.lineAt(i);
                 if (other.getAlpha() != alpha) other.animate().alpha(alpha).setDuration(400).start();
             }
         }
     }
 
     /** The line's colour eased to {@code to} (the Fade animation). */
-    private static void fadeLine(TextView line, int to) {
+    private static void fadeLine(com.newtube.mobile.ui.streamcloudmusic.MeeTuneLyricLineView line, int to) {
         Object running = line.getTag();
         if (running instanceof android.animation.ValueAnimator) ((android.animation.ValueAnimator) running).cancel();
         android.animation.ValueAnimator fade = android.animation.ValueAnimator.ofArgb(line.getCurrentTextColor(), to).setDuration(420);
@@ -2505,27 +2435,26 @@ class StreamCloudMusicPlayerSkinBase {
             mSung = sung;
             return;
         }
-        CharSequence karaoke = mWordLyrics && sung < mLyricLines.getChildCount() ? mLyrics.sung(sung, now, 0xFFFFFFFF, mRomanized) : null;
-        if (karaoke != null) ((TextView) mLyricLines.getChildAt(sung)).setText(karaoke);
+        CharSequence karaoke = mWordLyrics && sung < mLyricsScroll.lineCount() ? mLyrics.sung(sung, now, 0xFFFFFFFF, mRomanized) : null;
+        if (karaoke != null) mLyricsScroll.lineAt(sung).setText(karaoke);
         if (sung == mSung && !mInBreak) return;
         lyricsLook();
         mInBreak = false;
         dimLine(mSung);
         mSung = sung;
         showLine(sung < 0 ? "" : mLyrics.lines.get(sung).replace("\u266A", "").trim());
-        if (sung < 0 || sung >= mLyricLines.getChildCount()) return;
-        View line = mLyricLines.getChildAt(sung);
+        if (sung < 0 || sung >= mLyricsScroll.lineCount()) return;
         lightLine(sung, karaoke == null); // without word timing the whole line lights, else its words one by one
         if ((mMode == LYRICS || mMode == FULL) && android.os.SystemClock.uptimeMillis() - mTouchedAt > HANDS_OFF_MS) {
-            mLyricsScroll.post(() -> mLyricsScroll.smoothScrollTo(0,
-                    Math.max(0, mLyricLines.getTop() + line.getTop() - ((LyricsScroll) mLyricsScroll).room() / 3)));
+            final int lineIndex = sung;
+            mLyricsScroll.post(() -> mLyricsScroll.scrollToLine(lineIndex, mLyricsScroll.room()));
         }
     }
 
     /** Line {@code index} back to unsung, its lit words with it. */
     private void dimLine(int index) {
-        if (index < 0 || index >= mLyricLines.getChildCount()) return;
-        TextView line = (TextView) mLyricLines.getChildAt(index);
+        if (index < 0 || index >= mLyricsScroll.lineCount()) return;
+        com.newtube.mobile.ui.streamcloudmusic.MeeTuneLyricLineView line = mLyricsScroll.lineAt(index);
         if (mLyricsMotion == StreamCloudMusic.LYRICS_FADE) {
             fadeLine(line, 0x59FFFFFF);
         } else {
@@ -2717,9 +2646,9 @@ class StreamCloudMusicPlayerSkinBase {
                 mQueueKey = null;
                 refreshQueue();
                 mQueueList.scrollToPosition(0);
-            } else if (mQueueSearch.length() > 0 || mQueueSearch.hasFocus()) {
+            } else if (mQueueSearch.length() > 0 || mQueueSearch.hasInputFocus()) {
                 mQueueSearch.setText(null);
-                mQueueSearch.clearFocus();
+                mQueueSearch.clearInputFocus();
                 android.view.inputmethod.InputMethodManager keyboard = (android.view.inputmethod.InputMethodManager)
                         mRoot.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
                 if (keyboard != null) keyboard.hideSoftInputFromWindow(mQueueSearch.getWindowToken(), 0);
@@ -2771,13 +2700,13 @@ class StreamCloudMusicPlayerSkinBase {
 
     private final View mQueuePage;
     private final View mQueueClose;
-    private final android.widget.EditText mQueueSearch;
+    private final com.newtube.mobile.ui.streamcloudmusic.MeeTuneQueueSearchView mQueueSearch;
     private final androidx.recyclerview.widget.RecyclerView mQueueList;
     private final List<QueueRow> mQueueRows = new java.util.ArrayList<>();
     /** What the list shows (kinds, ids, the search): a tick that finds the same rebinds nothing. */
     @Nullable private String mQueueKey;
     private boolean mQueueDragging;
-    @Nullable private EqBars mQueueBars;
+    @Nullable private com.newtube.mobile.ui.streamcloudmusic.MeeTuneQueueSongRowView mQueueActiveRow;
     /** The cover's accent, for the queue's bars too. */
     private int mAccent = Color.WHITE;
 
@@ -2942,40 +2871,13 @@ class StreamCloudMusicPlayerSkinBase {
                 public androidx.recyclerview.widget.RecyclerView.ViewHolder onCreateViewHolder(
                         @androidx.annotation.NonNull ViewGroup parent, int type) {
                     Context context = parent.getContext();
-                    float density = context.getResources().getDisplayMetrics().density;
                     View view;
                     if (type == ROW_LABEL) {
-                        TextView label = new TextView(context);
-                        label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 19);
-                        label.setTextColor(0xB3FFFFFF);
-                        label.setTypeface(com.newtube.mobile.ui.common.AppFont.bold(context));
-                        label.setPadding(Math.round(22 * density), Math.round(20 * density), Math.round(22 * density), Math.round(6 * density));
-                        view = label;
+                        view = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneQueueLabelView(context);
                     } else if (type == ROW_AUTOPLAY) {
-                        LinearLayout header = new LinearLayout(context);
-                        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-                        header.setPadding(Math.round(22 * density), Math.round(18 * density), Math.round(22 * density), Math.round(8 * density));
-                        ImageView icon = new ImageView(context);
-                        icon.setImageResource(R.drawable.ic_streamcloud_music_autoplay);
-                        header.addView(icon, new LinearLayout.LayoutParams(Math.round(26 * density), Math.round(26 * density)));
-                        LinearLayout names = new LinearLayout(context);
-                        names.setOrientation(LinearLayout.VERTICAL);
-                        names.setPaddingRelative(Math.round(14 * density), 0, 0, 0);
-                        TextView title = new TextView(context);
-                        title.setText(R.string.streamcloud_music_queue_autoplay);
-                        title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18);
-                        title.setTextColor(Color.WHITE);
-                        title.setTypeface(com.newtube.mobile.ui.common.AppFont.bold(context));
-                        TextView summary = new TextView(context);
-                        summary.setText(R.string.streamcloud_music_queue_autoplay_summary);
-                        summary.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
-                        summary.setTextColor(0xB3FFFFFF);
-                        names.addView(title);
-                        names.addView(summary);
-                        header.addView(names);
-                        view = header;
+                        view = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneQueueAutoPlayHeaderView(context);
                     } else {
-                        view = LayoutInflater.from(context).inflate(R.layout.streamcloud_music_queue_row, parent, false);
+                        view = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneQueueSongRowView(context);
                     }
                     if (view.getLayoutParams() == null) {
                         view.setLayoutParams(new androidx.recyclerview.widget.RecyclerView.LayoutParams(
@@ -2984,10 +2886,8 @@ class StreamCloudMusicPlayerSkinBase {
                     androidx.recyclerview.widget.RecyclerView.ViewHolder holder =
                             new androidx.recyclerview.widget.RecyclerView.ViewHolder(view) { };
                     if (type == ROW_NOW) {
-                        view.findViewById(R.id.streamcloud_music_queue_grip).setOnTouchListener((v, event) -> {
-                            if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) mQueueDrag.startDrag(holder);
-                            return false;
-                        });
+                        ((com.newtube.mobile.ui.streamcloudmusic.MeeTuneQueueSongRowView) view)
+                                .setOnStartDragListener(() -> mQueueDrag.startDrag(holder));
                     }
                     return holder;
                 }
@@ -2998,28 +2898,32 @@ class StreamCloudMusicPlayerSkinBase {
                     QueueRow row = mQueueRows.get(position);
                     View view = holder.itemView;
                     if (row.kind == ROW_LABEL) {
-                        ((TextView) view).setText(row.label);
+                        ((com.newtube.mobile.ui.streamcloudmusic.MeeTuneQueueLabelView) view).setLabelResource(row.label);
                         return;
                     }
                     if (row.video == null) return; // AutoPlay's header: nothing of its own
                     boolean now = row.kind == ROW_NOW;
-                    ((TextView) view.findViewById(R.id.streamcloud_music_queue_title)).setText(row.video.getTitle());
-                    ((TextView) view.findViewById(R.id.streamcloud_music_queue_artist)).setText(row.video.getAuthor());
-                    images().load(StreamCloudMusic.art(row.video)).into((ImageView) view.findViewById(R.id.streamcloud_music_queue_art));
-                    view.findViewById(R.id.streamcloud_music_queue_grip).setVisibility(editable(row.kind) ? View.VISIBLE : now ? View.GONE : View.INVISIBLE);
-                    view.findViewById(R.id.streamcloud_music_queue_remove).setVisibility(now || editable(row.kind) ? View.VISIBLE : View.GONE);
-                    view.findViewById(R.id.streamcloud_music_queue_remove).setOnClickListener(v -> removeFromQueue(row));
-                    EqBars bars = view.findViewById(R.id.streamcloud_music_queue_bars);
-                    bars.setVisibility(now ? View.VISIBLE : View.GONE);
+                    com.newtube.mobile.ui.streamcloudmusic.MeeTuneQueueSongRowView songRow =
+                            (com.newtube.mobile.ui.streamcloudmusic.MeeTuneQueueSongRowView) view;
+                    boolean canEdit = editable(row.kind);
+                    boolean showRemove = now || canEdit;
+                    songRow.bind(
+                            row.video.getTitle(),
+                            row.video.getAuthor(),
+                            StreamCloudMusic.art(row.video),
+                            now,
+                            canEdit,
+                            canEdit || row.kind == ROW_SUGGESTED,
+                            showRemove,
+                            now && mControls.playing(),
+                            mAccent,
+                            now ? null : () -> mControls.play(row.video),
+                            showRemove ? () -> removeFromQueue(row) : null);
                     if (now) {
-                        mQueueBars = bars;
-                        bars.setColor(mAccent); // the cover's colour, as the pill's bars
-                        bars.setPlaying(mControls.playing());
-                    } else if (mQueueBars == bars) {
-                        mQueueBars = null;
+                        mQueueActiveRow = songRow;
+                    } else if (mQueueActiveRow == songRow) {
+                        mQueueActiveRow = null;
                     }
-                    view.setOnClickListener(now ? null : v -> mControls.play(row.video));
-                    view.setClickable(!now);
                 }
             };
 
@@ -3200,9 +3104,7 @@ class StreamCloudMusicPlayerSkinBase {
             if (mQueueList.getPaddingBottom() != lines) { // the list runs under the controls too, faded at their top
                 mQueueList.setPadding(0, mQueueList.getPaddingTop(), 0, lines);
             }
-            if (mLyricLines.getPaddingBottom() != lines) {
-                mLyricLines.setPadding(mLyricLines.getPaddingLeft(), mLyricLines.getPaddingTop(), mLyricLines.getPaddingRight(), lines);
-            }
+            mLyricsScroll.setBottomPadding(lines);
         });
     }
 
@@ -3210,13 +3112,13 @@ class StreamCloudMusicPlayerSkinBase {
     private void footLyrics() {
         if (mPage.getVisibility() != View.VISIBLE) return;
         if (mLand) { // the controls are beside the lines, not over them
-            ((LyricsScroll) mLyricsScroll).setFoot(-1);
+            mLyricsScroll.setFoot(-1);
             ((QueueList) mQueueList).setFoot(-1);
             return;
         }
         int foot =mMode == FULL ? -1 : mControlsColumn.getTop() + Math.round(mControlsColumn.getTranslationY())
                 - mPage.getTop() - mLyricsScroll.getTop();
-        ((LyricsScroll) mLyricsScroll).setFoot(foot);
+        mLyricsScroll.setFoot(foot);
         ((QueueList) mQueueList).setFoot(mMode == FULL ? -1 : mControlsColumn.getTop() + Math.round(mControlsColumn.getTranslationY())
                 - mPage.getTop() - mQueuePage.getTop() - mQueueList.getTop());
     }
@@ -3304,7 +3206,8 @@ class StreamCloudMusicPlayerSkinBase {
         button.setOnClickListener(v -> {
             Haptics.click(v);
             if (!(v.getBackground() instanceof android.graphics.drawable.GradientDrawable) // glassPress animates its own
-                    && !(v instanceof GlowIcon && v.getBackground() == null)) { // Next, Previous: their slide
+                    && !(v instanceof com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayerSkipButtonView
+                    && v.getBackground() == null)) { // Next, Previous: their slide
                 com.newtube.mobile.ui.common.Motion.pop(v.getParent() instanceof GlassView ? (View) v.getParent() : v);
             }
             action.run();
@@ -3354,10 +3257,15 @@ class StreamCloudMusicPlayerSkinBase {
         }
         ((ViewGroup.MarginLayoutParams) mTitleRow.getLayoutParams()).setMarginEnd(-Math.round(9 * dp));
         for (int id : new int[] {R.id.streamcloud_music_player_previous, R.id.streamcloud_music_player_next, R.id.streamcloud_music_player_play}) {
-            ((GlowIcon) mRoot.findViewById(id)).setPlain(true);
+            View control = mRoot.findViewById(id);
+            if (control instanceof com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayerSkipButtonView) {
+                ((com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayerSkipButtonView) control).setPlain(true);
+            } else if (control instanceof com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayButtonView) {
+                ((com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayButtonView) control).setPlain(true);
+            }
         }
-        ((GlowSeek) mSeek).setBar(StreamCloudMusic.minimal(context, StreamCloudMusic.MIN_SEEK) == StreamCloudMusic.SEEK_WAVEFORM
-                ? GlowSeek.WAVEFORM : GlowSeek.CAPSULE);
+        mSeek.setBar(StreamCloudMusic.minimal(context, StreamCloudMusic.MIN_SEEK) == StreamCloudMusic.SEEK_WAVEFORM
+                ? MeeTunePlayerSeekBarView.WAVEFORM : MeeTunePlayerSeekBarView.CAPSULE);
         mLyricsOn = rounded(0x33FFFFFF, 999 * dp);
         if (StreamCloudMusic.minimal(context, StreamCloudMusic.MIN_HIDE_HANDLE) == 1) {
             mRoot.findViewById(R.id.streamcloud_music_player_handle).setBackground(null); // swipe down and Back still minimize
@@ -3572,13 +3480,15 @@ class StreamCloudMusicPlayerSkinBase {
         mArtist.setTextSize(17);
         mArtist.setTextColor(0xD9F6E6C8);
         ((ViewGroup.MarginLayoutParams) mSeek.getLayoutParams()).topMargin = Math.round(16 * dp);
-        ((GlowSeek) mSeek).setBar(GlowSeek.CAPSULE);
-        ((GlowSeek) mSeek).setWavy(false);
-        int thumb = Math.round(GlowSeek.THUMB_DP * dp);
-        mSeek.setPadding(thumb, 0, thumb, 0);
+        mSeek.setBar(MeeTunePlayerSeekBarView.CAPSULE);
+        mSeek.setWavy(false);
+        int thumb = Math.round(MeeTunePlayerSeekBarView.THUMB_DP * dp);
+        mSeek.setSeekPadding(thumb, 0, thumb, 0);
 
-        GlowIcon previous = mRoot.findViewById(R.id.streamcloud_music_player_previous);
-        GlowIcon next = mRoot.findViewById(R.id.streamcloud_music_player_next);
+        com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayerSkipButtonView previous =
+                mRoot.findViewById(R.id.streamcloud_music_player_previous);
+        com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayerSkipButtonView next =
+                mRoot.findViewById(R.id.streamcloud_music_player_next);
         previous.setPlain(true);
         next.setPlain(true);
         previous.setImageTintList(android.content.res.ColorStateList.valueOf(0xFFF6E6C8));
@@ -3588,7 +3498,7 @@ class StreamCloudMusicPlayerSkinBase {
         sizeView(previous, Math.round(68 * dp));
         sizeView(next, Math.round(68 * dp));
 
-        ((GlowIcon) mPlay).setPlain(true);
+        mPlay.setPlain(true);
         mMetroPlayFill = rounded(0xFFFFD08A, 999 * dp);
         mPlay.setBackground(ripple(mMetroPlayFill));
         mPlay.setImageTintList(android.content.res.ColorStateList.valueOf(0xFF493319));
@@ -3602,7 +3512,7 @@ class StreamCloudMusicPlayerSkinBase {
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.round(70 * dp), android.view.Gravity.CENTER);
         playParams.setMargins(Math.round(4 * dp), 0, Math.round(4 * dp), 0);
         mPlay.setLayoutParams(playParams);
-        mPlay.setPadding(Math.round(24 * dp), Math.round(18 * dp), Math.round(24 * dp), Math.round(18 * dp));
+        mPlay.setIconPadding(Math.round(24 * dp), Math.round(18 * dp), Math.round(24 * dp), Math.round(18 * dp));
         tintMetro(mAccent);
     }
 
@@ -3625,7 +3535,7 @@ class StreamCloudMusicPlayerSkinBase {
         int deep = Color.HSVToColor(hsv);
         if (mMetroPlayFill != null) mMetroPlayFill.setColor(soft);
         mPlay.setImageTintList(android.content.res.ColorStateList.valueOf(deep));
-        ((GlowSeek) mSeek).setWaveColor(soft);
+        mSeek.setWaveColor(soft);
     }
 
     /** Every glass under {@code view} without its glass: the icon or words alone. */
@@ -3806,23 +3716,23 @@ class StreamCloudMusicPlayerSkinBase {
             pill.setBackground(fill(0x33FFFFFF, 0x2EFFFFFF, 999 * dp, dp));
         }
         // The bar: a wave up to a round thumb; padded by the thumb so a drag lands where it is drawn.
-        int thumb = Math.round(GlowSeek.THUMB_DP * dp);
-        mSeek.setPadding(thumb, 0, thumb, 0);
-        ((GlowSeek) mSeek).setWavy(true);
+        int thumb = Math.round(MeeTunePlayerSeekBarView.THUMB_DP * dp);
+        mSeek.setSeekPadding(thumb, 0, thumb, 0);
+        mSeek.setWavy(true);
         // Back and next round, play a wide pill in the cover's colour (plain drawables:
         // bounce leaves back and next to their arrows' slide and play to its press).
         for (int id : new int[] {R.id.streamcloud_music_player_previous, R.id.streamcloud_music_player_next}) {
-            GlowIcon side = mRoot.findViewById(id);
+            com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayerSkipButtonView side = mRoot.findViewById(id);
             side.setPlain(true);
             side.setBackground(fill(0x33FFFFFF, 0x2EFFFFFF, 999 * dp, dp));
             int pad = Math.round(18 * dp);
-            side.setPadding(pad, pad, pad, pad);
+            side.setIconPadding(pad, pad, pad, pad);
         }
-        ((GlowIcon) mPlay).setPlain(true);
+        mPlay.setPlain(true);
         mPlay.setBackground(fill(0xFFF2F2F2, 0x73F2F2F2, 28 * dp, dp));
         ((LinearLayout.LayoutParams) ((View) mPlay.getParent()).getLayoutParams()).weight = 1.5f; // room for the pill
         int pad = Math.round(22 * dp);
-        mPlay.setPadding(pad, pad, pad, pad);
+        mPlay.setIconPadding(pad, pad, pad, pad);
         // The focus arrow a little lower, clear of the pill.
         ((ViewGroup.MarginLayoutParams) mRoot.findViewById(R.id.streamcloud_music_player_focus).getLayoutParams()).topMargin =
                 Math.round(14 * dp);
@@ -3878,7 +3788,7 @@ class StreamCloudMusicPlayerSkinBase {
         int deep = Color.HSVToColor(hsv);
         refill(mPlay.getBackground(), mGlastic ? (soft & 0x00FFFFFF) | 0x73000000 : soft);
         mPlay.setImageTintList(android.content.res.ColorStateList.valueOf(mGlastic ? 0xFFFFFFFF : deep));
-        ((GlowSeek) mSeek).setWaveColor(soft);
+        mSeek.setWaveColor(soft);
         for (int id : new int[] {R.id.streamcloud_music_player_previous, R.id.streamcloud_music_player_next}) {
             refill(mRoot.findViewById(id).getBackground(), (soft & 0x00FFFFFF) | 0x33000000);
         }
@@ -4083,14 +3993,14 @@ class StreamCloudMusicPlayerSkinBase {
     };
 
     private void playPrevious() {
-        ((GlowIcon) mRoot.findViewById(R.id.streamcloud_music_player_previous)).dash(-1);
+        ((com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayerPreviousButtonView) mRoot.findViewById(R.id.streamcloud_music_player_previous)).dash(-1);
         mDir = -1; // the songs move back (Previous only restarting the song: forward again soon)
         mRoot.postDelayed(() -> mDir = 1, 3000);
         mControls.previous();
     }
 
     private void playNext() {
-        ((GlowIcon) mRoot.findViewById(R.id.streamcloud_music_player_next)).dash(1);
+        ((com.newtube.mobile.ui.streamcloudmusic.MeeTunePlayerNextButtonView) mRoot.findViewById(R.id.streamcloud_music_player_next)).dash(1);
         mControls.next();
     }
 
@@ -4263,7 +4173,7 @@ class StreamCloudMusicPlayerSkinBase {
     boolean holdsSwipeDown(float rawX, float rawY) {
         if (mMode == GAMES) {
             if (mGamesPage == null || !mGamesPage.hasGame()) return false;
-            View field = mGamesPage.findViewById(R.id.game_field);
+            View field = mGamesPage.gameFieldView();
             int[] at = new int[2];
             field.getLocationOnScreen(at);
             return rawX >= at[0] && rawX < at[0] + field.getWidth() && rawY >= at[1] && rawY < at[1] + field.getHeight();
@@ -4302,8 +4212,8 @@ class StreamCloudMusicPlayerSkinBase {
         mTitle.setText(video.getTitle());
         mTitle.setSelected(true); // marquee
         mArtist.setText(video.getAuthor());
-        ((TextView) mRoot.findViewById(R.id.streamcloud_music_player_head_title)).setText(video.getTitle());
-        ((TextView) mRoot.findViewById(R.id.streamcloud_music_player_head_artist)).setText(video.getAuthor());
+        mHeadTitle.setText(video.getTitle());
+        mHeadArtist.setText(video.getAuthor());
         if (mClassicTrackTitle != null) mClassicTrackTitle.setText(video.getTitle());
     }
 
@@ -4430,8 +4340,8 @@ class StreamCloudMusicPlayerSkinBase {
         }
         boolean playing = mControls.playing();
         mPlay.setImageResource(playing ? R.drawable.ic_streamcloud_music_pause : R.drawable.ic_streamcloud_music_play);
-        if (mGlacier) ((GlowSeek) mSeek).setMoving(playing);
-        ((GlowSeek) mSeek).setPicturePlaying(playing);
+        if (mGlacier) mSeek.setMoving(playing);
+        mSeek.setPicturePlaying(playing);
         ((FadeImage) mArt).setSpinning(playing && disc());
         if (mBlobs != null) mBlobs.setMoving(playing);
         if (mWasPlaying != null && mWasPlaying != playing) popTitle(playing);
@@ -4443,7 +4353,7 @@ class StreamCloudMusicPlayerSkinBase {
         mLike.setImageResource(star);
         mHeadLike.setImageResource(star);
         followLyrics(position);
-        if (mAudio != null && !mVolume.isPressed()) { // the keys moved it, or the drag ended between steps
+        if (mAudio != null && !mVolume.isTracking()) { // the keys moved it, or the drag ended between steps
             int step = mAudio.getStreamVolume(AudioManager.STREAM_MUSIC);
             if (Math.round((float) mVolume.getProgress() / VOLUME_FINE) != step) mVolume.setProgress(step * VOLUME_FINE);
         }
@@ -4455,10 +4365,10 @@ class StreamCloudMusicPlayerSkinBase {
                 blurPill(false); // from blurred (pending) or empty: either way it blurs in
             }
         }
-        ((EqBars) mRoot.findViewById(R.id.streamcloud_music_player_eq)).setPlaying(playing);
+        ((MeeTunePlayerEqBarsView) mRoot.findViewById(R.id.streamcloud_music_player_eq)).setPlaying(playing);
         if (mMode == QUEUE) {
             if (!mQueueDragging) refreshQueue(); // the radio came in, a song moved on: the list follows
-            if (mQueueBars != null) mQueueBars.setPlaying(playing);
+            if (mQueueActiveRow != null) mQueueActiveRow.setPlaying(playing);
         }
         if (!mNextArtFetched && position > 3000) { // the next song is known by now (queue or suggestions)
             mNextArtFetched = true;
@@ -4589,51 +4499,7 @@ class StreamCloudMusicPlayerSkinBase {
         }
     }
 
-    /**
-     * The lyrics run on under the controls, faded out at their top edge ({@link #setFoot}), so as the
-     * controls slide down the lines below are already there and come into view.
-     */
-    public static final class LyricsScroll extends ScrollView {
-        private final Paint mMask = new Paint();
-        private int mFoot = -1; // y in this view where the lines end; -1: the whole view
-
-        public LyricsScroll(Context context, AttributeSet attrs) {
-            super(context, attrs);
-            mMask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-        }
-
-        void setFoot(int foot) {
-            if (foot >= getHeight()) foot = -1;
-            if (foot == mFoot) return;
-            mFoot = foot;
-            if (foot >= 0) {
-                float fade = 64 * getResources().getDisplayMetrics().density;
-                mMask.setShader(new LinearGradient(0, foot - fade, 0, foot, 0xFF000000, 0, Shader.TileMode.CLAMP));
-            }
-            invalidate();
-        }
-
-        /** The height the lines show in. */
-        int room() {
-            return mFoot >= 0 ? mFoot : getHeight();
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            if (mFoot < 0) {
-                super.draw(canvas);
-                return;
-            }
-            int y = getScrollY();
-            int layer = canvas.saveLayer(0, y, getWidth(), y + getHeight(), null);
-            super.draw(canvas);
-            canvas.translate(0, y);
-            canvas.drawRect(0, 0, getWidth(), getHeight(), mMask);
-            canvas.restoreToCount(layer);
-        }
-    }
-
-    /** The queue's list, faded out at the controls' top as the lyrics are (LyricsScroll). */
+    /** The queue's list, faded out at the controls' top like MeeTuneLyricsView. */
     public static final class QueueList extends androidx.recyclerview.widget.RecyclerView {
         private final Paint mMask = new Paint();
         private int mFoot = -1;

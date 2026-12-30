@@ -93,7 +93,6 @@
 
     <item type="layout" name="streamcloud_music_card_big">@layout/meetune_card_big</item>
     <item type="layout" name="streamcloud_music_explicit">@layout/meetune_explicit</item>
-    <item type="layout" name="streamcloud_music_game_tile">@layout/meetune_game_tile</item>
     <item type="layout" name="streamcloud_music_games_page">@layout/meetune_games_page</item>
     <item type="layout" name="streamcloud_music_glass_prompt">@layout/meetune_glass_prompt</item>
     <item type="layout" name="streamcloud_music_karaoke_chip">@layout/meetune_karaoke_chip</item>

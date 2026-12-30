@@ -864,127 +864,7 @@ final class StreamCloudMusicSettings {
     /** A row whose summary explains it (not a value): the explanation waits behind a small i after its name. */
     private View tip(LinearLayout card, int icon, String title, String hint, @Nullable Boolean checked,
                      boolean chevron, View.OnClickListener onClick) {
-        View row = rowNative(card, icon, title, hint, checked, chevron, onClick);
-        View summary = row.findViewById(R.id.settings_row_summary);
-        summary.setVisibility(View.GONE);
-        TextView name = row.findViewById(R.id.settings_row_title);
-        name.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        withInfo(name, summary, Gravity.CENTER_VERTICAL, 0);
-        return row;
-    }
-
-    /**
-     * Puts {@code label} in a line with a small i after it; the i opens and closes {@code hint}. The label
-     * keeps its place in its parent.
-     */
-    private void withInfo(TextView label, View hint, int gravity, int bottomMargin) {
-        ViewGroup parent = (ViewGroup) label.getParent();
-        int index = parent.indexOfChild(label);
-        ViewGroup.LayoutParams old = label.getLayoutParams();
-        parent.removeView(label);
-        LinearLayout line = new LinearLayout(mActivity);
-        line.setOrientation(LinearLayout.HORIZONTAL);
-        line.setGravity(gravity);
-        // Weighted in a line that wraps its content: the label only ever shrinks (wrapping to two lines) when
-        // the name is too long, so the i keeps its whole size right after the text.
-        LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        line.addView(label, labelLp);
-        ImageView info = new ImageView(mActivity);
-        info.setImageResource(R.drawable.ic_streamcloud_music_info);
-        info.setContentDescription(getString(R.string.streamcloud_music_hints));
-        info.setPadding(dp(5), dp(5), dp(5), dp(5));
-        info.setMinimumWidth(dp(26));
-        tintInfo(mActivity, info, false);
-        glow(info, false, false);
-        LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(dp(26), dp(26));
-        infoLp.setMarginStart(dp(4));
-        infoLp.bottomMargin = bottomMargin;
-        line.addView(info, infoLp);
-        info.setOnClickListener(v -> toggleHint(info, hint));
-        parent.addView(line, index, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        if (old instanceof LinearLayout.LayoutParams && ((LinearLayout.LayoutParams) old).weight > 0) {
-            // the label filled its row (Volume: the face and the % at the end): a spacer keeps them there
-            parent.addView(new View(mActivity), index + 1, new LinearLayout.LayoutParams(0, 1, ((LinearLayout.LayoutParams) old).weight));
-        }
-    }
-
-    /** The i in the accent while its hint shows, plain otherwise. */
-    static void tintInfo(Activity a, ImageView info, boolean on) {
-        TypedValue accent = new TypedValue();
-        a.getTheme().resolveAttribute(android.R.attr.colorAccent, accent, true);
-        info.setImageTintList(android.content.res.ColorStateList.valueOf(on ? accent.data
-                : ContextCompat.getColor(a, R.color.mobile_color_on_surface_secondary)));
-    }
-
-    /**
-     * The i's glass glow: a soft accent light inside a faint glass ring, in place of a press ripple.
-     * {@code pulse} (a tap) flares it and lets it fade out.
-     */
-    static void glow(ImageView info, boolean on, boolean pulse) {
-        android.content.Context c = info.getContext();
-        android.graphics.drawable.GradientDrawable glow;
-        if (info.getBackground() instanceof android.graphics.drawable.GradientDrawable) {
-            glow = (android.graphics.drawable.GradientDrawable) info.getBackground();
-        } else {
-            TypedValue accent = new TypedValue();
-            c.getTheme().resolveAttribute(android.R.attr.colorAccent, accent, true);
-            int a = accent.data & 0xFFFFFF;
-            float density = c.getResources().getDisplayMetrics().density;
-            glow = new android.graphics.drawable.GradientDrawable();
-            glow.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            glow.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
-            glow.setGradientRadius(13 * density);
-            glow.setColors(new int[] {0x66000000 | a, 0x2E000000 | a, 0x00000000 | a}); // fades to nothing: no edge to cut
-            glow.setAlpha(0);
-            info.setBackground(glow);
-        }
-        Object old = info.getTag(R.id.settings_row_icon);
-        if (old instanceof android.animation.ValueAnimator) {
-            ((android.animation.ValueAnimator) old).cancel();
-        }
-        int rest = 0; // a flash on tap only: the open i shows by its colour
-        if (!pulse) {
-            glow.setAlpha(rest);
-            return;
-        }
-        android.animation.ValueAnimator anim = android.animation.ValueAnimator.ofInt(glow.getAlpha(), 255, rest);
-        anim.setDuration(620);
-        anim.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        anim.addUpdateListener(v -> glow.setAlpha((int) v.getAnimatedValue()));
-        info.setTag(R.id.settings_row_icon, anim);
-        anim.start();
-    }
-
-    /**
-     * One hint in or out: the i spins over and takes the accent, its card makes room smoothly and the
-     * hint drops in from just above (out: it fades up, then the card closes).
-     */
-    private void toggleHint(ImageView info, View hint) {
-        boolean on = hint.getVisibility() != View.VISIBLE;
-        Haptics.click(info);
-        info.animate().rotationBy(on ? 360f : -360f).scaleX(on ? 1.15f : 1f).scaleY(on ? 1.15f : 1f).setDuration(480)
-                .setInterpolator(new android.view.animation.OvershootInterpolator(1.6f)).start();
-        tintInfo(mActivity, info, on);
-        glow(info, on, true);
-        android.transition.ChangeBounds bounds = new android.transition.ChangeBounds();
-        bounds.setDuration(300);
-        bounds.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
-        if (on) {
-            android.transition.TransitionManager.beginDelayedTransition(mRoot, bounds);
-            hint.setVisibility(View.VISIBLE);
-            hint.setAlpha(0f);
-            hint.setTranslationY(-dp(10));
-            hint.animate().alpha(1f).translationY(0f).setStartDelay(90).setDuration(300)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-        } else {
-            hint.animate().alpha(0f).translationY(-dp(6)).setStartDelay(0).setDuration(140).withEndAction(() -> {
-                android.transition.TransitionManager.beginDelayedTransition(mRoot, bounds);
-                hint.setVisibility(View.GONE);
-                hint.setTranslationY(0f);
-            }).start();
-        }
+        return rowNative(card, icon, title, null, checked, chevron, onClick, hint);
     }
 
     /** StreamCloud Music's choice sheet (a radio list in a frosted bottom sheet); a pick rebuilds the page. */
@@ -992,27 +872,13 @@ final class StreamCloudMusicSettings {
                         java.util.function.IntConsumer onPick) {
         com.google.android.material.bottomsheet.BottomSheetDialog sheet = Haptics.watch(
                 new com.google.android.material.bottomsheet.BottomSheetDialog(mActivity));
-        View content = mInflater.inflate(R.layout.sheet_mobile_speed, null);
-        ((TextView) content.findViewById(R.id.speed_sheet_title)).setText(title);
-        content.findViewById(R.id.speed_sheet_more).setVisibility(View.GONE);
-        ViewGroup list = content.findViewById(R.id.speed_sheet_list);
-        for (int i = 0; i < labels.length; i++) {
-            View view = mInflater.inflate(R.layout.item_mobile_settings_choice, list, false);
-            ((android.widget.RadioButton) view.findViewById(R.id.settings_choice_radio)).setChecked(i == current);
-            ((TextView) view.findViewById(R.id.settings_choice_label)).setText(labels[i]);
-            TextView description = view.findViewById(R.id.settings_choice_description);
-            description.setText(notes != null ? notes[i] : null);
-            description.setVisibility(notes != null ? View.VISIBLE : View.GONE);
-            view.findViewById(R.id.settings_choice_icon).setVisibility(View.GONE);
-            int which = i;
-            view.setOnClickListener(v -> {
+        View content = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneSettingsChoiceSheetView(
+                mActivity, title, labels, notes, current, which -> {
                 sheet.dismiss();
                 if (which == current) return;
                 onPick.accept(which);
                 rebuild();
             });
-            list.addView(view);
-        }
         sheet.setContentView(content);
         sheet.getBehavior().setSkipCollapsed(true);
         sheet.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
@@ -1587,9 +1453,10 @@ final class StreamCloudMusicSettings {
      * Customization (Tiles): in colour when on, grey when off, and it flips with the switch.
      */
     private void pictured(int picture, View row, java.util.function.BooleanSupplier on) {
-        ImageView icon = row.findViewById(R.id.settings_row_icon);
-        Tiles.preview(icon, picture, on.getAsBoolean());
-        row.setTag(R.id.settings_row_icon, (Runnable) () -> Tiles.flip(icon, on.getAsBoolean()));
+        com.newtube.mobile.ui.streamcloudmusic.MeeTuneSettingRowView composeRow =
+                (com.newtube.mobile.ui.streamcloudmusic.MeeTuneSettingRowView) row;
+        composeRow.showPicture(picture, on.getAsBoolean());
+        row.setTag(R.id.settings_row_icon, (Runnable) () -> composeRow.flipPicture(on.getAsBoolean()));
     }
 
     /** A settings row: icon, title, summary, then a switch ({@code checked} not null) or a chevron. */
@@ -1601,35 +1468,16 @@ final class StreamCloudMusicSettings {
         return row;
     }
 
-    /** The native version remains for rows with the custom animated tile and hint interactions. */
+    /** Compose-backed settings row with optional animated artwork and expandable guidance. */
     private View rowNative(LinearLayout card, int icon, String title, @Nullable String summary, @Nullable Boolean checked,
                            boolean chevron, View.OnClickListener onClick) {
-        View row = mInflater.inflate(R.layout.item_mobile_settings_row, card, false);
-        ImageView iconView = row.findViewById(R.id.settings_row_icon);
-        if (icon != 0) {
-            iconView.setImageResource(icon);
-            iconView.setVisibility(View.VISIBLE);
-        }
-        ((TextView) row.findViewById(R.id.settings_row_title)).setText(title);
-        TextView summaryView = row.findViewById(R.id.settings_row_summary);
-        summaryView.setText(summary);
-        summaryView.setVisibility(summary != null ? View.VISIBLE : View.GONE);
-        row.findViewById(R.id.settings_row_chevron).setVisibility(chevron ? View.VISIBLE : View.GONE);
-        CompoundButton toggle = row.findViewById(R.id.settings_row_switch);
-        if (checked != null) {
-            toggle.setVisibility(View.VISIBLE);
-            toggle.setChecked(checked);
-        }
-        row.setOnClickListener(v -> {
-            Haptics.click(v);
-            if (checked != null) {
-                toggle.toggle();
-            }
-            onClick.onClick(v);
-            if (row.getTag(R.id.settings_row_icon) instanceof Runnable) {
-                ((Runnable) row.getTag(R.id.settings_row_icon)).run(); // pictured(): its picture flips too
-            }
-        });
+        return rowNative(card, icon, title, summary, checked, chevron, onClick, null);
+    }
+
+    private View rowNative(LinearLayout card, int icon, String title, @Nullable String summary, @Nullable Boolean checked,
+                           boolean chevron, View.OnClickListener onClick, @Nullable String hint) {
+        View row = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneSettingRowView(
+                mActivity, icon, title, summary, checked, chevron, onClick, hint);
         card.addView(row);
         return row;
     }

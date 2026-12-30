@@ -52,6 +52,7 @@ class KaraokeChip @JvmOverloads constructor(
     )
 
     private var chipState by mutableStateOf(ChipState())
+    private var stateChanged: (() -> Unit)? = null
     private val listener = Runnable { refresh() }
 
     init {
@@ -88,6 +89,12 @@ class KaraokeChip @JvmOverloads constructor(
         }
         chipState = ChipState(karaoke || slowed, preparing, slowed, label)
         visibility = if (chipState.visible) View.VISIBLE else View.GONE
+        stateChanged?.invoke()
+    }
+
+    fun setOnChipStateChangedListener(action: Runnable?) {
+        stateChanged = action?.let { callback -> { callback.run() } }
+        stateChanged?.invoke()
     }
 
     private fun handleClick() {
