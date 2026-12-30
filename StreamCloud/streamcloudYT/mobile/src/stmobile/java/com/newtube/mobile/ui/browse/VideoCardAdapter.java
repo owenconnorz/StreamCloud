@@ -8,7 +8,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -557,7 +556,7 @@ public class VideoCardAdapter extends ListAdapter<Video, RecyclerView.ViewHolder
         private final ComposeVideoBadgeView mBadge;
         @Nullable private final ComposeVideoRankView mRank;
         @Nullable private final ComposeDownloadProgressView mDownloadProgress;
-        private final ProgressBar mWatchProgress;
+        private final ComposeWatchProgressView mWatchProgress;
         private final ComposeVideoTitleView mTitle;
         private final ComposeVideoMetaView mMeta;
         private final ComposeOverflowButtonView mOverflow;

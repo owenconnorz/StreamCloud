@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- BrandLabel keeps its original TextView typeface under this tag key. -->
+    <item name="mobile_title_bar" type="id" />
+</resources>

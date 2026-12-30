@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
-import android.widget.TextView;
 
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
@@ -15,24 +14,22 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
  * user was or that back returns to You. MEETUBE(glass): both live in the floating brand pill.
  */
 final class BrowseTopBar {
-    private final TextView mTitle;
-    private final View mBack;
+    private final ComposeBrowseSubscreenHeaderView mHeader;
     private final View mMark;
     private final View mBrand;
     private boolean mSubScreen;
     private CharSequence mSubTitle;
 
     BrowseTopBar(Activity activity, Runnable onBack) {
-        mTitle = activity.findViewById(R.id.mobile_title_bar);
-        mBack = activity.findViewById(R.id.mobile_title_back);
+        mHeader = activity.findViewById(R.id.mobile_title_back);
+        mHeader.setBackAction(onBack);
         mMark = activity.findViewById(R.id.mobile_brand_mark);
         mBrand = activity.findViewById(R.id.mobile_brand_glass);
         syncMark(activity);
-        mBack.setOnClickListener(v -> onBack.run());
         mBrand.setContentDescription(activity.getString(R.string.mobile_choose_music_source));
         // STREAMCLOUD: the brand pill opens the in-app YouTube Music / Spotify picker.
         mBrand.setOnClickListener(v -> {
-            if (mBack.getVisibility() == View.VISIBLE) {
+            if (mSubScreen) {
                 onBack.run();
             } else {
                 com.newtube.mobile.ui.common.Motion.nudge(v);
@@ -65,17 +62,11 @@ final class BrowseTopBar {
     void show(boolean subScreen, CharSequence title) {
         mSubScreen = subScreen;
         mSubTitle = title;
-        mBack.setVisibility(subScreen ? View.VISIBLE : View.GONE);
+        mHeader.showSubScreen(subScreen, title);
         mMark.setVisibility(subScreen ? View.GONE : View.VISIBLE);
-        boolean titled = subScreen && title != null && title.length() > 0;
-        if (titled) {
-            com.newtube.mobile.ui.common.BrandLabel.fit(mTitle, title, null);
-        }
-        if (titled) mTitle.setText(title); // a section's own title keeps the full 15sp
-        mTitle.setVisibility(titled ? View.VISIBLE : View.GONE);
         mBrand.setContentDescription(subScreen
-                ? mTitle.getContext().getString(R.string.mobile_dialog_back)
-                : mTitle.getContext().getString(R.string.mobile_choose_music_source));
+                ? mHeader.getContext().getString(R.string.mobile_dialog_back)
+                : mHeader.getContext().getString(R.string.mobile_choose_music_source));
         float density = mMark.getResources().getDisplayMetrics().density;
         ViewGroup brandRow = (ViewGroup) mMark.getParent();
         brandRow.setPaddingRelative(Math.round((subScreen ? 14 : 12) * density), 0,

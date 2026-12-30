@@ -12,36 +12,9 @@
     app:glassCornerRadius="24dp"
     app:glassTint="@color/meetube_glass_button">
 
-    <LinearLayout
+    <com.newtube.mobile.ui.browse.ComposeYouSectionRowContentView
+        android:id="@+id/mobile_you_row_content"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="22dp"
-        android:paddingEnd="18dp">
-
-        <ImageView
-            android:id="@+id/mobile_you_row_icon"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:contentDescription="@null"
-            android:scaleType="fitCenter"
-            android:tint="@color/mobile_color_on_surface" />
-
-        <com.newtube.mobile.ui.browse.ComposeYouRowLabelView
-            android:id="@+id/mobile_you_row_label"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="22dp"
-            android:layout_weight="1" />
-
-        <ImageView
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_chevron_right"
-            android:tint="@color/mobile_color_on_surface" />
-
-    </LinearLayout>
+        android:layout_height="match_parent" />
 
 </com.newtube.mobile.ui.common.GlassView>

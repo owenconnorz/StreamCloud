@@ -62,14 +62,20 @@ class ComposeYouRowLabelView(
 }
 
 @Composable
-private fun YouRowLabel(label: String, tile: Boolean, action: Boolean, maxLines: Int) {
+internal fun YouRowLabel(
+    label: String,
+    tile: Boolean,
+    action: Boolean,
+    maxLines: Int,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val fontFamily = androidx.compose.runtime.remember(context, tile, action) {
         FontFamily(if (tile || action) AppFont.regular(context) else AppFont.medium(context))
     }
     Text(
         text = label,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .semantics { contentDescription = label },
         color = colorResource(R.color.mobile_color_on_surface),

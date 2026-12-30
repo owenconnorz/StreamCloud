@@ -117,15 +117,11 @@
                 android:layout_margin="6dp"
                 android:visibility="gone" />
 
-            <com.newtube.mobile.ui.common.GlowProgressBar
+            <com.newtube.mobile.ui.browse.ComposeWatchProgressView
                 android:id="@+id/video_watch_progress"
-                style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
-                android:layout_height="3dp"
+                android:layout_height="20dp"
                 android:layout_gravity="bottom"
-                android:max="100"
-                android:progressBackgroundTint="@color/mobile_color_progress_track"
-                android:progressTint="@color/mobile_color_progress"
                 android:visibility="gone"
                 tools:progress="40"
                 tools:visibility="visible" />

@@ -99,15 +99,12 @@
                 app:glassCornerRadius="48dp"
                 app:glassTint="@color/meetube_glass_button">
 
-                <ImageView
+                <com.newtube.mobile.ui.browse.ComposeBrowseEmptyGlyphView
                     android:id="@+id/mobile_error_icon"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:layout_gravity="center"
-                    android:contentDescription="@null"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_mobile_empty"
-                    android:tint="@color/mobile_color_on_surface" />
+                    android:contentDescription="@null" />
             </com.newtube.mobile.ui.common.GlassView>
 
             <com.newtube.mobile.ui.browse.ComposeBrowseErrorMessageView
@@ -115,12 +112,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content" />
 
-            <com.google.android.material.button.MaterialButton
+            <com.newtube.mobile.ui.browse.ComposeBrowseErrorActionButtonView
                 android:id="@+id/mobile_error_action"
-                style="@style/Widget.NewTube.Button.Pill"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="48dp"
                 android:layout_marginTop="16dp"
+                android:clickable="true"
+                android:focusable="true"
                 android:visibility="gone" />
 
         </LinearLayout>
@@ -191,13 +189,11 @@
                         app:glassCornerRadius="48dp"
                         app:glassTint="@color/meetube_glass_button">
 
-                        <ImageView
+                        <com.newtube.mobile.ui.browse.ComposeYouAvatarView
                             android:id="@+id/mobile_you_avatar"
                             android:layout_width="80dp"
                             android:layout_height="80dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="@null"
-                            android:src="@drawable/ic_you_avatar" />
+                            android:layout_gravity="center" />
 
                     </com.newtube.mobile.ui.common.GlassView>
 
@@ -215,17 +211,11 @@
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
-                        <TextView
+                        <com.newtube.mobile.ui.browse.ComposeYouAccountTitleView
                             android:id="@+id/mobile_you_account_text"
-                            android:layout_width="wrap_content"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="@string/dialog_add_account"
-                            android:textColor="@color/mobile_color_on_surface"
-                            android:textSize="26sp"
-                            android:textStyle="bold" />
+                            android:layout_weight="1" />
 
                         <TextView
                             android:id="@+id/mobile_you_recap"
@@ -244,15 +234,11 @@
 
                         </LinearLayout>
 
-                        <TextView
+                        <com.newtube.mobile.ui.browse.ComposeYouAccountSubtitleView
                             android:id="@+id/mobile_you_account_sub"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:textColor="@color/mobile_color_on_surface_secondary"
-                            android:textSize="14sp"
                             android:visibility="gone" />
 
                     </LinearLayout>
@@ -276,21 +262,10 @@
                         android:layout_weight="1"
                         android:background="@drawable/mobile_you_tile_bg">
 
-                        <com.google.android.material.button.MaterialButton
+                        <com.newtube.mobile.ui.browse.ComposeYouActionButtonView
                             android:id="@+id/mobile_you_accounts"
-                            style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:fontFamily="?attr/appFontMedium"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:letterSpacing="0"
-                            android:text="@string/settings_accounts"
-                            android:textAllCaps="false"
-                            android:textColor="@color/mobile_color_on_surface"
-                            android:textSize="14sp"
-                            app:cornerRadius="20dp"
-                            app:rippleColor="@color/mobile_color_divider" />
+                            android:layout_height="match_parent" />
 
                     </FrameLayout>
 
@@ -301,21 +276,10 @@
                         android:layout_weight="1"
                         android:background="@drawable/mobile_you_tile_bg">
 
-                        <com.google.android.material.button.MaterialButton
+                        <com.newtube.mobile.ui.browse.ComposeYouActionButtonView
                             android:id="@+id/mobile_you_settings"
-                            style="@style/Widget.MaterialComponents.Button.TextButton"
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:fontFamily="?attr/appFontMedium"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:letterSpacing="0"
-                            android:text="@string/header_settings"
-                            android:textAllCaps="false"
-                            android:textColor="@color/mobile_color_on_surface"
-                            android:textSize="14sp"
-                            app:cornerRadius="20dp"
-                            app:rippleColor="@color/mobile_color_divider" />
+                            android:layout_height="match_parent" />
 
                     </FrameLayout>
 
@@ -330,32 +294,18 @@
                     android:orientation="vertical"
                     android:visibility="gone">
 
-                    <TextView
+                    <com.newtube.mobile.ui.browse.ComposeYouHistoryHeaderView
                         android:id="@+id/mobile_you_history_title"
                         android:layout_width="wrap_content"
                         android:layout_height="48dp"
                         android:layout_marginTop="12dp"
-                        android:background="?attr/selectableItemBackground"
-                        android:drawableEnd="@drawable/ic_chevron_right"
-                        android:drawablePadding="4dp"
-                        android:gravity="center_vertical"
-                        android:paddingHorizontal="16dp"
-                        android:text="@string/header_history"
-                        android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="24sp"
-                        android:textStyle="bold" />
+                        />
 
                     <!-- Issue #340: shown instead of the row when History has nothing; faint, like a hint. -->
-                    <TextView
+                    <com.newtube.mobile.ui.browse.ComposeYouHistoryEmptyView
                         android:id="@+id/mobile_you_history_empty"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:alpha="0.45"
-                        android:paddingHorizontal="16dp"
-                        android:paddingBottom="8dp"
-                        android:text="@string/mobile_you_history_empty"
-                        android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="14sp"
                         android:visibility="gone" />
 
                     <androidx.recyclerview.widget.RecyclerView
@@ -470,17 +420,13 @@
                 android:paddingStart="14dp"
                 android:paddingEnd="16dp">
 
-                <!-- NEWTUBE(you-subscreen): only on a section opened from a You row - BrowseTopBar. -->
-                <ImageButton
+                <!-- NEWTUBE(you-subscreen): Compose back arrow and section title. -->
+                <com.newtube.mobile.ui.browse.ComposeBrowseSubscreenHeaderView
                     android:id="@+id/mobile_title_back"
-                    android:layout_width="36dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="36dp"
                     android:layout_marginStart="-6dp"
                     android:layout_marginEnd="4dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/mobile_dialog_back"
-                    android:padding="7dp"
-                    android:src="@drawable/ic_mobile_back_arrow"
                     android:visibility="gone" />
 
                 <ImageView
@@ -491,32 +437,13 @@
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_meetube_mark_default" />
 
-                <TextView
-                    android:id="@+id/mobile_title_bar"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:fontFamily="?attr/appFontMedium"
-                    android:maxLines="1"
-                    android:maxWidth="200dp"
-                    android:text="@string/app_name"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15sp" />
-
                 <!-- MEETUBE(issue #301): while the phone has no working connection the pill grows
                      this red label; Home is then Smart Offline's saved batch. -->
-                <TextView
+                <com.newtube.mobile.ui.common.MobileOfflineBadgeView
                     android:id="@+id/mobile_offline_badge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:background="@drawable/bg_mobile_offline_badge"
-                    android:fontFamily="?attr/appFontMedium"
-                    android:paddingHorizontal="8dp"
-                    android:paddingVertical="2dp"
-                    android:text="@string/mobile_offline_mode"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="12sp"
                     android:visibility="gone" />
 
             </LinearLayout>
@@ -525,16 +452,15 @@
 
         <!-- MEETUBE(feed-strip): what Home's chips fold into while the feed scrolls back up, beside
              the brand pill (ChipBar); a tap brings the chips back. -->
-        <ImageView
+        <com.newtube.mobile.ui.browse.ComposeBrowseActionIconView
             android:id="@+id/mobile_chip_expand"
             android:layout_width="44dp"
             android:layout_height="44dp"
+            android:clickable="true"
+            android:focusable="true"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/mobile_feed_show_filters"
             android:elevation="6dp"
-            android:scaleType="center"
-            android:src="@drawable/ic_chips_expand"
-            app:tint="@color/mobile_color_on_surface"
             android:visibility="gone" />
 
         <Space
@@ -573,56 +499,48 @@
                     android:layout_width="wrap_content"
                     android:layout_height="44dp">
 
-                    <ImageButton
+                    <com.newtube.mobile.ui.browse.ComposeBrowseActionIconView
                         android:id="@+id/mobile_bell_button"
                         android:layout_width="44dp"
                         android:layout_height="44dp"
                         android:visibility="gone"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:background="?attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/mobile_settings_home_bell"
-                        android:padding="11dp"
-                        android:src="@drawable/ic_menu_bell" />
+                        android:contentDescription="@string/mobile_settings_home_bell" />
 
                     <!-- MEETUBE(issue #541): new videos since the bell was last opened; the bell says it aloud. -->
-                    <TextView
+                    <com.newtube.mobile.ui.browse.ComposeBrowseBellBadgeView
                         android:id="@+id/mobile_bell_badge"
                         android:layout_width="wrap_content"
                         android:layout_height="16dp"
                         android:layout_gravity="top|end"
                         android:layout_marginTop="5dp"
                         android:layout_marginEnd="5dp"
-                        android:background="@drawable/bg_bell_badge"
-                        android:gravity="center"
                         android:importantForAccessibility="no"
-                        android:includeFontPadding="false"
-                        android:minWidth="16dp"
-                        android:paddingHorizontal="4dp"
-                        android:textColor="@android:color/white"
-                        android:textSize="10dp"
-                        android:textStyle="bold"
                         android:visibility="gone" />
                 </FrameLayout>
 
-                <ImageButton
+                <com.newtube.mobile.ui.browse.ComposeBrowseActionIconView
                     android:id="@+id/mobile_search_button"
                     android:layout_width="44dp"
                     android:layout_height="44dp"
                     android:visibility="gone"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/mobile_search_button"
-                    android:padding="11dp"
-                    android:src="@drawable/ic_mobile_search" />
+                    android:contentDescription="@string/mobile_search_button" />
 
                 <!-- MEETUBE(issue #533): Delete all, on the Downloads page only. -->
-                <ImageButton
+                <com.newtube.mobile.ui.browse.ComposeBrowseActionIconView
                     android:id="@+id/mobile_delete_all_button"
                     android:layout_width="44dp"
                     android:layout_height="44dp"
                     android:visibility="gone"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/mobile_download_delete_all"
-                    android:padding="11dp"
-                    android:src="@drawable/ic_menu_delete" />
+                    android:contentDescription="@string/mobile_download_delete_all" />
 
             </LinearLayout>
 
@@ -839,12 +757,10 @@
                     app:labelVisibilityMode="labeled"
                     app:paddingBottomSystemWindowInsets="false" />
 
-                <LinearLayout
+                <com.newtube.mobile.ui.browse.ComposeStreamCloudNavTabsView
                     android:id="@+id/mobile_streamcloud_nav_tabs"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal" />
+                    android:layout_height="wrap_content" />
 
             </LinearLayout>
         </HorizontalScrollView>
@@ -869,13 +785,11 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <ImageView
+        <com.newtube.mobile.ui.browse.ComposeBrowseSearchGlyphView
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:layout_gravity="center"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_mobile_search"
-            android:tint="@color/mobile_color_on_surface" />
+            android:contentDescription="@null" />
 
     </com.newtube.mobile.ui.common.GlassView>
 
@@ -898,13 +812,11 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <ImageView
+        <com.newtube.mobile.ui.browse.ComposeBrowseSearchGlyphView
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:layout_gravity="center"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_mobile_search"
-            android:tint="@color/mobile_color_on_surface" />
+            android:contentDescription="@null" />
 
     </com.newtube.mobile.ui.common.GlassView>
 

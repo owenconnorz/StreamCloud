@@ -10,27 +10,9 @@
     android:foreground="?attr/selectableItemBackground"
     android:background="@drawable/mobile_you_tile_bg">
 
-    <LinearLayout
+    <com.newtube.mobile.ui.browse.ComposeYouSectionRowContentView
+        android:id="@+id/mobile_you_row_content"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:paddingHorizontal="4dp">
-
-        <ImageView
-            android:id="@+id/mobile_you_row_icon"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:contentDescription="@null"
-            android:scaleType="fitCenter"
-            android:tint="@color/mobile_color_on_surface" />
-
-        <com.newtube.mobile.ui.browse.ComposeYouRowLabelView
-            android:id="@+id/mobile_you_row_label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" />
-
-    </LinearLayout>
+        android:layout_height="match_parent" />
 
 </FrameLayout>

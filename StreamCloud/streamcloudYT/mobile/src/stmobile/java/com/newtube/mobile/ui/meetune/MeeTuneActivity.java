@@ -103,7 +103,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
     private View mBack;
     private TextView mBrandLabelStyle;
     private com.newtube.mobile.ui.streamcloudmusic.MeeTuneBrandLabelView mBrandLabelCompose;
-    private com.newtube.mobile.ui.streamcloudmusic.MeeTuneOfflineBadgeView mOfflineBadgeCompose;
+    private com.newtube.mobile.ui.common.MobileOfflineBadgeView mOfflineBadgeCompose;
     private com.newtube.mobile.ui.streamcloudmusic.MeeTuneAvatarView mAvatarCompose;
     private View mSearchGlass;
     private com.newtube.mobile.ui.streamcloudmusic.MeeTuneSearchFieldView mSearchField;
@@ -2089,7 +2089,7 @@ class StreamCloudMusicActivityBase extends MobileActivity implements MiniPlayerB
         int visibility = legacy.getVisibility();
         legacy.setId(View.NO_ID);
         parent.removeViewAt(index);
-        mOfflineBadgeCompose = new com.newtube.mobile.ui.streamcloudmusic.MeeTuneOfflineBadgeView(this);
+        mOfflineBadgeCompose = new com.newtube.mobile.ui.common.MobileOfflineBadgeView(this);
         mOfflineBadgeCompose.setId(R.id.streamcloud_music_offline_badge);
         mOfflineBadgeCompose.setVisibility(visibility);
         parent.addView(mOfflineBadgeCompose, index, params);

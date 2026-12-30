@@ -1,25 +1,29 @@
-package com.newtube.mobile.ui.streamcloudmusic
+package com.newtube.mobile.ui.common
 
 import android.content.Context
+import android.util.AttributeSet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import com.newtube.mobile.ui.common.MobileComposeView as ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.newtube.mobile.ui.common.AppFont
 import com.liskovsoft.smartyoutubetv2.tv.R
 
-/** Compose version of the red Offline badge in the Music brand pill. */
-class MeeTuneOfflineBadgeView(context: Context) : ComposeView(context) {
+/** Shared Compose version of the red Offline badge used in both mobile brand pills. */
+class MobileOfflineBadgeView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+) : MobileComposeView(context, attrs) {
     init {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
+        setViewCompositionStrategy(
+            ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool,
+        )
         setContent {
             Text(
                 text = stringResource(R.string.mobile_offline_mode),

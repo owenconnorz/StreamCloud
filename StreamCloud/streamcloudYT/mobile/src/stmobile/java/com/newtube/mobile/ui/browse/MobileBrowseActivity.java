@@ -38,7 +38,6 @@ import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
 import com.google.android.material.badge.BadgeDrawable;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.android.material.button.MaterialButton;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
@@ -333,9 +332,9 @@ public class MobileBrowseActivity extends MobileActivity
     private View mYouPanel;
     private LinearLayout mYouRows;
     /** You-tab account header views (sign-in entry / current account name+email+avatar). */
-    private TextView mYouAccountText;
-    private TextView mYouAccountSub;
-    private ImageView mYouAvatar;
+    private ComposeYouAccountTitleView mYouAccountText;
+    private ComposeYouAccountSubtitleView mYouAccountSub;
+    private ComposeYouAvatarView mYouAvatar;
     /** True while the You panel covers the content grid (the You tab is selected). */
     private boolean mYouShowing;
     private HomePreview mPreview; // MEETUBE(home autoplay)
@@ -343,12 +342,12 @@ public class MobileBrowseActivity extends MobileActivity
     private boolean mSectionFromYou;
     private BrowseTopBar mTopBar;
     private View mErrorContainer;
-    private ImageView mErrorIcon;
+    private View mErrorIcon;
     private ComposeBrowseErrorMessageView mErrorMessage;
-    private MaterialButton mErrorAction;
-    private ImageButton mSearchButton;
+    private ComposeBrowseErrorActionButtonView mErrorAction;
+    private ComposeBrowseActionIconView mSearchButton;
     private ImageButton mCastButton;
-    private ImageButton mBellButton;
+    private ComposeBrowseActionIconView mBellButton;
     /** Process-wide cast session singleton; Browse only reads state + opens the picker. */
     private CastSessionManager mCastSessionManager;
 
@@ -546,7 +545,11 @@ public class MobileBrowseActivity extends MobileActivity
         mSearchButton = findViewById(R.id.mobile_search_button);
         mCastButton = findViewById(R.id.mobile_cast_button);
         mBellButton = findViewById(R.id.mobile_bell_button);
-        findViewById(R.id.mobile_delete_all_button).setOnClickListener( // MEETUBE(issue #533)
+        mSearchButton.setIconResource(R.drawable.ic_mobile_search);
+        mBellButton.setIconResource(R.drawable.ic_menu_bell);
+        ComposeBrowseActionIconView deleteAllButton = findViewById(R.id.mobile_delete_all_button);
+        deleteAllButton.setIconResource(R.drawable.ic_menu_delete);
+        deleteAllButton.setOnClickListener( // MEETUBE(issue #533)
                 v -> com.newtube.mobile.downloads.DownloadMenu.confirmDeleteAll(this));
         // MEETUBE(notifications): the bell opens YouTube's inbox, read with the web sign-in (the TV
         // sign-in is refused it, issue #326); the upload alerts' channels stay in Settings > Notifications.
@@ -559,7 +562,7 @@ public class MobileBrowseActivity extends MobileActivity
         };
         mCastButton.setOnLongClickListener(barSettings);
         mBellButton.setOnLongClickListener(barSettings);
-        findViewById(R.id.mobile_search_button).setOnLongClickListener(barSettings);
+        mSearchButton.setOnLongClickListener(barSettings);
         mTopBar = new BrowseTopBar(this, () -> getOnBackPressedDispatcher().onBackPressed());
 
         // MEETUBE(glass): the floating nav pill blurs the page scrolling under it (real backdrop
@@ -1125,10 +1128,7 @@ public class MobileBrowseActivity extends MobileActivity
         View mark = findViewById(R.id.mobile_brand_mark);
         mark.getLayoutParams().width = Math.round(28 * density);
         mark.getLayoutParams().height = Math.round(28 * density);
-        TextView name = findViewById(R.id.mobile_title_bar);
-        name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 21);
-        name.setTypeface(com.newtube.mobile.ui.common.AppFont.system("sans-serif-condensed", android.graphics.Typeface.BOLD));
-        name.setLetterSpacing(-0.02f);
+        ((ComposeBrowseSubscreenHeaderView) findViewById(R.id.mobile_title_back)).setYouTubeStyle(true);
 
         com.newtube.mobile.ui.common.GlassView frost = findViewById(R.id.mobile_top_frost);
         frost.setVisibility(View.VISIBLE);
@@ -1506,7 +1506,8 @@ public class MobileBrowseActivity extends MobileActivity
         mChipRow.setLayoutManager(new LinearLayoutManager(this, RecyclerView.HORIZONTAL, false));
         mChipRow.setItemAnimator(null);
         mChipRow.setAdapter(mStrip.items());
-        View chipExpand = findViewById(R.id.mobile_chip_expand);
+        ComposeBrowseActionIconView chipExpand = findViewById(R.id.mobile_chip_expand);
+        chipExpand.setIconResource(R.drawable.ic_chips_expand);
         mChipTrack = findViewById(R.id.mobile_chip_track);
         mChipTrack.setGlassSource(findViewById(R.id.mobile_blur_target));
         mStrip.setTrack(mChipTrack);
@@ -1865,10 +1866,12 @@ public class MobileBrowseActivity extends MobileActivity
 
     /** StreamCloud destinations share the YouTube pill without displacing its five native tabs. */
     private void setupStreamCloudNavTabs() {
-        LinearLayout tabs = findViewById(R.id.mobile_streamcloud_nav_tabs);
-        addStreamCloudNavTab(tabs, "Music", R.drawable.ic_streamcloud_music, "music");
-        addStreamCloudNavTab(tabs, "Movies", R.drawable.ic_streamcloud_movies, "movies");
-        addStreamCloudNavTab(tabs, "Library", R.drawable.ic_streamcloud_library, "library");
+        ComposeStreamCloudNavTabsView tabs = findViewById(R.id.mobile_streamcloud_nav_tabs);
+        tabs.setDestinations(java.util.Arrays.asList(
+                        new ComposeStreamCloudNavTabsView.Destination("Music", R.drawable.ic_streamcloud_music, "music"),
+                        new ComposeStreamCloudNavTabsView.Destination("Movies", R.drawable.ic_streamcloud_movies, "movies"),
+                        new ComposeStreamCloudNavTabsView.Destination("Library", R.drawable.ic_streamcloud_library, "library")),
+                this::openStreamCloudTab);
         applyStreamCloudNavTabSize();
         mNavScroll.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
                 sizeYoutubeNavViewport());
@@ -1876,28 +1879,8 @@ public class MobileBrowseActivity extends MobileActivity
     }
 
     private void applyStreamCloudNavTabSize() {
-        LinearLayout tabs = findViewById(R.id.mobile_streamcloud_nav_tabs);
-        float density = getResources().getDisplayMetrics().density;
-        float scale = com.newtube.mobile.ui.common.NavStyle.size(this) / 100f;
-        for (int i = 0; i < tabs.getChildCount(); i++) {
-            LinearLayout tab = (LinearLayout) tabs.getChildAt(i);
-            ViewGroup.LayoutParams tabParams = tab.getLayoutParams();
-            tabParams.width = Math.round(68 * density * scale);
-            tab.setLayoutParams(tabParams);
-            tab.setMinimumHeight(Math.round(56 * density * scale));
-
-            View icon = tab.getChildAt(0);
-            ViewGroup.LayoutParams iconParams = icon.getLayoutParams();
-            iconParams.width = Math.round(24 * density * scale);
-            iconParams.height = Math.round(24 * density * scale);
-            icon.setLayoutParams(iconParams);
-
-            TextView label = (TextView) tab.getChildAt(1);
-            label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12 * scale);
-            LinearLayout.LayoutParams labelParams = (LinearLayout.LayoutParams) label.getLayoutParams();
-            labelParams.topMargin = Math.round(4 * density * scale);
-            label.setLayoutParams(labelParams);
-        }
+        ComposeStreamCloudNavTabsView tabs = findViewById(R.id.mobile_streamcloud_nav_tabs);
+        tabs.setTabScale(com.newtube.mobile.ui.common.NavStyle.size(this) / 100f);
     }
 
     private void sizeYoutubeNavViewport() {
@@ -1918,43 +1901,6 @@ public class MobileBrowseActivity extends MobileActivity
         }
         mNavScroll.setHorizontalFadingEdgeEnabled(true);
         mNavScroll.setFadingEdgeLength(Math.round(24 * density));
-    }
-
-    private void addStreamCloudNavTab(LinearLayout container, String label, int icon, String route) {
-        int width = Math.round(68 * getResources().getDisplayMetrics().density);
-        LinearLayout tab = new LinearLayout(this);
-        tab.setOrientation(LinearLayout.VERTICAL);
-        tab.setGravity(Gravity.CENTER);
-        tab.setLayoutParams(new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
-        tab.setMinimumHeight(Math.round(80 * getResources().getDisplayMetrics().density));
-        tab.setClickable(true);
-        tab.setFocusable(true);
-        tab.setContentDescription(label);
-        android.util.TypedValue selectable = new android.util.TypedValue();
-        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, selectable, true)) {
-            tab.setBackgroundResource(selectable.resourceId);
-        }
-
-        ImageView image = new ImageView(this);
-        image.setImageResource(icon);
-        image.setColorFilter(androidx.core.content.ContextCompat.getColor(this, R.color.streamcloud_nav_inactive));
-        LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(
-                Math.round(24 * getResources().getDisplayMetrics().density),
-                Math.round(24 * getResources().getDisplayMetrics().density));
-        tab.addView(image, imageParams);
-
-        TextView text = new TextView(this);
-        text.setText(label);
-        text.setSingleLine(true);
-        text.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.streamcloud_nav_inactive));
-        text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
-        text.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        textParams.topMargin = Math.round(4 * getResources().getDisplayMetrics().density);
-        tab.addView(text, textParams);
-        tab.setOnClickListener(view -> openStreamCloudTab(route));
-        container.addView(tab);
     }
 
     private void openStreamCloudTab(String route) {
@@ -2688,8 +2634,12 @@ public class MobileBrowseActivity extends MobileActivity
             mRecapPill.onNameTapped(com.newtube.mobile.ui.signin.MobileRecapActivity.isAvailable(this));
         });
         findViewById(R.id.mobile_you_account_sub).setOnClickListener(this::popText);
-        findViewById(R.id.mobile_you_accounts).setOnClickListener(v -> AccountsSheet.show(this, this::updateAccountRow));
-        findViewById(R.id.mobile_you_settings).setOnClickListener(v -> openSettings());
+        ComposeYouActionButtonView accountsButton = findViewById(R.id.mobile_you_accounts);
+        accountsButton.setLabel(getText(R.string.settings_accounts));
+        accountsButton.setOnClickListener(v -> AccountsSheet.show(this, this::updateAccountRow));
+        ComposeYouActionButtonView settingsButton = findViewById(R.id.mobile_you_settings);
+        settingsButton.setLabel(getText(R.string.header_settings));
+        settingsButton.setOnClickListener(v -> openSettings());
         findViewById(R.id.mobile_you_recap).setOnClickListener(v -> // MEETUBE(recap, #487)
                 com.newtube.mobile.ui.signin.MobileRecapActivity.open(this, v));
         findViewById(R.id.mobile_you_actions).setBackground(new com.newtube.mobile.ui.common.AccentCard(this,
@@ -2772,7 +2722,7 @@ public class MobileBrowseActivity extends MobileActivity
         if (history == null) {
             return;
         }
-        ((TextView) findViewById(R.id.mobile_you_history_title)).setText(history.getTitle());
+        ((ComposeYouHistoryHeaderView) findViewById(R.id.mobile_you_history_title)).setText(history.getTitle());
         // MEETUBE(issue #168): the row opens at its start; it kept the last visit's scroll for a frame.
         ((RecyclerView) findViewById(R.id.mobile_you_history_list)).scrollToPosition(0);
         mYouHistoryToStart = true;
@@ -2913,7 +2863,7 @@ public class MobileBrowseActivity extends MobileActivity
         mBellButton.setVisibility(bell ? View.VISIBLE : View.GONE);
         // MEETUBE(issue #541): how many new videos since the bell was last opened
         int unseen = bell ? com.newtube.mobile.notify.NotifyHistory.unseen(this) : 0;
-        TextView badge = findViewById(R.id.mobile_bell_badge);
+        ComposeBrowseBellBadgeView badge = findViewById(R.id.mobile_bell_badge);
         badge.setVisibility(unseen > 0 ? View.VISIBLE : View.GONE);
         badge.setText(unseen > 9 ? "9+" : String.valueOf(unseen));
         String label = getString(R.string.mobile_settings_home_bell);
@@ -3161,20 +3111,15 @@ public class MobileBrowseActivity extends MobileActivity
         for (BrowseSection section : sections) {
             View row = youSectionRow(section, perLine > 1);
             if (perLine == 2) {
-                ((ComposeYouRowLabelView) row.findViewById(R.id.mobile_you_row_label)).setMaxLines(2);
+                ComposeYouSectionRowContentView content = row.findViewById(R.id.mobile_you_row_content);
+                content.setMaxLines(2);
                 Video channel = pinnedChannel(section);
                 String avatar = channel == null ? null : com.newtube.mobile.ui.common.ChannelAvatars.get(this, channel.channelId, channel.getAuthor());
                 if (channel != null && avatar == null) {
                     avatar = section.getIconUrl();
                 }
                 if (avatar != null) { // MEETUBE(you page): a pinned channel shows its avatar, not the pin
-                    ImageView icon = row.findViewById(R.id.mobile_you_row_icon);
-                    icon.setImageTintList(null);
-                    int size = Math.round(32 * getResources().getDisplayMetrics().density);
-                    icon.getLayoutParams().width = size;
-                    icon.getLayoutParams().height = size;
-                    com.bumptech.glide.Glide.with(icon).load(avatar).circleCrop()
-                            .placeholder(section.getResId()).into(icon);
+                    content.setAvatar(avatar, section.getResId(), 32);
                 }
             }
             rows.add(row);
@@ -3365,7 +3310,7 @@ public class MobileBrowseActivity extends MobileActivity
                 subtitle = appVersion;
                 break;
         }
-        ((ComposeYouUpdateTextView) row.findViewById(R.id.mobile_you_update_text)).bind(title, subtitle);
+        ((ComposeYouUpdateRowView) row.findViewById(R.id.mobile_you_update_text)).bind(title, subtitle);
     }
 
     /** First launch after an update this app installed: confirm it, with the notes one tap away. */
@@ -3384,14 +3329,8 @@ public class MobileBrowseActivity extends MobileActivity
 
     /** A group's heading, as YouTube's You page has them ("Library"). */
     private void addYouGroupLabel(CharSequence text) {
-        TextView label = new TextView(this);
+        ComposeYouGroupLabelView label = new ComposeYouGroupLabelView(this);
         label.setText(text);
-        label.setTextColor(getColorInt(R.color.mobile_color_on_surface));
-        label.setTextSize(24);
-        label.setTypeface(label.getTypeface(), android.graphics.Typeface.BOLD);
-        float density = getResources().getDisplayMetrics().density;
-        label.setPadding(Math.round(16 * density), Math.round(24 * density), Math.round(16 * density),
-                Math.round(10 * density));
         mYouRows.addView(label);
     }
 
@@ -3411,14 +3350,11 @@ public class MobileBrowseActivity extends MobileActivity
     private View addYouRow(int layoutRes, int iconRes, CharSequence title, Runnable action) {
         View row = LayoutInflater.from(this).inflate(layoutRes, mYouRows, false);
 
-        ImageView icon = row.findViewById(R.id.mobile_you_row_icon);
-        if (iconRes > 0) {
-            icon.setImageResource(iconRes);
-        }
         com.newtube.mobile.ui.common.Glass.blur(row.findViewById(R.id.mobile_you_row_glass), findViewById(R.id.mobile_you_glow_source));
-        ComposeYouRowLabelView label = row.findViewById(R.id.mobile_you_row_label);
-        label.setTileStyle(layoutRes == R.layout.item_mobile_you_tile);
-        label.setText(title);
+        ComposeYouSectionRowContentView content = row.findViewById(R.id.mobile_you_row_content);
+        content.setTileStyle(layoutRes == R.layout.item_mobile_you_tile);
+        content.setIconResource(iconRes);
+        content.setText(title);
 
         row.setOnClickListener(v -> action.run());
         return row;
@@ -5346,19 +5282,15 @@ public class MobileBrowseActivity extends MobileActivity
 
             String avatarUrl = account.getAvatarImageUrl();
             if (avatarUrl != null && !avatarUrl.isEmpty()) {
-                com.bumptech.glide.Glide.with(this)
-                        .load(avatarUrl)
-                        .circleCrop()
-                        .placeholder(R.drawable.ic_you_avatar)
-                        .into(mYouAvatar);
+                mYouAvatar.setImageUrl(avatarUrl);
             } else {
-                mYouAvatar.setImageResource(R.drawable.ic_you_avatar);
+                mYouAvatar.setImageUrl(null);
             }
         } else {
             mYouAccountText.setText(R.string.dialog_add_account);
             mYouAccountSub.setVisibility(View.GONE);
             findViewById(R.id.mobile_you_recap).setVisibility(View.GONE);
-            mYouAvatar.setImageResource(R.drawable.ic_you_avatar);
+            mYouAvatar.setImageUrl(null);
         }
     }
 

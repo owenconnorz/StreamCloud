@@ -1,32 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The You tab's update row: first in the list while a newer NewTube is known, downloading or
      ready to install; opens the update sheet. Wired in MobileBrowseActivity.addYouUpdateRow. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<com.newtube.mobile.ui.browse.ComposeYouUpdateRowView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mobile_you_update_text"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
-    android:clickable="true"
-    android:focusable="true"
-    android:gravity="center_vertical"
-    android:minHeight="64dp"
-    android:orientation="horizontal"
-    android:paddingHorizontal="20dp"
-    android:paddingVertical="8dp">
-
-    <ImageView
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:contentDescription="@null"
-        android:scaleType="fitCenter"
-        android:src="@drawable/ic_mobile_update"
-        app:tint="@color/mobile_color_on_surface" />
-
-    <com.newtube.mobile.ui.browse.ComposeYouUpdateTextView
-        android:id="@+id/mobile_you_update_text"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_weight="1" />
-
-</LinearLayout>
+    android:layout_height="wrap_content" />
