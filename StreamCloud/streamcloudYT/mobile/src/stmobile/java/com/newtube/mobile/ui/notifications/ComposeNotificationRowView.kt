@@ -147,12 +147,15 @@ private fun NotificationRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.width(5.dp))
-        Image(
-            painter = painterResource(R.drawable.bg_notification_dot),
-            contentDescription = null,
-            modifier = Modifier
-                .size(6.dp),
-            alpha = if (item.unread) 1f else 0f,
+        Spacer(
+            Modifier
+                .size(6.dp)
+                .background(
+                    colorResource(R.color.mobile_color_link).copy(
+                        alpha = if (item.unread) 1f else 0f,
+                    ),
+                    CircleShape,
+                ),
         )
         Spacer(Modifier.width(5.dp))
         if (state.showAvatar) {

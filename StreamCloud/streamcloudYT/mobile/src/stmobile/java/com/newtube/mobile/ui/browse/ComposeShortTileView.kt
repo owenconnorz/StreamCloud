@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -138,14 +139,16 @@ private fun ShortTile(
             ),
     ) {
         ShortTileThumbnail(video, onThumbnailCreated)
-        Image(
-            painter = painterResource(R.drawable.mobile_player_bottom_scrim),
-            contentDescription = null,
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(56.dp),
-            contentScale = ContentScale.FillBounds,
+                .height(56.dp)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color.Transparent, Color(0xA6000000)),
+                    ),
+                ),
         )
         if (views.isNotEmpty()) {
             Text(
